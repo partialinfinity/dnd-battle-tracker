@@ -3,12 +3,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deriveBattleId, generateSecret } from './battleId';
-import type { DungeonMasterSession, DungeonMasterStatus } from './dungeonMasterClient';
+import type { DungeonMasterConnection, DungeonMasterStatus } from './dungeonMasterClient';
 import type { Battle as ProjectableBattle } from './projection';
 import { startSharing, suspendSharing, resumeSharing, stopSharing } from '../state/BattleManager';
 import { addError } from '../state/ErrorManager';
+import { relayAddress } from './relayAddress';
 
-type SharingState = 'notShared' | 'sharing' | 'suspended';
+/** A Battle's sharing state, as it is saved with the Battle. */
+export type SharingState = 'notShared' | 'sharing' | 'suspended';
 
 type Battle = ProjectableBattle & {
   battleSecret?: string;
@@ -26,18 +28,13 @@ export const CHUNK_ERROR =
 
 const loadClient = () => import('./dungeonMasterClient');
 
-function relayAddress() {
-  const { host, protocol } = window.location;
-  return { host, protocol: protocol === 'https:' ? 'wss' : 'ws' } as const;
-}
-
 function withError(battle: Battle, error: string): Battle {
   return { ...battle, errors: addError(battle, error) };
 }
 
 export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBattle) {
-  const [status, setStatus] = useState<SharingNotice>(null);
-  const session = useRef<DungeonMasterSession | null>(null);
+  const [notice, setNotice] = useState<SharingNotice>(null);
+  const session = useRef<DungeonMasterConnection | null>(null);
   const latest = useRef(battle);
   const { battleId, battleSecret, sharing } = battle;
 
@@ -51,7 +48,7 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     if (!__SHARING__ || sharing !== 'sharing' || !battleId || !battleSecret) return undefined;
 
     let cancelled = false;
-    let current: DungeonMasterSession | null = null;
+    let current: DungeonMasterConnection | null = null;
 
     loadClient().then(
       ({ connectDungeonMaster }) => {
@@ -61,7 +58,7 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
           battleId,
           secret: battleSecret,
           onStatus: (next) => {
-            setStatus(next);
+            setNotice(next);
             // A newer tab took over: never resume on its own.
             if (next === 'moved') setBattle(suspendSharing);
           },
@@ -71,7 +68,7 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
       },
       () => {
         if (cancelled) return;
-        setStatus('unavailable');
+        setNotice('unavailable');
         setBattle((prev) => withError(suspendSharing(prev), CHUNK_ERROR));
       },
     );
@@ -88,7 +85,7 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
       await loadClient();
       return true;
     } catch {
-      setStatus('unavailable');
+      setNotice('unavailable');
       setBattle((prev) => withError(prev, CHUNK_ERROR));
       return false;
     }
@@ -98,18 +95,18 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     if (!(await ensureClientLoads())) return;
     const secret = generateSecret();
     const identity = { battleId: await deriveBattleId(secret), battleSecret: secret };
-    setStatus(null);
+    setNotice(null);
     setBattle((prev) => startSharing(prev, identity));
   }, [ensureClientLoads, setBattle]);
 
   const resume = useCallback(async () => {
     if (!(await ensureClientLoads())) return;
-    setStatus(null);
+    setNotice(null);
     setBattle(resumeSharing);
   }, [ensureClientLoads, setBattle]);
 
   const suspend = useCallback(() => {
-    setStatus(null);
+    setNotice(null);
     setBattle(suspendSharing);
   }, [setBattle]);
 
@@ -133,12 +130,12 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     } catch {
       // Nothing more to do: the Battle ID is forgotten below.
     }
-    setStatus(null);
+    setNotice(null);
     setBattle(stopSharing);
   }, [setBattle]);
 
   return useMemo(
-    () => ({ status, start, suspend, resume, stop }),
-    [status, start, suspend, resume, stop],
+    () => ({ notice, start, suspend, resume, stop }),
+    [notice, start, suspend, resume, stop],
   );
 }

@@ -88,12 +88,26 @@ describe('before a Durable Object wakes, the relay refuses', () => {
     const { battleId } = await newBattle();
     expect((await upgrade(battleId, { origin: 'https://evil.example' })).status).toBe(403);
     expect((await upgrade(battleId, { origin: null })).status).toBe(403);
+    expect((await upgrade(battleId, { origin: 'null' })).status).toBe(403);
   });
 
   it('a Dungeon Master with the wrong secret', async () => {
     const { battleId } = await newBattle();
     expect((await upgrade(battleId, { secret: generateSecret() })).status).toBe(403);
     expect((await upgrade(battleId, { secret: 'not-a-secret' })).status).toBe(403);
+  });
+
+  it('a Dungeon Master who claims the role without a secret', async () => {
+    const { battleId } = await newBattle();
+    const response = await SELF.fetch(`${HOST}/parties/battles/${battleId}`, {
+      headers: {
+        Upgrade: 'websocket',
+        Origin: HOST,
+        'Sec-WebSocket-Protocol': `${RELAY_PROTOCOL}, ${SECRET_PROTOCOL_PREFIX}`,
+        'CF-Connecting-IP': freshIp(),
+      },
+    });
+    expect(response.status).toBe(403);
   });
 
   it('more than 10 connects in 10 s from one address to one Battle ID', async () => {
@@ -203,8 +217,7 @@ describe('the relay', () => {
     const { battleId } = await newBattle();
     const clients: Client[] = [];
     for (let i = 0; i < LIMITS.maxConnections; i += 1) clients.push(await connect(battleId));
-    const fiftyFirst = await connect(battleId);
-    expect((await fiftyFirst.closed).code).toBe(1013);
+    expect((await upgrade(battleId)).status).toBe(503);
     expect(clients.every(({ socket }) => socket.readyState === WebSocket.OPEN)).toBe(true);
   });
 

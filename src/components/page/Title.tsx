@@ -2,11 +2,13 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import ExternalLink from './ExternalLink';
 import { formatBattleId } from '../../sharing/battleId';
-import type { SharingNotice } from '../../sharing/useDungeonMasterSharing';
-
-type Sharing = 'notShared' | 'sharing' | 'suspended';
+import type { SharingNotice, SharingState } from '../../sharing/useDungeonMasterSharing';
 
 export const MOVED_MESSAGE = 'Sharing moved to another tab. Resume here to take it back.';
+export const REFUSED_MESSAGE =
+  'The sharing server closed this connection for going over its limits. Suspend and resume sharing to try again.';
+export const TOO_BIG_MESSAGE =
+  'This battle is too big to share, so Players are not seeing the latest changes.';
 export const UNREACHABLE_MESSAGE =
   "Sharing isn't reaching your Players: the sharing server can't be reached. Retrying…";
 
@@ -18,9 +20,11 @@ function shareLink(battleId: string) {
   return url.toString();
 }
 
-function noticeText(sharing: Sharing, notice: SharingNotice): string | null {
+function noticeText(sharing: SharingState, notice: SharingNotice): string | null {
   if (notice === 'moved') return MOVED_MESSAGE;
   if (sharing === 'suspended') return 'Sharing is Suspended: Players keep the last view they saw.';
+  if (notice === 'refused') return REFUSED_MESSAGE;
+  if (notice === 'tooBig') return TOO_BIG_MESSAGE;
   if (notice === 'unreachable') return UNREACHABLE_MESSAGE;
   return null;
 }
@@ -50,7 +54,7 @@ function DungeonMasterSubTitle({ battleId }: { battleId: string }) {
 
 type TitleProps = {
   battleId?: string;
-  sharing?: Sharing;
+  sharing?: SharingState;
   sharingNotice?: SharingNotice;
   playerSession?: boolean;
   error?: boolean;

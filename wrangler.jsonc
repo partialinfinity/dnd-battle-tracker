@@ -36,7 +36,8 @@
     "ratelimits": [
       {
         "name": "CONNECT_LIMITER",
-        "namespace_id": "1001",
+        // Previews count connects apart from production.
+        "namespace_id": "1002",
         "simple": { "limit": 10, "period": 10 },
       },
     ],

@@ -26,6 +26,13 @@ type Role = 'dungeon-master' | 'player';
 
 type DungeonMasterState = { windowStart: number; messages: number };
 
+const refuse = (status: number, reason: string) => new Response(reason, { status });
+
+function offeredProtocols(request: Request): string[] {
+  const offered = request.headers.get('Sec-WebSocket-Protocol') ?? '';
+  return offered.split(',').map((protocol) => protocol.trim());
+}
+
 const send = (
   connection: Connection,
   message: RelayToDungeonMasterMessage | RelayToPlayerMessage,
@@ -47,11 +54,14 @@ export class BattleRelay extends Server<Env> {
 
   // Answer with the relay's subprotocol, which every client offers: a browser
   // drops a WebSocket whose server picks none of the ones it offered.
+  // Refuse a connection past the cap before accepting it.
   async fetch(request: Request): Promise<Response> {
+    if (this.ctx.getWebSockets().length >= LIMITS.maxConnections) {
+      return refuse(503, 'Too many connections');
+    }
     const response = await super.fetch(request);
     if (response.status !== 101 || !response.webSocket) return response;
-    const offered = request.headers.get('Sec-WebSocket-Protocol') ?? '';
-    if (!offered.split(',').some((protocol) => protocol.trim() === RELAY_PROTOCOL)) return response;
+    if (!offeredProtocols(request).includes(RELAY_PROTOCOL)) return response;
     return new Response(null, {
       status: 101,
       webSocket: response.webSocket,
@@ -60,11 +70,6 @@ export class BattleRelay extends Server<Env> {
   }
 
   onConnect(connection: Connection): void {
-    if ([...this.ctx.getWebSockets()].length > LIMITS.maxConnections) {
-      connection.close(1013, 'Too many connections');
-      return;
-    }
-
     if (connection.tags.includes('dungeon-master')) {
       for (const other of this.getConnections('dungeon-master')) {
         if (other.id === connection.id) continue;
@@ -142,25 +147,28 @@ export class BattleRelay extends Server<Env> {
 }
 
 function secretFrom(request: Request): string | null {
-  const offered = request.headers.get('Sec-WebSocket-Protocol') ?? '';
-  const secretProtocol = offered
-    .split(',')
-    .map((protocol) => protocol.trim())
-    .find((protocol) => protocol.startsWith(SECRET_PROTOCOL_PREFIX));
+  const secretProtocol = offeredProtocols(request).find((protocol) =>
+    protocol.startsWith(SECRET_PROTOCOL_PREFIX),
+  );
   return secretProtocol ? secretProtocol.slice(SECRET_PROTOCOL_PREFIX.length) : null;
 }
 
-const refuse = (status: number, reason: string) => new Response(reason, { status });
+function sameHost(origin: string | null, url: string): boolean {
+  if (!origin) return false;
+  try {
+    return new URL(origin).host === new URL(url).host;
+  } catch {
+    // A malformed Origin, such as the null Origin.
+    return false;
+  }
+}
 
 // Everything a connection must pass before a Durable Object wakes. The secret
 // is never logged.
 async function beforeConnect(request: Request, battleId: string, env: Env) {
   if (!isBattleId(battleId)) return refuse(400, 'Not a Battle ID');
 
-  const origin = request.headers.get('Origin');
-  if (!origin || new URL(origin).host !== new URL(request.url).host) {
-    return refuse(403, 'Wrong origin');
-  }
+  if (!sameHost(request.headers.get('Origin'), request.url)) return refuse(403, 'Wrong origin');
 
   if (env.CONNECT_LIMITER) {
     const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';

@@ -67,8 +67,13 @@ export function isBattleId(value: string): value is BattleId {
   return BATTLE_ID_PATTERN.test(value);
 }
 
+/** Whether this looks like a Dungeon Master secret: 32 lowercase hex characters. */
+export function isSecret(value: string): boolean {
+  return SECRET_PATTERN.test(value);
+}
+
 /** Whether the secret is the one the Battle ID was derived from. */
 export async function verifySecret(secret: string, battleId: BattleId): Promise<boolean> {
-  if (!SECRET_PATTERN.test(secret)) return false;
+  if (!isSecret(secret)) return false;
   return (await deriveBattleId(secret)) === battleId;
 }

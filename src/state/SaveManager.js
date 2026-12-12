@@ -3,7 +3,7 @@ import FileSystem from '../util/fileSystem';
 import { getLocalState, setLocalState } from '../util/localStorage';
 import { addError } from './ErrorManager';
 import now from '../util/date';
-import { isBattleId } from '../sharing/battleId';
+import { isBattleId, isSecret } from '../sharing/battleId';
 
 function versionCompatibility(version, loadedVersion) {
   const majorVersion = version.split('.')[0];
@@ -12,7 +12,6 @@ function versionCompatibility(version, loadedVersion) {
 }
 
 const SHARING_STATES = ['notShared', 'sharing', 'suspended'];
-const SECRET_PATTERN = /^[0-9a-f]{32}$/;
 
 // A loaded Battle's sharing. The AppSync-era fields are dropped, and a Battle
 // without a valid Battle ID and secret (one saved before this sharing) is not
@@ -25,7 +24,7 @@ function loadSharing(loadedState, auto) {
     typeof battleId === 'string' &&
     isBattleId(battleId) &&
     typeof battleSecret === 'string' &&
-    SECRET_PATTERN.test(battleSecret);
+    isSecret(battleSecret);
 
   if (!hasIdentity || !SHARING_STATES.includes(sharing) || sharing === 'notShared') {
     return {

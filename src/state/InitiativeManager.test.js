@@ -334,13 +334,13 @@ describe('getInitiative', () => {
     expect(getInitiative(state)).toEqual([1, 'Goblin #2', 2]);
   });
 
-  it('gets the round and the name and id of the currently active creature if it is not shared for a DM session', () => {
+  it('gets the round and the name and id of the currently active creature if it is not shared', () => {
     const state = {
       ...defaultState,
       activeCreature: 1,
       round: 1,
     };
-    expect(getInitiative(state, false)).toEqual([1, 'Goblin #1', 1]);
+    expect(getInitiative(state)).toEqual([1, 'Goblin #1', 1]);
   });
 
   it('returns round 0 and no name and id if there are no creatures', () => {

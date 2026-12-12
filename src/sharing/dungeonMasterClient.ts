@@ -4,6 +4,7 @@
 
 import { PartySocket } from 'partysocket';
 import { projectSharedBattle } from './projection';
+import type { Battle } from './projection';
 import {
   LIMITS,
   RELAY_PARTY,
@@ -13,9 +14,15 @@ import {
 } from './protocol';
 import type { DungeonMasterMessage, RelayToDungeonMasterMessage, SharedBattle } from './protocol';
 
-export type DungeonMasterStatus = 'connecting' | 'connected' | 'unreachable' | 'moved';
-
-type Battle = Parameters<typeof projectSharedBattle>[0];
+export type DungeonMasterStatus =
+  | 'connecting'
+  | 'connected'
+  | 'unreachable'
+  | 'moved'
+  /** The relay closed the connection for going over its limits. */
+  | 'refused'
+  /** The Shared Battle is over the relay's size limit, so it isn't sent. */
+  | 'tooBig';
 
 export type DungeonMasterOptions = {
   host: string;
@@ -25,7 +32,7 @@ export type DungeonMasterOptions = {
   onStatus: (status: DungeonMasterStatus) => void;
 };
 
-export type DungeonMasterSession = {
+export type DungeonMasterConnection = {
   /** Publish the Battle as it is now. Unchanged Shared Battles aren't sent again. */
   publish: (battle: Battle) => void;
   /** Tell Players the Battle is Suspended, then disconnect. */
@@ -37,6 +44,10 @@ export type DungeonMasterSession = {
 // Below the relay's rate even with a snapshot answer in the same second.
 const MIN_INTERVAL_MS = Math.ceil(1000 / (LIMITS.maxMessagesPerSecond - 1));
 const MOVED_CLOSE_CODE = 4001;
+// The relay's closes for a message too big (1009) or too many (1008): trying
+// again would only be closed again.
+const REFUSED_CLOSE_CODES = [1008, 1009];
+const encoder = new TextEncoder();
 // A brief drop isn't worth worrying the Dungeon Master about.
 const UNREACHABLE_AFTER_MS = 3000;
 // How long a final message waits for the relay before giving up.
@@ -48,7 +59,7 @@ export function connectDungeonMaster({
   battleId,
   secret,
   onStatus,
-}: DungeonMasterOptions): DungeonMasterSession {
+}: DungeonMasterOptions): DungeonMasterConnection {
   let latest: SharedBattle | null = null;
   let latestJson = '';
   let pending: DungeonMasterMessage | null = null;
@@ -68,21 +79,32 @@ export function connectDungeonMaster({
     // Messages sent while disconnected are dropped: the relay asks for a
     // snapshot when it has Players to send one to.
     maxEnqueuedMessages: 0,
-    shouldReconnectOnClose: ({ code }) => code !== MOVED_CLOSE_CODE,
+    shouldReconnectOnClose: ({ code }) =>
+      code !== MOVED_CLOSE_CODE && !REFUSED_CLOSE_CODES.includes(code),
   });
 
   const isOpen = () => socket.readyState === WebSocket.OPEN;
+  const rateWait = () => lastSentAt + MIN_INTERVAL_MS - Date.now();
+
+  function sendNow(message: DungeonMasterMessage) {
+    const json = JSON.stringify(message);
+    if (encoder.encode(json).byteLength > LIMITS.maxMessageBytes) {
+      onStatus('tooBig');
+      return;
+    }
+    socket.send(json);
+    lastSentAt = Date.now();
+  }
 
   function flush() {
     sendTimer = undefined;
     if (!pending || !isOpen()) return;
-    const wait = lastSentAt + MIN_INTERVAL_MS - Date.now();
+    const wait = rateWait();
     if (wait > 0) {
       sendTimer = setTimeout(flush, wait);
       return;
     }
-    socket.send(JSON.stringify(pending));
-    lastSentAt = Date.now();
+    sendNow(pending);
     pending = null;
   }
 
@@ -109,6 +131,11 @@ export function connectDungeonMaster({
 
   socket.addEventListener('close', ({ code }) => {
     if (closed || code === MOVED_CLOSE_CODE) return;
+    if (REFUSED_CLOSE_CODES.includes(code)) {
+      close();
+      onStatus('refused');
+      return;
+    }
     if (!unreachableTimer) {
       unreachableTimer = setTimeout(() => onStatus('unreachable'), UNREACHABLE_AFTER_MS);
     }
@@ -140,9 +167,9 @@ export function connectDungeonMaster({
     pending = null;
     clearTimeout(sendTimer);
     if (await whenOpen()) {
-      const wait = lastSentAt + MIN_INTERVAL_MS - Date.now();
+      const wait = rateWait();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-      if (isOpen()) socket.send(JSON.stringify(message));
+      if (isOpen()) sendNow(message);
     }
     close();
   }

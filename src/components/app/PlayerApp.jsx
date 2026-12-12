@@ -24,9 +24,11 @@ function SessionStatus({ status, onRetry }) {
     return (
       <div role="alert" className="player-session--unreachable">
         <p>{UNREACHABLE_MESSAGE}</p>
-        <button type="button" onClick={onRetry}>
-          Retry
-        </button>
+        {onRetry && (
+          <button type="button" onClick={onRetry}>
+            Retry
+          </button>
+        )}
       </div>
     );
   }

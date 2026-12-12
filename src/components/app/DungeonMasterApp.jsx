@@ -233,7 +233,7 @@ function DungeonMasterApp({ state, setState }) {
         <AriaAnnouncements announcements={ariaAnnouncements} />
         <div className="main-footer-wrapper">
           <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
-          <Title battleId={battleId} sharing={sharing} sharingNotice={sharingControls.status} />
+          <Title battleId={battleId} sharing={sharing} sharingNotice={sharingControls.notice} />
           <ViewSwitcher views={views} />
         </div>
       </BattleManagerContext.Provider>
