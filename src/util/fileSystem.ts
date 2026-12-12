@@ -1,18 +1,18 @@
 import FileSaver from 'file-saver';
 
-function save(fileName, fileType, fileContents) {
+function save(fileName: string, fileType: string, fileContents: string) {
   const blob = new Blob([fileContents], { type: fileType });
   FileSaver.saveAs(blob, fileName);
 }
 
-function load(fileName) {
+function load(file: Blob): Promise<string> {
   const reader = new FileReader();
 
   return new Promise((resolve) => {
-    reader.addEventListener('loadend', (e) => {
-      resolve(e.srcElement.result);
+    reader.addEventListener('loadend', () => {
+      resolve(reader.result as string);
     });
-    reader.readAsText(fileName);
+    reader.readAsText(file);
   });
 }
 

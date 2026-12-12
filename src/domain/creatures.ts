@@ -1,14 +1,19 @@
 import Creature from './creature';
+import type { Creature as CreatureData } from './types';
 
 export default class Creatures {
-  constructor(creatures, deserialize = true) {
-    this.list = deserialize ? creatures.map((creature) => new Creature(creature)) : creatures;
+  list: Creature[];
+
+  constructor(creatures: CreatureData[] | Creature[], deserialize = true) {
+    this.list = deserialize
+      ? (creatures as CreatureData[]).map((creature) => new Creature(creature))
+      : (creatures as Creature[]);
   }
 
   getInitiativeOrder() {
     const initiativeOrder = this.list.sort((creatureA, creatureB) => {
-      const initiativeA = creatureA.initiative;
-      const initiativeB = creatureB.initiative;
+      const initiativeA = creatureA.initiative ?? 0;
+      const initiativeB = creatureB.initiative ?? 0;
 
       if (initiativeA === initiativeB) {
         const tieBreakerA = creatureA.initiativeTieBreaker || 0;
@@ -22,7 +27,7 @@ export default class Creatures {
     return new Creatures(initiativeOrder, false);
   }
 
-  updateCreature(id, fn) {
+  updateCreature(id: number, fn: (creature: Creature) => Creature) {
     const newList = this.list.map((creature) => {
       if (creature.id === id) return fn(creature);
       return creature;
@@ -30,7 +35,7 @@ export default class Creatures {
     return new Creatures(newList, false);
   }
 
-  updateCreatureAndSelected(id, fn) {
+  updateCreatureAndSelected(id: number, fn: (creature: Creature) => Creature) {
     const newList = this.list.map((creature) => {
       if (creature.id === id || creature.selected) return fn(creature);
       return creature;
@@ -38,7 +43,7 @@ export default class Creatures {
     return new Creatures(newList, false);
   }
 
-  updateAll(fn) {
+  updateAll(fn: (creature: Creature) => Creature) {
     const newList = this.list.map(fn);
     return new Creatures(newList, false);
   }
@@ -47,20 +52,20 @@ export default class Creatures {
     return this.list[0] || null;
   }
 
-  findFirst(fn) {
+  findFirst(fn: (creature: Creature, index: number) => boolean) {
     return this.list.find(fn) || null;
   }
 
-  getIndex(id) {
+  getIndex(id: number | null | undefined) {
     const index = this.list.findIndex((creature) => creature.id === id);
     return index > -1 ? index : null;
   }
 
-  get(id) {
+  get(id: number | null | undefined) {
     return this.list.find((creature) => creature.id === id) || null;
   }
 
-  getAndSelected(id) {
+  getAndSelected(id: number) {
     return this.list.filter((creature) => creature.id === id || creature.selected);
   }
 

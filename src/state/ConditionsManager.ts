@@ -1,7 +1,10 @@
 import getSecondsElapsed from './TimeManager';
-import conditionsData from '../domain/conditions';
+import conditionsData, { isConditionName } from '../domain/conditions';
+import type { Condition } from '../domain/types';
 
-function conditionExists(conditionId, creatureId, existingConditions) {
+type CreatureWithConditions = { conditions: Condition[]; id: number };
+
+function conditionExists(conditionId: string, creatureId: number, existingConditions: Condition[]) {
   const validIds = [conditionId, `${conditionId}-${creatureId}`];
 
   return (
@@ -10,15 +13,18 @@ function conditionExists(conditionId, creatureId, existingConditions) {
   );
 }
 
-export function addCondition(conditionToAdd, creature, round) {
+export function addCondition(
+  conditionToAdd: string,
+  creature: CreatureWithConditions,
+  round: number,
+) {
   const { conditions: existingConditions, id: creatureId } = creature;
-  const conditionDataToAdd = conditionsData[conditionToAdd];
 
-  if (!conditionDataToAdd) {
+  if (!isConditionName(conditionToAdd)) {
     return existingConditions;
   }
 
-  const { text, url, id } = conditionDataToAdd;
+  const { text, url, id } = conditionsData[conditionToAdd];
   const newConditionId = `${id}-${creatureId}`;
 
   if (conditionExists(id, creatureId, existingConditions)) {
@@ -35,6 +41,6 @@ export function addCondition(conditionToAdd, creature, round) {
   return [...existingConditions, newCondition];
 }
 
-export function removeCondition(conditionToRemove, creature) {
+export function removeCondition(conditionToRemove: string, creature: { conditions: Condition[] }) {
   return creature.conditions.filter(({ text }) => text !== conditionToRemove);
 }

@@ -1,23 +1,24 @@
 import random from '../util/random';
+import type { DiceRoll, DiceTerm } from './types';
 
 const whiteSpace = /\s/g;
 const multipliedDice = /(\d+)?d(\d*)/;
 const operators = ['+', '-'];
 const calculate = eval;
 
-function validateLength(notation) {
+function validateLength(notation: string) {
   return notation.length <= 500;
 }
 
-function validateSyntax(notation) {
+function validateSyntax(notation: string) {
   return /^(\d|-[d\d]|\+[d\d]|d\d+)+$/g.test(notation);
 }
 
-function calculateTotal(total, expression) {
+function calculateTotal(total: number, expression: string) {
   return total + parseInt(expression, 10);
 }
 
-function validateTotalRolls(notation) {
+function validateTotalRolls(notation: string) {
   const multipliers = notation.match(/\d+d/g);
   if (!multipliers) return true;
   const totalRolls = multipliers.reduce(
@@ -27,7 +28,7 @@ function validateTotalRolls(notation) {
   return totalRolls <= 500;
 }
 
-export function validateDiceNotation(notation) {
+export function validateDiceNotation(notation: string | number) {
   const standardisedNotation = notation.toString().replace(whiteSpace, '').toLowerCase();
 
   const isValid =
@@ -38,17 +39,18 @@ export function validateDiceNotation(notation) {
   return isValid ? standardisedNotation : false;
 }
 
-function rollDice(diceType) {
-  return Math.floor(random() * diceType + 1).toString();
+function rollDice(diceType: string) {
+  return Math.floor(random() * Number(diceType) + 1).toString();
 }
 
-function rollAllDice(term) {
-  const [_, multiplier, diceType] = term.match(multipliedDice);
-  return Array.from({ length: multiplier || 1 }).map(() => rollDice(diceType));
+function rollAllDice(term: string) {
+  // Only called on terms that contain a d, so the pattern always matches.
+  const [, multiplier, diceType] = term.match(multipliedDice)!;
+  return Array.from({ length: Number(multiplier) || 1 }).map(() => rollDice(diceType));
 }
 
-function getRawTerms(notation) {
-  return Array.from(notation).reduce((terms, char) => {
+function getRawTerms(notation: string) {
+  return Array.from(notation).reduce<string[]>((terms, char) => {
     const currentTerm = terms[terms.length - 1];
     const isNewTerm =
       currentTerm === undefined || operators.includes(currentTerm) || operators.includes(char);
@@ -61,8 +63,8 @@ function getRawTerms(notation) {
   }, []);
 }
 
-function parseRawTerms(terms) {
-  return terms.map((term) => {
+function parseRawTerms(terms: string[]) {
+  return terms.map((term): DiceTerm => {
     if (term.includes('d')) {
       return {
         type: 'dice',
@@ -79,9 +81,9 @@ function parseRawTerms(terms) {
   });
 }
 
-function calculateResult(terms) {
+function calculateResult(terms: DiceTerm[]): number {
   const equation = terms.reduce((acc, term) => {
-    if (term.type === 'integer' || term.type === 'operator') {
+    if (term.type !== 'dice') {
       return `${acc}${term.term}`;
     }
     return `${acc}(${term.rolls.join('+')})`;
@@ -90,7 +92,7 @@ function calculateResult(terms) {
   return calculate(equation);
 }
 
-export default function roll(notation) {
+export default function roll(notation: string | number | undefined): DiceRoll {
   if (notation === undefined || notation === '') return { result: null };
 
   const standardisedNotation = validateDiceNotation(notation);

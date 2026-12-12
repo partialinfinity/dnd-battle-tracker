@@ -1,3 +1,3 @@
-const featureFlags = [];
+const featureFlags: string[] = [];
 
 export default featureFlags;

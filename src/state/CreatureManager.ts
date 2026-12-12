@@ -1,15 +1,41 @@
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import { monsterUrlFrom5eApiIndex } from '../client/dndBeyond';
-import { maxSpellSlots } from '../domain/spellcasting';
+import { isSpellLevel, maxSpellSlots } from '../domain/spellcasting';
 import conditionsData from '../domain/conditions';
 import Creatures from '../domain/creatures';
+import type { MonsterStats } from '../client/dnd5eapi';
+import type {
+  Battle,
+  Creature,
+  DiceRoll,
+  Note,
+  Spells,
+  SpellLevel,
+  SpellSlots,
+} from '../domain/types';
 
-function findCreature(creatures, creatureId) {
-  return creatures.find(({ id }) => creatureId === id);
+/** What the create creature form gives for one Creature. */
+export type CreatureStats = {
+  name: string;
+  number?: number;
+  initiative: DiceRoll;
+  healthPoints: number | null;
+  armorClass?: number | string | null;
+  stats?: MonsterStats | null;
+};
+
+// Callers pass the id of a Creature in the Battle.
+function findCreature(creatures: Creature[], creatureId: number) {
+  return creatures.find(({ id }) => creatureId === id) as Creature;
 }
 
-function updateAnnouncements(state, creatureNames, announcement, possessive) {
+function updateAnnouncements(
+  state: Battle,
+  creatureNames: string[],
+  announcement: string,
+  possessive = false,
+) {
   const others = creatureNames.length - 1;
   const othersAnnouncement = others > 0 ? ` and ${others} others` : '';
   const possessiveMod = possessive ? "'s" : '';
@@ -18,7 +44,12 @@ function updateAnnouncements(state, creatureNames, announcement, possessive) {
   return state.ariaAnnouncements.concat(ariaAnnouncement);
 }
 
-function updateCreature(state, id, updates, announcement) {
+function updateCreature(
+  state: Battle,
+  id: number,
+  updates: Partial<Creature>,
+  announcement?: string,
+): Battle {
   const newCreatures = [...state.creatures];
   const creatureIndex = newCreatures.findIndex((creature) => creature.id === id);
   const existingCreature = newCreatures[creatureIndex];
@@ -30,14 +61,14 @@ function updateCreature(state, id, updates, announcement) {
   return { ...state, creatures: newCreatures, ariaAnnouncements };
 }
 
-export function toggleSelect(state, creatureId) {
+export function toggleSelect(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreature(creatureId, (creature) =>
     creature.toggleSelect(),
   );
   const updatedCreatureIndex = creatures.getIndex(creatureId);
   const selectedCreatureCount = creatures.countSelected();
   const focusedCreature = selectedCreatureCount > 0 ? updatedCreatureIndex : undefined;
-  const updatedCreature = creatures.list[updatedCreatureIndex];
+  const updatedCreature = creatures.list[updatedCreatureIndex as number];
   const description = updatedCreature.selected ? 'selected' : 'unselected';
   const ariaAnnouncements = updateAnnouncements(state, [updatedCreature.name], description);
   return {
@@ -48,7 +79,7 @@ export function toggleSelect(state, creatureId) {
   };
 }
 
-export function killCreature(state, creatureId) {
+export function killCreature(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
     (creature) => creature.kill(state.round),
@@ -59,7 +90,7 @@ export function killCreature(state, creatureId) {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function stabilizeCreature(state, creatureId) {
+export function stabilizeCreature(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
     (creature) => creature.stabilize(),
@@ -70,13 +101,15 @@ export function stabilizeCreature(state, creatureId) {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function damageCreature(state, creatureId, damage) {
+export function damageCreature(state: Battle, creatureId: number, damage: number): Battle {
   if (damage < 0) {
     return state;
   }
 
   const creature = findCreature(state.creatures, creatureId);
-  let { healthPoints, temporaryHealthPoints } = creature;
+  // Arithmetic below coerces absent hit points as JavaScript always has.
+  let healthPoints = creature.healthPoints as number;
+  let temporaryHealthPoints = creature.temporaryHealthPoints as number | null;
 
   if (!healthPoints && !temporaryHealthPoints) {
     return state;
@@ -118,7 +151,7 @@ export function damageCreature(state, creatureId, damage) {
   );
 }
 
-export function healCreature(state, creatureId, health) {
+export function healCreature(state: Battle, creatureId: number, health: number): Battle {
   if (health < 0) {
     return state;
   }
@@ -129,9 +162,10 @@ export function healCreature(state, creatureId, health) {
     return state;
   }
 
-  let healthPoints = creature.healthPoints + health;
-  if (healthPoints > creature.maxHealthPoints) {
-    healthPoints = creature.maxHealthPoints;
+  let healthPoints = (creature.healthPoints as number) + health;
+  const maxHealthPoints = creature.maxHealthPoints as number;
+  if (healthPoints > maxHealthPoints) {
+    healthPoints = maxHealthPoints;
   }
 
   let { alive, conditions } = creature;
@@ -144,18 +178,20 @@ export function healCreature(state, creatureId, health) {
   return updateCreature(state, creatureId, { alive, healthPoints, conditions }, ariaAnnouncement);
 }
 
-export function getRawName(name) {
+export function getRawName(name: string) {
   return name.replace(/[0-9]|#/g, '').trim();
 }
 
-function getTotalSpellSlots(stats) {
+function getTotalSpellSlots(stats: MonsterStats | null | undefined): SpellSlots | null {
   const abilities = stats?.special_abilities;
-  const spellcastingAbility = Array.isArray(abilities) && abilities.find((_) => _.spellcasting);
+  const spellcastingAbility = Array.isArray(abilities)
+    ? abilities.find((_) => _.spellcasting)
+    : undefined;
   const srdSlots = spellcastingAbility?.spellcasting?.slots;
 
   if (!srdSlots) return null;
 
-  return Object.keys(maxSpellSlots).reduce((totalSlots, level, i) => {
+  return Object.keys(maxSpellSlots).reduce<SpellSlots>((totalSlots, level, i) => {
     const slots = Object.values(srdSlots)[i] || 0;
     return {
       ...totalSlots,
@@ -164,17 +200,18 @@ function getTotalSpellSlots(stats) {
   }, {});
 }
 
-function getTotalSpells(stats) {
+function getTotalSpells(stats: MonsterStats | null | undefined): Spells {
   const abilities = stats?.special_abilities;
-  const spellcastingAbility = Array.isArray(abilities) && abilities.find((_) => _.spellcasting);
+  const spellcastingAbility = Array.isArray(abilities)
+    ? abilities.find((_) => _.spellcasting)
+    : undefined;
   const srdSpells = spellcastingAbility?.spellcasting?.spells;
 
   if (!srdSpells) return {};
 
-  return srdSpells.reduce((spells, spell) => {
+  return srdSpells.reduce<Spells>((spells, spell) => {
     const { name, usage } = spell;
-    const type = usage?.type;
-    if (type !== 'per day') return spells;
+    if (usage?.type !== 'per day') return spells;
 
     const { times } = usage;
     const key = name.toLowerCase().replace(/\s/g, '');
@@ -189,9 +226,9 @@ function getTotalSpells(stats) {
 }
 
 export function createCreature(
-  creatureId,
-  { name, number, initiative, healthPoints, armorClass, stats },
-) {
+  creatureId: number,
+  { name, number, initiative, healthPoints, armorClass, stats }: CreatureStats,
+): Creature {
   const groupedName = number ? `${name} #${number}` : name;
   const index = stats?.index;
   const statBlock = index ? monsterUrlFrom5eApiIndex(index) : null;
@@ -199,12 +236,13 @@ export function createCreature(
 
   return {
     name: groupedName,
-    initiative: initiative.result,
+    // The form only creates a Creature from a valid roll.
+    initiative: initiative.result as number | null,
     initiativeRoll: initiative,
     initiativeTieBreaker: null,
     healthPoints: hp,
     maxHealthPoints: hp,
-    armorClass: armorClass || null,
+    armorClass: (armorClass as number) || null,
     temporaryHealthPoints: null,
     id: creatureId,
     alive: true,
@@ -221,7 +259,12 @@ export function createCreature(
   };
 }
 
-export function addNoteToCreature(state, creatureId, text, isCondition) {
+export function addNoteToCreature(
+  state: Battle,
+  creatureId: number,
+  text: string,
+  isCondition: boolean,
+): Battle {
   const creature = findCreature(state.creatures, creatureId);
 
   if (isCondition) {
@@ -245,7 +288,12 @@ export function addNoteToCreature(state, creatureId, text, isCondition) {
   return updateCreature(state, creatureId, { notes }, ariaAnnouncement);
 }
 
-export function updateNoteForCreature(state, creatureId, noteId, text) {
+export function updateNoteForCreature(
+  state: Battle,
+  creatureId: number,
+  noteId: number,
+  text: string,
+): Battle {
   const creature = findCreature(state.creatures, creatureId);
   if (!creature) return state;
   const existingNote = creature.notes.find(({ id }) => id === noteId);
@@ -262,7 +310,12 @@ export function updateNoteForCreature(state, creatureId, noteId, text) {
   return updateCreature(state, creatureId, { notes }, ariaAnnouncement);
 }
 
-export function removeNoteFromCreature(state, creatureId, note, isCondition) {
+export function removeNoteFromCreature(
+  state: Battle,
+  creatureId: number,
+  note: Pick<Note, 'text' | 'id'> | { text: string; id: string },
+  isCondition: boolean,
+): Battle {
   const creature = findCreature(state.creatures, creatureId);
 
   if (isCondition) {
@@ -276,12 +329,19 @@ export function removeNoteFromCreature(state, creatureId, note, isCondition) {
   return updateCreature(state, creatureId, { notes }, ariaAnnouncement);
 }
 
-export function addHitPointsToCreature(state, creatureId, hitPoints) {
+export function addHitPointsToCreature(
+  state: Battle,
+  creatureId: number,
+  hitPoints: number,
+): Battle {
   if (hitPoints <= 0) {
     return state;
   }
 
-  const { alive, healthPoints, maxHealthPoints, name } = findCreature(state.creatures, creatureId);
+  const creature = findCreature(state.creatures, creatureId);
+  const { alive, name } = creature;
+  const healthPoints = creature.healthPoints as number;
+  const maxHealthPoints = creature.maxHealthPoints as number;
 
   let newHitPoints;
 
@@ -305,7 +365,7 @@ export function addHitPointsToCreature(state, creatureId, hitPoints) {
   );
 }
 
-export function addArmorClassToCreature(state, creatureId, ac) {
+export function addArmorClassToCreature(state: Battle, creatureId: number, ac: number): Battle {
   if (ac < 0) {
     return state;
   }
@@ -315,7 +375,11 @@ export function addArmorClassToCreature(state, creatureId, ac) {
   return updateCreature(state, creatureId, { armorClass: ac }, ariaAnnouncement);
 }
 
-export function addTemporaryHealthToCreature(state, creatureId, health) {
+export function addTemporaryHealthToCreature(
+  state: Battle,
+  creatureId: number,
+  health: number,
+): Battle {
   if (health < 0) {
     return state;
   }
@@ -325,25 +389,33 @@ export function addTemporaryHealthToCreature(state, creatureId, health) {
   return updateCreature(state, creatureId, { temporaryHealthPoints: health }, ariaAnnouncement);
 }
 
-export function addInitiativeToCreature(state, creatureId, initiative) {
+export function addInitiativeToCreature(
+  state: Battle,
+  creatureId: number,
+  initiative: number,
+): Battle {
   const { creatures, activeCreature } = state;
   const creature = findCreature(creatures, creatureId);
-  const activeCreatureId = creatures[activeCreature]?.id;
+  const activeCreatureId = creatures[activeCreature as number]?.id;
   if (creature.id === activeCreatureId) return state;
   const ariaAnnouncement = `${creature.name}'s initiative is ${initiative}`;
   return updateCreature(state, creatureId, { initiative, initiativeRoll: null }, ariaAnnouncement);
 }
 
-export function addTieBreakerToCreature(state, creatureId, initiativeTieBreaker) {
+export function addTieBreakerToCreature(
+  state: Battle,
+  creatureId: number,
+  initiativeTieBreaker: number,
+): Battle {
   const { creatures, activeCreature } = state;
   const creature = findCreature(creatures, creatureId);
-  const activeCreatureId = creatures[activeCreature]?.id;
+  const activeCreatureId = creatures[activeCreature as number]?.id;
   if (creature.id === activeCreatureId) return state;
   const ariaAnnouncement = `${creature.name}'s initiative tie breaker is ${initiativeTieBreaker}`;
   return updateCreature(state, creatureId, { initiativeTieBreaker }, ariaAnnouncement);
 }
 
-export function lockCreature(state, creatureId) {
+export function lockCreature(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
     (creature) => creature.lock(),
@@ -354,7 +426,7 @@ export function lockCreature(state, creatureId) {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function unlockCreature(state, creatureId) {
+export function unlockCreature(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
     (creature) => creature.unlock(),
@@ -365,7 +437,7 @@ export function unlockCreature(state, creatureId) {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function shareCreature(state, creatureId) {
+export function shareCreature(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
     (creature) => creature.share(),
@@ -376,7 +448,7 @@ export function shareCreature(state, creatureId) {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function unshareCreature(state, creatureId) {
+export function unshareCreature(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
     (creature) => creature.unshare(),
@@ -387,7 +459,7 @@ export function unshareCreature(state, creatureId) {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function shareCreatureHitPoints(state, creatureId) {
+export function shareCreatureHitPoints(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
     (creature) => creature.shareHitPoints(),
@@ -403,7 +475,7 @@ export function shareCreatureHitPoints(state, creatureId) {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function unshareCreatureHitPoints(state, creatureId) {
+export function unshareCreatureHitPoints(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
     (creature) => creature.unshareHitPoints(),
@@ -419,7 +491,7 @@ export function unshareCreatureHitPoints(state, creatureId) {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function resetCreature(id, creature) {
+export function resetCreature(id: number, creature: Creature): Creature {
   const notes = creature.notes.map((note) => ({ ...note, appliedAtRound: 0, appliedAtSeconds: 0 }));
   const conditions = creature.conditions.map((condition) => ({
     ...condition,
@@ -437,10 +509,10 @@ export function resetCreature(id, creature) {
   };
 }
 
-export function isCreatureStable(creature) {
+export function isCreatureStable(creature: Creature) {
   const { alive, healthPoints, conditions } = creature;
 
-  if (!alive || healthPoints > 0) {
+  if (!alive || (healthPoints as number) > 0) {
     return false;
   }
 
@@ -450,7 +522,13 @@ export function isCreatureStable(creature) {
   return healthPoints === 0 || isUnconscious;
 }
 
-export function addTotalSpellSlots(state, creatureId, level, slots) {
+export function addTotalSpellSlots(
+  state: Battle,
+  creatureId: number,
+  level: string,
+  slots: number,
+): Battle {
+  if (!isSpellLevel(level)) return state;
   const max = maxSpellSlots[level];
   if (max === undefined || slots < 0 || slots > max) return state;
 
@@ -463,7 +541,7 @@ export function addTotalSpellSlots(state, creatureId, level, slots) {
   };
 
   const usedSlots = usedSpellSlots?.[level];
-  const totalBelowUsed = slots < usedSlots;
+  const totalBelowUsed = slots < (usedSlots as number);
 
   const newUsedSpellSlots = totalBelowUsed
     ? {
@@ -478,7 +556,13 @@ export function addTotalSpellSlots(state, creatureId, level, slots) {
   return updateCreature(state, creatureId, update, ariaAnnouncement);
 }
 
-export function addUsedSpellSlots(state, creatureId, level, slots) {
+export function addUsedSpellSlots(
+  state: Battle,
+  creatureId: number,
+  level: string,
+  slots: number,
+): Battle {
+  if (!isSpellLevel(level)) return state;
   const max = maxSpellSlots[level];
   if (max === undefined || slots < 0 || slots > max) return state;
 
@@ -486,7 +570,7 @@ export function addUsedSpellSlots(state, creatureId, level, slots) {
   const { usedSpellSlots, totalSpellSlots } = creature;
 
   const total = totalSpellSlots?.[level];
-  if (slots > total) return state;
+  if (slots > (total as number)) return state;
 
   const newUsedSpellSlots = {
     ...usedSpellSlots,
@@ -499,7 +583,7 @@ export function addUsedSpellSlots(state, creatureId, level, slots) {
   return updateCreature(state, creatureId, update, ariaAnnouncement);
 }
 
-export function addSpell(state, creatureId, spell) {
+export function addSpell(state: Battle, creatureId: number, spell: string): Battle {
   const creature = findCreature(state.creatures, creatureId);
   const { spells } = creature;
   const key = spell.replace(/\s/g, '').toLowerCase();
@@ -519,7 +603,12 @@ export function addSpell(state, creatureId, spell) {
   return updateCreature(state, creatureId, update, ariaAnnouncement);
 }
 
-export function addSpellTotalUses(state, creatureId, spellKey, uses) {
+export function addSpellTotalUses(
+  state: Battle,
+  creatureId: number,
+  spellKey: string,
+  uses: number,
+): Battle {
   if (uses < 0 || uses > 5) return state;
 
   const creature = findCreature(state.creatures, creatureId);
@@ -530,7 +619,7 @@ export function addSpellTotalUses(state, creatureId, spellKey, uses) {
 
   const { used } = oldSpell;
 
-  const newUsed = uses < used ? uses : used;
+  const newUsed = uses < (used as number) ? uses : used;
 
   const newSpells = {
     ...spells,
@@ -547,7 +636,12 @@ export function addSpellTotalUses(state, creatureId, spellKey, uses) {
   return updateCreature(state, creatureId, update, ariaAnnouncement);
 }
 
-export function addSpellUses(state, creatureId, spellKey, uses) {
+export function addSpellUses(
+  state: Battle,
+  creatureId: number,
+  spellKey: string,
+  uses: number,
+): Battle {
   if (uses < 0 || uses > 5) return state;
   const creature = findCreature(state.creatures, creatureId);
   const { spells } = creature;
@@ -556,7 +650,7 @@ export function addSpellUses(state, creatureId, spellKey, uses) {
   if (!oldSpell) return state;
 
   const { total } = oldSpell;
-  if (uses > total) return state;
+  if (uses > (total as number)) return state;
 
   const newSpells = {
     ...spells,

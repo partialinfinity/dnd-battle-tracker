@@ -1,15 +1,18 @@
 import Creatures from '../domain/creatures';
 import Encounter from '../domain/Encounter';
 import { addInitiativeError } from './ErrorManager';
+import type MissingInitiativeError from '../domain/MissingInitiativeError';
+import type CreatureModel from '../domain/creature';
+import type { Battle, Creature } from '../domain/types';
 
-function findCreatureIndex(creatures, creature) {
-  return creatures.findIndex(({ id }) => creature.id === id);
+function findCreatureIndex(creatures: Creature[], creature: Creature | undefined) {
+  return creatures.findIndex(({ id }) => creature?.id === id);
 }
 
-function sortCreatures(creatures) {
+function sortCreatures(creatures: Creature[]) {
   return creatures.sort((creatureA, creatureB) => {
-    const initiativeA = creatureA.initiative;
-    const initiativeB = creatureB.initiative;
+    const initiativeA = creatureA.initiative ?? 0;
+    const initiativeB = creatureB.initiative ?? 0;
 
     if (initiativeA === initiativeB) {
       const tieBreakerA = creatureA.initiativeTieBreaker || 0;
@@ -21,15 +24,19 @@ function sortCreatures(creatures) {
   });
 }
 
-export function sortByInitiative(creatures, activeCreature, round) {
-  const initialActiveCreature = creatures[activeCreature];
+export function sortByInitiative(
+  creatures: Creature[],
+  activeCreature: number | null | undefined,
+  round: number,
+): [Creature[], number | null | undefined] {
+  const initialActiveCreature = activeCreature == null ? undefined : creatures[activeCreature];
   const sortedCreatures = sortCreatures(creatures);
   const currentlyActiveCreature =
     round > 0 ? findCreatureIndex(sortedCreatures, initialActiveCreature) : activeCreature;
   return [sortedCreatures, currentlyActiveCreature];
 }
 
-function getNextTurnAnnouncement(state, activeCreature) {
+function getNextTurnAnnouncement(state: Battle, activeCreature: CreatureModel | null) {
   if (!activeCreature) return state.ariaAnnouncements;
 
   const { name, alive } = activeCreature;
@@ -41,7 +48,7 @@ function getNextTurnAnnouncement(state, activeCreature) {
   return state.ariaAnnouncements.concat([ariaAnnouncement]);
 }
 
-export function nextInitiative(state) {
+export function nextInitiative(state: Battle): Battle {
   const {
     creatures: originalCreatures,
     round: originalRound,
@@ -52,8 +59,8 @@ export function nextInitiative(state) {
   const encounter = new Encounter(
     new Creatures(originalCreatures),
     originalRound,
-    originalTurn,
-    originalTurns,
+    originalTurn ?? null,
+    originalTurns ?? [],
   );
 
   try {
@@ -74,18 +81,19 @@ export function nextInitiative(state) {
       turns,
     };
   } catch (e) {
-    const { name, id } = e.creature;
+    const { name, id } = (e as MissingInitiativeError).creature;
     return addInitiativeError(state, name, id);
   }
 }
 
-export function getInitiative(state) {
+export function getInitiative(state: Battle): [number, string, number | null] {
   const { creatures, round, activeCreature } = state;
   if (creatures.length === 0 || round === 0) {
     return [0, '', null];
   }
 
-  const { name, id } = creatures[activeCreature];
+  // Once the battle has started, a Creature is always active.
+  const { name, id } = creatures[activeCreature as number];
 
   return [round, name, id];
 }

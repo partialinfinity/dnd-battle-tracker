@@ -1,9 +1,13 @@
 import { resetCreature } from './CreatureManager';
 import packageJson from '../../package.json';
+import type { Battle } from '../domain/types';
+
+/** A Battle's Battle ID and its secret, which only the Dungeon Master holds. */
+export type BattleIdentity = { battleId: string; battleSecret: string };
 
 // A Battle's sharing: 'notShared', 'sharing' or 'suspended'. Its Battle ID and
 // secret are absent until the first Start Sharing, and kept until Stop Sharing.
-export function newBattleState() {
+export function newBattleState(): Battle {
   return {
     creatures: [],
     creatureIdCount: 0,
@@ -19,7 +23,7 @@ export function newBattleState() {
   };
 }
 
-export function resetBattle(state) {
+export function resetBattle(state: Battle): Battle {
   const {
     creatures,
     ariaAnnouncements: currentAriaAnnouncements,
@@ -42,14 +46,16 @@ export function resetBattle(state) {
   };
 }
 
-function announce(state, announcement) {
+function announce(state: Battle, announcement: string) {
   return state.ariaAnnouncements.concat([announcement]);
 }
 
 // newIdentity is used only when the Battle has no Battle ID yet.
-export function startSharing(state, newIdentity) {
-  const hasIdentity = state.battleId && state.battleSecret;
-  const { battleId, battleSecret } = hasIdentity ? state : newIdentity;
+export function startSharing(state: Battle, newIdentity: BattleIdentity): Battle {
+  const { battleId, battleSecret } =
+    state.battleId && state.battleSecret
+      ? { battleId: state.battleId, battleSecret: state.battleSecret }
+      : newIdentity;
   return {
     ...state,
     battleId,
@@ -59,7 +65,7 @@ export function startSharing(state, newIdentity) {
   };
 }
 
-export function suspendSharing(state) {
+export function suspendSharing(state: Battle): Battle {
   return {
     ...state,
     sharing: 'suspended',
@@ -67,11 +73,11 @@ export function suspendSharing(state) {
   };
 }
 
-export function resumeSharing(state) {
+export function resumeSharing(state: Battle): Battle {
   return { ...state, sharing: 'sharing', ariaAnnouncements: announce(state, 'sharing resumed') };
 }
 
-export function stopSharing(state) {
+export function stopSharing(state: Battle): Battle {
   return {
     ...state,
     battleId: undefined,

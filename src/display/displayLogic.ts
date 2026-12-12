@@ -1,4 +1,4 @@
-export function getDamageLevel(hp, maxHp) {
+export function getDamageLevel(hp: number, maxHp: number) {
   const injuredLevel = maxHp / 2;
   const badlyInjuredLevel = maxHp / 4;
 
@@ -21,7 +21,12 @@ export function getDamageLevel(hp, maxHp) {
   return { level: 'fine', display: 'Fine' };
 }
 
-export function getHitPointsBar(hitPoints, maxHitPoints, alive, showHitPoints) {
+export function getHitPointsBar(
+  hitPoints: number | null | undefined,
+  maxHitPoints: number,
+  alive: boolean,
+  showHitPoints: boolean,
+) {
   if (!alive) {
     return [0, 0];
   }
@@ -43,7 +48,11 @@ export function getHitPointsBar(hitPoints, maxHitPoints, alive, showHitPoints) {
   return [hitPointsPercentage, rightPercentage];
 }
 
-export function shouldShowHitPoints(hitPoints, hitPointsShared, playerSession) {
+export function shouldShowHitPoints(
+  hitPoints: number | null | undefined,
+  hitPointsShared: boolean,
+  playerSession: boolean,
+) {
   if (hitPoints === undefined || hitPoints === null) return false;
   if (!playerSession) return true;
   return hitPointsShared;

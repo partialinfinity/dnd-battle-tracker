@@ -1,7 +1,37 @@
 import { addCondition } from '../state/ConditionsManager';
+import type {
+  Condition,
+  Creature as CreatureData,
+  DiceRoll,
+  Note,
+  Spells,
+  SpellSlots,
+} from './types';
 
 export default class Creature {
-  constructor(data) {
+  data: CreatureData;
+  name: string;
+  initiative?: number | null;
+  initiativeRoll?: DiceRoll | null;
+  initiativeTieBreaker?: number | null;
+  healthPoints?: number | null;
+  maxHealthPoints?: number | null;
+  armorClass?: number | null;
+  temporaryHealthPoints?: number | null;
+  id: number;
+  alive: boolean;
+  conditions: Condition[];
+  notes: Note[];
+  locked: boolean;
+  shared: boolean;
+  hitPointsShared: boolean;
+  statBlock?: string | null;
+  totalSpellSlots?: SpellSlots | null;
+  usedSpellSlots?: SpellSlots | null;
+  spells?: Spells;
+  selected?: boolean;
+
+  constructor(data: CreatureData) {
     const {
       name,
       initiative,
@@ -104,7 +134,7 @@ export default class Creature {
     });
   }
 
-  kill(round) {
+  kill(round: number) {
     const healthPoints = this.healthPoints === undefined ? undefined : 0;
     const conditions = addCondition('Unconscious', this, round);
 
@@ -124,7 +154,7 @@ export default class Creature {
     });
   }
 
-  serialize() {
+  serialize(): CreatureData {
     return {
       name: this.name,
       initiative: this.initiative,

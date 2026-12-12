@@ -1,12 +1,21 @@
 import Creatures from '../domain/creatures';
 import { createCreature } from './CreatureManager';
 import { sortByInitiative } from './InitiativeManager';
+import type { Battle, Creature } from '../domain/types';
+import type { CreatureStats } from './CreatureManager';
 
-function findCreatureIndex(creatures, creature) {
+/** A Creature to add: its rolls are made once for each Creature added. */
+export type NewCreature = Omit<CreatureStats, 'initiative' | 'healthPoints'> & {
+  quantity?: number;
+  initiative: () => CreatureStats['initiative'];
+  healthPoints: () => CreatureStats['healthPoints'];
+};
+
+function findCreatureIndex(creatures: Creature[], creature: Creature) {
   return creatures.findIndex(({ id }) => creature.id === id);
 }
 
-export function removeCreature(state, creatureId) {
+export function removeCreature(state: Battle, creatureId: number): Battle {
   if (state.creatures === undefined) {
     return state;
   }
@@ -37,7 +46,12 @@ export function removeCreature(state, creatureId) {
   };
 }
 
-function createCreatures(creatureIdCount, creatures, creatureStats, quantity) {
+function createCreatures(
+  creatureIdCount: number,
+  creatures: Creature[],
+  creatureStats: Omit<NewCreature, 'quantity'>,
+  quantity: number,
+) {
   if (quantity <= 1) {
     const initiative = creatureStats.initiative();
     const healthPoints = creatureStats.healthPoints();
@@ -46,34 +60,32 @@ function createCreatures(creatureIdCount, creatures, creatureStats, quantity) {
   }
 
   const groupRegex = new RegExp(`^${creatureStats.name.toLowerCase()}\\s*#(\\d*)$`);
-  const groupMatch = (_) => _.name.toLowerCase().match(groupRegex);
+  const groupMatch = (_: Creature) => _.name.toLowerCase().match(groupRegex);
 
   const groupIndexes = creatures
     .filter((_) => groupMatch(_) !== null)
-    .map((_) => parseInt(groupMatch(_)[1], 10))
+    .map((_) => parseInt(groupMatch(_)![1], 10))
     .sort((a, b) => a - b);
 
   const groupSize = groupIndexes.length;
   const groupOffset = groupSize > 0 ? groupIndexes[groupSize - 1] : 0;
 
-  return Array(quantity)
-    .fill()
-    .map((_, i) => {
-      const { name } = creatureStats;
-      const number = i + 1 + groupOffset;
-      const initiative = creatureStats.initiative();
-      const healthPoints = creatureStats.healthPoints();
-      return createCreature(creatureIdCount + i, {
-        ...creatureStats,
-        initiative,
-        healthPoints,
-        name,
-        number,
-      });
+  return Array.from({ length: quantity }, (_, i) => {
+    const { name } = creatureStats;
+    const number = i + 1 + groupOffset;
+    const initiative = creatureStats.initiative();
+    const healthPoints = creatureStats.healthPoints();
+    return createCreature(creatureIdCount + i, {
+      ...creatureStats,
+      initiative,
+      healthPoints,
+      name,
+      number,
     });
+  });
 }
 
-export function addCreature(state, creature) {
+export function addCreature(state: Battle, creature: NewCreature): Battle {
   const { quantity, ...creatureStats } = creature;
   const creatureQuantity = quantity || 1;
 
@@ -107,12 +119,12 @@ export function addCreature(state, creature) {
   };
 }
 
-export function getCreatureList(state) {
+export function getCreatureList(state: Battle): [Creature[], number] {
   const { creatures } = state;
   return [creatures, creatures.length];
 }
 
-export function unselectAll(state) {
+export function unselectAll(state: Battle): Battle {
   const creatures = new Creatures(state.creatures)
     .updateAll((creature) => creature.unselect())
     .serialize();

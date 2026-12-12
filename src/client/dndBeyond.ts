@@ -1,4 +1,4 @@
-const monsterIndexMap = {
+const monsterIndexMap: Record<string, string> = {
   'giant-rat-diseased': 'diseased-giant-rat',
   'succubus-incubus': 'succubus',
   'swarm-of-beetles': 'swarm-of-insects-beetles',
@@ -25,7 +25,7 @@ const monsterIndexMap = {
   'werewolf-wolf': 'werewolf',
 };
 
-export function monsterUrlFrom5eApiIndex(index) {
+export function monsterUrlFrom5eApiIndex(index: unknown) {
   if (typeof index !== 'string' || index.length === 0) return null;
   const dndBeyondIndex = monsterIndexMap[index] || index;
   return `https://www.dndbeyond.com/monsters/${dndBeyondIndex}`;

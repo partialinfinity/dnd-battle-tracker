@@ -1,3 +1,5 @@
+export type ConditionData = { text: string; id: string; url: string };
+
 const conditionsData = {
   Blinded: {
     text: 'Blinded',
@@ -76,4 +78,10 @@ const conditionsData = {
   },
 };
 
-export default conditionsData;
+export type ConditionName = keyof typeof conditionsData;
+
+export function isConditionName(name: string): name is ConditionName {
+  return Object.hasOwn(conditionsData, name);
+}
+
+export default conditionsData satisfies Record<string, ConditionData>;

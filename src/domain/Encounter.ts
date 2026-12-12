@@ -1,14 +1,25 @@
 import MissingInitiativeError from './MissingInitiativeError';
+import Creatures from './creatures';
 
 export default class Encounter {
-  constructor(creatures = [], round = 0, turn = null, turns = []) {
+  creatures: Creatures;
+  round: number;
+  turn: number | null;
+  turns: number[];
+
+  constructor(
+    creatures: Creatures = new Creatures([]),
+    round = 0,
+    turn: number | null = null,
+    turns: number[] = [],
+  ) {
     this.round = round;
     this.turns = turns;
     this.turn = turn;
     this.creatures = creatures;
   }
 
-  nextTurn() {
+  nextTurn(): Encounter {
     if (this.creatures.count() === 0) return this;
 
     const creatureWithoutInitiative = this.creatures.findFirst(
@@ -29,7 +40,8 @@ export default class Encounter {
       return new Encounter(initiativeOrder, round, id, turns);
     }
 
-    const turn = initiativeOrder.getFirst().id;
+    // There is at least one Creature: count() was checked above.
+    const turn = initiativeOrder.getFirst()!.id;
     return new Encounter(initiativeOrder, this.round + 1, turn, [turn]);
   }
 }
