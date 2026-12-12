@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function ComboboxLabel(expanded, label, ariaLabel, dropdownId, onClick) {
   const style = {

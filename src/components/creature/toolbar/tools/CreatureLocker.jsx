@@ -1,4 +1,3 @@
-import React from 'react';
 import LockedIcon from '../../../icons/LockedIcon';
 
 function CreatureLocker({ creature, lockCreature, unlockCreature }) {

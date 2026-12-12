@@ -1,0 +1,8 @@
+dist/
+dist-offline/
+playwright-report/
+test-results/
+.wrangler/
+package-lock.json
+# Prose is left as written.
+*.md

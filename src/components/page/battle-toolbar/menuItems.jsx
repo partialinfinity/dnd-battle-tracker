@@ -32,7 +32,7 @@ export const dmItems = (
   shareEnabled,
   rulesSearchOpen,
   toggleRulesSearch,
-  fileSelector,
+  selectFile,
 ) => {
   const shareItems = __SHARING__
     ? [
@@ -62,7 +62,7 @@ export const dmItems = (
         icon: <SaveLoadIcon load />,
         label: 'Load battle',
         ref: React.createRef(),
-        onClick: () => fileSelector.current.click(),
+        onClick: selectFile,
       },
     ]
     : [];

@@ -1,4 +1,3 @@
-import React from 'react';
 
 function ShareIcon({ enabled }) {
   const fillOpacity = enabled ? '1' : '0';

@@ -1,4 +1,3 @@
-import React from 'react';
 import CreatureNoteList from './CreatureNoteList';
 import CreatureStatus from './CreatureStatus';
 import Spellcasting from './Spellcasting';

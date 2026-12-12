@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import BuyMeACoffee from '../page/BuyMeACoffee';
 
 export default function ViewSwitcher({ views }) {

@@ -1,4 +1,3 @@
-import React from 'react';
 
 function ExternalLink({
   url, children, className, title, ariaLabel, anchorRef, onClick,

@@ -1,4 +1,3 @@
-import React from 'react';
 import InitiativeIcon from '../../../icons/InitiativeIcon';
 import InitiativeTool from '../tools/InitiativeTool';
 import TieBreakerTool from '../tools/TieBreakerTool';

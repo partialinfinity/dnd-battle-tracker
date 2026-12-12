@@ -1,4 +1,3 @@
-/* eslint-disable import/no-extraneous-dependencies */
 const base = require('@playwright/test');
 
 // The only external requests the app may make in tests, each answered with a stub.

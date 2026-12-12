@@ -1,4 +1,3 @@
-import React from 'react';
 import ComboboxList from '../../form/ComboboxList';
 import RollGroupIcon from '../../icons/RollGroupIcon';
 import RollEachIcon from '../../icons/RollEachIcon';

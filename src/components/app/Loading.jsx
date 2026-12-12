@@ -1,4 +1,3 @@
-import React from 'react';
 import Title from '../page/Title';
 import LoadingIcon from '../icons/LoadingIcon';
 

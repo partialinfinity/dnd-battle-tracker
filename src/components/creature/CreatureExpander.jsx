@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import ExpandIcon from '../icons/ExpandIcon';
 import CollapseIcon from '../icons/CollapseIcon';
 import InitiativeIcon from '../icons/InitiativeIcon';

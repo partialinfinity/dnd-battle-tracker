@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import { useState, useContext } from 'react';
 import CrossIcon from '../../../../icons/CrossIcon';
 import Input from '../../../../form/Input';
 import { maxSpellsPerDay } from '../../../../../domain/spellcasting';

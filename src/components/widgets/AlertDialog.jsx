@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex */
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import isHotkey from 'is-hotkey';
 import ConfirmIcon from '../icons/ConfirmIcon';
 import CrossIcon from '../icons/CrossIcon';

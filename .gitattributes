@@ -1,0 +1,3 @@
+# LF everywhere, as Prettier writes and checks it, whatever the OS.
+* text=auto eol=lf
+*.png binary

@@ -1,4 +1,4 @@
-/* eslint-disable react/jsx-props-no-spreading */
+ 
 import React, { useImperativeHandle } from 'react';
 import roll, { validateDiceNotation } from '../../domain/dice';
 

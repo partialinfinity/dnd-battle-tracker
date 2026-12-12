@@ -1,4 +1,3 @@
-import React from 'react';
 import CreatureToolbarInput from './CreatureToolbarInput';
 import CrossIcon from '../../../icons/CrossIcon';
 

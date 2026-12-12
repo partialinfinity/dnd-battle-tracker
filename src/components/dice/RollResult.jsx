@@ -1,4 +1,3 @@
-import React from 'react';
 
 function Terms({ terms }) {
   if (terms.length === 1 && terms.findIndex(({ type }) => type === 'dice') === -1) return null;

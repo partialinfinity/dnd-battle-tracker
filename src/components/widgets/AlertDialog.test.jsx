@@ -1,4 +1,4 @@
-/* eslint-disable no-return-assign */
+ 
 import {
   getByRole,
   render,
@@ -6,7 +6,6 @@ import {
   fireEvent,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import React from 'react';
 import isHotkey from 'is-hotkey';
 import AlertDialog from './AlertDialog';
 

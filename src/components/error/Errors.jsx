@@ -1,4 +1,3 @@
-import React from 'react';
 import CrossIcon from '../icons/CrossIcon';
 
 export default function Errors({ errors, dismissErrors }) {
@@ -9,7 +8,7 @@ export default function Errors({ errors, dismissErrors }) {
           const isLast = i === errors.length - 1;
           const classes = isLast ? 'error-bar--error error-bar--error__last' : 'error-bar--error';
           return (
-            // eslint-disable-next-line react/no-array-index-key
+             
             <div className={classes} key={`error-${i}`}>
               {error.message || error}
             </div>

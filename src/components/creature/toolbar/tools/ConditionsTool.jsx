@@ -1,4 +1,3 @@
-import React from 'react';
 import conditionsData from '../../../../domain/conditions';
 
 export default function ConditionsTool({

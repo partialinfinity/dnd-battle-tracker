@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import isHotkey from 'is-hotkey';
 import Input from '../../../form/Input';
 
@@ -51,7 +51,7 @@ export default function CreatureToolbarInput({
 
   return (
     <Input
-      // eslint-disable-next-line react/jsx-props-no-spreading
+       
       {...props}
       value={value}
       handleChange={handleChange}

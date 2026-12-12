@@ -1,4 +1,3 @@
-import React from 'react';
 import NotesIcon from '../../../icons/AddNoteIcon';
 import NotesTool from '../tools/NotesTool';
 

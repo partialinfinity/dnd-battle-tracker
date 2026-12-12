@@ -1,4 +1,3 @@
-import React from 'react';
 import { maxSpellSlots, maxSpellsPerDay } from '../../domain/spellcasting';
 
 function isFull(total, used, key) {
@@ -10,7 +9,7 @@ function isFull(total, used, key) {
   return maxSpellsPerDay === used;
 }
 
-function useWideFormat(meters) {
+function isWideFormat(meters) {
   return meters.findIndex(({ label }) => label.length >= 15) > -1;
 }
 
@@ -85,7 +84,7 @@ export default function Spellcasting({
 
   if (meters.length === 0) return null;
 
-  const formatClass = useWideFormat(meters) ? 'spell-meters__wide' : 'spell-meters__slim';
+  const formatClass = isWideFormat(meters) ? 'spell-meters__wide' : 'spell-meters__slim';
 
   return (
     <div className={`avoid-break ${formatClass}`}>

@@ -1,4 +1,3 @@
-import React from 'react';
 import CreatureExpander from './CreatureExpander';
 
 function getName(expanded, active, name, multiColumn) {

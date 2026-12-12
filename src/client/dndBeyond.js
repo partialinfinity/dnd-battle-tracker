@@ -1,4 +1,3 @@
-/* eslint-disable import/prefer-default-export */
 const monsterIndexMap = {
   'giant-rat-diseased': 'diseased-giant-rat',
   'succubus-incubus': 'succubus',

@@ -1,4 +1,4 @@
-/* eslint-disable no-new */
+ 
 import { waitFor } from '@testing-library/react';
 import DmApp from './page-object-models/dmApp';
 import now from '../src/util/date';
@@ -13,7 +13,7 @@ const sharedFields = (sharedTimestamp) => ({
   sharedTimestamp,
 });
 
-const savedBattle = () => JSON.parse(global.localStorage.getItem('battle'));
+const savedBattle = () => JSON.parse(globalThis.localStorage.getItem('battle'));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -39,7 +39,7 @@ describe('Auto save/load', () => {
   });
 
   it('does not load a battle saved by a previous major version of the application', async () => {
-    global.localStorage.setItem('battle', JSON.stringify({
+    globalThis.localStorage.setItem('battle', JSON.stringify({
       ...defaultState,
       shareEnabled: false,
       battleTrackerVersion: '0.1.0',
@@ -52,7 +52,7 @@ describe('Auto save/load', () => {
   it("keeps a shared battle's sharing fields when it is loaded and saved again", async () => {
     const nowMs = Date.now();
     now.mockReturnValue(nowMs);
-    global.localStorage.setItem('battle', JSON.stringify({
+    globalThis.localStorage.setItem('battle', JSON.stringify({
       ...defaultState,
       ...sharedFields(nowMs),
     }));
@@ -65,7 +65,7 @@ describe('Auto save/load', () => {
   it("keeps a shared battle's sharing fields when it is reset", async () => {
     const nowMs = Date.now();
     now.mockReturnValue(nowMs);
-    global.localStorage.setItem('battle', JSON.stringify({
+    globalThis.localStorage.setItem('battle', JSON.stringify({
       ...defaultState,
       ...sharedFields(nowMs),
     }));
@@ -106,7 +106,7 @@ describe('Auto save/load', () => {
   it('unshares a battle if it was shared more than 12 hours ago', async () => {
     const nowMs = Date.now();
     now.mockReturnValue(nowMs);
-    global.localStorage.setItem('battle', JSON.stringify({
+    globalThis.localStorage.setItem('battle', JSON.stringify({
       ...defaultState,
       ...sharedFields(nowMs - 12 * 60 * 60 * 1000),
     }));
@@ -121,7 +121,7 @@ describe('Auto save/load', () => {
   });
 
   it('does not save errors', async () => {
-    global.localStorage.setItem('battle', JSON.stringify({
+    globalThis.localStorage.setItem('battle', JSON.stringify({
       ...defaultState,
       shareEnabled: false,
       errors: ['An error'],
@@ -132,7 +132,7 @@ describe('Auto save/load', () => {
 
   it('shows an error if loading a battle fails', async () => {
     vi.spyOn(Storage.prototype, 'getItem');
-    global.localStorage.getItem.mockImplementation(() => {
+    globalThis.localStorage.getItem.mockImplementation(() => {
       throw new Error('oops');
     });
     new DmApp();
@@ -140,14 +140,14 @@ describe('Auto save/load', () => {
   });
 
   it('shows an error if the loaded battle was invalid', async () => {
-    global.localStorage.setItem('battle', 'invalid');
+    globalThis.localStorage.setItem('battle', 'invalid');
     new DmApp();
     await DmApp.assertError('Cannot autoload battle. An unexpected error occured');
   });
 
   it('shows an error if saving a battle fails', async () => {
     vi.spyOn(Storage.prototype, 'setItem');
-    global.localStorage.setItem.mockImplementation(() => {
+    globalThis.localStorage.setItem.mockImplementation(() => {
       throw new Error('oops');
     });
     new DmApp();
@@ -156,19 +156,19 @@ describe('Auto save/load', () => {
 
   it('stops auto-saving after an error', async () => {
     vi.spyOn(Storage.prototype, 'setItem');
-    global.localStorage.setItem.mockImplementation(() => {
+    globalThis.localStorage.setItem.mockImplementation(() => {
       throw new Error('oops');
     });
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     await dmApp.createCreatureForm.addCreature('goblin');
-    const saves = global.localStorage.setItem.mock.calls.filter((call) => call[0] === 'battle');
+    const saves = globalThis.localStorage.setItem.mock.calls.filter((call) => call[0] === 'battle');
     expect(saves).toHaveLength(1);
   });
 
   it('will warn the user about losing data when they close the app if there was an error saving', async () => {
     vi.spyOn(Storage.prototype, 'setItem');
-    global.localStorage.setItem.mockImplementation(() => {
+    globalThis.localStorage.setItem.mockImplementation(() => {
       throw new Error('oops');
     });
     const dmApp = new DmApp();

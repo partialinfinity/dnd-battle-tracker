@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import UncheckedIcon from '../icons/UncheckedIcon';
 import InitiativeIcon from '../icons/InitiativeIcon';
 

@@ -1,4 +1,3 @@
-import React from 'react';
 import DungeonMasterAppWrapper from './DungeonMasterAppWrapper';
 import ErrorBoundary from '../error/ErrorBoundary';
 

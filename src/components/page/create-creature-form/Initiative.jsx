@@ -1,4 +1,3 @@
-import React from 'react';
 import Input from '../../form/Input';
 import RollGroupIcon from '../../icons/RollGroupIcon';
 import RollEachIcon from '../../icons/RollEachIcon';

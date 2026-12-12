@@ -39,14 +39,14 @@ describe('While sharing is off', () => {
   });
 
   it('shows no Player session link for a Battle that was being shared', async () => {
-    global.localStorage.setItem('battle', JSON.stringify({
+    globalThis.localStorage.setItem('battle', JSON.stringify({
       ...defaultState,
       shareEnabled: true,
       battleCreated: true,
       battleId: 'some-battle-id',
       sharedTimestamp: Date.now(),
     }));
-    new DmApp(); // eslint-disable-line no-new
+    new DmApp();  
     await DmApp.assertCreatureVisible('Wellby');
     expect(screen.queryByText(/Player session/)).toBeNull();
   });

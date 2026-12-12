@@ -1,6 +1,5 @@
-/* eslint-disable react/jsx-one-expression-per-line */
-/* eslint-disable max-len */
-import React from 'react';
+ 
+ 
 import ExternalLink from '../page/ExternalLink';
 import CreatureMenuIcon from '../icons/CreatureMenuIcon';
 import ShareIcon from '../icons/ShareIcon';

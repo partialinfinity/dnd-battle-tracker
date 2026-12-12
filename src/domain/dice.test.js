@@ -1,11 +1,11 @@
 import roll from './dice';
 
 beforeEach(() => {
-  vi.spyOn(global.Math, 'random').mockReturnValue(0.999999);
+  vi.spyOn(globalThis.Math, 'random').mockReturnValue(0.999999);
 });
 
 afterEach(() => {
-  vi.spyOn(global.Math, 'random').mockRestore();
+  vi.spyOn(globalThis.Math, 'random').mockRestore();
 });
 
 describe('roll result', () => {
@@ -48,7 +48,7 @@ describe('roll result', () => {
     ['d6', 4],
     ['d4', 3],
   ])('returns the result of a single dice roll described by %p when Math.random returns 0.5', (notation, total) => {
-    vi.spyOn(global.Math, 'random').mockReturnValue(0.5);
+    vi.spyOn(globalThis.Math, 'random').mockReturnValue(0.5);
     const { result } = roll(notation);
     expect(result).toBe(total);
   });
@@ -62,7 +62,7 @@ describe('roll result', () => {
     ['d6', 1],
     ['d4', 1],
   ])('returns the result of a single dice roll described by %p when Math.random returns 0', (notation, total) => {
-    vi.spyOn(global.Math, 'random').mockReturnValue(0);
+    vi.spyOn(globalThis.Math, 'random').mockReturnValue(0);
     const { result } = roll(notation);
     expect(result).toBe(total);
   });
@@ -82,7 +82,7 @@ describe('roll result', () => {
     [0.9, 6],
     [0.99, 6],
   ])('returns an approximately uniform distribution of integer results for dice rolls - Math.random returns %p', (random, total) => {
-    vi.spyOn(global.Math, 'random').mockReturnValue(random);
+    vi.spyOn(globalThis.Math, 'random').mockReturnValue(random);
     const { result } = roll('d6');
     expect(result).toBe(total);
   });

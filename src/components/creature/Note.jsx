@@ -1,4 +1,3 @@
-import React from 'react';
 import Timer from '../page/Timer';
 
 export default function Note({

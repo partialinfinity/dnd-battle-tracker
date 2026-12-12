@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import isHotkey from 'is-hotkey';
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import getMonster from '../../../domain/monster';
@@ -18,8 +18,7 @@ function CreateCreatureForm({
     healthPoints: '',
     armorClass: '',
     quantity: 1,
-    submitted: false,
-    rollEachInitiative: false,
+      rollEachInitiative: false,
     rollEachHp: false,
     dexterityModifier: 0,
     stats: null,
@@ -47,13 +46,6 @@ function CreateCreatureForm({
     setState(initialState);
     nameInput.current.focus();
   };
-
-  useEffect(() => {
-    const { submitted } = state;
-    if (submitted) {
-      resetForm();
-    }
-  }, [state.submitted]);
 
   const handleChange = (event) => {
     event.persist();
@@ -106,7 +98,7 @@ function CreateCreatureForm({
 
     propsCreateCreature(creature);
 
-    setState((prevState) => ({ ...prevState, submitted: true }));
+    resetForm();
   };
 
   const toggleRollEachInitiative = () => {
