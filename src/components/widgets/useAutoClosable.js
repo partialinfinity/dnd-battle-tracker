@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 export default function useAutoClosable({
   closable = true,
@@ -6,15 +6,20 @@ export default function useAutoClosable({
   onClickToClose,
   onTabToClose,
   onEscapeToClose,
-  onEscapeDeps,
 }) {
+  // Effect events: the listeners stay subscribed while closable, and always
+  // call the latest handlers.
+  const clickToClose = useEffectEvent((e) => onClickToClose(e));
+  const tabToClose = useEffectEvent((e) => onTabToClose(e));
+  const escapeToClose = useEffectEvent((e) => onEscapeToClose(e));
+
   useEffect(() => {
     if (closable) {
       const wrapper = document.getElementById(wrapperId);
       const clickToCloseHandler = (e) => {
         const clickOutsideWrapper = wrapper && !wrapper.contains(e.target);
         if (clickOutsideWrapper) {
-          onClickToClose(e);
+          clickToClose(e);
         }
       };
       document.addEventListener('click', clickToCloseHandler);
@@ -22,7 +27,7 @@ export default function useAutoClosable({
       return () => document.removeEventListener('click', clickToCloseHandler);
     }
     return undefined;
-  }, [closable]);
+  }, [closable, wrapperId]);
 
   useEffect(() => {
     if (closable) {
@@ -31,7 +36,7 @@ export default function useAutoClosable({
         if (e.keyCode === 9) {
           const focusOutsideComboBox = wrapper && !wrapper.contains(e.target);
           if (focusOutsideComboBox) {
-            onTabToClose(e);
+            tabToClose(e);
           }
         }
       };
@@ -40,14 +45,14 @@ export default function useAutoClosable({
       return () => document.removeEventListener('keyup', tabToCloseHandler);
     }
     return undefined;
-  }, [closable]);
+  }, [closable, wrapperId]);
 
   useEffect(() => {
     if (closable) {
       const wrapper = document.getElementById(wrapperId);
       const escapeToCloseHandler = (e) => {
         if (e.keyCode === 27 && !e.target?.id?.includes('alertdialog')) {
-          onEscapeToClose(e);
+          escapeToClose(e);
         }
       };
       wrapper.addEventListener('keydown', escapeToCloseHandler);
@@ -55,5 +60,5 @@ export default function useAutoClosable({
       return () => wrapper.removeEventListener('keydown', escapeToCloseHandler);
     }
     return undefined;
-  }, [closable, ...onEscapeDeps]);
+  }, [closable, wrapperId]);
 }

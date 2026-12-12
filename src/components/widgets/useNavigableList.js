@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 
 function isModified(e) {
   return e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
@@ -76,14 +76,18 @@ export default function useNavigableList({
       return () => parent.removeEventListener('keydown', hotKeyHandler);
     }
     return null;
-  }, [items, onNavigate]);
+  }, [items, onNavigate, horizontal, parentRef]);
 
   const focusItem = (i) => {
     if (i !== null) items[i].ref.current.focus();
   };
 
+  const autoFocus = useEffectEvent((i) => {
+    if (autoManageFocus) focusItem(i);
+  });
+
   useEffect(() => {
-    if (autoManageFocus) focusItem(focusedItem);
+    autoFocus(focusedItem);
   }, [focusedItem]);
 
   return [focusedItem, setFocusedItem];

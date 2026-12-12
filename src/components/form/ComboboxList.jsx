@@ -144,7 +144,6 @@ export default function ComboboxList({
     onClickToClose: close,
     onTabToClose: close,
     onEscapeToClose: handleEscape,
-    onEscapeDeps: [showList],
   });
 
   return (

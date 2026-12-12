@@ -121,7 +121,7 @@ export function useAutoSave({ state, setState }) {
         window.onbeforeunload = () => true;
       }
     }
-  }, [state]);
+  }, [state, setState]);
 }
 
 export function isSaveLoadSupported() {

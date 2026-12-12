@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
 import Creatures from '../page/Creatures';
@@ -57,10 +57,13 @@ function PlayerApp({
     }
   };
 
-  useEffect(() => {
-    window.addEventListener('keydown', hotKeyHandler);
+  const onHotKey = useEffectEvent((e) => hotKeyHandler(e));
 
-    return () => window.removeEventListener('keydown', hotKeyHandler);
+  useEffect(() => {
+    const listener = (e) => onHotKey(e);
+    window.addEventListener('keydown', listener);
+
+    return () => window.removeEventListener('keydown', listener);
   }, []);
 
   const loading = !getData && !syncData;
