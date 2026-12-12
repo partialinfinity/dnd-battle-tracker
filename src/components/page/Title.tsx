@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import ExternalLink from './ExternalLink';
 
-function ErrorSubTitle() {
-  return 'Something went wrong!';
-}
+type PlayerLink = { url: string | null; copied: boolean };
 
-function DungeonMasterSubTitle({ battleId }) {
-  const [playerLink, setPlayerLink] = useState({ url: null, copied: false });
+function DungeonMasterSubTitle({ battleId }: { battleId?: string }) {
+  const [playerLink, setPlayerLink] = useState<PlayerLink>({ url: null, copied: false });
 
   useEffect(() => {
     if (battleId) {
@@ -41,35 +40,33 @@ function DungeonMasterSubTitle({ battleId }) {
   );
 }
 
-function SubTitle({ error, playerSession, battleId }) {
-  if (error) {
-    return <ErrorSubTitle />;
-  }
+type TitleProps = {
+  shareEnabled?: boolean;
+  battleId?: string;
+  playerSession?: boolean;
+  error?: boolean;
+};
 
-  if (playerSession) {
-    return `Player Session ${battleId}`;
-  }
-
+// The one place that decides the subtitle, or that there is none. Both
+// sharing subtitles compile out while sharing is off.
+function subTitle({ shareEnabled, battleId, playerSession, error }: TitleProps): ReactNode {
+  if (error) return 'Something went wrong!';
   if (!__SHARING__) return null;
-
-  return <DungeonMasterSubTitle battleId={battleId} />;
+  if (playerSession) return `Player Session ${battleId}`;
+  if (shareEnabled) return <DungeonMasterSubTitle battleId={battleId} />;
+  return null;
 }
 
-export default function Title({ shareEnabled, battleId, playerSession, error }) {
-  const showSubtitle = error || (__SHARING__ && shareEnabled) || playerSession;
-
-  const titleClasses = `main-title ${showSubtitle ? 'main-title__short' : ''}`;
+export default function Title(props: TitleProps) {
+  const subtitle = subTitle(props);
+  const titleClasses = `main-title ${subtitle ? 'main-title__short' : ''}`;
 
   return (
     <>
       <h1 className={titleClasses}>
         <ExternalLink url="/">D&D Battle Tracker</ExternalLink>
       </h1>
-      {showSubtitle && (
-        <h2 className="sub-title">
-          <SubTitle error={error} playerSession={playerSession} battleId={battleId} />
-        </h2>
-      )}
+      {subtitle && <h2 className="sub-title">{subtitle}</h2>}
     </>
   );
 }
