@@ -24,6 +24,10 @@ _Avoid_: encounter, game, session
 A participant in a Battle, whether a player character, monster or NPC.
 _Avoid_: combatant, entity, token
 
+**Offline Download**:
+The single-file copy of the Dungeon Master's tool attached to each release, which runs without the internet and can't share a Battle.
+_Avoid_: offline build, release zip, offline mode
+
 ### Sharing
 
 **Shared Battle**:
