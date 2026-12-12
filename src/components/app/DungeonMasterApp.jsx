@@ -88,7 +88,7 @@ function DungeonMasterApp({ state, setState }) {
 
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
       e.preventDefault();
-      updateBattle(toggleRulesSearch)();
+      toggleRulesSearch();
     }
   };
 
@@ -147,7 +147,6 @@ function DungeonMasterApp({ state, setState }) {
   const battleManagement = useMemo(
     () => ({
       toggleShare: updateBattle(toggleSync),
-      toggleRulesSearch: updateBattle(toggleRulesSearch),
       resetBattle: updateBattle(resetBattle),
       saveBattle: updateBattle(save),
       loadBattle: async (file) => {

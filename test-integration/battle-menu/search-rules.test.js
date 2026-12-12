@@ -1,6 +1,14 @@
 import DmApp from '../page-object-models/dmApp';
 
 describe('Search rules - DM', () => {
+  test('opens the rules search panel with a hotkey and keeps the battle', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    dmApp.rulesSearchBar.toggleByHotkey();
+    await dmApp.rulesSearchBar.assertOpen();
+    await DmApp.assertCreatureList(['goblin']);
+  });
+
   test('closes the Battle Menu', async () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
