@@ -8,6 +8,19 @@ vi.mock('../util/fileSystem');
 vi.mock('../util/localStorage');
 vi.mock('../util/date');
 
+const sharedIdentity = {
+  battleId: 'QS2WP9G5QWVB',
+  battleSecret: '000102030405060708090a0b0c0d0e0f',
+};
+
+// What the AppSync-era sharing saved in a Battle.
+const oldSharedFields = {
+  shareEnabled: true,
+  battleCreated: true,
+  battleId: 'V1StGXR8_Z5',
+  sharedTimestamp: 1743339621000,
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
   now.mockReturnValue(1743339621000);
@@ -70,30 +83,49 @@ describe('load', () => {
     expect(loadedFileContents).toEqual(expectedFileContents);
   });
 
-  it('keeps battle sharing data of current session', async () => {
+  it('opens a Battle that was being shared Suspended, on the same Battle ID', async () => {
     const { ariaAnnouncements, ...fileContents } = defaultState;
-    FileSystem.load.mockResolvedValue(JSON.stringify(fileContents));
+    FileSystem.load.mockResolvedValue(
+      JSON.stringify({ ...fileContents, ...sharedIdentity, sharing: 'sharing' }),
+    );
 
-    const state = {
-      ...defaultState,
-      loaded: true,
-      battleId: '123',
-      battleCreated: true,
-      shareEnabled: true,
-    };
+    const loaded = await load(defaultState, file);
 
-    const loadedFileContents = await load(state, file);
-
-    const { calls } = FileSystem.load.mock;
-    expect(calls.length).toBe(1);
-    expect(calls[0][0]).toBe(file);
-    const expectedFileContents = {
-      ...state,
-      ariaAnnouncements: ['battle loaded'],
-    };
-    expect(loadedFileContents).toEqual(expectedFileContents);
+    expect(loaded).toMatchObject({ ...sharedIdentity, sharing: 'suspended' });
   });
 
+  it('keeps a Suspended Battle Suspended', async () => {
+    FileSystem.load.mockResolvedValue(
+      JSON.stringify({ ...defaultState, ...sharedIdentity, sharing: 'suspended' }),
+    );
+    expect(await load(defaultState, file)).toMatchObject({
+      ...sharedIdentity,
+      sharing: 'suspended',
+    });
+  });
+
+  it('replaces the sharing of the Battle it loads over', async () => {
+    FileSystem.load.mockResolvedValue(JSON.stringify(defaultState));
+    const current = { ...defaultState, ...sharedIdentity, sharing: 'sharing' };
+
+    const loaded = await load(current, file);
+
+    expect(loaded.sharing).toBe('notShared');
+    expect(loaded.battleId).toBeUndefined();
+    expect(loaded.battleSecret).toBeUndefined();
+  });
+
+  it('loads a Battle saved by the old sharing as not shared', async () => {
+    FileSystem.load.mockResolvedValue(JSON.stringify({ ...defaultState, ...oldSharedFields }));
+
+    const loaded = await load(defaultState, file);
+
+    expect(loaded.sharing).toBe('notShared');
+    expect(loaded.battleId).toBeUndefined();
+    expect(loaded).not.toHaveProperty('shareEnabled');
+    expect(loaded).not.toHaveProperty('battleCreated');
+    expect(loaded).not.toHaveProperty('sharedTimestamp');
+  });
   it('resets errors on load', async () => {
     const state = {
       ...defaultState,
@@ -207,64 +239,40 @@ describe('autoLoad', () => {
     expect(loadedBattle).toEqual(expectedBattle);
   });
 
-  it('keeps battle sharing data of the auto saved battle', async () => {
-    const loadedSate = {
-      ...defaultState,
-      sharedTimestamp: 1743339621000,
-      battleId: '123',
-      battleCreated: true,
-      shareEnabled: true,
-    };
-    getLocalState.mockReturnValue(JSON.stringify(loadedSate));
-
-    const initialState = {
-      ...defaultState,
-      battleId: undefined,
-      battleCreated: false,
-      shareEnabled: false,
-      sharedTimestamp: null,
-    };
-    const loadedFileContents = await autoLoad(initialState);
-
-    const expectedFileContents = {
-      ...loadedSate,
-      loaded: true,
-      ariaAnnouncements: ['battle loaded'],
-    };
-    expect(loadedFileContents).toEqual(expectedFileContents);
+  it('keeps a shared Battle sharing on the same Battle ID after a reload', async () => {
+    getLocalState.mockReturnValue(
+      JSON.stringify({ ...defaultState, ...sharedIdentity, sharing: 'sharing' }),
+    );
+    expect(await autoLoad(defaultState)).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
   });
 
-  it('resets battle sharing data of the auto saved battle if it was saved more than 12 hours ago', async () => {
-    const loadedSate = {
-      ...defaultState,
-      sharedTimestamp: 1743253217000,
-      battleId: '123',
-      battleCreated: true,
-      shareEnabled: true,
-    };
-    getLocalState.mockReturnValue(JSON.stringify(loadedSate));
-
-    const initialState = {
-      ...defaultState,
-      battleId: undefined,
-      battleCreated: false,
-      shareEnabled: false,
-      sharedTimestamp: null,
-    };
-    const loadedFileContents = await autoLoad(initialState);
-
-    const expectedFileContents = {
-      ...defaultState,
-      battleId: undefined,
-      battleCreated: false,
-      shareEnabled: false,
-      sharedTimestamp: null,
-      loaded: true,
-      ariaAnnouncements: ['battle loaded'],
-    };
-    expect(loadedFileContents).toEqual(expectedFileContents);
+  it('keeps a Suspended Battle Suspended after a reload', async () => {
+    getLocalState.mockReturnValue(
+      JSON.stringify({ ...defaultState, ...sharedIdentity, sharing: 'suspended' }),
+    );
+    expect(await autoLoad(defaultState)).toMatchObject({ ...sharedIdentity, sharing: 'suspended' });
   });
 
+  it('autoloads a Battle saved by the old sharing as not shared', async () => {
+    getLocalState.mockReturnValue(JSON.stringify({ ...defaultState, ...oldSharedFields }));
+
+    const loaded = await autoLoad(defaultState);
+
+    expect(loaded.sharing).toBe('notShared');
+    expect(loaded.battleId).toBeUndefined();
+    expect(loaded).not.toHaveProperty('shareEnabled');
+    expect(loaded).not.toHaveProperty('battleCreated');
+    expect(loaded).not.toHaveProperty('sharedTimestamp');
+  });
+
+  it('does not share a Battle whose Battle ID does not match a secret', async () => {
+    getLocalState.mockReturnValue(
+      JSON.stringify({ ...defaultState, battleId: 'QS2WP9G5QWVB', sharing: 'sharing' }),
+    );
+    const loaded = await autoLoad(defaultState);
+    expect(loaded.sharing).toBe('notShared');
+    expect(loaded.battleId).toBeUndefined();
+  });
   it('resets errors on load', async () => {
     const state = {
       ...defaultState,

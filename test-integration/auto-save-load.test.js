@@ -1,16 +1,12 @@
 import { waitFor } from '@testing-library/react';
 import DmApp from './page-object-models/dmApp';
-import now from '../src/util/date';
 import defaultState from '../test/fixtures/battle';
 
-vi.mock('../src/util/date');
-
-const sharedFields = (sharedTimestamp) => ({
-  shareEnabled: true,
-  battleCreated: true,
-  battleId: 'some-battle-id',
-  sharedTimestamp,
-});
+const sharedFields = {
+  battleId: 'QS2WP9G5QWVB',
+  battleSecret: '000102030405060708090a0b0c0d0e0f',
+  sharing: 'suspended',
+};
 
 const savedBattle = () => JSON.parse(globalThis.localStorage.getItem('battle'));
 
@@ -42,7 +38,6 @@ describe('Auto save/load', () => {
       'battle',
       JSON.stringify({
         ...defaultState,
-        shareEnabled: false,
         battleTrackerVersion: '0.1.0',
       }),
     );
@@ -54,29 +49,25 @@ describe('Auto save/load', () => {
   });
 
   it("keeps a shared battle's sharing fields when it is loaded and saved again", async () => {
-    const nowMs = Date.now();
-    now.mockReturnValue(nowMs);
     globalThis.localStorage.setItem(
       'battle',
       JSON.stringify({
         ...defaultState,
-        ...sharedFields(nowMs),
+        ...sharedFields,
       }),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     await DmApp.assertCreatureVisible('goblin');
-    expect(savedBattle()).toMatchObject(sharedFields(nowMs));
+    expect(savedBattle()).toMatchObject(sharedFields);
   });
 
   it("keeps a shared battle's sharing fields when it is reset", async () => {
-    const nowMs = Date.now();
-    now.mockReturnValue(nowMs);
     globalThis.localStorage.setItem(
       'battle',
       JSON.stringify({
         ...defaultState,
-        ...sharedFields(nowMs),
+        ...sharedFields,
       }),
     );
     const dmApp = new DmApp();
@@ -85,7 +76,7 @@ describe('Auto save/load', () => {
     await dmApp.alert.clickYes();
     // The fixture's two goblins are locked, so they survive the reset.
     await waitFor(() => dmApp.assertCreatureListLength(2));
-    expect(savedBattle()).toMatchObject(sharedFields(nowMs));
+    expect(savedBattle()).toMatchObject(sharedFields);
   });
 
   it('resets the the saved state when a battle is fully reset', async () => {
@@ -113,32 +104,11 @@ describe('Auto save/load', () => {
     await DmApp.assertCreatureVisible('goblin');
   });
 
-  it('unshares a battle if it was shared more than 12 hours ago', async () => {
-    const nowMs = Date.now();
-    now.mockReturnValue(nowMs);
-    globalThis.localStorage.setItem(
-      'battle',
-      JSON.stringify({
-        ...defaultState,
-        ...sharedFields(nowMs - 12 * 60 * 60 * 1000),
-      }),
-    );
-    const dmApp = new DmApp();
-    await waitFor(() => dmApp.assertCreatureListLength(3));
-    expect(savedBattle()).toMatchObject({
-      shareEnabled: false,
-      battleCreated: false,
-      sharedTimestamp: null,
-    });
-    expect(savedBattle().battleId).toBeUndefined();
-  });
-
   it('does not save errors', async () => {
     globalThis.localStorage.setItem(
       'battle',
       JSON.stringify({
         ...defaultState,
-        shareEnabled: false,
         errors: ['An error'],
       }),
     );

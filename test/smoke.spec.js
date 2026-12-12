@@ -31,3 +31,9 @@ test('An unknown path returns the app', async ({ page }) => {
   expect(response.status()).toBe(200);
   await expect(page.locator('role=heading[name="D&D Battle Tracker"]')).toBeVisible();
 });
+
+test('The sharing relay answers on its path', async ({ page }) => {
+  // A plain request is refused: the relay answers only WebSockets.
+  const response = await page.request.get('parties/battles/QS2WP9G5QWVB');
+  expect(response.status()).toBe(426);
+});

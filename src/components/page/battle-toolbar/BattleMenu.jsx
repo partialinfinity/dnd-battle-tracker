@@ -8,12 +8,7 @@ import { playerItems, dmItems } from './menuItems';
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import AlertDialog from '../../widgets/AlertDialog';
 
-export default function BattleMenu({
-  playerSession,
-  shareEnabled,
-  rulesSearchOpen,
-  toggleRulesSearch,
-}) {
+export default function BattleMenu({ playerSession, sharing, rulesSearchOpen, toggleRulesSearch }) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(null);
   const battleManager = useContext(BattleManagerContext);
@@ -24,7 +19,7 @@ export default function BattleMenu({
   const selectFile = () => fileSelector.click();
   const items = playerSession
     ? playerItems(rulesSearchOpen, toggleRulesSearch)
-    : dmItems(battleManager, shareEnabled, rulesSearchOpen, toggleRulesSearch, selectFile);
+    : dmItems(battleManager, sharing, rulesSearchOpen, toggleRulesSearch, selectFile);
 
   const [_, setFocusedItem] = useNavigableList({
     items,

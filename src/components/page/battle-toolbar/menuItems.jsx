@@ -27,23 +27,45 @@ const sharingElsewhereItems = () => {
   ];
 };
 
-export const dmItems = (
-  battleManager,
-  shareEnabled,
-  rulesSearchOpen,
-  toggleRulesSearch,
-  selectFile,
-) => {
-  const shareItems = __SHARING__
-    ? [
-        {
-          icon: <ShareIcon enabled={shareEnabled} />,
-          label: shareEnabled ? 'Unshare battle' : 'Share battle',
-          ref: React.createRef(),
-          onClick: battleManager.toggleShare,
-        },
-      ]
-    : sharingElsewhereItems();
+const shareItem = (label, onClick, enabled, extra = {}) => ({
+  icon: <ShareIcon enabled={enabled} />,
+  label,
+  ref: React.createRef(),
+  onClick,
+  ...extra,
+});
+
+const stopSharingItem = (battleManager) =>
+  shareItem('Stop sharing', battleManager.stopSharing, false, {
+    confirm: true,
+    message: (
+      <>
+        Are you sure you want to stop sharing the battle?
+        <br />
+        Its link will stop working for good. Sharing again gives a new link.
+      </>
+    ),
+  });
+
+// Start Sharing when the Battle is not shared, Suspend or Resume while it is.
+const sharingItems = (battleManager, sharing) => {
+  if (sharing === 'sharing') {
+    return [
+      shareItem('Suspend sharing', battleManager.suspendSharing, true),
+      stopSharingItem(battleManager),
+    ];
+  }
+  if (sharing === 'suspended') {
+    return [
+      shareItem('Resume sharing', battleManager.resumeSharing, true),
+      stopSharingItem(battleManager),
+    ];
+  }
+  return [shareItem('Start sharing', battleManager.startSharing, false)];
+};
+
+export const dmItems = (battleManager, sharing, rulesSearchOpen, toggleRulesSearch, selectFile) => {
+  const shareItems = __SHARING__ ? sharingItems(battleManager, sharing) : sharingElsewhereItems();
 
   const menuItems1 = [searchRules(toggleRulesSearch, rulesSearchOpen), ...shareItems];
 

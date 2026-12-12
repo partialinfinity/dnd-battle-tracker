@@ -107,14 +107,9 @@ export function addCreature(state, creature) {
   };
 }
 
-export function getCreatureList(state, playerSession = false) {
-  if (!playerSession) {
-    const { creatures } = state;
-    return [creatures, creatures.length];
-  }
-
-  const sharedCreatures = state.creatures.filter(({ shared }) => shared);
-  return [sharedCreatures, sharedCreatures.length];
+export function getCreatureList(state) {
+  const { creatures } = state;
+  return [creatures, creatures.length];
 }
 
 export function unselectAll(state) {

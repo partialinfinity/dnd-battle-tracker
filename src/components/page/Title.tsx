@@ -1,64 +1,83 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import ExternalLink from './ExternalLink';
+import { formatBattleId } from '../../sharing/battleId';
+import type { SharingNotice } from '../../sharing/useDungeonMasterSharing';
 
-type PlayerLink = { url: string | null; copied: boolean };
+type Sharing = 'notShared' | 'sharing' | 'suspended';
 
-function DungeonMasterSubTitle({ battleId }: { battleId?: string }) {
-  const [playerLink, setPlayerLink] = useState<PlayerLink>({ url: null, copied: false });
+export const MOVED_MESSAGE = 'Sharing moved to another tab. Resume here to take it back.';
+export const UNREACHABLE_MESSAGE =
+  "Sharing isn't reaching your Players: the sharing server can't be reached. Retrying…";
 
-  useEffect(() => {
-    if (battleId) {
-      const url = new URL(window.location.href);
-      url.searchParams.set('battle', battleId);
-      url.hash = '';
-      const playerSessionUrl = url.toString();
-      const copyPlayerLink = async () => {
-        try {
-          await window.navigator.clipboard.writeText(playerSessionUrl);
-          setPlayerLink({ url: playerSessionUrl, copied: true });
-        } catch {
-          setPlayerLink({ url: playerSessionUrl, copied: false });
-        }
-      };
-      copyPlayerLink();
+function shareLink(battleId: string) {
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('battle', formatBattleId(battleId));
+  return url.toString();
+}
+
+function noticeText(sharing: Sharing, notice: SharingNotice): string | null {
+  if (notice === 'moved') return MOVED_MESSAGE;
+  if (sharing === 'suspended') return 'Sharing is Suspended: Players keep the last view they saw.';
+  if (notice === 'unreachable') return UNREACHABLE_MESSAGE;
+  return null;
+}
+
+function DungeonMasterSubTitle({ battleId }: { battleId: string }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const url = shareLink(battleId);
+
+  const copy = async () => {
+    try {
+      await window.navigator.clipboard.writeText(url);
+      setCopied(url);
+    } catch {
+      setCopied(null);
     }
-  }, [battleId]);
-
-  const { url, copied } = playerLink;
-
-  if (!battleId || !url) {
-    return <>. . .</>;
-  }
+  };
 
   return (
-    <ExternalLink url={url}>
-      Player session
-      {` ${battleId}`}
-      {copied && ' (link copied)'}
-    </ExternalLink>
+    <>
+      <ExternalLink url={url}>Player Session {formatBattleId(battleId)}</ExternalLink>{' '}
+      <button type="button" className="sub-title--copy" onClick={copy}>
+        {copied === url ? 'Link copied' : 'Copy link'}
+      </button>
+    </>
   );
 }
 
 type TitleProps = {
-  shareEnabled?: boolean;
   battleId?: string;
+  sharing?: Sharing;
+  sharingNotice?: SharingNotice;
   playerSession?: boolean;
   error?: boolean;
 };
 
 // The one place that decides the subtitle, or that there is none. Both
 // sharing subtitles compile out while sharing is off.
-function subTitle({ shareEnabled, battleId, playerSession, error }: TitleProps): ReactNode {
+function subTitle({
+  battleId,
+  sharing = 'notShared',
+  playerSession,
+  error,
+}: TitleProps): ReactNode {
   if (error) return 'Something went wrong!';
   if (!__SHARING__) return null;
-  if (playerSession) return `Player Session ${battleId}`;
-  if (shareEnabled) return <DungeonMasterSubTitle battleId={battleId} />;
+  if (playerSession) return battleId ? `Player Session ${formatBattleId(battleId)}` : null;
+  if (battleId && sharing !== 'notShared') {
+    return <DungeonMasterSubTitle battleId={battleId} />;
+  }
   return null;
 }
 
 export default function Title(props: TitleProps) {
   const subtitle = subTitle(props);
+  const { battleId, sharing = 'notShared', sharingNotice = null, playerSession } = props;
+  const notice =
+    __SHARING__ && !playerSession && battleId ? noticeText(sharing, sharingNotice) : null;
   const titleClasses = `main-title ${subtitle ? 'main-title__short' : ''}`;
 
   return (
@@ -67,6 +86,11 @@ export default function Title(props: TitleProps) {
         <ExternalLink url="/">D&D Battle Tracker</ExternalLink>
       </h1>
       {subtitle && <h2 className="sub-title">{subtitle}</h2>}
+      {notice && (
+        <p role="status" className="sub-title--notice">
+          {notice}
+        </p>
+      )}
     </>
   );
 }

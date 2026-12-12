@@ -12,7 +12,7 @@ function BattleToolbar({
   creatureCount,
   nextInitiative,
   playerSession,
-  shareEnabled,
+  sharing,
   rulesSearchOpen,
   toggleRulesSearch,
   onScrollActiveInitiative,
@@ -45,7 +45,7 @@ function BattleToolbar({
     <header className="battle-toolbar">
       <BattleMenu
         playerSession={playerSession}
-        shareEnabled={shareEnabled}
+        sharing={sharing}
         rulesSearchOpen={rulesSearchOpen}
         toggleRulesSearch={toggleRulesSearch}
       />

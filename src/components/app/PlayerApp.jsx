@@ -3,52 +3,46 @@ import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
 import Creatures from '../page/Creatures';
 import Footer from '../page/footer/Footer';
-import Errors from '../error/Errors';
 import Title from '../page/Title';
 import RulesSearchBar from '../page/RulesSearchBar';
-import { newBattleState } from '../../state/BattleManager';
-import { getInitiative } from '../../state/InitiativeManager';
 import getSecondsElapsed from '../../state/TimeManager';
-import { getCreatureList } from '../../state/CreatureListManager';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import Loading from './Loading';
 
-// Unreachable while sharing is off: the Sharing spec reuses this display.
-function getBattleData(getLoading, getData, syncLoading, syncData) {
-  if (!syncLoading && syncData && syncData.onUpdateDndbattletracker) {
-    return syncData.onUpdateDndbattletracker;
-  }
+export const WAITING_MESSAGE =
+  "Waiting for the Dungeon Master… If they've stopped sharing, ask them for a new link";
+export const STOPPED_MESSAGE = 'This battle is no longer shared';
+export const UNREACHABLE_MESSAGE =
+  "Can't reach this battle. Check the link with your Dungeon Master";
 
-  if (!getLoading && getData && getData.getDndbattletracker) {
-    return getData.getDndbattletracker;
-  }
+const noBattle = { round: 0, creatures: [], activeCreatureId: null };
 
-  return newBattleState();
+function SessionStatus({ status, onRetry }) {
+  if (status === 'waiting') return <p role="status">{WAITING_MESSAGE}</p>;
+  if (status === 'stopped') return <p role="status">{STOPPED_MESSAGE}</p>;
+  if (status === 'unreachable') {
+    return (
+      <div role="alert" className="player-session--unreachable">
+        <p>{UNREACHABLE_MESSAGE}</p>
+        <button type="button" onClick={onRetry}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+  return null;
 }
 
-function PlayerApp({
-  battleId,
-  getLoading,
-  syncLoading,
-  getError,
-  syncError,
-  getData,
-  syncData,
-  onlineError,
-}) {
-  // The error the banner was dismissed for; a different one shows it again.
-  const [dismissedError, setDismissedError] = useState(null);
+// The Player Session's display. It only shows the Shared Battle it is given:
+// the Dungeon Master's device already left out hidden Creatures and worked
+// out whose turn Players see.
+function PlayerApp({ battleId, status, battle, onRetry }) {
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
+  const creaturesRef = useRef();
 
   const toggleRulesSearch = () => {
     setRulesSearchOpened((prev) => !prev);
   };
-
-  const battleData = getBattleData(getLoading, getData, syncLoading, syncData);
-
-  const creaturesRef = useRef();
-  const error = onlineError || getError || syncError;
-  const errors = Boolean(error) && error !== dismissedError;
 
   const hotKeyHandler = (e) => {
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
@@ -66,42 +60,35 @@ function PlayerApp({
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
-  const loading = !getData && !syncData;
-
-  const [round, activeCreatureName, activeCreatureId] = getInitiative(battleData, true);
-  const [creatures, creatureCount] = getCreatureList(battleData, true);
+  const { round, creatures, activeCreatureId } = battle ?? noBattle;
+  const activeCreature = creatures.find(({ id }) => id === activeCreatureId);
   const secondsElapsed = getSecondsElapsed(round);
 
   const onScrollActiveInitiative = () => {
     creaturesRef?.current?.scrollToCreature(activeCreatureId);
   };
 
-  if (loading) {
+  if (!battle && status === 'connecting') {
     return <Loading />;
   }
 
   return (
     <>
       <BattleToolbar
-        initiative={activeCreatureName}
+        initiative={activeCreature?.name ?? ''}
         round={round}
         secondsElapsed={secondsElapsed}
-        creatureCount={creatureCount}
+        creatureCount={creatures.length}
         rulesSearchOpen={rulesSearchOpened}
         toggleRulesSearch={toggleRulesSearch}
         playerSession
         onScrollActiveInitiative={onScrollActiveInitiative}
       />
-      {errors && (
-        <Errors
-          errors={['Error synchronising with Dungeon Master. Try refreshing the page.']}
-          dismissErrors={() => setDismissedError(error)}
-        />
-      )}
       <div className="main-footer-wrapper">
         <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
         <main className="main">
           <Title battleId={battleId} playerSession />
+          <SessionStatus status={status} onRetry={onRetry} />
           <Creatures
             ref={creaturesRef}
             creatures={creatures}

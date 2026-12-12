@@ -144,6 +144,10 @@ Unit and integration tests (Vitest):
 
      $ npm test
 
+The sharing relay's tests run inside the Workers runtime (Cloudflare's Vitest integration). `npm run test:ci` runs both:
+
+     $ npm run test:relay
+
 Lint, formatting and types:
 
      $ npm run lint
@@ -157,7 +161,7 @@ TypeScript:
 - `npm run typecheck` uses TypeScript 7 (installed as `typescript7`). The `typescript` package is TypeScript 6's compatibility release, there only because typescript-eslint can't parse with TypeScript 7 yet, so `npx tsc` is TypeScript 6: use the script.
 - In VS Code, TypeScript 7 comes from the TypeScript Native Preview extension, which the workspace recommends. Once installed, switch it on (see the extension's page) to replace the built-in TypeScript language service. It runs its own bundled TypeScript 7, which can differ from `typescript7`, so `npm run typecheck` is the one CI trusts.
 
-End to end tests (Playwright) run against `vite preview` of `dist/` and open the Offline Download from `dist-offline/`, so build both first:
+End to end tests (Playwright) run against `wrangler dev`, which serves `dist/` with the sharing relay as in production, and open the Offline Download from `dist-offline/`, so build both first:
 
      $ npx playwright install --with-deps
      $ npm run build && npm run build:offline
@@ -165,11 +169,12 @@ End to end tests (Playwright) run against `vite preview` of `dist/` and open the
 
 ## Architecture
 
-The app is a React single-page app that runs entirely in the browser. A Cloudflare Worker serves it as static assets; there is no server-side code yet. The browser keeps the Battle in `localStorage`, saves and loads it as JSON files, and caches the app with a service worker so it works offline. Creature and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly, and fonts come from Google Fonts.
+The app is a React single-page app that runs in the browser. A Cloudflare Worker serves it as static assets, and runs the sharing relay: one Durable Object per Battle ID, which forwards the Dungeon Master's Shared Battle to Players' Player Sessions and stores nothing about it (`worker/index.ts`, [ADR 0001](docs/adr/0001-storage-free-relay-with-secret-derived-battle-id.md)). The Dungeon Master's device builds the Shared Battle, so hidden Creatures never leave it. The browser keeps the Battle in `localStorage`, saves and loads it as JSON files, and caches the app with a service worker so it works offline. Creature and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly, and fonts come from Google Fonts.
 
 ```mermaid
 flowchart LR
     DM(["Dungeon Master"])
+    Players(["Players"])
 
     subgraph browser["Browser"]
         app["React app<br/>single-page app"]
@@ -180,6 +185,7 @@ flowchart LR
 
     subgraph cloudflare["Cloudflare"]
         worker["Worker: dnd-battle-tracker<br/>static assets, SPA fallback"]
+        relay["Sharing relay<br/>Durable Object per Battle ID"]
         previews["Preview Workers<br/>one per pull request"]
     end
 
@@ -188,6 +194,8 @@ flowchart LR
     actions["GitHub Actions<br/>Checks, PR and Deploy workflows"]
 
     DM --> app
+    app -- "Shared Battle (WebSocket)" --> relay
+    relay -- "Shared Battle (WebSocket)" --> Players
     worker -- "HTML, JS and CSS" --> app
     app <--> sw
     app --> storage

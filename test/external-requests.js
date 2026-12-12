@@ -15,31 +15,52 @@ const stubs = [
 const findStub = (url) =>
   stubs.find((stub) => (typeof stub.url === 'string' ? stub.url === url : stub.url.test(url)));
 
-// Every request to an origin other than the app's own is stubbed or aborted.
-// An aborted request fails the test, naming its origin.
+// Every request to an origin other than the app's own is stubbed or aborted,
+// and noted in the returned set.
+async function guardExternalRequests(context, baseURL) {
+  const appOrigin = new URL(baseURL).origin;
+  const unexpectedOrigins = new Set();
+
+  await context.route(
+    () => true,
+    async (route) => {
+      const url = route.request().url();
+      // The Offline Download opens from disk.
+      if (url.startsWith('file:')) return route.fallback();
+      const { origin } = new URL(url);
+      if (origin === appOrigin) return route.fallback();
+      const stub = findStub(url);
+      if (stub) return route.fulfill(stub.response);
+      unexpectedOrigins.add(origin);
+      return route.abort('blockedbyclient');
+    },
+  );
+
+  return unexpectedOrigins;
+}
+
+const expectNoUnexpectedOrigins = (unexpectedOrigins) =>
+  base.expect([...unexpectedOrigins], 'requests reached unexpected external origins').toEqual([]);
+
+// An aborted request fails the test, naming its origin. newContext opens
+// another guarded browser context, such as a Player's beside the Dungeon Master's.
 const test = base.test.extend({
   context: async ({ context, baseURL }, use) => {
-    const appOrigin = new URL(baseURL).origin;
-    const unexpectedOrigins = new Set();
-
-    await context.route(
-      () => true,
-      async (route) => {
-        const url = route.request().url();
-        // The Offline Download opens from disk.
-        if (url.startsWith('file:')) return route.fallback();
-        const { origin } = new URL(url);
-        if (origin === appOrigin) return route.fallback();
-        const stub = findStub(url);
-        if (stub) return route.fulfill(stub.response);
-        unexpectedOrigins.add(origin);
-        return route.abort('blockedbyclient');
-      },
-    );
-
+    const unexpectedOrigins = await guardExternalRequests(context, baseURL);
     await use(context);
-
-    base.expect([...unexpectedOrigins], 'requests reached unexpected external origins').toEqual([]);
+    expectNoUnexpectedOrigins(unexpectedOrigins);
+  },
+  newContext: async ({ browser, baseURL }, use) => {
+    const opened = [];
+    await use(async (options = {}) => {
+      const context = await browser.newContext({ baseURL, ...options });
+      opened.push({ context, unexpectedOrigins: await guardExternalRequests(context, baseURL) });
+      return context;
+    });
+    for (const { context, unexpectedOrigins } of opened) {
+      await context.close();
+      expectNoUnexpectedOrigins(unexpectedOrigins);
+    }
   },
 });
 
