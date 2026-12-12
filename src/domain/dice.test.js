@@ -34,10 +34,13 @@ describe('roll result', () => {
     ['1d6', 6],
     ['d4', 4],
     ['1d4', 4],
-  ])('returns the result of a single dice roll described by %p when Math.random returns close to 1', (notation, total) => {
-    const { result } = roll(notation);
-    expect(result).toBe(total);
-  });
+  ])(
+    'returns the result of a single dice roll described by %p when Math.random returns close to 1',
+    (notation, total) => {
+      const { result } = roll(notation);
+      expect(result).toBe(total);
+    },
+  );
 
   test.each([
     ['d100', 51],
@@ -47,11 +50,14 @@ describe('roll result', () => {
     ['d8', 5],
     ['d6', 4],
     ['d4', 3],
-  ])('returns the result of a single dice roll described by %p when Math.random returns 0.5', (notation, total) => {
-    vi.spyOn(globalThis.Math, 'random').mockReturnValue(0.5);
-    const { result } = roll(notation);
-    expect(result).toBe(total);
-  });
+  ])(
+    'returns the result of a single dice roll described by %p when Math.random returns 0.5',
+    (notation, total) => {
+      vi.spyOn(globalThis.Math, 'random').mockReturnValue(0.5);
+      const { result } = roll(notation);
+      expect(result).toBe(total);
+    },
+  );
 
   test.each([
     ['d100', 1],
@@ -61,11 +67,14 @@ describe('roll result', () => {
     ['d8', 1],
     ['d6', 1],
     ['d4', 1],
-  ])('returns the result of a single dice roll described by %p when Math.random returns 0', (notation, total) => {
-    vi.spyOn(globalThis.Math, 'random').mockReturnValue(0);
-    const { result } = roll(notation);
-    expect(result).toBe(total);
-  });
+  ])(
+    'returns the result of a single dice roll described by %p when Math.random returns 0',
+    (notation, total) => {
+      vi.spyOn(globalThis.Math, 'random').mockReturnValue(0);
+      const { result } = roll(notation);
+      expect(result).toBe(total);
+    },
+  );
 
   test.each([
     [0.01, 1],
@@ -81,11 +90,14 @@ describe('roll result', () => {
     [0.8, 5],
     [0.9, 6],
     [0.99, 6],
-  ])('returns an approximately uniform distribution of integer results for dice rolls - Math.random returns %p', (random, total) => {
-    vi.spyOn(globalThis.Math, 'random').mockReturnValue(random);
-    const { result } = roll('d6');
-    expect(result).toBe(total);
-  });
+  ])(
+    'returns an approximately uniform distribution of integer results for dice rolls - Math.random returns %p',
+    (random, total) => {
+      vi.spyOn(globalThis.Math, 'random').mockReturnValue(random);
+      const { result } = roll('d6');
+      expect(result).toBe(total);
+    },
+  );
 
   test.each([
     ['D20', 20],
@@ -216,19 +228,23 @@ describe('roll result', () => {
 describe('roll terms', () => {
   test('returns an integer term for a roll described by an integer', () => {
     const { terms } = roll(1);
-    expect(terms).toEqual([{
-      type: 'integer',
-      term: '1',
-    }]);
+    expect(terms).toEqual([
+      {
+        type: 'integer',
+        term: '1',
+      },
+    ]);
   });
 
   test('returns a dice term for a roll described by an single dice', () => {
     const { terms } = roll('1d20');
-    expect(terms).toEqual([{
-      type: 'dice',
-      term: '1d20',
-      rolls: ['20'],
-    }]);
+    expect(terms).toEqual([
+      {
+        type: 'dice',
+        term: '1d20',
+        rolls: ['20'],
+      },
+    ]);
   });
 
   test('returns the terms of a dice roll plus an integer', () => {

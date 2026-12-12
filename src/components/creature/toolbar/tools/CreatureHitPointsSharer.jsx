@@ -1,15 +1,7 @@
 import ShareHitPointsIcon from '../../../icons/ShareHitPointsIcon';
 
-function CreatureHitPointsSharer({
-  creature,
-  shareCreatureHitPoints,
-  unshareCreatureHitPoints,
-}) {
-  const {
-    hitPointsShared,
-    name,
-    id,
-  } = creature;
+function CreatureHitPointsSharer({ creature, shareCreatureHitPoints, unshareCreatureHitPoints }) {
+  const { hitPointsShared, name, id } = creature;
   const text = hitPointsShared ? 'Unshare HP' : 'Share HP';
   const buttonAriaLabel = hitPointsShared ? `Unshare ${name} HP` : `Share ${name} HP`;
   const ariaPressed = hitPointsShared ? 'true' : 'false';

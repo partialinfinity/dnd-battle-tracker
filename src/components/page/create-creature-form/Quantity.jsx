@@ -1,12 +1,7 @@
 import Input from '../../form/Input';
 import Rollable from '../../form/Rollable';
 
-export default function Quantity({
-  quantity,
-  handleChange,
-  error,
-  inputRef,
-}) {
+export default function Quantity({ quantity, handleChange, error, inputRef }) {
   return (
     <div className="create-creature-form--quantity-wrapper">
       <span className="create-creature-form--quantity-symbol">x</span>

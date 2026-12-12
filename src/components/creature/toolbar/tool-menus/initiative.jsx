@@ -2,11 +2,7 @@ import InitiativeIcon from '../../../icons/InitiativeIcon';
 import InitiativeTool from '../tools/InitiativeTool';
 import TieBreakerTool from '../tools/TieBreakerTool';
 
-export function InitiativeToolMenu({
-  creature,
-  active,
-  creatureManagement,
-}) {
+export function InitiativeToolMenu({ creature, active, creatureManagement }) {
   const { name, id } = creature;
   const { addInitiativeToCreature, addTieBreakerToCreature } = creatureManagement;
   return (

@@ -1,24 +1,13 @@
-import {
-  useState,
-  useEffect,
-  useRef,
-  useMemo,
-} from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import getToolbar from './toolbar';
 import useNavigableList from '../../widgets/useNavigableList';
 import useAutoClosable from '../../widgets/useAutoClosable';
 
-export default function CreatureToolbar({
-  creature,
-  creatureManagement,
-  active,
-}) {
+export default function CreatureToolbar({ creature, creatureManagement, active }) {
   const [focused, setFocused] = useState(false);
   const [selectedButton, setSelectedButton] = useState(null);
   const toolbarRef = useRef(null);
-  const {
-    id, name,
-  } = creature;
+  const { id, name } = creature;
 
   const buttons = useMemo(() => getToolbar(), []);
 
@@ -73,7 +62,9 @@ export default function CreatureToolbar({
   const ToolMenu = buttons[selectedButton]?.ToolMenu;
 
   const toolbarWrapperClass = 'creature-toolbar-wrapper';
-  const toolbarWrapperClasses = focused ? `${toolbarWrapperClass} ${toolbarWrapperClass}__focused` : toolbarWrapperClass;
+  const toolbarWrapperClasses = focused
+    ? `${toolbarWrapperClass} ${toolbarWrapperClass}__focused`
+    : toolbarWrapperClass;
   const toolbarClass = 'creature-toolbar';
 
   const tabIndex = focusedButton === null ? 0 : focusedButton;
@@ -82,23 +73,10 @@ export default function CreatureToolbar({
   const toolMenuId = `${id}-tool-menu`;
 
   return (
-    <div
-      className={toolbarWrapperClasses}
-      onFocus={() => setFocused(true)}
-      id={wrapperId}
-    >
-      <div
-        role="toolbar"
-        aria-label={`${name} toolbar`}
-        className={toolbarClass}
-        ref={toolbarRef}
-      >
+    <div className={toolbarWrapperClasses} onFocus={() => setFocused(true)} id={wrapperId}>
+      <div role="toolbar" aria-label={`${name} toolbar`} className={toolbarClass} ref={toolbarRef}>
         {buttons.map((button, i) => {
-          const {
-            Button,
-            ref,
-            key,
-          } = button;
+          const { Button, ref, key } = button;
           return (
             <Button
               key={key(id)}
@@ -117,22 +95,21 @@ export default function CreatureToolbar({
           );
         })}
       </div>
-      { toolMenuExpanded && <div className="creature-toolbar-separator" />}
+      {toolMenuExpanded && <div className="creature-toolbar-separator" />}
       <div
         role="menu"
         aria-label={`${name} tool menu`}
         style={{ display: toolMenuDisplay }}
         id={toolMenuId}
       >
-        {ToolMenu
-          && (
+        {ToolMenu && (
           <ToolMenu
             creature={creature}
             creatureManagement={creatureManagement}
             active={active}
             toolMenuId={toolMenuId}
           />
-          )}
+        )}
       </div>
     </div>
   );

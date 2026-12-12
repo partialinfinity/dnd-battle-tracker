@@ -9,16 +9,14 @@ import Quantity from './Quantity';
 import Submit from './Submit';
 import ArmorClass from './ArmorClass';
 
-function CreateCreatureForm({
-  createCreature: propsCreateCreature,
-}) {
+function CreateCreatureForm({ createCreature: propsCreateCreature }) {
   const initialState = {
     name: '',
     initiative: '',
     healthPoints: '',
     armorClass: '',
     quantity: 1,
-      rollEachInitiative: false,
+    rollEachInitiative: false,
     rollEachHp: false,
     dexterityModifier: 0,
     stats: null,
@@ -79,13 +77,7 @@ function CreateCreatureForm({
   };
 
   const createCreature = () => {
-    const {
-      name,
-      armorClass,
-      rollEachHp,
-      rollEachInitiative,
-      stats,
-    } = state;
+    const { name, armorClass, rollEachHp, rollEachInitiative, stats } = state;
 
     const creature = {
       name,
@@ -128,15 +120,7 @@ function CreateCreatureForm({
 
   const onSelectMonster = async (monsterData) => {
     const monster = await getMonster(monsterData);
-    const {
-      name,
-      hp,
-      hpRoll,
-      dexterity,
-      dexterityModifier,
-      armorClass,
-      stats,
-    } = monster;
+    const { name, hp, hpRoll, dexterity, dexterityModifier, armorClass, stats } = monster;
 
     setState((prevState) => ({
       ...prevState,
@@ -149,9 +133,8 @@ function CreateCreatureForm({
     }));
   };
 
-  const {
-    name, initiative, healthPoints, armorClass, quantity, rollEachInitiative, rollEachHp,
-  } = state;
+  const { name, initiative, healthPoints, armorClass, quantity, rollEachInitiative, rollEachHp } =
+    state;
 
   const formOnSubmit = (e) => {
     e.preventDefault();
@@ -166,7 +149,11 @@ function CreateCreatureForm({
   const modifiedModifier = modified ? 'create-creature-form--modified' : '';
 
   return (
-    <form className={`create-creature-form ${modifiedModifier}`} onSubmit={formOnSubmit} onChange={formOnChange}>
+    <form
+      className={`create-creature-form ${modifiedModifier}`}
+      onSubmit={formOnSubmit}
+      onChange={formOnChange}
+    >
       <Name
         name={name}
         setName={setName}
@@ -191,11 +178,7 @@ function CreateCreatureForm({
         rollEachHp={rollEachHp}
         toggleRollEachHp={toggleRollEachHp}
       />
-      <ArmorClass
-        ac={armorClass}
-        handleChange={handleChange}
-        error="Number greater than 0"
-      />
+      <ArmorClass ac={armorClass} handleChange={handleChange} error="Number greater than 0" />
       <Quantity
         quantity={quantity}
         handleChange={handleChange}

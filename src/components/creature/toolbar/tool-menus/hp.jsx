@@ -3,23 +3,10 @@ import HealthPointsTool from '../tools/HealthPointsTool';
 import MaxHitPointsTool from '../tools/MaxHitPointsTool';
 import TemporaryHitPointsTool from '../tools/TemporaryHitPointsTool';
 
-export function HpToolMenu({
-  creature,
-  creatureManagement,
-}) {
-  const {
-    healthPoints,
-    maxHealthPoints,
-    temporaryHealthPoints,
-    id,
-    name,
-  } = creature;
-  const {
-    damageCreature,
-    healCreature,
-    addHitPointsToCreature,
-    addTemporaryHealthToCreature,
-  } = creatureManagement;
+export function HpToolMenu({ creature, creatureManagement }) {
+  const { healthPoints, maxHealthPoints, temporaryHealthPoints, id, name } = creature;
+  const { damageCreature, healCreature, addHitPointsToCreature, addTemporaryHealthToCreature } =
+    creatureManagement;
   return (
     <div className="creature-toolbar--grid creature-toolbar--entrance">
       <HealthPointsTool
@@ -38,11 +25,7 @@ export function HpToolMenu({
         healthPoints={healthPoints}
         addTemporaryHealthToCreature={addTemporaryHealthToCreature}
       />
-      <MaxHitPointsTool
-        name={name}
-        id={id}
-        addHitPointsToCreature={addHitPointsToCreature}
-      />
+      <MaxHitPointsTool name={name} id={id} addHitPointsToCreature={addHitPointsToCreature} />
     </div>
   );
 }

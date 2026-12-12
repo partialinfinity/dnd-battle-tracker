@@ -1,10 +1,4 @@
- 
-import {
-  getByRole,
-  render,
-  screen,
-  fireEvent,
-} from '@testing-library/react';
+import { getByRole, render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import isHotkey from 'is-hotkey';
 import AlertDialog from './AlertDialog';

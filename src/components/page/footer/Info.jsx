@@ -20,23 +20,20 @@ export default function Info() {
   return (
     <>
       <p>
-        Track the initiative and status of all creatures involved in combat
-        with this D&D 5e combat tracker!
+        Track the initiative and status of all creatures involved in combat with this D&D 5e combat
+        tracker!
       </p>
       <p>
         See&nbsp;
-        <ExternalLink
-          url="https://paul-ladyman.github.io/dnd-battle-tracker"
-        >
+        <ExternalLink url="https://paul-ladyman.github.io/dnd-battle-tracker">
           D&D Battle Tracker Info
         </ExternalLink>
-        &nbsp;for more information and a list of previous versions.
-        Feature ideas and general feedback welcome on
-        {' '}
-        <ExternalLink url="https://ko-fi.com/paulbod">Ko-fi</ExternalLink>
-        . Bugs can be reported through
-        {' '}
-        <ExternalLink url="https://github.com/Paul-Ladyman/dnd-battle-tracker/issues/new">Github issues</ExternalLink>
+        &nbsp;for more information and a list of previous versions. Feature ideas and general
+        feedback welcome on <ExternalLink url="https://ko-fi.com/paulbod">Ko-fi</ExternalLink>. Bugs
+        can be reported through{' '}
+        <ExternalLink url="https://github.com/Paul-Ladyman/dnd-battle-tracker/issues/new">
+          Github issues
+        </ExternalLink>
         .
       </p>
       {getVersionInfo()}

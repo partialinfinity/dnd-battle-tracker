@@ -1,10 +1,6 @@
 import { useState } from 'react';
 
-export default function Disclosure({
-  id,
-  name,
-  children,
-}) {
+export default function Disclosure({ id, name, children }) {
   const [expanded, setExpanded] = useState(false);
   const display = expanded ? 'block' : 'none';
 
@@ -29,18 +25,20 @@ export default function Disclosure({
           className="button__help"
         >
           <svg width="18" height="16" aria-hidden="true" focusable="false" style={iconStyle}>
-            <polygon className="arrow" strokeWidth="0" fillOpacity="0.75" fill="currentColor" points="3,6 15,6 9,14" />
+            <polygon
+              className="arrow"
+              strokeWidth="0"
+              fillOpacity="0.75"
+              fill="currentColor"
+              points="3,6 15,6 9,14"
+            />
           </svg>
           {name}
         </button>
       </dt>
       <dd>
-        <div
-          data-testid={id}
-          id={id}
-          style={{ display }}
-        >
-          { children }
+        <div data-testid={id} id={id} style={{ display }}>
+          {children}
         </div>
       </dd>
     </>

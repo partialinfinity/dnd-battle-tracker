@@ -29,25 +29,21 @@ function DungeonMasterSubTitle({ battleId }) {
   const { url, copied } = playerLink;
 
   if (!battleId || !url) {
-    return (<>. . .</>);
+    return <>. . .</>;
   }
 
   return (
     <ExternalLink url={url}>
       Player session
       {` ${battleId}`}
-      { copied && ' (link copied)'}
+      {copied && ' (link copied)'}
     </ExternalLink>
   );
 }
 
-function SubTitle({
-  error,
-  playerSession,
-  battleId,
-}) {
+function SubTitle({ error, playerSession, battleId }) {
   if (error) {
-    return (<ErrorSubTitle />);
+    return <ErrorSubTitle />;
   }
 
   if (playerSession) {
@@ -56,12 +52,10 @@ function SubTitle({
 
   if (!__SHARING__) return null;
 
-  return (<DungeonMasterSubTitle battleId={battleId} />);
+  return <DungeonMasterSubTitle battleId={battleId} />;
 }
 
-export default function Title({
-  shareEnabled, battleId, playerSession, error,
-}) {
+export default function Title({ shareEnabled, battleId, playerSession, error }) {
   const showSubtitle = error || (__SHARING__ && shareEnabled) || playerSession;
 
   const titleClasses = `main-title ${showSubtitle ? 'main-title__short' : ''}`;
@@ -71,13 +65,9 @@ export default function Title({
       <h1 className={titleClasses}>
         <ExternalLink url="/">D&D Battle Tracker</ExternalLink>
       </h1>
-      { showSubtitle && (
+      {showSubtitle && (
         <h2 className="sub-title">
-          <SubTitle
-            error={error}
-            playerSession={playerSession}
-            battleId={battleId}
-          />
+          <SubTitle error={error} playerSession={playerSession} battleId={battleId} />
         </h2>
       )}
     </>

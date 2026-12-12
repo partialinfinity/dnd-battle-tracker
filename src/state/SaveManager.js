@@ -28,7 +28,10 @@ function loadState(defaultState, getState, auto) {
   const errorMessage = auto ? 'Cannot autoload battle' : 'Failed to load battle';
   const loadedState = getLoadStateJson(getState);
   if (!loadedState) {
-    const errors = loadedState === false ? addError(defaultState, `${errorMessage}. An unexpected error occured.`) : [];
+    const errors =
+      loadedState === false
+        ? addError(defaultState, `${errorMessage}. An unexpected error occured.`)
+        : [];
     return {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
@@ -87,9 +90,7 @@ export function autoLoad(defaultState) {
 }
 
 export function save(state) {
-  const {
-    ariaAnnouncements, errors, ...stateToSave
-  } = state;
+  const { ariaAnnouncements, errors, ...stateToSave } = state;
   const date = new Date(now());
   const dateSuffix = `${date.getDate()}_${date.getMonth()}_${date.getFullYear()}`;
   const timeSuffix = `${date.getHours()}_${date.getMinutes()}_${date.getSeconds()}`;
@@ -105,17 +106,17 @@ export function save(state) {
   };
 }
 
-export function useAutoSave({
-  state,
-  setState,
-}) {
+export function useAutoSave({ state, setState }) {
   useEffect(() => {
     const { autoSaveError } = state;
     if (!autoSaveError) {
       try {
         setLocalState(JSON.stringify(state));
       } catch {
-        const errors = addError(state, 'An error occurred while autosaving the battle. Autosaving will be disabled until the page is reloaded.');
+        const errors = addError(
+          state,
+          'An error occurred while autosaving the battle. Autosaving will be disabled until the page is reloaded.',
+        );
         setState({ ...state, errors, autoSaveError: true });
         window.onbeforeunload = () => true;
       }

@@ -1,11 +1,7 @@
 import ConditionsIcon from '../../../icons/ConditionsIcon';
 import ConditionsTool from '../tools/ConditionsTool';
 
-export function ConditionsToolMenu({
-  creature,
-  creatureManagement,
-  toolMenuId,
-}) {
+export function ConditionsToolMenu({ creature, creatureManagement, toolMenuId }) {
   const { id, conditions: creatureConditions } = creature;
   const { addNoteToCreature, removeNoteFromCreature } = creatureManagement;
   return (

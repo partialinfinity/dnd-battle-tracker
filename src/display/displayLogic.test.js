@@ -85,7 +85,7 @@ describe('getHitPointsBar', () => {
     expect(style).toEqual([100, 100]);
   });
 
-  it('sets both indicators fully right if the creature\'s hit points are not to be shared', () => {
+  it("sets both indicators fully right if the creature's hit points are not to be shared", () => {
     const style = getHitPointsBar(50, 100, true, false);
     expect(style).toEqual([100, 100]);
   });
@@ -135,7 +135,7 @@ describe('getHitPointsBar', () => {
     expect(style).toEqual([0, 0]);
   });
 
-  it('sets both indicators fully left if a creature has 0 hit points even if hit points aren\'t shared', () => {
+  it("sets both indicators fully left if a creature has 0 hit points even if hit points aren't shared", () => {
     const style = getHitPointsBar(0, 100, true, false);
     expect(style).toEqual([0, 0]);
   });

@@ -3,9 +3,7 @@ import ExpandIcon from '../icons/ExpandIcon';
 import CollapseIcon from '../icons/CollapseIcon';
 import InitiativeIcon from '../icons/InitiativeIcon';
 
-function CreatureExpander({
-  classes, active, expanded, name, expandHandler, focused,
-}) {
+function CreatureExpander({ classes, active, expanded, name, expandHandler, focused }) {
   const buttonRef = useRef(null);
   const buttonTitle = expanded ? 'Collapse creature' : 'Expand creature';
   const buttonIcon = expanded ? <CollapseIcon /> : <ExpandIcon />;

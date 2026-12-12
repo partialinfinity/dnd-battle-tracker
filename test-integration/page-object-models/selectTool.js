@@ -1,8 +1,4 @@
- 
-import {
-  screen,
-  findByRole,
-} from '@testing-library/react';
+import { screen, findByRole } from '@testing-library/react';
 
 export default class SelectTool {
   constructor(user) {

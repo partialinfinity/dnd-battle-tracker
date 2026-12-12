@@ -81,84 +81,64 @@ describe('Used spell slots', () => {
     await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '9th', '1');
   });
 
-  it.each([
-    ['1st'],
-    ['2nd'],
-    ['3rd'],
-    ['4th'],
-    ['5th'],
-    ['6th'],
-    ['7th'],
-    ['8th'],
-    ['9th'],
-  ])('sets the maximum number of used spell slots for level %p when the total spell slots for the same level is modified', async (level) => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
+  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
+    'sets the maximum number of used spell slots for level %p when the total spell slots for the same level is modified',
+    async (level) => {
+      const dmApp = new DmApp();
+      await dmApp.createCreatureForm.addCreature('goblin');
+      await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
 
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', level, '0');
+      await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
+      await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', level, '0');
 
-    await dmApp.spellcastingTool.openUsedSpellSlots('goblin');
-    const expectedValue = (expectedLevel) => (expectedLevel === level ? '0' : maxSpellSlots[expectedLevel].toString());
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '1st', expectedValue('1st'));
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '2nd', expectedValue('2nd'));
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '3rd', expectedValue('3rd'));
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '4th', expectedValue('4th'));
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '5th', expectedValue('5th'));
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '6th', expectedValue('6th'));
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '7th', expectedValue('7th'));
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '8th', expectedValue('8th'));
-    await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '9th', expectedValue('9th'));
-  });
+      await dmApp.spellcastingTool.openUsedSpellSlots('goblin');
+      const expectedValue = (expectedLevel) =>
+        expectedLevel === level ? '0' : maxSpellSlots[expectedLevel].toString();
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '1st', expectedValue('1st'));
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '2nd', expectedValue('2nd'));
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '3rd', expectedValue('3rd'));
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '4th', expectedValue('4th'));
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '5th', expectedValue('5th'));
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '6th', expectedValue('6th'));
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '7th', expectedValue('7th'));
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '8th', expectedValue('8th'));
+      await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '9th', expectedValue('9th'));
+    },
+  );
 
-  it.each([
-    ['1st'],
-    ['2nd'],
-    ['3rd'],
-    ['4th'],
-    ['5th'],
-    ['6th'],
-    ['7th'],
-    ['8th'],
-    ['9th'],
-  ])('sets the number of used spell slots for level %p when the total spell slots for the same level is set lower than the current used value', async (level) => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
+  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
+    'sets the number of used spell slots for level %p when the total spell slots for the same level is set lower than the current used value',
+    async (level) => {
+      const dmApp = new DmApp();
+      await dmApp.createCreatureForm.addCreature('goblin');
+      await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
 
-    await dmApp.spellcastingTool.setUsedSpellSlotValue('goblin', level, '1');
+      await dmApp.spellcastingTool.setUsedSpellSlotValue('goblin', level, '1');
 
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', level, '0');
+      await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
+      await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', level, '0');
 
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
+      await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
+      await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
 
-    await dmApp.spellcastingTool.assertUsedSpellSlotValue('goblin', level, 0);
-  });
+      await dmApp.spellcastingTool.assertUsedSpellSlotValue('goblin', level, 0);
+    },
+  );
 
-  it.each([
-    ['1st'],
-    ['2nd'],
-    ['3rd'],
-    ['4th'],
-    ['5th'],
-    ['6th'],
-    ['7th'],
-    ['8th'],
-    ['9th'],
-  ])('disables used spell slots for level %p when the total spell slots for the same level is set to 0', async (level) => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
+  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
+    'disables used spell slots for level %p when the total spell slots for the same level is set to 0',
+    async (level) => {
+      const dmApp = new DmApp();
+      await dmApp.createCreatureForm.addCreature('goblin');
+      await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
 
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', level, '0');
+      await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
+      await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', level, '0');
 
-    await dmApp.spellcastingTool.openUsedSpellSlots('goblin');
-    await dmApp.spellcastingTool.assertUsedSpellSlotDisabled('goblin', level);
-  });
+      await dmApp.spellcastingTool.openUsedSpellSlots('goblin');
+      await dmApp.spellcastingTool.assertUsedSpellSlotDisabled('goblin', level);
+    },
+  );
 });
 
 describe('Total spell slots', () => {
@@ -455,9 +435,11 @@ describe('SRD spell search', () => {
 
   it('displays no spells if they do not include a name', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/spells', () => HttpResponse.json({
-        results: [{}],
-      })),
+      http.get('https://www.dnd5eapi.co/api/spells', () =>
+        HttpResponse.json({
+          results: [{}],
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
@@ -468,9 +450,7 @@ describe('SRD spell search', () => {
   });
 
   it('displays no spells if the response is malformed', async () => {
-    msw.use(
-      http.get('https://www.dnd5eapi.co/api/spells', () => new HttpResponse('malformed')),
-    );
+    msw.use(http.get('https://www.dnd5eapi.co/api/spells', () => new HttpResponse('malformed')));
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
@@ -481,9 +461,13 @@ describe('SRD spell search', () => {
 
   it('displays no spells if there was an error fetching them', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/spells', () => new HttpResponse(null, {
-        status: 500,
-      })),
+      http.get(
+        'https://www.dnd5eapi.co/api/spells',
+        () =>
+          new HttpResponse(null, {
+            status: 500,
+          }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');

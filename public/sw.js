@@ -5,7 +5,7 @@ const contentToCache = [
   '/',
   '/favicon.png',
   'https://cdn.ko-fi.com/cdn/kofi4.png?v=3',
-  'https://fonts.googleapis.com/css2?family=IM+Fell+Great+Primer+SC&family=Open+Sans&display=swap'
+  'https://fonts.googleapis.com/css2?family=IM+Fell+Great+Primer+SC&family=Open+Sans&display=swap',
 ];
 
 // The app's own scripts and styles, as the entry page references them. The
@@ -22,20 +22,28 @@ async function entryAssets(cache) {
 }
 
 self.addEventListener('install', (e) => {
-  e.waitUntil((async () => {
-    const cache = await caches.open(cacheName);
-    await cache.addAll(contentToCache);
-    await cache.addAll(await entryAssets(cache));
-  })());
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(cacheName);
+      await cache.addAll(contentToCache);
+      await cache.addAll(await entryAssets(cache));
+    })(),
+  );
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keyList) => {
-    return Promise.all(keyList.map((key) => {
-      if (key === cacheName) { return; }
-      return caches.delete(key);
-    }));
-  }));
+  e.waitUntil(
+    caches.keys().then((keyList) => {
+      return Promise.all(
+        keyList.map((key) => {
+          if (key === cacheName) {
+            return;
+          }
+          return caches.delete(key);
+        }),
+      );
+    }),
+  );
 });
 
 self.addEventListener('fetch', function (event) {
@@ -44,12 +52,14 @@ self.addEventListener('fetch', function (event) {
   if (requestURL.origin == location.origin) {
     event.respondWith(
       caches.open(cacheName).then(function (cache) {
-        return fetch(event.request.url).then((fetchedResponse) => {
-          cache.put(event.request, fetchedResponse.clone());
-          return fetchedResponse;
-        }).catch(() => {
-          return cache.match(event.request.url);
-        });
+        return fetch(event.request.url)
+          .then((fetchedResponse) => {
+            cache.put(event.request, fetchedResponse.clone());
+            return fetchedResponse;
+          })
+          .catch(() => {
+            return cache.match(event.request.url);
+          });
       }),
     );
     return;

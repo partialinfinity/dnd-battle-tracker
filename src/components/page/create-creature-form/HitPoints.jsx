@@ -7,7 +7,9 @@ function getHpOptions(creatureStats) {
   if (!creatureStats) return [];
   const { hit_points: hitPoints, hit_points_roll: hitPointsRoll } = creatureStats;
   const hp = hitPoints ? [{ text: hitPoints, id: 'hp', title: 'Select average HP' }] : [];
-  const hpRoll = hitPointsRoll ? [{ text: hitPointsRoll, id: 'hp-roll', title: 'Select HP dice' }] : [];
+  const hpRoll = hitPointsRoll
+    ? [{ text: hitPointsRoll, id: 'hp-roll', title: 'Select HP dice' }]
+    : [];
   return [...hp, ...hpRoll];
 }
 

@@ -1,4 +1,3 @@
- 
 import { waitFor } from '@testing-library/react';
 import DmApp from './page-object-models/dmApp';
 import now from '../src/util/date';
@@ -39,23 +38,31 @@ describe('Auto save/load', () => {
   });
 
   it('does not load a battle saved by a previous major version of the application', async () => {
-    globalThis.localStorage.setItem('battle', JSON.stringify({
-      ...defaultState,
-      shareEnabled: false,
-      battleTrackerVersion: '0.1.0',
-    }));
+    globalThis.localStorage.setItem(
+      'battle',
+      JSON.stringify({
+        ...defaultState,
+        shareEnabled: false,
+        battleTrackerVersion: '0.1.0',
+      }),
+    );
     const dmApp = new DmApp();
     await dmApp.assertCreatureListEmpty();
-    await DmApp.assertError('Cannot autoload battle. The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version');
+    await DmApp.assertError(
+      'Cannot autoload battle. The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version',
+    );
   });
 
   it("keeps a shared battle's sharing fields when it is loaded and saved again", async () => {
     const nowMs = Date.now();
     now.mockReturnValue(nowMs);
-    globalThis.localStorage.setItem('battle', JSON.stringify({
-      ...defaultState,
-      ...sharedFields(nowMs),
-    }));
+    globalThis.localStorage.setItem(
+      'battle',
+      JSON.stringify({
+        ...defaultState,
+        ...sharedFields(nowMs),
+      }),
+    );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     await DmApp.assertCreatureVisible('goblin');
@@ -65,10 +72,13 @@ describe('Auto save/load', () => {
   it("keeps a shared battle's sharing fields when it is reset", async () => {
     const nowMs = Date.now();
     now.mockReturnValue(nowMs);
-    globalThis.localStorage.setItem('battle', JSON.stringify({
-      ...defaultState,
-      ...sharedFields(nowMs),
-    }));
+    globalThis.localStorage.setItem(
+      'battle',
+      JSON.stringify({
+        ...defaultState,
+        ...sharedFields(nowMs),
+      }),
+    );
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Reset battle');
@@ -106,10 +116,13 @@ describe('Auto save/load', () => {
   it('unshares a battle if it was shared more than 12 hours ago', async () => {
     const nowMs = Date.now();
     now.mockReturnValue(nowMs);
-    globalThis.localStorage.setItem('battle', JSON.stringify({
-      ...defaultState,
-      ...sharedFields(nowMs - 12 * 60 * 60 * 1000),
-    }));
+    globalThis.localStorage.setItem(
+      'battle',
+      JSON.stringify({
+        ...defaultState,
+        ...sharedFields(nowMs - 12 * 60 * 60 * 1000),
+      }),
+    );
     const dmApp = new DmApp();
     await waitFor(() => dmApp.assertCreatureListLength(3));
     expect(savedBattle()).toMatchObject({
@@ -121,11 +134,14 @@ describe('Auto save/load', () => {
   });
 
   it('does not save errors', async () => {
-    globalThis.localStorage.setItem('battle', JSON.stringify({
-      ...defaultState,
-      shareEnabled: false,
-      errors: ['An error'],
-    }));
+    globalThis.localStorage.setItem(
+      'battle',
+      JSON.stringify({
+        ...defaultState,
+        shareEnabled: false,
+        errors: ['An error'],
+      }),
+    );
     const dmApp = new DmApp();
     dmApp.assertNoErrors();
   });
@@ -151,7 +167,9 @@ describe('Auto save/load', () => {
       throw new Error('oops');
     });
     new DmApp();
-    await DmApp.assertError('An error occurred while autosaving the battle. Autosaving will be disabled until the page is reloaded.');
+    await DmApp.assertError(
+      'An error occurred while autosaving the battle. Autosaving will be disabled until the page is reloaded.',
+    );
   });
 
   it('stops auto-saving after an error', async () => {

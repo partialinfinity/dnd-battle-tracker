@@ -210,7 +210,7 @@ describe('damageCreature', () => {
           healthPoints: 5,
         },
       ],
-      ariaAnnouncements: ['damaged Goblin #2 by 5. Goblin #2\'s health is 5'],
+      ariaAnnouncements: ["damaged Goblin #2 by 5. Goblin #2's health is 5"],
     };
 
     expect(damageCreature(defaultState, 2, 5)).toEqual(expected);
@@ -227,7 +227,9 @@ describe('damageCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['damaged Goblin #1 by 5. Goblin #1\'s temporary health is 5. Goblin #1\'s health is 10'],
+      ariaAnnouncements: [
+        "damaged Goblin #1 by 5. Goblin #1's temporary health is 5. Goblin #1's health is 10",
+      ],
     };
 
     expect(damageCreature(defaultState, 1, 5)).toEqual(expected);
@@ -244,7 +246,9 @@ describe('damageCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['damaged Goblin #1 by 10. Goblin #1\'s temporary health is 0. Goblin #1\'s health is 10'],
+      ariaAnnouncements: [
+        "damaged Goblin #1 by 10. Goblin #1's temporary health is 0. Goblin #1's health is 10",
+      ],
     };
 
     expect(damageCreature(defaultState, 1, 10)).toEqual(expected);
@@ -262,7 +266,9 @@ describe('damageCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['damaged Goblin #1 by 15. Goblin #1\'s temporary health is 0. Goblin #1\'s health is 5'],
+      ariaAnnouncements: [
+        "damaged Goblin #1 by 15. Goblin #1's temporary health is 0. Goblin #1's health is 5",
+      ],
     };
 
     expect(damageCreature(defaultState, 1, 15)).toEqual(expected);
@@ -292,7 +298,9 @@ describe('damageCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['damaged Goblin #1 by 5. Goblin #1\'s temporary health is 0. Goblin #1\'s health is 5'],
+      ariaAnnouncements: [
+        "damaged Goblin #1 by 5. Goblin #1's temporary health is 0. Goblin #1's health is 5",
+      ],
     };
 
     expect(damageCreature(state, 1, 5)).toEqual(expected);
@@ -312,7 +320,9 @@ describe('damageCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['damaged Goblin #1 by 20. Goblin #1\'s temporary health is 0. Goblin #1\'s health is 0'],
+      ariaAnnouncements: [
+        "damaged Goblin #1 by 20. Goblin #1's temporary health is 0. Goblin #1's health is 0",
+      ],
     };
 
     expect(damageCreature(defaultState, 1, 20)).toEqual(expected);
@@ -343,7 +353,9 @@ describe('damageCreature', () => {
         },
         state.creatures[2],
       ],
-      ariaAnnouncements: ['damaged Goblin #1 by 5. Goblin #1\'s temporary health is 5. Goblin #1\'s health is 0'],
+      ariaAnnouncements: [
+        "damaged Goblin #1 by 5. Goblin #1's temporary health is 5. Goblin #1's health is 0",
+      ],
     };
 
     expect(damageCreature(state, 1, 5)).toEqual(expected);
@@ -362,7 +374,7 @@ describe('damageCreature', () => {
           conditions: unconsciousCondition,
         },
       ],
-      ariaAnnouncements: ['damaged Goblin #2 by 10. Goblin #2\'s health is 0'],
+      ariaAnnouncements: ["damaged Goblin #2 by 10. Goblin #2's health is 0"],
     };
 
     expect(damageCreature(defaultState, 2, 10)).toEqual(expected);
@@ -381,7 +393,7 @@ describe('damageCreature', () => {
           conditions: unconsciousCondition,
         },
       ],
-      ariaAnnouncements: ['damaged Goblin #2 by 100. Goblin #2\'s health is 0'],
+      ariaAnnouncements: ["damaged Goblin #2 by 100. Goblin #2's health is 0"],
     };
 
     expect(damageCreature(defaultState, 2, 100)).toEqual(expected);
@@ -396,7 +408,7 @@ describe('healCreature', () => {
   it('does nothing to a fully healed creature', () => {
     const expectedState = {
       ...defaultState,
-      ariaAnnouncements: ['healed Goblin #1 by 5. Goblin #1\'s health is 10'],
+      ariaAnnouncements: ["healed Goblin #1 by 5. Goblin #1's health is 10"],
     };
     expect(healCreature(defaultState, 1, 5)).toEqual(expectedState);
   });
@@ -420,13 +432,13 @@ describe('healCreature', () => {
 
     const expectedState = {
       ...defaultState,
-      ariaAnnouncements: ['healed Goblin #1 by 5. Goblin #1\'s health is 10'],
+      ariaAnnouncements: ["healed Goblin #1 by 5. Goblin #1's health is 10"],
     };
 
     expect(healCreature(state, 1, 5)).toEqual(expectedState);
   });
 
-  it('does not exceed a creature\'s maximum health points', () => {
+  it("does not exceed a creature's maximum health points", () => {
     const state = {
       ...defaultState,
       creatures: [
@@ -441,7 +453,7 @@ describe('healCreature', () => {
 
     const expectedState = {
       ...defaultState,
-      ariaAnnouncements: ['healed Goblin #1 by 10. Goblin #1\'s health is 10'],
+      ariaAnnouncements: ["healed Goblin #1 by 10. Goblin #1's health is 10"],
     };
 
     expect(healCreature(state, 1, 10)).toEqual(expectedState);
@@ -473,7 +485,7 @@ describe('healCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['healed Goblin #1 by 1. Goblin #1\'s health is 1'],
+      ariaAnnouncements: ["healed Goblin #1 by 1. Goblin #1's health is 1"],
     };
 
     expect(healCreature(state, 1, 1)).toEqual(expected);
@@ -505,7 +517,7 @@ describe('healCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['healed Goblin #1 by 1. Goblin #1\'s health is 1'],
+      ariaAnnouncements: ["healed Goblin #1 by 1. Goblin #1's health is 1"],
     };
 
     expect(healCreature(state, 1, 1)).toEqual(expected);
@@ -537,7 +549,7 @@ describe('healCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['healed Goblin #1 by 5. Goblin #1\'s health is 10'],
+      ariaAnnouncements: ["healed Goblin #1 by 5. Goblin #1's health is 10"],
     };
 
     expect(healCreature(state, 1, 5)).toEqual(expectedState);
@@ -581,7 +593,11 @@ describe('createCreature', () => {
       selected: false,
     };
 
-    const creature = createCreature(1, { name: 'name', initiative: { result: null }, healthPoints: null });
+    const creature = createCreature(1, {
+      name: 'name',
+      initiative: { result: null },
+      healthPoints: null,
+    });
     expect(creature).toEqual(expectedCreature);
   });
 
@@ -643,15 +659,16 @@ describe('createCreature', () => {
     };
 
     const creature = createCreature(1, {
-      name: 'name', number: 3, initiative: { result: 13 }, healthPoints: 10, armorClass: 20,
+      name: 'name',
+      number: 3,
+      initiative: { result: 13 },
+      healthPoints: 10,
+      armorClass: 20,
     });
     expect(creature).toEqual(expectedCreature);
   });
 
-  test.each([
-    [0],
-    [-1],
-  ])("it sets a creature's HP to 1 if it is 0 or less", (hp) => {
+  test.each([[0], [-1]])("it sets a creature's HP to 1 if it is 0 or less", (hp) => {
     const creature = {
       name: 'name',
       initiative: { result: 13 },
@@ -829,10 +846,11 @@ describe('createCreature', () => {
 
   test('it does not add spells or slots if the creature has neither', () => {
     const stats = {
-      special_abilities: [{
-        spellcasting: {
+      special_abilities: [
+        {
+          spellcasting: {},
         },
-      }],
+      ],
     };
     const creature = {
       name: 'name',
@@ -906,9 +924,7 @@ describe('addNoteToCreature', () => {
         defaultState.creatures[0],
         {
           ...defaultState.creatures[1],
-          notes: [
-            expectedNote,
-          ],
+          notes: [expectedNote],
         },
         defaultState.creatures[2],
       ],
@@ -1194,10 +1210,7 @@ describe('removeNoteFromCreature', () => {
         defaultState.creatures[0],
         {
           ...defaultState.creatures[1],
-          notes: [
-            note,
-            note,
-          ],
+          notes: [note, note],
         },
         defaultState.creatures[2],
       ],
@@ -1258,7 +1271,7 @@ describe('addHitPointsToCreature', () => {
         defaultState.creatures[1],
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Wellby\'s hp is 10, max hp is 10'],
+      ariaAnnouncements: ["Wellby's hp is 10, max hp is 10"],
     };
 
     const result = addHitPointsToCreature(defaultState, 0, 10);
@@ -1289,14 +1302,14 @@ describe('addHitPointsToCreature', () => {
         defaultState.creatures[1],
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Wellby\'s hp is 0, max hp is 10'],
+      ariaAnnouncements: ["Wellby's hp is 0, max hp is 10"],
     };
 
     const result = addHitPointsToCreature(state, 0, 10);
     expect(result).toEqual(expectedState);
   });
 
-  it('updates a creature\'s hp if it is on full hp and the max hp increases', () => {
+  it("updates a creature's hp if it is on full hp and the max hp increases", () => {
     const result = addHitPointsToCreature(defaultState, 1, 30);
 
     const expectedState = {
@@ -1310,12 +1323,12 @@ describe('addHitPointsToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s hp is 30, max hp is 30'],
+      ariaAnnouncements: ["Goblin #1's hp is 30, max hp is 30"],
     };
     expect(result).toEqual(expectedState);
   });
 
-  it('updates a creature\'s hp if it is on less than full hp and the max hp increases', () => {
+  it("updates a creature's hp if it is on less than full hp and the max hp increases", () => {
     const state = {
       ...defaultState,
       creatures: [
@@ -1341,12 +1354,12 @@ describe('addHitPointsToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s hp is 15, max hp is 20'],
+      ariaAnnouncements: ["Goblin #1's hp is 15, max hp is 20"],
     };
     expect(result).toEqual(expectedState);
   });
 
-  it('updates a creature\'s hp if it is on full hp and the max hp decreases', () => {
+  it("updates a creature's hp if it is on full hp and the max hp decreases", () => {
     const result = addHitPointsToCreature(defaultState, 1, 5);
 
     const expectedState = {
@@ -1360,12 +1373,12 @@ describe('addHitPointsToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s hp is 5, max hp is 5'],
+      ariaAnnouncements: ["Goblin #1's hp is 5, max hp is 5"],
     };
     expect(result).toEqual(expectedState);
   });
 
-  it('updates a creature\'s hp if it is on less than full hp and the max hp decreases below it', () => {
+  it("updates a creature's hp if it is on less than full hp and the max hp decreases below it", () => {
     const state = {
       ...defaultState,
       creatures: [
@@ -1391,12 +1404,12 @@ describe('addHitPointsToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s hp is 2, max hp is 2'],
+      ariaAnnouncements: ["Goblin #1's hp is 2, max hp is 2"],
     };
     expect(result).toEqual(expectedState);
   });
 
-  it('updates a creature\'s hp if it is on less than full hp and the max hp decreases whilst staying above it', () => {
+  it("updates a creature's hp if it is on less than full hp and the max hp decreases whilst staying above it", () => {
     const state = {
       ...defaultState,
       creatures: [
@@ -1422,7 +1435,7 @@ describe('addHitPointsToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s hp is 5, max hp is 7'],
+      ariaAnnouncements: ["Goblin #1's hp is 5, max hp is 7"],
     };
     expect(result).toEqual(expectedState);
   });
@@ -1432,7 +1445,7 @@ describe('addHitPointsToCreature', () => {
 
     const expectedState = {
       ...defaultState,
-      ariaAnnouncements: ['Goblin #1\'s hp is 10, max hp is 10'],
+      ariaAnnouncements: ["Goblin #1's hp is 10, max hp is 10"],
     };
     expect(result).toEqual(expectedState);
   });
@@ -1454,7 +1467,7 @@ describe('addHitPointsToCreature', () => {
 
     const expectedState = {
       ...state,
-      ariaAnnouncements: ['Goblin #1\'s hp is 5, max hp is 10'],
+      ariaAnnouncements: ["Goblin #1's hp is 5, max hp is 10"],
     };
     expect(result).toEqual(expectedState);
   });
@@ -1617,7 +1630,7 @@ describe('addInitiativeToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s initiative is 10'],
+      ariaAnnouncements: ["Goblin #1's initiative is 10"],
     };
 
     const result = addInitiativeToCreature(state, 1, 10);
@@ -1649,7 +1662,7 @@ describe('addInitiativeToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s initiative is 10'],
+      ariaAnnouncements: ["Goblin #1's initiative is 10"],
     };
 
     const result = addInitiativeToCreature(state, 1, 10);
@@ -1669,7 +1682,7 @@ describe('addInitiativeToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s initiative is 30'],
+      ariaAnnouncements: ["Goblin #1's initiative is 30"],
     };
     expect(result).toEqual(expectedState);
   });
@@ -1709,7 +1722,7 @@ describe('addTieBreakerToCreature', () => {
         defaultState.creatures[1],
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Wellby\'s initiative tie breaker is 1'],
+      ariaAnnouncements: ["Wellby's initiative tie breaker is 1"],
     };
 
     expect(result).toEqual(expectedState);
@@ -1726,7 +1739,7 @@ describe('addTieBreakerToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s initiative tie breaker is 1'],
+      ariaAnnouncements: ["Goblin #1's initiative tie breaker is 1"],
     };
 
     const result = addTieBreakerToCreature(defaultState, 1, 1);
@@ -1745,7 +1758,7 @@ describe('addTieBreakerToCreature', () => {
         },
         defaultState.creatures[2],
       ],
-      ariaAnnouncements: ['Goblin #1\'s initiative tie breaker is 2'],
+      ariaAnnouncements: ["Goblin #1's initiative tie breaker is 2"],
     };
     expect(result).toEqual(expectedState);
   });
@@ -1918,7 +1931,7 @@ describe('unshareCreatureHitPoints', () => {
 });
 
 describe('resetCreatures', () => {
-  it('resets a creature\'s id, initiative, notes and conditions', () => {
+  it("resets a creature's id, initiative, notes and conditions", () => {
     const creature = {
       name: 'Goblin',
       healthPoints: 10,
@@ -1929,9 +1942,14 @@ describe('resetCreatures', () => {
       id: 1,
       alive: true,
       notes: [{ text: 'Exhaustion', appliedAtRound: 1, appliedAtSeconds: 6 }],
-      conditions: [{
-        text: 'Exhaustion', appliedAtRound: 1, appliedAtSeconds: 6, url: 'someurl',
-      }],
+      conditions: [
+        {
+          text: 'Exhaustion',
+          appliedAtRound: 1,
+          appliedAtSeconds: 6,
+          url: 'someurl',
+        },
+      ],
       locked: true,
     };
     const expectedCreature = {
@@ -1941,9 +1959,14 @@ describe('resetCreatures', () => {
       initiativeTieBreaker: null,
       id: 0,
       notes: [{ text: 'Exhaustion', appliedAtRound: 0, appliedAtSeconds: 0 }],
-      conditions: [{
-        text: 'Exhaustion', appliedAtRound: 0, appliedAtSeconds: 0, url: 'someurl',
-      }],
+      conditions: [
+        {
+          text: 'Exhaustion',
+          appliedAtRound: 0,
+          appliedAtSeconds: 0,
+          url: 'someurl',
+        },
+      ],
     };
     const result = resetCreature(0, creature);
     expect(result).toEqual(expectedCreature);
@@ -1964,9 +1987,11 @@ describe('isCreatureStable', () => {
   it('returns true if the creature is alive without HP but is unconscious', () => {
     const creature = {
       alive: true,
-      conditions: [{
-        text: 'Unconscious',
-      }],
+      conditions: [
+        {
+          text: 'Unconscious',
+        },
+      ],
     };
 
     expect(isCreatureStable(creature)).toBe(true);
@@ -1976,9 +2001,11 @@ describe('isCreatureStable', () => {
     const creature = {
       alive: true,
       healthPoints: 1,
-      conditions: [{
-        text: 'Unconscious',
-      }],
+      conditions: [
+        {
+          text: 'Unconscious',
+        },
+      ],
     };
 
     expect(isCreatureStable(creature)).toBe(false);
@@ -2182,21 +2209,14 @@ describe('addTotalSpellSlots', () => {
     expect(result).toEqual(expectedState);
   });
 
-  it.each([
-    ['1st'],
-    ['2nd'],
-    ['3rd'],
-    ['4th'],
-    ['5th'],
-    ['6th'],
-    ['7th'],
-    ['8th'],
-    ['9th'],
-  ])('does nothing if the total value is above the maximum allowed for %p level', (level) => {
-    const max = maxSpellSlots[level];
-    const result = addTotalSpellSlots(defaultState, 1, level, max + 1);
-    expect(result).toEqual(defaultState);
-  });
+  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
+    'does nothing if the total value is above the maximum allowed for %p level',
+    (level) => {
+      const max = maxSpellSlots[level];
+      const result = addTotalSpellSlots(defaultState, 1, level, max + 1);
+      expect(result).toEqual(defaultState);
+    },
+  );
 
   it('does nothing if the total value is less than 0', () => {
     const result = addTotalSpellSlots(defaultState, 1, '1st', -1);
@@ -2264,49 +2284,35 @@ describe('addUsedSpellSlots', () => {
     expect(result).toEqual(expectedState);
   });
 
-  it.each([
-    ['1st'],
-    ['2nd'],
-    ['3rd'],
-    ['4th'],
-    ['5th'],
-    ['6th'],
-    ['7th'],
-    ['8th'],
-    ['9th'],
-  ])('does nothing if the used value is above the total value for %p level', (level) => {
-    const max = maxSpellSlots[level];
-    const result = addUsedSpellSlots(defaultState, 1, level, max + 1);
-    expect(result).toEqual(defaultState);
-  });
+  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
+    'does nothing if the used value is above the total value for %p level',
+    (level) => {
+      const max = maxSpellSlots[level];
+      const result = addUsedSpellSlots(defaultState, 1, level, max + 1);
+      expect(result).toEqual(defaultState);
+    },
+  );
 
-  it.each([
-    ['1st'],
-    ['2nd'],
-    ['3rd'],
-    ['4th'],
-    ['5th'],
-    ['6th'],
-    ['7th'],
-    ['8th'],
-    ['9th'],
-  ])('does nothing if the used value is above the maximum allowed for %p level', (level) => {
-    const state = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          totalSpellSlots: {
-            [level]: 0,
+  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
+    'does nothing if the used value is above the maximum allowed for %p level',
+    (level) => {
+      const state = {
+        ...defaultState,
+        creatures: [
+          defaultState.creatures[0],
+          {
+            ...defaultState.creatures[1],
+            totalSpellSlots: {
+              [level]: 0,
+            },
           },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-    const result = addUsedSpellSlots(state, 1, level, 1);
-    expect(result).toEqual(state);
-  });
+          defaultState.creatures[2],
+        ],
+      };
+      const result = addUsedSpellSlots(state, 1, level, 1);
+      expect(result).toEqual(state);
+    },
+  );
 
   it('does nothing if the used value is less than 0', () => {
     const result = addUsedSpellSlots(defaultState, 1, '1st', -1);

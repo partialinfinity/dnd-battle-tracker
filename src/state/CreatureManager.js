@@ -31,8 +31,9 @@ function updateCreature(state, id, updates, announcement) {
 }
 
 export function toggleSelect(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreature(creatureId, (creature) => creature.toggleSelect());
+  const creatures = new Creatures(state.creatures).updateCreature(creatureId, (creature) =>
+    creature.toggleSelect(),
+  );
   const updatedCreatureIndex = creatures.getIndex(creatureId);
   const selectedCreatureCount = creatures.countSelected();
   const focusedCreature = selectedCreatureCount > 0 ? updatedCreatureIndex : undefined;
@@ -48,8 +49,10 @@ export function toggleSelect(state, creatureId) {
 }
 
 export function killCreature(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreatureAndSelected(creatureId, (creature) => creature.kill(state.round));
+  const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
+    creatureId,
+    (creature) => creature.kill(state.round),
+  );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
   const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'killed/made unconscious');
@@ -57,8 +60,10 @@ export function killCreature(state, creatureId) {
 }
 
 export function stabilizeCreature(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreatureAndSelected(creatureId, (creature) => creature.stabilize());
+  const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
+    creatureId,
+    (creature) => creature.stabilize(),
+  );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
   const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'stabilized');
@@ -95,7 +100,10 @@ export function damageCreature(state, creatureId, damage) {
     conditions = addCondition(conditionsData.Unconscious.text, creature, state.round);
   }
 
-  const temporaryHealthPointsAnnouncement = temporaryHealthPoints !== null ? `${creature.name}'s temporary health is ${temporaryHealthPoints}. ` : '';
+  const temporaryHealthPointsAnnouncement =
+    temporaryHealthPoints !== null
+      ? `${creature.name}'s temporary health is ${temporaryHealthPoints}. `
+      : '';
   const ariaAnnouncement = `damaged ${creature.name} by ${damage}. ${temporaryHealthPointsAnnouncement}${creature.name}'s health is ${healthPoints}`;
   return updateCreature(
     state,
@@ -180,9 +188,10 @@ function getTotalSpells(stats) {
   }, {});
 }
 
-export function createCreature(creatureId, {
-  name, number, initiative, healthPoints, armorClass, stats,
-}) {
+export function createCreature(
+  creatureId,
+  { name, number, initiative, healthPoints, armorClass, stats },
+) {
   const groupedName = number ? `${name} #${number}` : name;
   const index = stats?.index;
   const statBlock = index ? monsterUrlFrom5eApiIndex(index) : null;
@@ -272,12 +281,7 @@ export function addHitPointsToCreature(state, creatureId, hitPoints) {
     return state;
   }
 
-  const {
-    alive,
-    healthPoints,
-    maxHealthPoints,
-    name,
-  } = findCreature(state.creatures, creatureId);
+  const { alive, healthPoints, maxHealthPoints, name } = findCreature(state.creatures, creatureId);
 
   let newHitPoints;
 
@@ -308,12 +312,7 @@ export function addArmorClassToCreature(state, creatureId, ac) {
 
   const creature = findCreature(state.creatures, creatureId);
   const ariaAnnouncement = `${creature.name}'s AC is ${ac}`;
-  return updateCreature(
-    state,
-    creatureId,
-    { armorClass: ac },
-    ariaAnnouncement,
-  );
+  return updateCreature(state, creatureId, { armorClass: ac }, ariaAnnouncement);
 }
 
 export function addTemporaryHealthToCreature(state, creatureId, health) {
@@ -323,12 +322,7 @@ export function addTemporaryHealthToCreature(state, creatureId, health) {
 
   const creature = findCreature(state.creatures, creatureId);
   const ariaAnnouncement = `${creature.name} has ${health} temporary health points`;
-  return updateCreature(
-    state,
-    creatureId,
-    { temporaryHealthPoints: health },
-    ariaAnnouncement,
-  );
+  return updateCreature(state, creatureId, { temporaryHealthPoints: health }, ariaAnnouncement);
 }
 
 export function addInitiativeToCreature(state, creatureId, initiative) {
@@ -350,8 +344,10 @@ export function addTieBreakerToCreature(state, creatureId, initiativeTieBreaker)
 }
 
 export function lockCreature(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreatureAndSelected(creatureId, (creature) => creature.lock());
+  const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
+    creatureId,
+    (creature) => creature.lock(),
+  );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
   const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'locked');
@@ -359,8 +355,10 @@ export function lockCreature(state, creatureId) {
 }
 
 export function unlockCreature(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreatureAndSelected(creatureId, (creature) => creature.unlock());
+  const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
+    creatureId,
+    (creature) => creature.unlock(),
+  );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
   const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'unlocked');
@@ -368,8 +366,10 @@ export function unlockCreature(state, creatureId) {
 }
 
 export function shareCreature(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreatureAndSelected(creatureId, (creature) => creature.share());
+  const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
+    creatureId,
+    (creature) => creature.share(),
+  );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
   const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'shared');
@@ -377,8 +377,10 @@ export function shareCreature(state, creatureId) {
 }
 
 export function unshareCreature(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreatureAndSelected(creatureId, (creature) => creature.unshare());
+  const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
+    creatureId,
+    (creature) => creature.unshare(),
+  );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
   const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'unshared');
@@ -386,28 +388,44 @@ export function unshareCreature(state, creatureId) {
 }
 
 export function shareCreatureHitPoints(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreatureAndSelected(creatureId, (creature) => creature.shareHitPoints());
+  const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
+    creatureId,
+    (creature) => creature.shareHitPoints(),
+  );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
-  const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'hit points are shared', true);
+  const ariaAnnouncements = updateAnnouncements(
+    state,
+    creatureNames,
+    'hit points are shared',
+    true,
+  );
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
 export function unshareCreatureHitPoints(state, creatureId) {
-  const creatures = new Creatures(state.creatures)
-    .updateCreatureAndSelected(creatureId, (creature) => creature.unshareHitPoints());
+  const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
+    creatureId,
+    (creature) => creature.unshareHitPoints(),
+  );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
-  const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'hit points are unshared', true);
+  const ariaAnnouncements = updateAnnouncements(
+    state,
+    creatureNames,
+    'hit points are unshared',
+    true,
+  );
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
 export function resetCreature(id, creature) {
   const notes = creature.notes.map((note) => ({ ...note, appliedAtRound: 0, appliedAtSeconds: 0 }));
-  const conditions = creature.conditions.map(
-    (condition) => ({ ...condition, appliedAtRound: 0, appliedAtSeconds: 0 }),
-  );
+  const conditions = creature.conditions.map((condition) => ({
+    ...condition,
+    appliedAtRound: 0,
+    appliedAtSeconds: 0,
+  }));
   return {
     ...creature,
     id,
@@ -426,9 +444,8 @@ export function isCreatureStable(creature) {
     return false;
   }
 
-  const isUnconscious = conditions.findIndex(
-    ({ text }) => text === conditionsData.Unconscious.text,
-  ) > -1;
+  const isUnconscious =
+    conditions.findIndex(({ text }) => text === conditionsData.Unconscious.text) > -1;
 
   return healthPoints === 0 || isUnconscious;
 }
@@ -450,9 +467,9 @@ export function addTotalSpellSlots(state, creatureId, level, slots) {
 
   const newUsedSpellSlots = totalBelowUsed
     ? {
-      ...usedSpellSlots,
-      [level]: slots,
-    }
+        ...usedSpellSlots,
+        [level]: slots,
+      }
     : usedSpellSlots;
 
   const update = { totalSpellSlots: newTotalSpellSlots, usedSpellSlots: newUsedSpellSlots };

@@ -2,7 +2,9 @@ const BASE_API_URL = 'https://www.dnd5eapi.co';
 
 export async function getMonsters() {
   try {
-    const response = await fetch(`${BASE_API_URL}/api/monsters`, { 'Content-Type': 'application/json' });
+    const response = await fetch(`${BASE_API_URL}/api/monsters`, {
+      'Content-Type': 'application/json',
+    });
     const json = await response.json();
     const { results } = json;
     return results || [];
@@ -25,7 +27,9 @@ export async function getMonster(monster) {
 
 export async function getSpells() {
   try {
-    const response = await fetch(`${BASE_API_URL}/api/spells`, { 'Content-Type': 'application/json' });
+    const response = await fetch(`${BASE_API_URL}/api/spells`, {
+      'Content-Type': 'application/json',
+    });
     const json = await response.json();
     const { results } = json;
     return results || [];

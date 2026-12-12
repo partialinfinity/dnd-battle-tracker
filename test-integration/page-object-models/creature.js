@@ -1,11 +1,4 @@
- 
-import {
-  screen,
-  findByRole,
-  queryByRole,
-  getAllByText,
-  queryByText,
-} from '@testing-library/react';
+import { screen, findByRole, queryByRole, getAllByText, queryByText } from '@testing-library/react';
 
 export default class Creature {
   constructor(user) {

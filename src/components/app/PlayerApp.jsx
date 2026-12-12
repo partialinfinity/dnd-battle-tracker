@@ -1,8 +1,4 @@
-import {
-  useState,
-  useEffect,
-  useRef,
-} from 'react';
+import { useState, useEffect, useRef } from 'react';
 import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
 import Creatures from '../page/Creatures';
@@ -91,19 +87,16 @@ function PlayerApp({
         playerSession
         onScrollActiveInitiative={onScrollActiveInitiative}
       />
-      { errors && (
-      <Errors
-        errors={['Error synchronising with Dungeon Master. Try refreshing the page.']}
-        dismissErrors={() => setErrorsDismissed(true)}
-      />
+      {errors && (
+        <Errors
+          errors={['Error synchronising with Dungeon Master. Try refreshing the page.']}
+          dismissErrors={() => setErrorsDismissed(true)}
+        />
       )}
       <div className="main-footer-wrapper">
         <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
         <main className="main">
-          <Title
-            battleId={battleId}
-            playerSession
-          />
+          <Title battleId={battleId} playerSession />
           <Creatures
             ref={creaturesRef}
             creatures={creatures}

@@ -4,13 +4,8 @@ export default function Welcome() {
   return (
     <div className="welcome">
       <p>
-        The initiative order will be displayed here.
-        {' '}
-        Add some creatures above and hit
-        {' '}
-        <StartBattleIcon />
-        {' '}
-        to start combat!
+        The initiative order will be displayed here. Add some creatures above and hit{' '}
+        <StartBattleIcon /> to start combat!
       </p>
     </div>
   );

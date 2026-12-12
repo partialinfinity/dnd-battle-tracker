@@ -1,20 +1,9 @@
 import NotesIcon from '../../../icons/AddNoteIcon';
 import NotesTool from '../tools/NotesTool';
 
-export function NotesToolMenu({
-  creature,
-  creatureManagement,
-}) {
-  const {
-    notes,
-    id,
-    name,
-  } = creature;
-  const {
-    addNoteToCreature,
-    updateNoteForCreature,
-    removeNoteFromCreature,
-  } = creatureManagement;
+export function NotesToolMenu({ creature, creatureManagement }) {
+  const { notes, id, name } = creature;
+  const { addNoteToCreature, updateNoteForCreature, removeNoteFromCreature } = creatureManagement;
   return (
     <div className="creature-toolbar--grid creature-toolbar--entrance">
       <NotesTool

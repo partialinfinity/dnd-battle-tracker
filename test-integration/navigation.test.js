@@ -1,6 +1,4 @@
-import {
-  screen,
-} from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import DmApp from './page-object-models/dmApp';
 
 describe('navigation bar', () => {
@@ -15,7 +13,9 @@ describe('navigation bar', () => {
     const dmApp = new DmApp();
     await dmApp.navigation.navigateTo('DM Tips');
     await dmApp.navigation.navigateTo('Initiative');
-    const text = await screen.findByText(/D&D Battle Tracker is an initiative and combat tracker tool/);
+    const text = await screen.findByText(
+      /D&D Battle Tracker is an initiative and combat tracker tool/,
+    );
     expect(text).toBeVisible();
   });
 });

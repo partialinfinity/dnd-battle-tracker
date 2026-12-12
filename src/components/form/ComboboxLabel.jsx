@@ -1,4 +1,3 @@
-
 export default function ComboboxLabel(expanded, label, ariaLabel, dropdownId, onClick) {
   const style = {
     transform: expanded ? 'rotate(180deg) translate(0, -3px)' : undefined,
@@ -20,7 +19,13 @@ export default function ComboboxLabel(expanded, label, ariaLabel, dropdownId, on
         onClick={onClick}
       >
         <svg width="18" height="16" aria-hidden="true" focusable="false" style={style}>
-          <polygon className="arrow" strokeWidth="0" fillOpacity="0.75" fill="currentColor" points="3,6 15,6 9,14" />
+          <polygon
+            className="arrow"
+            strokeWidth="0"
+            fillOpacity="0.75"
+            fill="currentColor"
+            points="3,6 15,6 9,14"
+          />
         </svg>
       </button>
     </>

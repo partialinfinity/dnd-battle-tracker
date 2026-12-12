@@ -1,10 +1,4 @@
-import {
-  findByRole,
-  findByText,
-  queryByText,
-  render,
-  screen,
-} from '@testing-library/react';
+import { findByRole, findByText, queryByText, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DungeonMasterAppWrapper from '../src/components/app/DungeonMasterAppWrapper';
 import packageInfo from '../package.json';

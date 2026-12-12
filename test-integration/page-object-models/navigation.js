@@ -1,8 +1,4 @@
- 
-import {
-  screen,
-  getByRole,
-} from '@testing-library/react';
+import { screen, getByRole } from '@testing-library/react';
 
 export default class Navigation {
   constructor(user) {

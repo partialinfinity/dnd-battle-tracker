@@ -12,11 +12,15 @@ describe('findCreatureWithError', () => {
   test('returns the context of an InitiativeError if it exists', () => {
     const state = {
       ...defaultState,
-      errors: ['one', {
-        type: 'InitiativeError',
-        context: 0,
-        message: 'error',
-      }, 'three'],
+      errors: [
+        'one',
+        {
+          type: 'InitiativeError',
+          context: 0,
+          message: 'error',
+        },
+        'three',
+      ],
     };
     const result = findCreatureWithError(state);
     expect(result).toBe(0);
@@ -25,15 +29,19 @@ describe('findCreatureWithError', () => {
   test('returns the context of the first InitiativeError if there are multiple', () => {
     const state = {
       ...defaultState,
-      errors: ['one', {
-        type: 'InitiativeError',
-        context: 0,
-        message: 'error',
-      }, {
-        type: 'InitiativeError',
-        context: 1,
-        message: 'error',
-      }],
+      errors: [
+        'one',
+        {
+          type: 'InitiativeError',
+          context: 0,
+          message: 'error',
+        },
+        {
+          type: 'InitiativeError',
+          context: 1,
+          message: 'error',
+        },
+      ],
     };
     const result = findCreatureWithError(state);
     expect(result).toBe(0);
@@ -209,11 +217,13 @@ describe('addInitiativeError', () => {
     const expectedState = {
       ...state,
       ariaAnnouncements: ['Cannot continue battle; goblin has no initiative.'],
-      errors: [{
-        type: 'InitiativeError',
-        context: 0,
-        message: 'Cannot continue battle; goblin has no initiative.',
-      }],
+      errors: [
+        {
+          type: 'InitiativeError',
+          context: 0,
+          message: 'Cannot continue battle; goblin has no initiative.',
+        },
+      ],
     };
     expect(result).toEqual(expectedState);
   });
@@ -229,11 +239,13 @@ describe('addInitiativeError', () => {
     const expectedState = {
       ...state,
       ariaAnnouncements: ['Cannot continue battle; goblin has no initiative.'],
-      errors: [{
-        type: 'InitiativeError',
-        context: 0,
-        message: 'Cannot continue battle; goblin has no initiative.',
-      }],
+      errors: [
+        {
+          type: 'InitiativeError',
+          context: 0,
+          message: 'Cannot continue battle; goblin has no initiative.',
+        },
+      ],
     };
     expect(result).toEqual(expectedState);
   });

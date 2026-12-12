@@ -1,4 +1,8 @@
-import { hotkeys, hotkeyDescriptions, playerSessionHotkeyDescriptions } from '../../../hotkeys/hotkeys';
+import {
+  hotkeys,
+  hotkeyDescriptions,
+  playerSessionHotkeyDescriptions,
+} from '../../../hotkeys/hotkeys';
 
 export default function Shortcuts({ playerSession }) {
   const hotkeysToDisplay = playerSession ? playerSessionHotkeyDescriptions : hotkeyDescriptions;
@@ -11,9 +15,7 @@ export default function Shortcuts({ playerSession }) {
           const hotkeyDescription = hotkeysToDisplay[key];
           return (
             <li key={hotkey}>
-              <b>{hotkey}</b>
-              {' '}
-              {hotkeyDescription}
+              <b>{hotkey}</b> {hotkeyDescription}
             </li>
           );
         })}

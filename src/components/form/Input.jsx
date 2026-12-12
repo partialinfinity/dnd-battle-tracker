@@ -40,17 +40,8 @@ function Input({
   disabled,
   validate,
 }) {
-  const {
-    leftEnabled,
-    LeftSubmitIcon,
-    leftTitle,
-  } = leftControls;
-  const {
-    rightEnabled,
-    RightSubmitIcon,
-    RightControl,
-    rightTitle,
-  } = rightControls;
+  const { leftEnabled, LeftSubmitIcon, leftTitle } = leftControls;
+  const { rightEnabled, RightSubmitIcon, RightControl, rightTitle } = rightControls;
 
   const type = integer ? 'number' : 'text';
   const numberModifier = integer ? 'input--number' : '';
@@ -60,8 +51,12 @@ function Input({
   const inputDisabled = isInputDisabled(disabled, leftEnabled, rightEnabled);
 
   const buttonClass = 'input--submit';
-  const leftButtonClasses = leftDisabled ? `${buttonClass} ${buttonClass}__left ${buttonClass}__disabled` : `${buttonClass} ${buttonClass}__left`;
-  const rightButtonClasses = rightDisabled ? `${buttonClass} ${buttonClass}__right ${buttonClass}__disabled` : `${buttonClass} ${buttonClass}__right`;
+  const leftButtonClasses = leftDisabled
+    ? `${buttonClass} ${buttonClass}__left ${buttonClass}__disabled`
+    : `${buttonClass} ${buttonClass}__left`;
+  const rightButtonClasses = rightDisabled
+    ? `${buttonClass} ${buttonClass}__right ${buttonClass}__disabled`
+    : `${buttonClass} ${buttonClass}__right`;
 
   const inputClassDisabled = inputDisabled ? 'input__disabled' : '';
   const inputSpinnerClass = spinner ? '' : 'input__no-spinner';
@@ -104,9 +99,7 @@ function Input({
   return (
     <div className={`input--form ${numberModifier} ${customClasses}`}>
       <label aria-label={ariaLabel} htmlFor={inputId}>
-        <div className="form--label">
-          {label}
-        </div>
+        <div className="form--label">{label}</div>
       </label>
       <div className="input-wrapper">
         {LeftSubmitIcon && (
@@ -118,7 +111,7 @@ function Input({
             aria-label={leftTitle}
             onClick={leftSubmit}
           >
-              {LeftSubmitIcon}
+            {LeftSubmitIcon}
           </button>
         )}
         <input
@@ -145,20 +138,26 @@ function Input({
           spellCheck={spellCheck}
           aria-disabled={inputDisabled}
         />
-        {RightControl && <div className={`button ${rightButtonClasses}`} style={{ display: 'flex', justifyContent: 'center' }}>{RightControl}</div>}
-        {!RightControl && RightSubmitIcon
-          && (
-            <button
-              aria-disabled={rightDisabled}
-              type="button"
-              className={rightButtonClasses}
-              title={rightTitle}
-              aria-label={rightTitle}
-              onClick={rightSubmit}
-            >
-              {RightSubmitIcon}
-            </button>
-          )}
+        {RightControl && (
+          <div
+            className={`button ${rightButtonClasses}`}
+            style={{ display: 'flex', justifyContent: 'center' }}
+          >
+            {RightControl}
+          </div>
+        )}
+        {!RightControl && RightSubmitIcon && (
+          <button
+            aria-disabled={rightDisabled}
+            type="button"
+            className={rightButtonClasses}
+            title={rightTitle}
+            aria-label={rightTitle}
+            onClick={rightSubmit}
+          >
+            {RightSubmitIcon}
+          </button>
+        )}
       </div>
     </div>
   );

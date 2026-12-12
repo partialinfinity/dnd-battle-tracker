@@ -1,10 +1,4 @@
- 
-import {
-  screen,
-  getByRole,
-  queryByRole,
-  findByRole,
-} from '@testing-library/react';
+import { screen, getByRole, queryByRole, findByRole } from '@testing-library/react';
 
 export default class MenuTool {
   constructor(user) {

@@ -1,12 +1,7 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
 import CrossIcon from '../../../icons/CrossIcon';
 
-export default function TieBreakerTool({
-  active,
-  name,
-  id,
-  addTieBreakerToCreature,
-}) {
+export default function TieBreakerTool({ active, name, id, addTieBreakerToCreature }) {
   return (
     <CreatureToolbarInput
       customClasses="creature-toolbar--last"

@@ -1,12 +1,6 @@
-
 function UncheckedIcon({ size = 28, color = '#882200' }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 28 28"
-      fill="none"
-    >
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none">
       <rect
         x="2"
         y="2"

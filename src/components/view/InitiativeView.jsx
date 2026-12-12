@@ -19,9 +19,7 @@ export default function InitiativeView({
   return (
     <>
       <main className="main">
-        <CreateCreatureForm
-          createCreature={updateBattle(addCreature)}
-        />
+        <CreateCreatureForm createCreature={updateBattle(addCreature)} />
         {creatures.length === 0 && <Welcome />}
         {creatures.length > 0 && (
           <Creatures

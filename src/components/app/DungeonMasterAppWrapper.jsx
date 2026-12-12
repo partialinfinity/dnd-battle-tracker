@@ -12,10 +12,5 @@ export default function DungeonMasterAppWrapper() {
     setState,
   });
 
-  return (
-    <DungeonMasterApp
-      state={state}
-      setState={setState}
-    />
-  );
+  return <DungeonMasterApp state={state} setState={setState} />;
 }

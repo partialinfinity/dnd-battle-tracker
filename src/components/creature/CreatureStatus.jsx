@@ -9,9 +9,11 @@ export default function CreatureStatus({ creature, shared }) {
   const messages = dyingMessage.concat(stableMessage, sharedMessage);
   const renderStatus = messages.length > 0;
 
-  return (renderStatus && (
-    <div className="expanded-creature--status">
-      <em>{messages.join(', ')}</em>
-    </div>
-  ));
+  return (
+    renderStatus && (
+      <div className="expanded-creature--status">
+        <em>{messages.join(', ')}</em>
+      </div>
+    )
+  );
 }

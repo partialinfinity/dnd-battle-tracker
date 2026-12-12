@@ -1,7 +1,4 @@
-import {
-  addCondition,
-  removeCondition,
-} from './ConditionsManager';
+import { addCondition, removeCondition } from './ConditionsManager';
 import getSecondsElapsed from './TimeManager';
 
 vi.mock('./TimeManager');
@@ -24,13 +21,15 @@ describe('addCondition', () => {
       id: 0,
     };
     const result = addCondition(blinded, creature, round);
-    const expectedConditions = [{
-      text: blindedText,
-      appliedAtRound: round,
-      appliedAtSeconds: 0,
-      url: blindedUrl,
-      id: blindedId,
-    }];
+    const expectedConditions = [
+      {
+        text: blindedText,
+        appliedAtRound: round,
+        appliedAtSeconds: 0,
+        url: blindedUrl,
+        id: blindedId,
+      },
+    ];
     expect(result).toEqual(expectedConditions);
     expect(getSecondsElapsed).toHaveBeenCalledTimes(1);
     expect(getSecondsElapsed).toHaveBeenCalledWith(round);

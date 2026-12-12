@@ -51,7 +51,6 @@ export default function CreatureToolbarInput({
 
   return (
     <Input
-       
       {...props}
       value={value}
       handleChange={handleChange}

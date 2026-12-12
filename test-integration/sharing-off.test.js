@@ -35,18 +35,25 @@ describe('While sharing is off', () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Sharing is available at dnd-battle-tracker.example');
-    expect(window.open).toHaveBeenCalledWith('https://dnd-battle-tracker.example', '_blank', 'noopener,noreferrer');
+    expect(window.open).toHaveBeenCalledWith(
+      'https://dnd-battle-tracker.example',
+      '_blank',
+      'noopener,noreferrer',
+    );
   });
 
   it('shows no Player session link for a Battle that was being shared', async () => {
-    globalThis.localStorage.setItem('battle', JSON.stringify({
-      ...defaultState,
-      shareEnabled: true,
-      battleCreated: true,
-      battleId: 'some-battle-id',
-      sharedTimestamp: Date.now(),
-    }));
-    new DmApp();  
+    globalThis.localStorage.setItem(
+      'battle',
+      JSON.stringify({
+        ...defaultState,
+        shareEnabled: true,
+        battleCreated: true,
+        battleId: 'some-battle-id',
+        sharedTimestamp: Date.now(),
+      }),
+    );
+    new DmApp();
     await DmApp.assertCreatureVisible('Wellby');
     expect(screen.queryByText(/Player session/)).toBeNull();
   });

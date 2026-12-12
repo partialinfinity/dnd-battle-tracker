@@ -24,9 +24,8 @@ function sortCreatures(creatures) {
 export function sortByInitiative(creatures, activeCreature, round) {
   const initialActiveCreature = creatures[activeCreature];
   const sortedCreatures = sortCreatures(creatures);
-  const currentlyActiveCreature = round > 0
-    ? findCreatureIndex(sortedCreatures, initialActiveCreature)
-    : activeCreature;
+  const currentlyActiveCreature =
+    round > 0 ? findCreatureIndex(sortedCreatures, initialActiveCreature) : activeCreature;
   return [sortedCreatures, currentlyActiveCreature];
 }
 
@@ -58,12 +57,7 @@ export function nextInitiative(state) {
   );
 
   try {
-    const {
-      creatures,
-      round,
-      turn,
-      turns,
-    } = encounter.nextTurn();
+    const { creatures, round, turn, turns } = encounter.nextTurn();
 
     const activeCreature = creatures.get(turn);
     const activeCreatureIndex = creatures.getIndex(turn);

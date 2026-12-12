@@ -108,13 +108,15 @@ describe('kill', () => {
   it('does not duplicate an unconscious condition added through the conditions tool', () => {
     const creatureState = {
       ...defaultState.creatures[0],
-      conditions: [{
-        text: conditionsData.Unconscious.text,
-        appliedAtRound: 1,
-        appliedAtSeconds: 3,
-        url: conditionsData.Unconscious.url,
-        id: `${conditionsData.Unconscious.id}-${defaultState.creatures[0].id}`,
-      }],
+      conditions: [
+        {
+          text: conditionsData.Unconscious.text,
+          appliedAtRound: 1,
+          appliedAtSeconds: 3,
+          url: conditionsData.Unconscious.url,
+          id: `${conditionsData.Unconscious.id}-${defaultState.creatures[0].id}`,
+        },
+      ],
     };
     const creature = new Creature(creatureState);
     const newCreature = creature.kill(2);
@@ -125,13 +127,15 @@ describe('kill', () => {
   it('does not duplicate a legacy unconscious condition', () => {
     const creatureState = {
       ...defaultState.creatures[0],
-      conditions: [{
-        text: conditionsData.Unconscious.text,
-        appliedAtRound: 1,
-        appliedAtSeconds: 3,
-        url: conditionsData.Unconscious.url,
-        id: conditionsData.Unconscious.id,
-      }],
+      conditions: [
+        {
+          text: conditionsData.Unconscious.text,
+          appliedAtRound: 1,
+          appliedAtSeconds: 3,
+          url: conditionsData.Unconscious.url,
+          id: conditionsData.Unconscious.id,
+        },
+      ],
     };
     const creature = new Creature(creatureState);
     const newCreature = creature.kill(2);

@@ -18,13 +18,16 @@ describe('Time Elapsed', () => {
     ['00', '54', 9],
     ['01', '00', 10],
     ['01', '06', 11],
-  ])('increments the timer by %d minutes and %d seconds after %d rounds', async (minutes, seconds, rounds) => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin', '1', null, '2');
-    await dmApp.battleToolbar.startBattle();
-    await dmApp.battleToolbar.advanceTurns(rounds * 2);
-    await dmApp.battleToolbar.assertTimeElapsed(`${minutes}:${seconds}`);
-  });
+  ])(
+    'increments the timer by %d minutes and %d seconds after %d rounds',
+    async (minutes, seconds, rounds) => {
+      const dmApp = new DmApp();
+      await dmApp.createCreatureForm.addCreature('goblin', '1', null, '2');
+      await dmApp.battleToolbar.startBattle();
+      await dmApp.battleToolbar.advanceTurns(rounds * 2);
+      await dmApp.battleToolbar.assertTimeElapsed(`${minutes}:${seconds}`);
+    },
+  );
 });
 
 describe('Turn - DM', () => {

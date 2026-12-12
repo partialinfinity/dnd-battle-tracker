@@ -1,16 +1,7 @@
- 
 import React, { useImperativeHandle } from 'react';
 import roll, { validateDiceNotation } from '../../domain/dice';
 
-function Rollable({
-  value,
-  Component,
-  customClasses,
-  min,
-  max,
-  required,
-  ...props
-}, forwardedRef) {
+function Rollable({ value, Component, customClasses, min, max, required, ...props }, forwardedRef) {
   useImperativeHandle(
     forwardedRef,
     () => ({

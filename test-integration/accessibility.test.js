@@ -1,7 +1,4 @@
-import {
-  fireEvent,
-  screen,
-} from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import DmApp from './page-object-models/dmApp';
 
 describe('Accessibility relationships', () => {

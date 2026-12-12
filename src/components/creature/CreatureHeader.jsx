@@ -17,9 +17,7 @@ export default function CreatureHeader({
   focused,
   multiColumn,
 }) {
-  const {
-    alive, name,
-  } = creature;
+  const { alive, name } = creature;
   const expandedOrActive = expanded || active;
 
   const nameClass = 'creature-name';
