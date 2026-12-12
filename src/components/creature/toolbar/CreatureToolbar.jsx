@@ -47,8 +47,8 @@ export default function CreatureToolbar({ creature, creatureManagement, active }
   };
 
   useEffect(() => {
-    focusButton(focusedButton);
-  }, [focusedButton]);
+    if (focusedButton !== null) buttons[focusedButton].ref.current.focus();
+  }, [buttons, focusedButton]);
 
   useAutoClosable({
     closable: focused,
@@ -56,7 +56,6 @@ export default function CreatureToolbar({ creature, creatureManagement, active }
     onClickToClose: onAutoClose,
     onTabToClose: onAutoClose,
     onEscapeToClose,
-    onEscapeDeps: [focusedButton],
   });
 
   const ToolMenu = buttons[selectedButton]?.ToolMenu;

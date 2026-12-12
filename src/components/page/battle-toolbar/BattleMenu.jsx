@@ -48,7 +48,6 @@ export default function BattleMenu({
     onClickToClose: close,
     onTabToClose: close,
     onEscapeToClose,
-    onEscapeDeps: [],
   });
 
   const hotKeyHandler = (e) => {

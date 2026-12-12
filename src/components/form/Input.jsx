@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 function isInputDisabled(disabled, leftEnabled, rightEnabled) {
   if (disabled) return true;
@@ -78,23 +78,22 @@ function Input({
     submitHandler(false);
   };
 
-  useEffect(() => {
-    const input = document.getElementById(inputId);
-    const handleInvalid = () => {
-      input.setCustomValidity(error);
-    };
-    input.addEventListener('invalid', handleInvalid);
-    return () => input.removeEventListener('invalid', handleInvalid);
-  }, []);
+  const onInvalid = useEffectEvent((input) => input.setCustomValidity(error));
+  // Validity follows the value; the latest error text and validator are used.
+  const updateValidity = useEffectEvent((input, currentValue) => {
+    input.setCustomValidity(!validate || validate(currentValue) ? '' : error);
+  });
 
   useEffect(() => {
     const input = document.getElementById(inputId);
-    if (!validate || validate(value)) {
-      input.setCustomValidity('');
-    } else {
-      input.setCustomValidity(error);
-    }
-  }, [value]);
+    const handleInvalid = () => onInvalid(input);
+    input.addEventListener('invalid', handleInvalid);
+    return () => input.removeEventListener('invalid', handleInvalid);
+  }, [inputId]);
+
+  useEffect(() => {
+    updateValidity(document.getElementById(inputId), value);
+  }, [inputId, value]);
 
   return (
     <div className={`input--form ${numberModifier} ${customClasses}`}>

@@ -1,4 +1,13 @@
-import { useEffect, useRef, useMemo, useState, Suspense, lazy } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useCallback,
+  useRef,
+  useMemo,
+  useState,
+  Suspense,
+  lazy,
+} from 'react';
 import isHotkey from 'is-hotkey';
 import '../App.css';
 import BattleToolbar from '../page/BattleToolbar';
@@ -64,11 +73,13 @@ function DungeonMasterApp({ state, setState }) {
     setRulesSearchOpened((prev) => !prev);
   };
 
-  const updateBattle =
+  const updateBattle = useCallback(
     (update) =>
-    (...args) => {
-      setState((prevState) => update(prevState, ...args));
-    };
+      (...args) => {
+        setState((prevState) => update(prevState, ...args));
+      },
+    [setState],
+  );
 
   const hotKeyHandler = (e) => {
     if (isHotkey(hotkeys.nextInitiative, e)) {
@@ -79,11 +90,6 @@ function DungeonMasterApp({ state, setState }) {
       e.preventDefault();
       updateBattle(toggleRulesSearch)();
     }
-  };
-
-  const loadBattle = async (file) => {
-    const newState = await load(state, file);
-    setState(newState);
   };
 
   const errors = battleHasErrors(state);
@@ -99,10 +105,13 @@ function DungeonMasterApp({ state, setState }) {
     getSpellList().then(setSpellList);
   }, []);
 
+  const onHotKey = useEffectEvent((e) => hotKeyHandler(e));
+
   useEffect(() => {
     if (selectedCreatureCount === 0) {
-      window.addEventListener('keydown', hotKeyHandler);
-      return () => window.removeEventListener('keydown', hotKeyHandler);
+      const listener = (e) => onHotKey(e);
+      window.addEventListener('keydown', listener);
+      return () => window.removeEventListener('keydown', listener);
     }
     return () => {};
   }, [selectedCreatureCount]);
@@ -141,12 +150,15 @@ function DungeonMasterApp({ state, setState }) {
       toggleRulesSearch: updateBattle(toggleRulesSearch),
       resetBattle: updateBattle(resetBattle),
       saveBattle: updateBattle(save),
-      loadBattle,
+      loadBattle: async (file) => {
+        const newState = await load(state, file);
+        setState(newState);
+      },
     }),
-    [state],
+    [state, setState, updateBattle],
   );
 
-  const srd = useMemo(() => ({ spellList }));
+  const srd = useMemo(() => ({ spellList }), [spellList]);
 
   const onScrollActiveInitiative = () => {
     if (creaturesRef.current) {
@@ -155,7 +167,9 @@ function DungeonMasterApp({ state, setState }) {
   };
 
   useEffect(() => {
-    onScrollActiveInitiative(activeCreatureId);
+    if (creaturesRef.current) {
+      creaturesRef.current.scrollToCreature(activeCreatureId);
+    }
   }, [activeCreatureId]);
 
   useEffect(() => {

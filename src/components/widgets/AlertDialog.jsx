@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex */
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import isHotkey from 'is-hotkey';
 import ConfirmIcon from '../icons/ConfirmIcon';
 import CrossIcon from '../icons/CrossIcon';
@@ -35,10 +35,13 @@ export default function AlertDialog({ show, message, onNo, onYes }) {
     if (show) noRef.current.focus();
   }, [noRef, show]);
 
+  const onWindowKeyUp = useEffectEvent((e) => onKeyUp(e));
+
   useEffect(() => {
     if (show) {
-      window.addEventListener('keyup', onKeyUp);
-      return () => window.removeEventListener('keyup', onKeyUp);
+      const listener = (e) => onWindowKeyUp(e);
+      window.addEventListener('keyup', listener);
+      return () => window.removeEventListener('keyup', listener);
     }
 
     return () => {};

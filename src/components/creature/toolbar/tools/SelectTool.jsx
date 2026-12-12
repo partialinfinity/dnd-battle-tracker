@@ -28,7 +28,7 @@ export default function SelectTool({
 
   useEffect(() => {
     if (selected) buttonRef?.current?.focus();
-  }, [selected]);
+  }, [buttonRef, selected]);
 
   return (
     <button
