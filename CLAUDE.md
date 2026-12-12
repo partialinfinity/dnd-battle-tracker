@@ -1,6 +1,6 @@
 ## Commits
 
-Every commit lands through a pull request on the fork `partialinfinity/dnd-battle-tracker`. Never commit on, or push to, `master` directly: branch off `origin/master`, push the branch, and open a PR. The exception is throwaway `research/<name>` branches from wayfinder, which are pushed but never PR'd or merged.
+Every commit lands through a pull request on the fork `partialinfinity/dnd-battle-tracker`. Never commit on, or push to, `main` directly: branch off `origin/main`, push the branch, and open a PR. The exception is throwaway `research/<name>` branches from wayfinder, which are pushed but never PR'd or merged.
 
 ## Agent skills
 
