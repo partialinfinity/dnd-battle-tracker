@@ -554,7 +554,12 @@
   .creature-wrapper {
     --card-base: light-dark(#f1eadf, #1d1814);
     --hp-fill: var(--card-base);
-    --hp-empty: color-mix(in oklab, var(--card-base), var(--text) 8%);
+    /* Shading goes darker in both schemes: toward the text colour by day,
+       toward black at night (the text colour would lighten it). */
+    --hp-empty: light-dark(
+      color-mix(in oklab, var(--card-base), var(--text) 8%),
+      color-mix(in oklab, var(--card-base), #000 30%)
+    );
   }
   [data-turn='active'] .creature-wrapper {
     --card-base: light-dark(#fffdf9, #362b22);
@@ -566,13 +571,19 @@
     --hp-empty: color-mix(in oklab, var(--card-base), var(--danger) 21%);
   }
   .creature-wrapper[data-health='stable'] {
-    --hp-empty: color-mix(in oklab, var(--card-base), var(--text) 10%);
+    --hp-empty: light-dark(
+      color-mix(in oklab, var(--card-base), var(--text) 10%),
+      color-mix(in oklab, var(--card-base), #000 45%)
+    );
   }
   [data-turn]:not([data-turn='active']) .creature-wrapper[data-health='stable'] {
     border: 2px dashed var(--border-strong);
   }
   .creature-wrapper[data-health='down'] {
-    --hp-empty: color-mix(in oklab, var(--card-base), var(--text) 10%);
+    --hp-empty: light-dark(
+      color-mix(in oklab, var(--card-base), var(--text) 10%),
+      color-mix(in oklab, var(--card-base), #000 45%)
+    );
     background-image:
       repeating-linear-gradient(
         -45deg,
