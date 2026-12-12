@@ -56,7 +56,6 @@ module.exports = {
         BUILD_TIME: new Date().getTime(),
       },
       filename: './index.html',
-      favicon: './public/favicon.png',
     }),
     new webpack.ProvidePlugin({
       Buffer: ['buffer', 'Buffer'],

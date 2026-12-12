@@ -19,6 +19,9 @@ class JSDOMEnvironmentExtended extends JSDOMEnvironment {
     this.global.Request = Request;
     this.global.Response = Response;
     this.global.fetch = fetch;
+    // Node's fetch rejects jsdom's AbortSignal (Node 24+), so share Node's.
+    this.global.AbortController = AbortController;
+    this.global.AbortSignal = AbortSignal;
     this.global.structuredClone = structuredClone;
   }
 }
