@@ -18,6 +18,8 @@ function setFeatureFlags() {
 }
 
 function registerServiceworker() {
+  // The Offline Download opens from disk, where there is no service worker.
+  if (window.location.protocol === 'file:') return;
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js');
   }

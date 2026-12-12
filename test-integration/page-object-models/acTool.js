@@ -5,7 +5,6 @@ import {
   findByText,
   findByRole,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 export default class AcTool {
   constructor(user) {

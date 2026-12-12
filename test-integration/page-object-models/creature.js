@@ -7,7 +7,6 @@ import {
   getAllByText,
   queryByText,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 export default class Creature {
   constructor(user) {

@@ -6,7 +6,6 @@ import {
   findByText,
   fireEvent,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 function findNoteTool(name) {
   return screen.findByRole('combobox', { name: `add note for ${name}` });

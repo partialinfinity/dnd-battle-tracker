@@ -10,7 +10,6 @@ import {
   queryByText,
   fireEvent,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 export default class SpellcastingTool {
   constructor(user) {

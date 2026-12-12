@@ -1,6 +1,9 @@
 import type { PlaywrightTestConfig } from '@playwright/test';
 import { devices } from '@playwright/test';
 
+// The e2e spec checks the service worker's network requests.
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -46,7 +49,7 @@ const config: PlaywrightTestConfig = {
   },
 
   webServer: {
-    command: 'npm run start:ci',
+    command: 'npm run preview',
     url: 'http://localhost:3000/',
     timeout: 120 * 1000,
     reuseExistingServer: !process.env.CI,

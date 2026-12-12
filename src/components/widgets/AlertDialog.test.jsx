@@ -5,13 +5,12 @@ import {
   screen,
   fireEvent,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import isHotkey from 'is-hotkey';
 import AlertDialog from './AlertDialog';
 
-jest.mock('is-hotkey');
+vi.mock('is-hotkey');
 
 describe('AlertDialog', () => {
   it('is hidden by default', () => {
@@ -107,7 +106,7 @@ describe('AlertDialog', () => {
   });
 
   it('calls onNo when the no button is clicked', async () => {
-    const onNo = jest.fn();
+    const onNo = vi.fn();
     const user = userEvent.setup();
     render(<AlertDialog show onNo={onNo} />);
     const alertDialog = screen.getByRole('alertdialog');
@@ -117,7 +116,7 @@ describe('AlertDialog', () => {
   });
 
   it('calls onNo when escape is pressed', async () => {
-    const onNo = jest.fn();
+    const onNo = vi.fn();
     render(<AlertDialog show onNo={onNo} />);
     const alertDialog = screen.getByRole('alertdialog');
     fireEvent.keyUp(alertDialog, { key: 'esc', keyCode: 27 });
@@ -125,7 +124,7 @@ describe('AlertDialog', () => {
   });
 
   it('calls onYes when the yes button is clicked', async () => {
-    const onYes = jest.fn();
+    const onYes = vi.fn();
     const user = userEvent.setup();
     render(<AlertDialog show onYes={onYes} />);
     const alertDialog = screen.getByRole('alertdialog');

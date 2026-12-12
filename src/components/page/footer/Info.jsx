@@ -8,9 +8,7 @@ function isValidDate(date) {
 
 function getVersionInfo() {
   const version = `Version ${packageInfo.version}`;
-  const { BUILD_TIME } = window;
-
-  const buildTime = new Date(parseInt(BUILD_TIME, 10));
+  const buildTime = new Date(parseInt(__BUILD_TIME__, 10));
 
   if (!isValidDate(buildTime)) return version;
 

@@ -6,7 +6,6 @@ import {
   queryByRole,
   findByRole,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 export default class MenuTool {
   constructor(user) {
