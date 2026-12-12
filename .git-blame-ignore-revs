@@ -1,0 +1,6 @@
+# Formatting-only commits, skipped by git blame:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub's blame view reads this file by itself.
+
+# Toolchain step 4: format the repo with Prettier (#55)
+82e94e16234fb331fbeacd1011ed7bb1268db6e1
