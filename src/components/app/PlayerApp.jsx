@@ -36,7 +36,8 @@ function PlayerApp({
   syncData,
   onlineError,
 }) {
-  const [errorsDismissed, setErrorsDismissed] = useState(false);
+  // The error the banner was dismissed for; a different one shows it again.
+  const [dismissedError, setDismissedError] = useState(null);
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
 
   const toggleRulesSearch = () => {
@@ -46,7 +47,8 @@ function PlayerApp({
   const battleData = getBattleData(getLoading, getData, syncLoading, syncData);
 
   const creaturesRef = useRef();
-  const errors = !errorsDismissed && Boolean(onlineError || getError || syncError);
+  const error = onlineError || getError || syncError;
+  const errors = Boolean(error) && error !== dismissedError;
 
   const hotKeyHandler = (e) => {
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
@@ -90,7 +92,7 @@ function PlayerApp({
       {errors && (
         <Errors
           errors={['Error synchronising with Dungeon Master. Try refreshing the page.']}
-          dismissErrors={() => setErrorsDismissed(true)}
+          dismissErrors={() => setDismissedError(error)}
         />
       )}
       <div className="main-footer-wrapper">

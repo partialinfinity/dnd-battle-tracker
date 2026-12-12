@@ -65,7 +65,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       globals: true,
-      include: ['src/**/*.test.{js,jsx}', 'test-integration/**/*.test.{js,jsx}'],
+      include: ['src/**/*.test.{js,jsx,ts,tsx}', 'test-integration/**/*.test.{js,jsx,ts,tsx}'],
       setupFiles: ['./vitest.setup.js'],
       unstubGlobals: true,
     },

@@ -7,11 +7,21 @@ import { flatConfigs as importX, createNodeResolver } from 'eslint-plugin-import
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 // eslint-plugin-react and jsx-a11y don't declare ESLint 10 support yet: they're
 // installed through package.json `overrides` and wrapped for the flat-config API.
 const reactPlugin = { ...react, rules: fixupPluginRules(react).rules };
 const jsxA11yPlugin = { ...jsxA11y, rules: fixupPluginRules(jsxA11y).rules };
+
+// _-prefixed names are deliberately unused; so are rest siblings.
+const unusedVarsOptions = {
+  argsIgnorePattern: '^_',
+  varsIgnorePattern: '^_',
+  caughtErrors: 'all',
+  caughtErrorsIgnorePattern: '^_',
+  ignoreRestSiblings: true,
+};
 
 export default [
   {
@@ -22,9 +32,6 @@ export default [
       'playwright-report/',
       'test-results/',
       '.wrangler/',
-      // TypeScript files are linted once typescript-eslint arrives with TypeScript.
-      '**/*.ts',
-      '**/*.tsx',
     ],
   },
   {
@@ -50,7 +57,7 @@ export default [
   importX.react,
   {
     // Flat config lints only .js, .mjs and .cjs unless told otherwise.
-    files: ['**/*.{js,jsx,mjs,cjs}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -65,32 +72,25 @@ export default [
     },
     settings: {
       react: { version: 'detect' },
-      'import-x/resolver-next': [createNodeResolver({ extensions: ['.js', '.jsx', '.json'] })],
+      'import-x/resolver-next': [
+        createNodeResolver({ extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'] }),
+      ],
     },
     rules: {
       'react/prop-types': 'off',
-      'no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          caughtErrors: 'all',
-          caughtErrorsIgnorePattern: '^_',
-          ignoreRestSiblings: true,
-        },
-      ],
+      'no-unused-vars': ['error', unusedVarsOptions],
       'no-eval': ['error', { allowIndirect: true }],
     },
   },
   {
     // Vitest globals for tests and their helpers (page objects, msw, setup).
-    files: ['**/*.test.{js,jsx}', 'test-integration/**', 'vitest.setup.js'],
+    files: ['**/*.test.{js,jsx,ts,tsx}', 'test-integration/**', 'vitest.setup.js'],
     languageOptions: {
       globals: vitest.environments.env.globals,
     },
   },
   {
-    files: ['**/*.test.{js,jsx}'],
+    files: ['**/*.test.{js,jsx,ts,tsx}'],
     plugins: { vitest },
     rules: {
       ...vitest.configs.recommended.rules,
@@ -113,8 +113,21 @@ export default [
       'react-hooks/rules-of-hooks': 'off',
     },
   },
+  // typescript-eslint parses TS with the TypeScript 6 API (the `typescript`
+  // package is @typescript/typescript6); type-checking is TypeScript 7's job.
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ['**/*.{ts,tsx}'],
+  })),
   {
-    files: ['*.config.{js,mjs}', 'eslint.config.mjs'],
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', unusedVarsOptions],
+    },
+  },
+  {
+    files: ['*.config.{js,mjs,ts}', 'eslint.config.mjs'],
     languageOptions: {
       globals: globals.node,
     },
