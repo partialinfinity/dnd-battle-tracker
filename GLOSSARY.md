@@ -34,6 +34,17 @@ _Avoid_: synced battle, online battle
 The short identifier in a share link that lets a Player find a Shared Battle.
 _Avoid_: room code, session id
 
+**Start Sharing**:
+The Dungeon Master begins publishing a Battle as a Shared Battle, giving it a Battle ID if it has none.
+
+**Suspended**:
+A Shared Battle the Dungeon Master has paused: nothing new reaches Players, its Battle ID keeps working, and Players wait until the Dungeon Master resumes it.
+_Avoid_: off, disabled, paused
+
+**Stop Sharing**:
+The Dungeon Master ends a Shared Battle for good: its Battle ID is abandoned and its link no longer works.
+_Avoid_: disable, unshare
+
 **Player Session**:
 A Player's live view of one Shared Battle.
 _Avoid_: player app, spectator mode
