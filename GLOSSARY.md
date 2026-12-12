@@ -24,6 +24,14 @@ _Avoid_: encounter, game, session
 A participant in a Battle, whether a player character, monster or NPC.
 _Avoid_: combatant, entity, token
 
+**Active Creature**:
+The Creature whose turn it currently is in the Battle's initiative order.
+_Avoid_: current character, current turn, active combatant
+
+**Alias**:
+The name Players see for a Creature in place of its own name, so a Ghost can appear as "Mysterious glowing shape" while the Dungeon Master still sees what it is.
+_Avoid_: display name, nickname, player name
+
 **Offline Download**:
 The single-file copy of the Dungeon Master's tool attached to each release, which runs without the internet and can't share a Battle.
 _Avoid_: offline build, release zip, offline mode
@@ -52,3 +60,7 @@ _Avoid_: disable, unshare
 **Player Session**:
 A Player's live view of one Shared Battle.
 _Avoid_: player app, spectator mode
+
+**Shown to Players**:
+A Creature, or its hit points, that appears in the Shared Battle. Its opposite is **Hidden from Players**: kept out of the Shared Battle, so Players don't see it at all.
+_Avoid_: shared, unshared (sharing is what a Battle does)
