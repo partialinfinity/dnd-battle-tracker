@@ -4,6 +4,7 @@ import featureFlags from './featureFlags';
 import { setupPrototypeTheme } from './prototype-theme/PrototypeTheme';
 import { PrototypeSwitcher, setupPrototypeActive } from './prototype-active/PrototypeActive';
 import PrototypeIcons, { isPrototypeIcons } from './prototype-icons/PrototypeIcons';
+import PrototypeCards, { isPrototypeCards } from './prototype-cards/PrototypeCards';
 
 function getUrlParameter(name: string) {
   const cleanName = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
@@ -32,6 +33,10 @@ function render() {
   setFeatureFlags();
   const rootElement = document.getElementById('root')!;
   const root = createRoot(rootElement);
+  if (isPrototypeCards()) {
+    root.render(<PrototypeCards />);
+    return;
+  }
   if (isPrototypeIcons()) {
     root.render(<PrototypeIcons />);
     return;
