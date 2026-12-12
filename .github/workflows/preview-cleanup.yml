@@ -10,8 +10,9 @@ permissions: {}
 jobs:
   delete-preview:
     name: Delete preview
-    # Only same-repo, non-Dependabot PRs get a preview (see pr.yml).
-    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    # Only same-repo, non-Dependabot PRs get a preview (see pr.yml). On close,
+    # github.actor is whoever closed or merged the PR, so check the PR's author.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

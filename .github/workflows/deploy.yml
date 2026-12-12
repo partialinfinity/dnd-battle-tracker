@@ -10,8 +10,12 @@ jobs:
   checks:
     name: Checks
     uses: ./.github/workflows/checks.yml
+    # GitHub checks every nested job's permissions against this grant, even the
+    # preview job, which is skipped here. Each check job asks only for contents: read.
     permissions:
       contents: read
+      pull-requests: write
+      deployments: write
 
   deploy:
     name: Deploy production
