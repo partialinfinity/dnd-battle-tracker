@@ -374,7 +374,12 @@ function VariantA() {
   };
   const ref = useDismiss(shown, close);
   const st = statusWord(s);
-  const label = s.offline ? 'Share' : s.sharing === 'notShared' ? 'Share' : st.word;
+  const off = s.offline || s.sharing === 'notShared';
+  const label = off ? 'Share' : st.word;
+  // On a phone the button reads like the other toolbar stats: "Sharing" over a
+  // short status word.
+  const phoneWord = off ? 'Off' : st.tone === 'warn' ? 'Problem' : st.word;
+  const info = noticeInfo(s);
 
   return (
     <div className="psa" ref={ref}>
@@ -384,13 +389,48 @@ function VariantA() {
         aria-expanded={shown}
         aria-haspopup="dialog"
         onClick={() => (shown ? close() : setOpen(true))}
-        aria-label={label === 'Share' ? 'Share' : `Sharing: ${label}`}
+        aria-label={off ? 'Share' : `Sharing: ${st.word}`}
       >
-        {st.tone === 'off' || s.offline ? I.radio() : <Dot tone={st.tone} />}
-        <span className="psa--label">{label}</span>
+        <span className="psa--desk">
+          {off ? I.radio() : <Dot tone={st.tone} />}
+          <span>{label}</span>
+        </span>
+        <span className="psa--phone" aria-hidden>
+          <span className="psa--phone-label">Sharing</span>
+          <span className="psa--phone-value">
+            {off ? I.radio(14) : <Dot tone={st.tone} />}
+            {phoneWord}
+          </span>
+        </span>
       </button>
+      {!shown && info && (
+        <div role="status" className="psa--noticebar-wrap psa--noticebar">
+          {I.alert(16)}
+          <button type="button" className="psa--noticebar-text" onClick={() => setOpen(true)}>
+            {info.text}
+          </button>
+          {info.action && (
+            <button
+              type="button"
+              className="psa--noticebar-more"
+              onClick={info.action.onClick}
+            >
+              {info.action.label}
+            </button>
+          )}
+        </div>
+      )}
+      {shown && <div className="psa--backdrop" onClick={close} aria-hidden />}
       {shown && (
         <div className="psa--pop" role="dialog" aria-label="Sharing">
+          <button
+            type="button"
+            className="ps-btn psa--close"
+            onClick={close}
+            aria-label="Close sharing"
+          >
+            {I.x()}
+          </button>
           {s.offline ? (
             <OfflineNote />
           ) : s.sharing === 'notShared' ? (

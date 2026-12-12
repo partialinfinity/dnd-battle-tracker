@@ -202,23 +202,146 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    padding-right: 40px;
+  }
+  .psa--close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+  .psa--desk {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .psa--phone {
+    display: none;
+  }
+  .psa--backdrop {
+    display: none;
+  }
+  /* A notice while the popover is closed: a slim bar under the toolbar. */
+  .psa--noticebar-wrap {
+    position: fixed;
+    top: 64px;
+    right: 8px;
+    z-index: 15;
+    width: min(420px, calc(100vw - 16px));
+  }
+  .psa--noticebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 0.85rem;
+    font-weight: 400;
+    white-space: normal;
+    color: var(--text);
+    background: color-mix(in oklab, var(--danger) 10%, var(--surface));
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--danger);
+    box-shadow: var(--shadow-2);
+    svg {
+      color: var(--danger);
+      flex: none;
+    }
+  }
+  .psa--noticebar-text,
+  .psa--noticebar-more {
+    height: auto;
+    min-height: 36px;
+    width: auto;
+    padding: 4px 8px;
+    font-size: 0.85rem;
+    text-align: left;
+    border-radius: var(--radius-sm);
+  }
+  .psa--noticebar-text {
+    flex: 1;
+    font-weight: 400;
+  }
+  .psa--noticebar-more {
+    flex: none;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
   }
   @media (max-width: 620px) {
-    .psa--label {
-      display: none;
-    }
-    .psa--button {
-      width: 40px;
-      padding: 0;
-      justify-content: center;
-    }
     .psa {
       position: static;
     }
+    /* The button reads like a toolbar stat: "Sharing" over the status. */
+    .psa--desk {
+      display: none;
+    }
+    .psa--phone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+    }
+    .psa--phone-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .psa--phone-value {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .psa--button {
+      height: 48px;
+      min-height: 48px;
+      padding: 0 8px;
+      border-color: transparent;
+      border-radius: var(--radius-sm);
+    }
+    .psa--button__warn .psa--phone-value {
+      color: var(--danger);
+    }
+    /* The popover becomes a bottom sheet over a dimmed backdrop. */
+    .psa--backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgb(0 0 0 / 0.35);
+    }
     .psa--pop {
       position: fixed;
-      top: 64px;
-      right: 8px;
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 111;
+      width: 100%;
+      padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+      gap: 12px;
+      border-radius: var(--radius) var(--radius) 0 0;
+      .ps-btn {
+        height: 48px;
+        min-height: 48px;
+      }
+      .ps-row .ps-btn {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+    .psa--noticebar-wrap {
+      top: 56px;
+      left: 0;
+      right: 0;
+      width: auto;
+    }
+    .psa--noticebar {
+      border-radius: 0;
     }
   }
 
@@ -473,3 +596,11 @@
     font-size: 11px;
   }
 }
+
+/* The switcher steps aside while A's bottom sheet is open on a phone. */
+@media (max-width: 620px) {
+  :root:has(.psa--pop) .proto-switcher {
+    display: none;
+  }
+}
+
