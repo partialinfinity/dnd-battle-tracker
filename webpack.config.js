@@ -7,6 +7,7 @@ const path = require('path');
 
 module.exports = {
   resolve: {
+    extensions: ['.js', '.jsx', '.json'],
     fallback: { url: false, util: false, buffer: require.resolve('buffer/') },
   },
   optimization: {

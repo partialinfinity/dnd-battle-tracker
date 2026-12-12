@@ -50,10 +50,4 @@ function Timer({
   );
 }
 
-Timer.defaultProps = {
-  startRound: undefined,
-  endRound: undefined,
-  endTime: undefined,
-};
-
 export default Timer;

@@ -16,8 +16,8 @@ function Input({
   error,
   required,
   inputRef,
-  leftControls,
-  rightControls,
+  leftControls = {},
+  rightControls = {},
   customClasses,
   ariaLabel,
   ariaAutoComplete,
@@ -163,10 +163,5 @@ function Input({
     </div>
   );
 }
-
-Input.defaultProps = {
-  leftControls: {},
-  rightControls: {},
-};
 
 export default Input;

@@ -2,7 +2,18 @@ import React, { useState } from 'react';
 import isHotkey from 'is-hotkey';
 import Input from '../../../form/Input';
 
-export default function CreatureToolbarInput(props) {
+export default function CreatureToolbarInput({
+  integer = false,
+  enabled = true,
+  customClasses = '',
+  ...rest
+}) {
+  const props = {
+    ...rest,
+    integer,
+    enabled,
+    customClasses,
+  };
   const [value, setValue] = useState('');
 
   const handleChange = (event) => {
@@ -15,7 +26,7 @@ export default function CreatureToolbarInput(props) {
 
   const submitHandler = (isLeftSubmit) => {
     if (value) {
-      const { integer, leftSubmit, rightSubmit } = props;
+      const { leftSubmit, rightSubmit } = props;
       resetForm();
       const submittedValue = integer ? parseInt(value, 10) : value;
       const func = isLeftSubmit ? leftSubmit : rightSubmit;
@@ -49,10 +60,3 @@ export default function CreatureToolbarInput(props) {
     />
   );
 }
-
-CreatureToolbarInput.defaultProps = {
-  integer: false,
-  enabled: true,
-  min: undefined,
-  customClasses: '',
-};

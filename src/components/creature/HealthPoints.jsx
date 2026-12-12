@@ -2,7 +2,7 @@ import React from 'react';
 import { getDamageLevel } from '../../display/displayLogic';
 
 function HealthPoints({
-  short,
+  short = false,
   hp,
   maxHp,
   tempHp,
@@ -47,9 +47,5 @@ function HealthPoints({
     </>
   );
 }
-
-HealthPoints.defaultProps = {
-  short: false,
-};
 
 export default HealthPoints;

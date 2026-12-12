@@ -24,8 +24,4 @@ function MonsterSearcher({ search }) {
   );
 }
 
-MonsterSearcher.defaultProps = {
-  asButton: true,
-};
-
 export default MonsterSearcher;
