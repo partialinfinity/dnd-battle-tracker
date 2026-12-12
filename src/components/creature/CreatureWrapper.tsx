@@ -5,8 +5,35 @@ import CreatureToolbar from './toolbar/CreatureToolbar';
 import HealthPoints from './HealthPoints';
 import CreatureHeader from './CreatureHeader';
 import { getHitPointsBar, shouldShowHitPoints } from '../../display/displayLogic';
+import type {
+  Creature,
+  DisplayedCondition,
+  DisplayedCreature,
+  Note,
+  Spells,
+  SpellSlots,
+} from '../../domain/types';
+import type { CreatureManagement } from '../app/creatureManagement';
 
-function getCreatureAriaLabel(creature, active, expanded) {
+/** A Player Session shows the creature list without the Dungeon Master's tools. */
+export type CreatureListProps =
+  | { playerSession: true; creatureManagement?: undefined }
+  | { playerSession?: false; creatureManagement: CreatureManagement };
+
+type Props = {
+  creature: DisplayedCreature;
+  selectedCreatures: boolean;
+  first: boolean;
+  active: boolean;
+  hasError: boolean;
+  round: number;
+  secondsElapsed: number;
+  focused: boolean;
+} & CreatureListProps;
+
+type State = { expanded: boolean };
+
+function getCreatureAriaLabel(creature: DisplayedCreature, active: boolean, expanded: boolean) {
   const { name } = creature;
   let label = name;
   if (active) {
@@ -20,7 +47,7 @@ function getCreatureAriaLabel(creature, active, expanded) {
   return label;
 }
 
-function getColumnClasses(showExpanded, multiColumn) {
+function getColumnClasses(showExpanded: boolean, multiColumn: boolean) {
   const baseClass = 'creature--columns';
   if (!showExpanded) {
     return `${baseClass}__normal`;
@@ -29,15 +56,25 @@ function getColumnClasses(showExpanded, multiColumn) {
   return multiColumn ? `${baseClass} ${baseClass}__wide` : `${baseClass} ${baseClass}__normal`;
 }
 
-function hasSpellSlots(slots) {
+function hasSpellSlots(slots: SpellSlots | null | undefined) {
   return Object.values(slots || {}).findIndex((_) => _ > 0) > -1;
 }
 
-function hasSpells(spells) {
-  return Object.values(spells || {}).findIndex(({ used, total }) => used > 0 || total > 0) > -1;
+function hasSpells(spells: Spells | undefined) {
+  return (
+    Object.values(spells || {}).findIndex(
+      ({ used, total }) => (used as number) > 0 || (total as number) > 0,
+    ) > -1
+  );
 }
 
-function isMultiColumn(conditions, notes, totalSpellSlots, usedSpellSlots, spells) {
+function isMultiColumn(
+  conditions: DisplayedCondition[],
+  notes: Note[],
+  totalSpellSlots: SpellSlots | null | undefined,
+  usedSpellSlots: SpellSlots | null | undefined,
+  spells: Spells | undefined,
+) {
   return (
     conditions.length > 0 ||
     notes.length > 0 ||
@@ -47,8 +84,8 @@ function isMultiColumn(conditions, notes, totalSpellSlots, usedSpellSlots, spell
   );
 }
 
-class CreatureWrapper extends Component {
-  constructor(props) {
+class CreatureWrapper extends Component<Props, State> {
+  constructor(props: Props) {
     super(props);
 
     this.state = {
@@ -63,7 +100,7 @@ class CreatureWrapper extends Component {
    * Otherwise we would always scroll to the active creature when another creature
    * is updated.
    */
-  shouldComponentUpdate(nextProps, nextState) {
+  shouldComponentUpdate(nextProps: Props, nextState: State) {
     const { creature, active, focused, hasError, round } = this.props;
 
     const { expanded } = this.state;
@@ -122,7 +159,6 @@ class CreatureWrapper extends Component {
     const firstModifier = first ? 'creature-wrapper__first' : '';
     const classes = `creature-wrapper ${activeClassModifier} ${errorClassModifier} ${selectedCreaturesModifier} ${firstModifier}`;
     const creatureAriaLabel = getCreatureAriaLabel(creature, active, expanded);
-    const { removeCreature } = creatureManagement;
 
     const healthPoints = (
       <HealthPoints
@@ -134,7 +170,11 @@ class CreatureWrapper extends Component {
         playerSession={playerSession}
       />
     );
-    const showHitPoints = shouldShowHitPoints(creatureHealthPoints, hitPointsShared, playerSession);
+    const showHitPoints = shouldShowHitPoints(
+      creatureHealthPoints,
+      hitPointsShared,
+      !!playerSession,
+    );
 
     const multiColumn = isMultiColumn(
       creatureConditions,
@@ -146,7 +186,7 @@ class CreatureWrapper extends Component {
 
     const [leftPercentage, rightPercentage] = getHitPointsBar(
       creatureHealthPoints,
-      maxHealthPoints,
+      maxHealthPoints as number,
       alive,
       showHitPoints,
     );
@@ -175,7 +215,6 @@ class CreatureWrapper extends Component {
                 creature={creature}
                 round={round}
                 secondsElapsed={secondsElapsed}
-                removeCreature={removeCreature}
                 healthPoints={healthPoints}
                 showHealth={showHitPoints}
               />
@@ -190,7 +229,8 @@ class CreatureWrapper extends Component {
         </section>
         {!playerSession && (
           <CreatureToolbar
-            creature={creature}
+            // The Dungeon Master's creature list shows their own Creatures.
+            creature={creature as Creature}
             creatureManagement={creatureManagement}
             active={active}
           />

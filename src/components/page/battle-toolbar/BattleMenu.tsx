@@ -5,21 +5,36 @@ import useNavigableList from '../../widgets/useNavigableList';
 import useAutoClosable from '../../widgets/useAutoClosable';
 import BattleManagerContext from '../../app/BattleManagerContext';
 import { playerItems, dmItems } from './menuItems';
+import type { SharingState } from '../../../domain/types';
+import type { ReactNode } from 'react';
+
+type Confirmation = { onNo: () => void; onYes: () => void; message: ReactNode };
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import AlertDialog from '../../widgets/AlertDialog';
 
-export default function BattleMenu({ playerSession, sharing, rulesSearchOpen, toggleRulesSearch }) {
+export default function BattleMenu({
+  playerSession,
+  sharing,
+  rulesSearchOpen,
+  toggleRulesSearch,
+}: {
+  playerSession?: boolean;
+  sharing?: SharingState;
+  rulesSearchOpen: boolean;
+  toggleRulesSearch: () => void;
+}) {
   const [open, setOpen] = useState(false);
-  const [confirming, setConfirming] = useState(null);
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const battleManager = useContext(BattleManagerContext);
-  const parentRef = useRef(null);
-  const buttonRef = useRef(null);
+  const parentRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   // The hidden file input, held in state so the Load item can open it.
-  const [fileSelector, setFileSelector] = useState(null);
-  const selectFile = () => fileSelector.click();
+  const [fileSelector, setFileSelector] = useState<HTMLInputElement | null>(null);
+  const selectFile = () => fileSelector?.click();
+  // The Dungeon Master app provides the battle manager and the sharing state.
   const items = playerSession
     ? playerItems(rulesSearchOpen, toggleRulesSearch)
-    : dmItems(battleManager, sharing, rulesSearchOpen, toggleRulesSearch, selectFile);
+    : dmItems(battleManager!, sharing!, rulesSearchOpen, toggleRulesSearch, selectFile);
 
   const [_, setFocusedItem] = useNavigableList({
     items,
@@ -35,7 +50,7 @@ export default function BattleMenu({ playerSession, sharing, rulesSearchOpen, to
   };
   const onEscapeToClose = () => {
     close();
-    buttonRef.current.focus();
+    buttonRef.current?.focus();
   };
 
   useAutoClosable({
@@ -45,8 +60,8 @@ export default function BattleMenu({ playerSession, sharing, rulesSearchOpen, to
     onEscapeToClose,
   });
 
-  const hotKeyHandler = (e) => {
-    if (isHotkey(hotkeys.battlebar, e)) buttonRef.current.focus();
+  const hotKeyHandler = (e: KeyboardEvent) => {
+    if (isHotkey(hotkeys.battlebar, e)) buttonRef.current?.focus();
   };
 
   useEffect(() => {
@@ -60,7 +75,12 @@ export default function BattleMenu({ playerSession, sharing, rulesSearchOpen, to
   const buttonClass = 'battle-menu--button';
   const buttonClasses = open ? `${buttonClass} ${buttonClass}__open` : buttonClass;
 
-  const clickHandler = (onClick, confirm, message, currentItem) => {
+  const clickHandler = (
+    onClick: () => void,
+    confirm: boolean | undefined,
+    message: ReactNode,
+    currentItem: number,
+  ) => {
     const handleClick = () => {
       setOpen(false);
       onClick();
@@ -82,9 +102,9 @@ export default function BattleMenu({ playerSession, sharing, rulesSearchOpen, to
     });
   };
 
-  const handleUpload = (event) => {
-    const file = event.target.files[0];
-    battleManager.loadBattle(file);
+  const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files![0];
+    battleManager!.loadBattle(file);
   };
 
   return (
@@ -116,7 +136,7 @@ export default function BattleMenu({ playerSession, sharing, rulesSearchOpen, to
             key={label}
             role="menuitem"
             className="battle-menu--item"
-            tabIndex="-1"
+            tabIndex={-1}
             onFocus={() => setFocusedItem(i)}
             onClick={() => clickHandler(onClick, confirm, message, i)}
             onKeyDown={({ code }) => code === 'Enter' && clickHandler(onClick, confirm, message, i)}
@@ -135,11 +155,12 @@ export default function BattleMenu({ playerSession, sharing, rulesSearchOpen, to
         onChange={handleUpload}
         value=""
       />
+      {/* While not confirming, the dialog renders nothing, so its handlers are never called. */}
       <AlertDialog
-        show={confirming}
+        show={!!confirming}
         message={confirming?.message}
-        onYes={confirming?.onYes}
-        onNo={confirming?.onNo}
+        onYes={confirming?.onYes ?? (() => {})}
+        onNo={confirming?.onNo ?? (() => {})}
       />
     </div>
   );

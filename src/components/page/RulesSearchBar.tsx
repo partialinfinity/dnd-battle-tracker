@@ -3,13 +3,19 @@ import Input from '../form/Input';
 import ExternalLink from './ExternalLink';
 import RulesSearchIcon from '../icons/RulesSearchIcon';
 
-export default function RulesSearchBar({ rulesSearchOpened, onSearch }) {
+export default function RulesSearchBar({
+  rulesSearchOpened,
+  onSearch,
+}: {
+  rulesSearchOpened: boolean;
+  onSearch: () => void;
+}) {
   const [value, setValue] = useState('');
   // The panel animates in on every opening but one that starts the app open.
   const [animateNextEntrance, setAnimateNextEntrance] = useState(!rulesSearchOpened);
   const [wasOpened, setWasOpened] = useState(rulesSearchOpened);
-  const anchorRef = useRef(null);
-  const inputRef = useRef(null);
+  const anchorRef = useRef<HTMLAnchorElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Closing clears the search, adjusting state during render rather than in an effect.
   if (rulesSearchOpened !== wasOpened) {
@@ -21,18 +27,18 @@ export default function RulesSearchBar({ rulesSearchOpened, onSearch }) {
   }
 
   useEffect(() => {
-    if (rulesSearchOpened) inputRef.current.focus();
+    if (rulesSearchOpened) inputRef.current?.focus();
   }, [rulesSearchOpened]);
 
   const encodedSearch = encodeURIComponent(value);
 
-  const handleChange = (event) => {
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(event.target.value);
   };
 
-  const formHandler = (event) => {
+  const formHandler = (event: React.KeyboardEvent) => {
     if (event.keyCode === 13) {
-      anchorRef.current.click();
+      anchorRef.current?.click();
     }
   };
 

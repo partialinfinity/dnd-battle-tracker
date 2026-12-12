@@ -6,18 +6,24 @@ export default function useAutoClosable({
   onClickToClose,
   onTabToClose,
   onEscapeToClose,
+}: {
+  closable?: boolean;
+  wrapperId: string;
+  onClickToClose: (e: MouseEvent) => void;
+  onTabToClose: (e: KeyboardEvent) => void;
+  onEscapeToClose: (e: KeyboardEvent) => void;
 }) {
   // Effect events: the listeners stay subscribed while closable, and always
   // call the latest handlers.
-  const clickToClose = useEffectEvent((e) => onClickToClose(e));
-  const tabToClose = useEffectEvent((e) => onTabToClose(e));
-  const escapeToClose = useEffectEvent((e) => onEscapeToClose(e));
+  const clickToClose = useEffectEvent((e: MouseEvent) => onClickToClose(e));
+  const tabToClose = useEffectEvent((e: KeyboardEvent) => onTabToClose(e));
+  const escapeToClose = useEffectEvent((e: KeyboardEvent) => onEscapeToClose(e));
 
   useEffect(() => {
     if (closable) {
       const wrapper = document.getElementById(wrapperId);
-      const clickToCloseHandler = (e) => {
-        const clickOutsideWrapper = wrapper && !wrapper.contains(e.target);
+      const clickToCloseHandler = (e: MouseEvent) => {
+        const clickOutsideWrapper = wrapper && !wrapper.contains(e.target as Node);
         if (clickOutsideWrapper) {
           clickToClose(e);
         }
@@ -32,9 +38,9 @@ export default function useAutoClosable({
   useEffect(() => {
     if (closable) {
       const wrapper = document.getElementById(wrapperId);
-      const tabToCloseHandler = (e) => {
+      const tabToCloseHandler = (e: KeyboardEvent) => {
         if (e.keyCode === 9) {
-          const focusOutsideComboBox = wrapper && !wrapper.contains(e.target);
+          const focusOutsideComboBox = wrapper && !wrapper.contains(e.target as Node);
           if (focusOutsideComboBox) {
             tabToClose(e);
           }
@@ -49,9 +55,11 @@ export default function useAutoClosable({
 
   useEffect(() => {
     if (closable) {
-      const wrapper = document.getElementById(wrapperId);
-      const escapeToCloseHandler = (e) => {
-        if (e.keyCode === 27 && !e.target?.id?.includes('alertdialog')) {
+      // The wrapper is rendered by the component using this hook.
+      const wrapper = document.getElementById(wrapperId)!;
+      const escapeToCloseHandler = (e: KeyboardEvent) => {
+        const target = e.target as HTMLElement | null;
+        if (e.keyCode === 27 && !target?.id?.includes('alertdialog')) {
           escapeToClose(e);
         }
       };

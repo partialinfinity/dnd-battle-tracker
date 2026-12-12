@@ -1,7 +1,16 @@
 import Timer from '../page/Timer';
 import ExternalLink from '../page/ExternalLink';
+import type { DisplayedCondition } from '../../domain/types';
 
-export default function Condition({ condition, round, secondsElapsed }) {
+export default function Condition({
+  condition,
+  round,
+  secondsElapsed,
+}: {
+  condition: DisplayedCondition;
+  round: number;
+  secondsElapsed: number;
+}) {
   return (
     <div className="creature-note-list--item">
       <div className="creature-note-list--note">

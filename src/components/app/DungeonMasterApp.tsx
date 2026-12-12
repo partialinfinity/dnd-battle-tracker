@@ -17,34 +17,8 @@ import RulesSearchBar from '../page/RulesSearchBar';
 import { resetBattle } from '../../state/BattleManager';
 import useDungeonMasterSharing from '../../sharing/useDungeonMasterSharing';
 import { nextInitiative, getInitiative } from '../../state/InitiativeManager';
-import { removeCreature, getCreatureList, unselectAll } from '../../state/CreatureListManager';
+import { getCreatureList, unselectAll } from '../../state/CreatureListManager';
 import getSecondsElapsed from '../../state/TimeManager';
-import {
-  killCreature,
-  stabilizeCreature,
-  damageCreature,
-  healCreature,
-  addNoteToCreature,
-  updateNoteForCreature,
-  removeNoteFromCreature,
-  addHitPointsToCreature,
-  addTemporaryHealthToCreature,
-  addArmorClassToCreature,
-  addInitiativeToCreature,
-  lockCreature,
-  unlockCreature,
-  addTotalSpellSlots,
-  addUsedSpellSlots,
-  addSpell,
-  addSpellTotalUses,
-  addSpellUses,
-  addTieBreakerToCreature,
-  toggleSelect,
-  shareCreature,
-  unshareCreature,
-  shareCreatureHitPoints,
-  unshareCreatureHitPoints,
-} from '../../state/CreatureManager';
 import { save, load } from '../../state/SaveManager';
 import Errors from '../error/Errors';
 import { hotkeys } from '../../hotkeys/hotkeys';
@@ -56,6 +30,10 @@ import Loading from './Loading';
 import ViewSwitcher from '../view/ViewSwitcher';
 import InitiativeView from '../view/InitiativeView';
 import ViewError from '../view/ViewError';
+import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
+import { SpellList } from '../../domain/spellcasting';
+import type { CreaturesHandle } from '../page/Creatures';
+import type { Battle } from '../../domain/types';
 
 const DungeonMasterTips = lazy(async () => {
   try {
@@ -65,16 +43,23 @@ const DungeonMasterTips = lazy(async () => {
   }
 });
 
-function DungeonMasterApp({ state, setState }) {
-  const [spellList, setSpellList] = useState([]);
+function DungeonMasterApp({
+  state,
+  setState,
+}: {
+  state: Battle;
+  setState: React.Dispatch<React.SetStateAction<Battle>>;
+}) {
+  // Searching spells finds none until the SRD's spell list has loaded.
+  const [spellList, setSpellList] = useState(() => new SpellList([]));
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
-  const creaturesRef = useRef(null);
+  const creaturesRef = useRef<CreaturesHandle>(null);
 
   const toggleRulesSearch = () => {
     setRulesSearchOpened((prev) => !prev);
   };
 
-  const updateBattle = useCallback(
+  const updateBattle = useCallback<UpdateBattle>(
     (update) =>
       (...args) => {
         setState((prevState) => update(prevState, ...args));
@@ -82,7 +67,7 @@ function DungeonMasterApp({ state, setState }) {
     [setState],
   );
 
-  const hotKeyHandler = (e) => {
+  const hotKeyHandler = (e: KeyboardEvent) => {
     if (isHotkey(hotkeys.nextInitiative, e)) {
       updateBattle(nextInitiative)();
     }
@@ -107,44 +92,18 @@ function DungeonMasterApp({ state, setState }) {
     getSpellList().then(setSpellList);
   }, []);
 
-  const onHotKey = useEffectEvent((e) => hotKeyHandler(e));
+  const onHotKey = useEffectEvent((e: KeyboardEvent) => hotKeyHandler(e));
 
   useEffect(() => {
     if (selectedCreatureCount === 0) {
-      const listener = (e) => onHotKey(e);
+      const listener = (e: KeyboardEvent) => onHotKey(e);
       window.addEventListener('keydown', listener);
       return () => window.removeEventListener('keydown', listener);
     }
     return () => {};
   }, [selectedCreatureCount]);
 
-  const creatureManagement = {
-    killCreature: updateBattle(killCreature),
-    stabilizeCreature: updateBattle(stabilizeCreature),
-    damageCreature: updateBattle(damageCreature),
-    healCreature: updateBattle(healCreature),
-    addHitPointsToCreature: updateBattle(addHitPointsToCreature),
-    addTemporaryHealthToCreature: updateBattle(addTemporaryHealthToCreature),
-    addArmorClassToCreature: updateBattle(addArmorClassToCreature),
-    addInitiativeToCreature: updateBattle(addInitiativeToCreature),
-    addTieBreakerToCreature: updateBattle(addTieBreakerToCreature),
-    removeCreature: updateBattle(removeCreature),
-    addNoteToCreature: updateBattle(addNoteToCreature),
-    updateNoteForCreature: updateBattle(updateNoteForCreature),
-    removeNoteFromCreature: updateBattle(removeNoteFromCreature),
-    lockCreature: updateBattle(lockCreature),
-    unlockCreature: updateBattle(unlockCreature),
-    shareCreature: updateBattle(shareCreature),
-    unshareCreature: updateBattle(unshareCreature),
-    shareCreatureHitPoints: updateBattle(shareCreatureHitPoints),
-    unshareCreatureHitPoints: updateBattle(unshareCreatureHitPoints),
-    addTotalSpellSlots: updateBattle(addTotalSpellSlots),
-    addUsedSpellSlots: updateBattle(addUsedSpellSlots),
-    addSpell: updateBattle(addSpell),
-    addSpellTotalUses: updateBattle(addSpellTotalUses),
-    addSpellUses: updateBattle(addSpellUses),
-    toggleSelect: updateBattle(toggleSelect),
-  };
+  const creatureManagement = createCreatureManagement(updateBattle);
 
   const battleManagement = useMemo(
     () => ({
@@ -154,7 +113,7 @@ function DungeonMasterApp({ state, setState }) {
       stopSharing: sharingControls.stop,
       resetBattle: updateBattle(resetBattle),
       saveBattle: updateBattle(save),
-      loadBattle: async (file) => {
+      loadBattle: async (file: Blob) => {
         const newState = await load(state, file);
         setState(newState);
       },
@@ -177,7 +136,7 @@ function DungeonMasterApp({ state, setState }) {
   }, [activeCreatureId]);
 
   useEffect(() => {
-    if (errorCreatureId >= 0 && creaturesRef.current) {
+    if (errorCreatureId !== null && errorCreatureId >= 0 && creaturesRef.current) {
       creaturesRef.current.scrollToCreature(errorCreatureId);
     }
   }, [errorCreatureId]);
@@ -189,7 +148,6 @@ function DungeonMasterApp({ state, setState }) {
       content: (
         <InitiativeView
           updateBattle={updateBattle}
-          state={state}
           creaturesRef={creaturesRef}
           creatures={creatures}
           activeCreatureId={activeCreatureId}

@@ -1,4 +1,4 @@
-function ShareIcon({ enabled }) {
+function ShareIcon({ enabled }: { enabled?: boolean }) {
   const fillOpacity = enabled ? '1' : '0';
   return (
     <svg

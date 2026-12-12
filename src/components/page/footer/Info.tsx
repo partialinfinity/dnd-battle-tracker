@@ -1,13 +1,13 @@
 import ExternalLink from '../ExternalLink';
 import packageInfo from '../../../../package.json';
 
-function isValidDate(date) {
-  return !Number.isNaN(Date.parse(date));
+function isValidDate(date: Date) {
+  return !Number.isNaN(Date.parse(date as unknown as string));
 }
 
 function getVersionInfo() {
   const version = `Version ${packageInfo.version}`;
-  const buildTime = new Date(parseInt(__BUILD_TIME__, 10));
+  const buildTime = new Date(parseInt(String(__BUILD_TIME__), 10));
 
   if (!isValidDate(buildTime)) return version;
 

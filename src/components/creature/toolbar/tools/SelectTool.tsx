@@ -1,3 +1,4 @@
+import type { ToolButtonProps } from '../toolbar';
 import { useEffect } from 'react';
 import CheckedIcon from '../../../icons/CheckedIcon';
 import UncheckedIcon from '../../../icons/UncheckedIcon';
@@ -11,7 +12,7 @@ export default function SelectTool({
   buttonRef,
   toolMenuId,
   focused,
-}) {
+}: ToolButtonProps) {
   const { selected, id } = creature;
   const { toggleSelect } = creatureManagement;
   const toolbarClass = 'creature-toolbar';

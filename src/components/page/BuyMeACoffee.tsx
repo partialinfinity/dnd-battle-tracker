@@ -1,6 +1,6 @@
 const version = Math.floor(Math.random() * 5) + 1;
 
-export default function BuyMeACoffee({ mobileOnly }) {
+export default function BuyMeACoffee({ mobileOnly }: { mobileOnly?: boolean }) {
   const className = mobileOnly ? 'buymeacoffee__mobileonly' : 'buymeacoffee__desktoponly';
   const src = `https://cdn.ko-fi.com/cdn/kofi${version}.png?v=3`;
   return (
@@ -10,7 +10,6 @@ export default function BuyMeACoffee({ mobileOnly }) {
         height="73"
         style={{ border: '0px', height: '36px', width: '141px' }}
         src={src}
-        border="0"
         alt="Buy Me a Coffee at ko-fi.com"
       />
     </a>

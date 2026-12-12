@@ -1,6 +1,16 @@
 import ShareIcon from '../../../icons/ShareIcon';
+import type { Creature } from '../../../../domain/types';
+import type { CreatureManagement } from '../../../app/creatureManagement';
 
-function CreatureSharer({ creature, shareCreature, unshareCreature, active }) {
+function CreatureSharer({
+  creature,
+  shareCreature,
+  unshareCreature,
+  active,
+}: { creature: Creature; active: boolean } & Pick<
+  CreatureManagement,
+  'shareCreature' | 'unshareCreature'
+>) {
   const { shared, name, id } = creature;
   const disabled = active && shared;
 

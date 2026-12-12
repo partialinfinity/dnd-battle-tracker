@@ -4,6 +4,18 @@ import Input from '../../../../form/Input';
 import { maxSpellsPerDay } from '../../../../../domain/spellcasting';
 import ComboboxList from '../../../../form/ComboboxList';
 import SrdContext from '../../../../app/SrdContext';
+import type { Spell as SpellData, Spells as SpellsData } from '../../../../../domain/types';
+
+type SpellsProps = {
+  spells?: SpellsData;
+  spellProperty: 'used' | 'total';
+  creatureId: number;
+  id: string;
+  defaultValue: string;
+  onSpellChange: (creatureId: number, spellKey: string, uses: number) => void;
+  useSpellMax?: boolean;
+  displayMaxExceeded?: boolean;
+};
 
 function Spell({
   spellProperty,
@@ -15,18 +27,19 @@ function Spell({
   onSpellChange,
   useSpellMax,
   displayMaxExceeded,
-}) {
+}: Omit<SpellsProps, 'spells'> & { spellKey: string; spell: SpellData }) {
   const initialValue = Number.isInteger(spell[spellProperty]) ? spell[spellProperty] : defaultValue;
   const [value, setValue] = useState(initialValue);
   const { label, total } = spell;
 
   const inputId = `${creatureId}-${id}-spells-${spellKey}`;
 
-  const max = useSpellMax && Number.isInteger(total) ? total : maxSpellsPerDay;
-  const maxExceeded = value >= max;
+  const max = useSpellMax && Number.isInteger(total) ? (total as number) : maxSpellsPerDay;
+  // The value is the number stored, or the text typed or defaulted.
+  const maxExceeded = (value as number) >= max;
   const maxClass = displayMaxExceeded && maxExceeded ? 'spell-slot__max' : '';
 
-  const handleChange = (event) => {
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { value: newValue } = event.target;
     setValue(newValue);
     if (newValue !== '') onSpellChange(creatureId, spellKey, parseInt(newValue, 10));
@@ -58,11 +71,11 @@ function Spells({
   onSpellChange,
   useSpellMax,
   displayMaxExceeded,
-}) {
+}: SpellsProps & { spells: SpellsData }) {
   const spellKeys = Object.keys(spells);
   if (spellKeys.length === 0) return null;
 
-  const renderSpell = (key) => (
+  const renderSpell = (key: string) => (
     <li key={key}>
       <Spell
         spellProperty={spellProperty}
@@ -96,10 +109,13 @@ export default function SpellList({
   onSpellChange,
   useSpellMax,
   displayMaxExceeded,
+}: SpellsProps & {
+  addSpell: (creatureId: number, spell: string) => void;
+  creatureName: string;
 }) {
   const [name, setName] = useState('');
-  const srd = useContext(SrdContext);
-  const { spellList } = srd;
+  // The Dungeon Master app provides the SRD around every creature toolbar.
+  const { spellList } = useContext(SrdContext)!;
   const spellRightControls = {
     rightTitle: 'Add spell',
     RightSubmitIcon: <CrossIcon />,
@@ -129,7 +145,7 @@ export default function SpellList({
         />
       </div>
       <Spells
-        spells={spells}
+        spells={spells ?? {}}
         spellProperty={spellProperty}
         creatureId={creatureId}
         id={id}

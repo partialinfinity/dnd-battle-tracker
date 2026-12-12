@@ -1,12 +1,30 @@
 import Condition from './Condition';
 import Note from './Note';
+import type { DisplayedCondition, Note as NoteData } from '../../domain/types';
 
-function CreatureNoteList({ creatureId, label, noteList, round, secondsElapsed, isConditionList }) {
+type NoteListProps = {
+  creatureId: number;
+  label: string;
+  round: number;
+  secondsElapsed: number;
+} & (
+  | { noteList: DisplayedCondition[]; isConditionList: true }
+  | { noteList: NoteData[]; isConditionList?: false }
+);
+
+function CreatureNoteList({
+  creatureId,
+  label,
+  noteList,
+  round,
+  secondsElapsed,
+  isConditionList,
+}: NoteListProps) {
   if (noteList.length === 0) {
     return undefined;
   }
 
-  const renderCondition = (condition) => (
+  const renderCondition = (condition: DisplayedCondition) => (
     <Condition
       condition={condition}
       round={round}
@@ -15,7 +33,7 @@ function CreatureNoteList({ creatureId, label, noteList, round, secondsElapsed, 
     />
   );
 
-  const renderNote = (note, number) => (
+  const renderNote = (note: NoteData, number: number) => (
     <Note
       note={note}
       number={number}
@@ -33,11 +51,13 @@ function CreatureNoteList({ creatureId, label, noteList, round, secondsElapsed, 
     <>
       <div key={labelKey} className="avoid-break">
         <div className="creature-note-list--label">{label}</div>
-        {isConditionList ? renderCondition(firstNote) : renderNote(firstNote, 1)}
+        {isConditionList
+          ? renderCondition(firstNote as DisplayedCondition)
+          : renderNote(firstNote as NoteData, 1)}
       </div>
-      {otherNotes.map((note, i) =>
-        isConditionList ? renderCondition(note) : renderNote(note, i + 2),
-      )}
+      {isConditionList
+        ? (otherNotes as DisplayedCondition[]).map((note) => renderCondition(note))
+        : (otherNotes as NoteData[]).map((note, i) => renderNote(note, i + 2))}
     </>
   );
 }

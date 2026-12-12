@@ -1,9 +1,24 @@
 import { getDamageLevel } from '../../display/displayLogic';
 
-function HealthPoints({ short = false, hp, maxHp, tempHp, className, playerSession }) {
+function HealthPoints({
+  short = false,
+  hp,
+  maxHp,
+  tempHp,
+  className,
+  playerSession,
+}: {
+  short?: boolean;
+  hp?: number | null;
+  maxHp?: number | null;
+  tempHp?: number | null;
+  className: string;
+  playerSession?: boolean;
+}) {
   const displayLong = !short && !playerSession;
   const displayTempHp = tempHp !== null && tempHp !== 0;
-  const { level, display } = getDamageLevel(hp, maxHp);
+  // Shown only when the Creature has hit points.
+  const { level, display } = getDamageLevel(hp as number, maxHp as number);
   const classes = `health-points--${level} ${className}`;
   const hpLabel = playerSession ? 'Hit Points' : 'Current Hit Points';
   const shortTempHpDisplay = displayTempHp ? ` (+${tempHp})` : '';

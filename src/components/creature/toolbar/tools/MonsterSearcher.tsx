@@ -2,7 +2,7 @@ import ExternalLink from '../../../page/ExternalLink';
 import MonsterSearchIcon from '../../../icons/MonsterSearchIcon';
 import { getRawName } from '../../../../state/CreatureManager';
 
-function MonsterSearcher({ search }) {
+function MonsterSearcher({ search }: { search: string }) {
   const rawSearch = getRawName(search);
   const encodedSearch = encodeURIComponent(rawSearch);
   const toolbarClass = 'creature-toolbar';

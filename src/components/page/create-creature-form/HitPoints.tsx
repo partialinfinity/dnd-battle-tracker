@@ -1,9 +1,10 @@
 import ComboboxList from '../../form/ComboboxList';
 import RollGroupIcon from '../../icons/RollGroupIcon';
 import RollEachIcon from '../../icons/RollEachIcon';
-import Rollable from '../../form/Rollable';
+import Rollable, { type RollableHandle } from '../../form/Rollable';
+import type { MonsterStats } from '../../../client/dnd5eapi';
 
-function getHpOptions(creatureStats) {
+function getHpOptions(creatureStats: MonsterStats | null) {
   if (!creatureStats) return [];
   const { hit_points: hitPoints, hit_points_roll: hitPointsRoll } = creatureStats;
   const hp = hitPoints ? [{ text: hitPoints, id: 'hp', title: 'Select average HP' }] : [];
@@ -21,6 +22,14 @@ export default function HitPoints({
   error,
   rollEachHp,
   toggleRollEachHp,
+}: {
+  hp: string | number;
+  setHp: (hp: string | number) => void;
+  creatureStats: MonsterStats | null;
+  inputRef: React.Ref<RollableHandle>;
+  error: string;
+  rollEachHp: boolean;
+  toggleRollEachHp: () => void;
 }) {
   const rightControls = {
     rightTitle: rollEachHp ? 'Roll HP as group' : 'Roll HP per creature',

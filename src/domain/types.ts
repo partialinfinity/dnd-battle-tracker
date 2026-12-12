@@ -55,6 +55,19 @@ export type Creature = {
   selected?: boolean;
 };
 
+/** A Condition as the creature list shows it: a Player's has no link or id. */
+export type DisplayedCondition = Omit<Condition, 'url' | 'id'> & { url?: string; id?: string };
+
+type DisplayedFields = 'id' | 'name' | 'alive' | 'shared' | 'hitPointsShared' | 'notes';
+
+/**
+ * A Creature as the creature list shows it: the Dungeon Master's Creature, or
+ * the SharedCreature a Player is sent, which has only some of its fields.
+ */
+export type DisplayedCreature = Pick<Creature, DisplayedFields> & {
+  conditions: DisplayedCondition[];
+} & Partial<Omit<Creature, DisplayedFields | 'conditions'>>;
+
 export type InitiativeError = { type: 'InitiativeError'; context: number; message: string };
 
 export type BattleError = string | InitiativeError;

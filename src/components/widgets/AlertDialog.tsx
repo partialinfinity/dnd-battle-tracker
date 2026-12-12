@@ -1,45 +1,56 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex */
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import isHotkey from 'is-hotkey';
 import ConfirmIcon from '../icons/ConfirmIcon';
 import CrossIcon from '../icons/CrossIcon';
 
-export default function AlertDialog({ show, message, onNo, onYes }) {
-  const noRef = useRef(null);
-  const yesRef = useRef(null);
-  const dialogRef = useRef(null);
+export default function AlertDialog({
+  show,
+  message,
+  onNo,
+  onYes,
+}: {
+  show: boolean;
+  message: ReactNode;
+  onNo: () => void;
+  onYes: () => void;
+}) {
+  const noRef = useRef<HTMLButtonElement>(null);
+  const yesRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const focusTrapRight = () => {
-    noRef.current.focus();
+    noRef.current?.focus();
   };
 
-  const focusTrapLeft = (e) => {
-    if (e.relatedTarget?.id === 'alertdialog-no') yesRef.current.focus();
-    else noRef.current.focus();
+  const focusTrapLeft = (e: React.FocusEvent) => {
+    if (e.relatedTarget?.id === 'alertdialog-no') yesRef.current?.focus();
+    else noRef.current?.focus();
   };
 
-  const onKeyUp = (e) => {
-    const isTabOut = !dialogRef.current.contains(e.target) && isHotkey('shift+tab', e);
-    if (isTabOut) yesRef.current.focus();
+  // The dialog is rendered while its key listener is subscribed.
+  const onKeyUp = (e: KeyboardEvent) => {
+    const isTabOut = !dialogRef.current!.contains(e.target as Node) && isHotkey('shift+tab', e);
+    if (isTabOut) yesRef.current?.focus();
     const isEscape = e.keyCode === 27;
     if (isEscape) onNo();
   };
 
-  const clickNo = (e) => {
+  const clickNo = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     onNo();
   };
 
   useEffect(() => {
-    if (show) noRef.current.focus();
+    if (show) noRef.current?.focus();
   }, [noRef, show]);
 
-  const onWindowKeyUp = useEffectEvent((e) => onKeyUp(e));
+  const onWindowKeyUp = useEffectEvent((e: KeyboardEvent) => onKeyUp(e));
 
   useEffect(() => {
     if (show) {
-      const listener = (e) => onWindowKeyUp(e);
+      const listener = (e: KeyboardEvent) => onWindowKeyUp(e);
       window.addEventListener('keyup', listener);
       return () => window.removeEventListener('keyup', listener);
     }

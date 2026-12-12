@@ -1,13 +1,46 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, type ReactNode, type RefObject } from 'react';
 import isHotkey from 'is-hotkey';
-import Input from './Input';
+import Input, { type LeftControls, type RightControls } from './Input';
 import DropdownOption from './DropdownOption';
 import ComboboxLabel from './ComboboxLabel';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import useNavigableList from '../widgets/useNavigableList';
 import useAutoClosable from '../widgets/useAutoClosable';
 
-export default function ComboboxList({
+/** An option in a combobox list. */
+export type ComboboxItem = { id: string | number; text: string | number; title?: string };
+
+export type ComboboxListProps<Item extends ComboboxItem> = {
+  value: string | number;
+  /** Called with the typed text, or with the text of the item chosen. */
+  setValue: (value: Item['text'] | string) => void;
+  list: Item[];
+  id: string;
+  dropdownId: string;
+  dropdownLabel?: string;
+  label: ReactNode;
+  inputAriaLabel?: string;
+  inputAriaLabelItemSelected?: string;
+  listAriaLabel?: string;
+  rightControls?: RightControls;
+  rightControlsItemSelected?: RightControls;
+  leftControls?: LeftControls;
+  leftControlsItemSelected?: LeftControls;
+  /** Called from the Input's submit buttons, so needed only with controls. */
+  handleSubmit?: (leftSubmit: boolean, selectedItem: Item | null) => void;
+  onItemSubmit?: (item: Item) => void;
+  formHandler?: (leftSubmit: null, selectedItem: Item | null) => void;
+  handleRemoveItem?: (item: Item) => void;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  error?: string;
+  customClasses?: string;
+  spellCheck?: boolean;
+  required?: boolean;
+  validate?: (value: string | number | undefined) => unknown;
+  resetOnSubmit?: boolean;
+};
+
+export default function ComboboxList<Item extends ComboboxItem>({
   value,
   setValue,
   list,
@@ -33,8 +66,8 @@ export default function ComboboxList({
   required,
   validate,
   resetOnSubmit = true,
-}) {
-  const ownInputRef = useRef();
+}: ComboboxListProps<Item>) {
+  const ownInputRef = useRef<HTMLInputElement>(null);
   const internalInputRef = inputRef || ownInputRef;
   const [expanded, setExpanded] = useState(false);
   const [focusedItem, setFocusedItem] = useNavigableList({
@@ -42,7 +75,7 @@ export default function ComboboxList({
     parentRef: internalInputRef,
     onNavigate: () => !expanded && setExpanded(true),
   });
-  const [selectedItem, setSelectedItem] = useState(null);
+  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
 
   const hasList = list.length > 0;
   const focusedOption = focusedItem !== null ? list[focusedItem] : null;
@@ -66,7 +99,7 @@ export default function ComboboxList({
     setExpanded(false);
   };
 
-  const handleChange = (event) => {
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!expanded) setExpanded(true);
     if (focusedItem !== null) setFocusedItem(null);
     setValue(event.target.value);
@@ -79,9 +112,9 @@ export default function ComboboxList({
     setSelectedItem(null);
   };
 
-  const submitHandler = (leftSubmit) => {
+  const submitHandler = (leftSubmit: boolean) => {
     if (resetOnSubmit) resetForm();
-    handleSubmit(leftSubmit, selectedItem);
+    handleSubmit?.(leftSubmit, selectedItem);
   };
 
   const handleEscape = () => {
@@ -93,7 +126,7 @@ export default function ComboboxList({
     }
   };
 
-  const handleItemSubmit = (item) => {
+  const handleItemSubmit = (item: Item) => {
     setSelectedItem(item);
     setFocusedItem(null);
     setExpanded(false);
@@ -101,10 +134,10 @@ export default function ComboboxList({
     if (onItemSubmit) {
       onItemSubmit(item);
     }
-    internalInputRef.current.focus();
+    internalInputRef.current?.focus();
   };
 
-  const handleKeyboardSubmit = (e) => {
+  const handleKeyboardSubmit = (e: React.KeyboardEvent) => {
     if (focusedItem !== null) {
       e.preventDefault();
       handleItemSubmit(list[focusedItem]);
@@ -115,7 +148,7 @@ export default function ComboboxList({
     }
   };
 
-  const handleRemoveItemHotkey = (e) => {
+  const handleRemoveItemHotkey = (e: React.KeyboardEvent) => {
     if (handleRemoveItem && focusedItem !== null) {
       e.preventDefault();
       handleRemoveItem(list[focusedItem]);
@@ -125,7 +158,7 @@ export default function ComboboxList({
     }
   };
 
-  const comboBoxFormHandler = (e) => {
+  const comboBoxFormHandler = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (list.length > 0) {
       if (isHotkey(hotkeys.dropdownNavOpen, e)) setExpanded(true);
     }

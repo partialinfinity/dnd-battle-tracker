@@ -1,20 +1,23 @@
-import { maxSpellSlots, maxSpellsPerDay } from '../../domain/spellcasting';
+import { isSpellLevel, maxSpellSlots, maxSpellsPerDay } from '../../domain/spellcasting';
+import type { Spells, SpellSlots } from '../../domain/types';
 
-function isFull(total, used, key) {
+type Meter = { total?: number; used?: number; spellKey: string; label: string };
+
+function isFull(total: number | undefined, used: number | undefined, key: string) {
   if (total !== undefined) return total === used;
 
-  const max = maxSpellSlots[key];
-  if (max) return maxSpellSlots[key] === used;
+  const max = isSpellLevel(key) ? maxSpellSlots[key] : undefined;
+  if (max) return max === used;
 
   return maxSpellsPerDay === used;
 }
 
-function isWideFormat(meters) {
+function isWideFormat(meters: Meter[]) {
   return meters.findIndex(({ label }) => label.length >= 15) > -1;
 }
 
-function meter(max, now) {
-  return Array.from({ length: maxSpellsPerDay }).reduce((slots, _, i) => {
+function meter(max: number, now: number) {
+  return Array.from({ length: maxSpellsPerDay }).reduce<React.ReactElement[]>((slots, _, i) => {
     const key = slots.length;
     const slotClass = i < max ? 'spell-meter__slot' : '';
     const filledClass = i < now ? 'spell-meter__filled' : '';
@@ -23,7 +26,7 @@ function meter(max, now) {
   }, []);
 }
 
-function SpellMeter({ total, used, spellKey, label, id }) {
+function SpellMeter({ total, used, spellKey, label, id }: Meter & { id: number }) {
   const max = total || used || 0;
   if (max === 0) return null;
   const now = used || 0;
@@ -38,7 +41,7 @@ function SpellMeter({ total, used, spellKey, label, id }) {
       <div
         className="spell-meter"
         role="meter"
-        aria-valuemin="0"
+        aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={now}
         aria-labelledby={meterId}
@@ -49,9 +52,19 @@ function SpellMeter({ total, used, spellKey, label, id }) {
   );
 }
 
-export default function Spellcasting({ totalSpellSlots, usedSpellSlots, spells = {}, id }) {
-  const spellSlotMeters = Object.keys(maxSpellSlots)
-    .map((level) => {
+export default function Spellcasting({
+  totalSpellSlots,
+  usedSpellSlots,
+  spells = {},
+  id,
+}: {
+  totalSpellSlots?: SpellSlots | null;
+  usedSpellSlots?: SpellSlots | null;
+  spells?: Spells;
+  id: number;
+}) {
+  const spellSlotMeters = (Object.keys(maxSpellSlots) as (keyof typeof maxSpellSlots)[])
+    .map((level): Meter | null => {
       const total = totalSpellSlots?.[level];
       const used = usedSpellSlots?.[level];
       const label = `${level} Level`;
@@ -63,10 +76,10 @@ export default function Spellcasting({ totalSpellSlots, usedSpellSlots, spells =
         label,
       };
     })
-    .filter((_) => _);
+    .filter((_): _ is Meter => _ !== null);
 
   const spellMeters = Object.keys(spells)
-    .map((key) => {
+    .map((key): Meter | null => {
       const spell = spells[key];
       const { total, used, label } = spell;
       if (!total && !used) return null;
@@ -77,7 +90,7 @@ export default function Spellcasting({ totalSpellSlots, usedSpellSlots, spells =
         label,
       };
     })
-    .filter((_) => _);
+    .filter((_): _ is Meter => _ !== null);
 
   const meters = [...spellSlotMeters, ...spellMeters];
 

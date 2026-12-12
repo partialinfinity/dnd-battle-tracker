@@ -1,0 +1,66 @@
+import { removeCreature } from '../../state/CreatureListManager';
+import {
+  killCreature,
+  stabilizeCreature,
+  damageCreature,
+  healCreature,
+  addNoteToCreature,
+  updateNoteForCreature,
+  removeNoteFromCreature,
+  addHitPointsToCreature,
+  addTemporaryHealthToCreature,
+  addArmorClassToCreature,
+  addInitiativeToCreature,
+  lockCreature,
+  unlockCreature,
+  addTotalSpellSlots,
+  addUsedSpellSlots,
+  addSpell,
+  addSpellTotalUses,
+  addSpellUses,
+  addTieBreakerToCreature,
+  toggleSelect,
+  shareCreature,
+  unshareCreature,
+  shareCreatureHitPoints,
+  unshareCreatureHitPoints,
+} from '../../state/CreatureManager';
+import type { Battle } from '../../domain/types';
+
+/** Binds a state manager's update to the Battle: callers pass only its other arguments. */
+export type UpdateBattle = <Args extends unknown[]>(
+  update: (state: Battle, ...args: Args) => Battle,
+) => (...args: Args) => void;
+
+export function createCreatureManagement(updateBattle: UpdateBattle) {
+  return {
+    killCreature: updateBattle(killCreature),
+    stabilizeCreature: updateBattle(stabilizeCreature),
+    damageCreature: updateBattle(damageCreature),
+    healCreature: updateBattle(healCreature),
+    addHitPointsToCreature: updateBattle(addHitPointsToCreature),
+    addTemporaryHealthToCreature: updateBattle(addTemporaryHealthToCreature),
+    addArmorClassToCreature: updateBattle(addArmorClassToCreature),
+    addInitiativeToCreature: updateBattle(addInitiativeToCreature),
+    addTieBreakerToCreature: updateBattle(addTieBreakerToCreature),
+    removeCreature: updateBattle(removeCreature),
+    addNoteToCreature: updateBattle(addNoteToCreature),
+    updateNoteForCreature: updateBattle(updateNoteForCreature),
+    removeNoteFromCreature: updateBattle(removeNoteFromCreature),
+    lockCreature: updateBattle(lockCreature),
+    unlockCreature: updateBattle(unlockCreature),
+    shareCreature: updateBattle(shareCreature),
+    unshareCreature: updateBattle(unshareCreature),
+    shareCreatureHitPoints: updateBattle(shareCreatureHitPoints),
+    unshareCreatureHitPoints: updateBattle(unshareCreatureHitPoints),
+    addTotalSpellSlots: updateBattle(addTotalSpellSlots),
+    addUsedSpellSlots: updateBattle(addUsedSpellSlots),
+    addSpell: updateBattle(addSpell),
+    addSpellTotalUses: updateBattle(addSpellTotalUses),
+    addSpellUses: updateBattle(addSpellUses),
+    toggleSelect: updateBattle(toggleSelect),
+  };
+}
+
+/** What the creature components may do to the Battle's Creatures. */
+export type CreatureManagement = ReturnType<typeof createCreatureManagement>;

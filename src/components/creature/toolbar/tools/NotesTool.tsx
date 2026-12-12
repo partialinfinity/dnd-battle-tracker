@@ -3,6 +3,8 @@ import AddNoteIcon from '../../../icons/AddNoteIcon';
 import CrossIcon from '../../../icons/CrossIcon';
 import RemoveIcon from '../../../icons/RemoveIcon';
 import ComboboxList from '../../../form/ComboboxList';
+import type { Note } from '../../../../domain/types';
+import type { CreatureManagement } from '../../../app/creatureManagement';
 
 export default function NotesTool({
   name,
@@ -11,7 +13,14 @@ export default function NotesTool({
   updateNoteForCreature,
   removeNoteFromCreature,
   notes: allNotes,
-}) {
+}: {
+  name: string;
+  id: number;
+  notes: Note[];
+} & Pick<
+  CreatureManagement,
+  'addNoteToCreature' | 'updateNoteForCreature' | 'removeNoteFromCreature'
+>) {
   const [value, setValue] = useState('');
 
   const notes = allNotes.filter((note) => note.text.toLowerCase().includes(value.toLowerCase()));
@@ -19,9 +28,10 @@ export default function NotesTool({
   const notesDropdownId = `notes-dropdown-${id}`;
   const notesAriaLabel = `${name} notes`;
 
-  const handleNoteSubmit = (removeItem, selectedItem) => {
+  const handleNoteSubmit = (removeItem: boolean | null, selectedItem: Note | null) => {
     if (removeItem) {
-      removeNoteFromCreature(id, selectedItem, false);
+      // The remove control shows only while a note is selected.
+      removeNoteFromCreature(id, selectedItem!, false);
     } else if (value) {
       if (selectedItem) {
         updateNoteForCreature(id, selectedItem.id, value);
@@ -31,7 +41,7 @@ export default function NotesTool({
     }
   };
 
-  const handleRemoveItem = (note) => {
+  const handleRemoveItem = (note: Note) => {
     removeNoteFromCreature(id, note, false);
   };
 

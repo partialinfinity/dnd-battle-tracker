@@ -2,11 +2,21 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import getToolbar from './toolbar';
 import useNavigableList from '../../widgets/useNavigableList';
 import useAutoClosable from '../../widgets/useAutoClosable';
+import type { Creature } from '../../../domain/types';
+import type { CreatureManagement } from '../../app/creatureManagement';
 
-export default function CreatureToolbar({ creature, creatureManagement, active }) {
+export default function CreatureToolbar({
+  creature,
+  creatureManagement,
+  active,
+}: {
+  creature: Creature;
+  creatureManagement: CreatureManagement;
+  active: boolean;
+}) {
   const [focused, setFocused] = useState(false);
-  const [selectedButton, setSelectedButton] = useState(null);
-  const toolbarRef = useRef(null);
+  const [selectedButton, setSelectedButton] = useState<number | null>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const { id, name } = creature;
 
   const buttons = useMemo(() => getToolbar(), []);
@@ -19,7 +29,7 @@ export default function CreatureToolbar({ creature, creatureManagement, active }
 
   const wrapperId = `toolbar-wrapper-${id}`;
 
-  const toggleSelectedButton = (i) => {
+  const toggleSelectedButton = (i: number) => {
     if (selectedButton === i) {
       setSelectedButton(null);
     } else {
@@ -27,8 +37,8 @@ export default function CreatureToolbar({ creature, creatureManagement, active }
     }
   };
 
-  const focusButton = (i) => {
-    if (i !== null) buttons[i].ref.current.focus();
+  const focusButton = (i: number | null) => {
+    if (i !== null) buttons[i].ref.current?.focus();
   };
 
   const closeToolMenu = () => setSelectedButton(null);
@@ -38,8 +48,9 @@ export default function CreatureToolbar({ creature, creatureManagement, active }
     closeToolMenu();
   };
 
-  const onEscapeToClose = (e) => {
-    const targetIsNotesTool = e.target.getAttribute('id') === `combobox-notes-wrapper-${id}`;
+  const onEscapeToClose = (e: KeyboardEvent) => {
+    const targetIsNotesTool =
+      (e.target as Element).getAttribute('id') === `combobox-notes-wrapper-${id}`;
     if (!targetIsNotesTool) {
       setSelectedButton(null);
       focusButton(focusedButton);
@@ -47,7 +58,7 @@ export default function CreatureToolbar({ creature, creatureManagement, active }
   };
 
   useEffect(() => {
-    if (focusedButton !== null) buttons[focusedButton].ref.current.focus();
+    if (focusedButton !== null) buttons[focusedButton].ref.current?.focus();
   }, [buttons, focusedButton]);
 
   useAutoClosable({
@@ -58,7 +69,7 @@ export default function CreatureToolbar({ creature, creatureManagement, active }
     onEscapeToClose,
   });
 
-  const ToolMenu = buttons[selectedButton]?.ToolMenu;
+  const ToolMenu = selectedButton === null ? undefined : buttons[selectedButton]?.ToolMenu;
 
   const toolbarWrapperClass = 'creature-toolbar-wrapper';
   const toolbarWrapperClasses = focused
@@ -85,7 +96,7 @@ export default function CreatureToolbar({ creature, creatureManagement, active }
               focused={selectedButton === i}
               onFocus={() => setFocusedButton(i)}
               onClick={() => toggleSelectedButton(i)}
-              tabIndex={i === tabIndex ? '0' : '-1'}
+              tabIndex={i === tabIndex ? 0 : -1}
               toolMenuId={toolMenuId}
               toolMenuExpanded={selectedButton === i && toolMenuExpanded}
               creatureManagement={creatureManagement}

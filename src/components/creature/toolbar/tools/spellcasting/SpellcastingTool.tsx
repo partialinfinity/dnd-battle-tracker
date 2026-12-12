@@ -2,6 +2,8 @@ import TabList from '../../../../widgets/TabList';
 import { maxSpellSlots } from '../../../../../domain/spellcasting';
 import SpellSlotGrid from './SpellSlotGrid';
 import SpellList from './SpellList';
+import type { Spells, SpellSlots } from '../../../../../domain/types';
+import type { CreatureManagement } from '../../../../app/creatureManagement';
 
 export default function SpellcastingTool({
   creatureId,
@@ -15,7 +17,17 @@ export default function SpellcastingTool({
   addSpellTotalUses,
   addSpellUses,
   spells,
-}) {
+}: {
+  creatureId: number;
+  creatureName: string;
+  toolMenuId: string;
+  totalSpellSlots?: SpellSlots | null;
+  usedSpellSlots?: SpellSlots | null;
+  spells?: Spells;
+} & Pick<
+  CreatureManagement,
+  'addTotalSpellSlots' | 'addUsedSpellSlots' | 'addSpell' | 'addSpellTotalUses' | 'addSpellUses'
+>) {
   const tabs = [
     {
       label: 'Used slots',

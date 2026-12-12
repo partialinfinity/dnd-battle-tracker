@@ -63,7 +63,7 @@ export default [
       sourceType: 'module',
       globals: {
         ...globals.browser,
-        // Compile-time constants: vite.config.ts `define`.
+        // Compile-time constants: vite.config.mts `define`.
         __BUILD_TIME__: 'readonly',
         __SHARING__: 'readonly',
         __OFFLINE__: 'readonly',

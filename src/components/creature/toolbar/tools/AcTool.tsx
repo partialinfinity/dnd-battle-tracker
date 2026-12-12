@@ -1,7 +1,12 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
 import CrossIcon from '../../../icons/CrossIcon';
+import type { CreatureManagement } from '../../../app/creatureManagement';
 
-export default function MaxHitPointsTool({ name, id, addArmorClassToCreature }) {
+export default function AcTool({
+  name,
+  id,
+  addArmorClassToCreature,
+}: { name: string; id: number } & Pick<CreatureManagement, 'addArmorClassToCreature'>) {
   return (
     <CreatureToolbarInput
       integer
@@ -9,7 +14,7 @@ export default function MaxHitPointsTool({ name, id, addArmorClassToCreature }) 
       min={1}
       ariaLabel={`add/edit AC ${name}`}
       label="Armor Class"
-      rightSubmit={(hitPoints) => addArmorClassToCreature(id, hitPoints)}
+      rightSubmit={(ac) => addArmorClassToCreature(id, ac as number)}
       rightControls={{
         rightTitle: 'Add/Edit AC',
         RightSubmitIcon: <CrossIcon />,

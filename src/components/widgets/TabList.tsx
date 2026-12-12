@@ -1,9 +1,21 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
-export default function TabList({ id, labelledBy, tabs, panels, customClasses }) {
+export default function TabList({
+  id,
+  labelledBy,
+  tabs,
+  panels,
+  customClasses,
+}: {
+  id: string;
+  labelledBy: string;
+  tabs: { label: ReactNode; id: string }[];
+  panels: ReactNode[];
+  customClasses?: string;
+}) {
   const [selected, setSelected] = useState(0);
 
-  const onClick = (tab) => setSelected(tab);
+  const onClick = (tab: number) => setSelected(tab);
 
   return (
     <div className={`tablist-container ${customClasses}`}>

@@ -1,7 +1,8 @@
+import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
 import SpellcastingIcon from '../../../icons/SpellcastingIcon';
 import SpellcastingTool from '../tools/spellcasting/SpellcastingTool';
 
-export function SpellcastingToolMenu({ creature, creatureManagement, toolMenuId }) {
+export function SpellcastingToolMenu({ creature, creatureManagement, toolMenuId }: ToolMenuProps) {
   const { id, name, totalSpellSlots, usedSpellSlots, spells } = creature;
 
   const { addTotalSpellSlots, addUsedSpellSlots, addSpell, addSpellTotalUses, addSpellUses } =
@@ -34,7 +35,7 @@ export function SpellcastingButton({
   focused,
   toolMenuExpanded,
   toolMenuId,
-}) {
+}: ToolButtonProps) {
   const { selected } = creature;
   const ariaDisabled = selected ? 'true' : 'false';
   const toolbarClass = 'creature-toolbar';

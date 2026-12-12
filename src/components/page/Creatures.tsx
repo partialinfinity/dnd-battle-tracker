@@ -1,32 +1,46 @@
-import React, { useImperativeHandle } from 'react';
-import CreatureWrapper from '../creature/CreatureWrapper';
+import React, { useImperativeHandle, type ForwardedRef } from 'react';
+import CreatureWrapper, { type CreatureListProps } from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
+import type { Creature, DisplayedCreature } from '../../domain/types';
 
-function Creatures(
-  {
+/** What a creature list's ref gives: scrolling a Creature into view by its id. */
+export type CreaturesHandle = { scrollToCreature: (id: number | null) => void };
+
+type CreaturesProps = {
+  creatures: DisplayedCreature[];
+  activeCreatureId: number | null;
+  errorCreatureId?: number | null;
+  focusedCreature?: number | null;
+  round: number;
+  secondsElapsed: number;
+  selectedCreatureCount?: number;
+} & CreatureListProps;
+
+function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHandle>) {
+  const {
     creatures,
     activeCreatureId,
     errorCreatureId,
     focusedCreature,
     round,
     secondsElapsed,
-    creatureManagement,
-    playerSession,
     selectedCreatureCount,
-  },
-  forwardedRef,
-) {
-  const refs = creatures.reduce((acc, value) => {
-    acc[value.id] = React.createRef();
-    return acc;
-  }, {});
+  } = props;
+  const refs = creatures.reduce<Record<number, React.RefObject<HTMLDivElement | null>>>(
+    (acc, value) => {
+      acc[value.id] = React.createRef();
+      return acc;
+    },
+    {},
+  );
 
   useImperativeHandle(
     forwardedRef,
     () => ({
       scrollToCreature: (value) => {
-        if (refs[value]?.current) {
-          refs[value].current.scrollIntoView({
+        const element = value === null ? null : refs[value]?.current;
+        if (element) {
+          element.scrollIntoView({
             behavior: 'smooth',
             block: 'center',
           });
@@ -36,7 +50,7 @@ function Creatures(
     [refs],
   );
 
-  const selectedCreatures = selectedCreatureCount > 0;
+  const selectedCreatures = (selectedCreatureCount ?? 0) > 0;
 
   return (
     <div className="creature-list">
@@ -46,13 +60,14 @@ function Creatures(
         const hasError = errorCreatureId === id;
         const focused = focusedCreature === i;
 
-        if (selectedCreatures && !selected) {
+        // A Player Session never has selected Creatures.
+        if (selectedCreatures && !selected && !props.playerSession) {
           return (
             <UnselectedCreature
               key={id}
-              creature={creature}
+              creature={creature as Creature}
               active={active}
-              creatureManagement={creatureManagement}
+              creatureManagement={props.creatureManagement}
               focused={focused}
             />
           );
@@ -69,8 +84,9 @@ function Creatures(
               focused={focused || hasError}
               round={round}
               secondsElapsed={secondsElapsed}
-              creatureManagement={creatureManagement}
-              playerSession={playerSession}
+              {...(props.playerSession
+                ? { playerSession: true as const }
+                : { creatureManagement: props.creatureManagement })}
             />
           </div>
         );

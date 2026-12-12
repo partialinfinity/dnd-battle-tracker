@@ -1,6 +1,15 @@
 import ShareHitPointsIcon from '../../../icons/ShareHitPointsIcon';
+import type { Creature } from '../../../../domain/types';
+import type { CreatureManagement } from '../../../app/creatureManagement';
 
-function CreatureHitPointsSharer({ creature, shareCreatureHitPoints, unshareCreatureHitPoints }) {
+function CreatureHitPointsSharer({
+  creature,
+  shareCreatureHitPoints,
+  unshareCreatureHitPoints,
+}: { creature: Creature } & Pick<
+  CreatureManagement,
+  'shareCreatureHitPoints' | 'unshareCreatureHitPoints'
+>) {
   const { hitPointsShared, name, id } = creature;
   const text = hitPointsShared ? 'Unshare HP' : 'Share HP';
   const buttonAriaLabel = hitPointsShared ? `Unshare ${name} HP` : `Share ${name} HP`;

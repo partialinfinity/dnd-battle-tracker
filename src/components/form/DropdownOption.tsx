@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, type ReactNode } from 'react';
 
 export default function DropdownOption({
   className,
@@ -8,11 +8,19 @@ export default function DropdownOption({
   ariaLabel,
   text,
   title,
+}: {
+  className: string;
+  onClick: () => void;
+  selected: boolean;
+  id: string;
+  ariaLabel?: string;
+  text: ReactNode;
+  title?: string;
 }) {
-  const liRef = useRef(null);
+  const liRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    if (selected) liRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (selected) liRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [selected]);
 
   return (

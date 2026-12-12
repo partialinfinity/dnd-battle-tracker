@@ -4,19 +4,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deriveBattleId, generateSecret } from './battleId';
 import type { DungeonMasterConnection, DungeonMasterStatus } from './dungeonMasterClient';
-import type { Battle as ProjectableBattle } from './projection';
 import { startSharing, suspendSharing, resumeSharing, stopSharing } from '../state/BattleManager';
 import { addError } from '../state/ErrorManager';
 import { relayAddress } from './relayAddress';
+import type { Battle } from '../domain/types';
 
-/** A Battle's sharing state, as it is saved with the Battle. */
-export type SharingState = 'notShared' | 'sharing' | 'suspended';
-
-type Battle = ProjectableBattle & {
-  battleSecret?: string;
-  sharing: SharingState;
-  errors: string[];
-};
+export type { SharingState } from '../domain/types';
 
 type SetBattle = (update: (battle: Battle) => Battle) => void;
 

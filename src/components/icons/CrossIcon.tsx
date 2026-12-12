@@ -1,5 +1,5 @@
-function CrossIcon({ rotate, fill }) {
-  const transform = rotate ? null : 'rotate(45deg)';
+function CrossIcon({ rotate, fill }: { rotate?: boolean; fill?: string }) {
+  const transform = rotate ? undefined : 'rotate(45deg)';
   const iconFill = fill || '#822000';
   return (
     <svg

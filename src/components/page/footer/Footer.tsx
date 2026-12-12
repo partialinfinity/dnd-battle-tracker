@@ -2,7 +2,7 @@ import ExternalLink from '../ExternalLink';
 import Help from './Help';
 import BuyMeACoffee from '../BuyMeACoffee';
 
-function Footer({ playerSession, error }) {
+function Footer({ playerSession, error }: { playerSession?: boolean; error?: boolean }) {
   return (
     <footer className="footer-text" role="contentinfo">
       {error && (

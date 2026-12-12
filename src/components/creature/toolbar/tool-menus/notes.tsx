@@ -1,7 +1,8 @@
+import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
 import NotesIcon from '../../../icons/AddNoteIcon';
 import NotesTool from '../tools/NotesTool';
 
-export function NotesToolMenu({ creature, creatureManagement }) {
+export function NotesToolMenu({ creature, creatureManagement }: ToolMenuProps) {
   const { notes, id, name } = creature;
   const { addNoteToCreature, updateNoteForCreature, removeNoteFromCreature } = creatureManagement;
   return (
@@ -27,7 +28,7 @@ export function NotesButton({
   focused,
   toolMenuExpanded,
   toolMenuId,
-}) {
+}: ToolButtonProps) {
   const { selected } = creature;
   const ariaDisabled = selected ? 'true' : 'false';
   const toolbarClass = 'creature-toolbar';

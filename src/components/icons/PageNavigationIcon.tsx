@@ -1,5 +1,5 @@
-function PageNavigationIcon({ previous }) {
-  const transform = previous ? 'rotate(180deg)' : null;
+function PageNavigationIcon({ previous }: { previous?: boolean }) {
+  const transform = previous ? 'rotate(180deg)' : undefined;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

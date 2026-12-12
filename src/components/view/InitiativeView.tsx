@@ -1,7 +1,9 @@
 import Footer from '../page/footer/Footer';
 import { addCreature } from '../../state/CreatureListManager';
 import CreateCreatureForm from '../page/create-creature-form/CreateCreatureForm';
-import Creatures from '../page/Creatures';
+import Creatures, { type CreaturesHandle } from '../page/Creatures';
+import type { Creature } from '../../domain/types';
+import type { CreatureManagement, UpdateBattle } from '../app/creatureManagement';
 import Welcome from '../page/Welcome';
 
 export default function InitiativeView({
@@ -15,6 +17,17 @@ export default function InitiativeView({
   secondsElapsed,
   creatureManagement,
   selectedCreatureCount,
+}: {
+  updateBattle: UpdateBattle;
+  creaturesRef: React.Ref<CreaturesHandle>;
+  creatures: Creature[];
+  activeCreatureId: number | null;
+  errorCreatureId: number | null;
+  focusedCreature?: number | null;
+  round: number;
+  secondsElapsed: number;
+  creatureManagement: CreatureManagement;
+  selectedCreatureCount: number;
 }) {
   return (
     <>

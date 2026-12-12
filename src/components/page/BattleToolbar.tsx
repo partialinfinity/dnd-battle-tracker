@@ -4,6 +4,32 @@ import StartBattleIcon from '../icons/StartBattleIcon';
 import PageNavigationIcon from '../icons/PageNavigationIcon';
 import BattleMenu from './battle-toolbar/BattleMenu';
 import CheckedIcon from '../icons/CheckedIcon';
+import type { SharingState } from '../../domain/types';
+
+type BattleToolbarProps = {
+  initiative: string;
+  round: number;
+  secondsElapsed: number;
+  creatureCount: number;
+  rulesSearchOpen: boolean;
+  toggleRulesSearch: () => void;
+  onScrollActiveInitiative: () => void;
+} & (
+  | {
+      playerSession: true;
+      nextInitiative?: undefined;
+      sharing?: undefined;
+      selectedCreatureCount?: undefined;
+      unselectAll?: undefined;
+    }
+  | {
+      playerSession?: false;
+      nextInitiative: () => void;
+      sharing: SharingState;
+      selectedCreatureCount: number;
+      unselectAll: () => void;
+    }
+);
 
 function BattleToolbar({
   initiative,
@@ -18,9 +44,9 @@ function BattleToolbar({
   onScrollActiveInitiative,
   selectedCreatureCount,
   unselectAll,
-}) {
-  const nextButton = useRef(null);
-  const selectedCreatures = selectedCreatureCount > 0;
+}: BattleToolbarProps) {
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const selectedCreatures = (selectedCreatureCount ?? 0) > 0;
   const round0 = round === 0;
   const currentTurnLabel = round0 ? '...' : initiative;
   const buttonClass = 'battle-toolbar--button';
@@ -34,7 +60,7 @@ function BattleToolbar({
     : `${currentTurnDefaultClasses} battle-toolbar--stat-value__button-enabled`;
 
   const nextOnClick = () => {
-    if (creaturesAdded) nextInitiative();
+    if (creaturesAdded) nextInitiative?.();
   };
 
   const turnOnClick = () => {

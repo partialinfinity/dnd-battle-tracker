@@ -9,6 +9,7 @@ import type {
   Battle,
   Creature,
   DiceRoll,
+  DisplayedCreature,
   Note,
   Spells,
   SpellLevel,
@@ -509,7 +510,7 @@ export function resetCreature(id: number, creature: Creature): Creature {
   };
 }
 
-export function isCreatureStable(creature: Creature) {
+export function isCreatureStable(creature: DisplayedCreature) {
   const { alive, healthPoints, conditions } = creature;
 
   if (!alive || (healthPoints as number) > 0) {

@@ -1,11 +1,11 @@
-function getTime(startTime, endTime) {
+function getTime(startTime: number, endTime: number | undefined) {
   if (endTime) {
     return endTime - startTime;
   }
   return startTime;
 }
 
-function getRound(startRound, endRound) {
+function getRound(startRound: number | undefined, endRound: number | undefined) {
   if (startRound !== undefined && endRound !== undefined) {
     if (endRound === 0) {
       return endRound;
@@ -20,12 +20,24 @@ function getRound(startRound, endRound) {
   return startRound;
 }
 
-function Timer({ startRound, endRound, startTime, endTime, className }) {
+function Timer({
+  startRound,
+  endRound,
+  startTime,
+  endTime,
+  className,
+}: {
+  startRound?: number;
+  endRound?: number;
+  startTime: number;
+  endTime?: number;
+  className: string;
+}) {
   const time = getTime(startTime, endTime);
   const round = getRound(startRound, endRound);
   const showRound = round !== undefined;
 
-  const minutes = Math.floor(parseFloat(time) / 60.0);
+  const minutes = Math.floor(time / 60.0);
   const remainingSeconds = time % 60;
 
   const roundAriaLabel = showRound ? `${round} rounds ` : '';

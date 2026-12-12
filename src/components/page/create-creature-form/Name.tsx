@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import ComboboxList from '../../form/ComboboxList';
-import { getMonsters } from '../../../client/dnd5eapi';
+import { getMonsters, type ApiReference } from '../../../client/dnd5eapi';
 
-function getFilteredMonsters(name, monsterData) {
+export type MonsterOption = ApiReference & { text: string; id: string };
+
+function getFilteredMonsters(name: string, monsterData: ApiReference[]): MonsterOption[] {
   if (name.length < 2) return [];
   return monsterData
     .filter((monster) => monster.name.toLowerCase().includes(name.toLowerCase()))
@@ -13,8 +15,20 @@ function getFilteredMonsters(name, monsterData) {
     }));
 }
 
-export default function Name({ name, setName, onSelectMonster, inputRef, error }) {
-  const [monsterData, setMonsterData] = useState([]);
+export default function Name({
+  name,
+  setName,
+  onSelectMonster,
+  inputRef,
+  error,
+}: {
+  name: string;
+  setName: (name: string) => void;
+  onSelectMonster: (monster: MonsterOption) => void;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  error: string;
+}) {
+  const [monsterData, setMonsterData] = useState<ApiReference[]>([]);
 
   useEffect(() => {
     getMonsters().then(setMonsterData);

@@ -1,6 +1,57 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, type ReactNode, type Ref } from 'react';
 
-function isInputDisabled(disabled, leftEnabled, rightEnabled) {
+/** A submit button on one side of an Input. */
+export type LeftControls = {
+  leftEnabled?: boolean;
+  LeftSubmitIcon?: ReactNode;
+  leftTitle?: string;
+};
+
+export type RightControls = {
+  rightEnabled?: boolean;
+  RightSubmitIcon?: ReactNode;
+  RightControl?: ReactNode;
+  rightTitle?: string;
+};
+
+export type InputProps = {
+  integer?: boolean;
+  spinner?: boolean;
+  /** The validation message, shown when the value is invalid. */
+  error?: string;
+  required?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
+  leftControls?: LeftControls;
+  rightControls?: RightControls;
+  customClasses?: string;
+  ariaLabel?: string;
+  ariaAutoComplete?: 'none' | 'inline' | 'list' | 'both';
+  ariaExpanded?: boolean;
+  ariaControls?: string;
+  ariaActiveDescendant?: string;
+  role?: string;
+  label?: ReactNode;
+  name?: string;
+  min?: string | number;
+  max?: string | number;
+  value?: string | number;
+  /** Called with true for the left button, false for the right. */
+  submitHandler?: (leftSubmit: boolean) => void;
+  handleChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  formHandler?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+  inputId: string;
+  onClick?: () => void;
+  onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
+  spellCheck?: boolean;
+  disabled?: boolean;
+  validate?: (value: string | number | undefined) => unknown;
+};
+
+function isInputDisabled(
+  disabled: boolean | undefined,
+  leftEnabled: boolean | undefined,
+  rightEnabled: boolean | undefined,
+) {
   if (disabled) return true;
 
   if (leftEnabled !== undefined && rightEnabled !== undefined) {
@@ -39,7 +90,7 @@ function Input({
   spellCheck = true,
   disabled,
   validate,
-}) {
+}: InputProps) {
   const { leftEnabled, LeftSubmitIcon, leftTitle } = leftControls;
   const { rightEnabled, RightSubmitIcon, RightControl, rightTitle } = rightControls;
 
@@ -66,33 +117,37 @@ function Input({
   const inputClassRightDisabled = rightDisabled ? 'input__button-right-disabled' : '';
   const inputClasses = `input ${inputClassDisabled} ${inputClassLeftModifier} ${inputClassLeftDisabled} ${inputClassRightModifier} ${inputClassRightDisabled} ${inputSpinnerClass}`;
 
-  const leftSubmit = (e) => {
+  const leftSubmit = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    submitHandler(true);
+    submitHandler?.(true);
   };
 
-  const rightSubmit = (e) => {
+  const rightSubmit = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    submitHandler(false);
+    submitHandler?.(false);
   };
 
-  const onInvalid = useEffectEvent((input) => input.setCustomValidity(error));
+  const onInvalid = useEffectEvent((input: HTMLInputElement) =>
+    input.setCustomValidity(error as string),
+  );
   // Validity follows the value; the latest error text and validator are used.
-  const updateValidity = useEffectEvent((input, currentValue) => {
-    input.setCustomValidity(!validate || validate(currentValue) ? '' : error);
-  });
+  const updateValidity = useEffectEvent(
+    (input: HTMLInputElement, currentValue: string | number | undefined) => {
+      input.setCustomValidity(!validate || validate(currentValue) ? '' : (error as string));
+    },
+  );
 
   useEffect(() => {
-    const input = document.getElementById(inputId);
+    const input = document.getElementById(inputId) as HTMLInputElement;
     const handleInvalid = () => onInvalid(input);
     input.addEventListener('invalid', handleInvalid);
     return () => input.removeEventListener('invalid', handleInvalid);
   }, [inputId]);
 
   useEffect(() => {
-    updateValidity(document.getElementById(inputId), value);
+    updateValidity(document.getElementById(inputId) as HTMLInputElement, value);
   }, [inputId, value]);
 
   return (

@@ -1,6 +1,7 @@
 import CreatureExpander from './CreatureExpander';
+import type { DisplayedCreature } from '../../domain/types';
 
-function getName(expanded, active, name, multiColumn) {
+function getName(expanded: boolean, active: boolean, name: string, multiColumn: boolean) {
   const maxLength = 22;
   if ((!expanded && !active) || !multiColumn || name.length < maxLength) {
     return name;
@@ -16,6 +17,13 @@ export default function CreatureHeader({
   expandHandler,
   focused,
   multiColumn,
+}: {
+  creature: DisplayedCreature;
+  active: boolean;
+  expanded: boolean;
+  expandHandler: () => void;
+  focused: boolean;
+  multiColumn: boolean;
 }) {
   const { alive, name } = creature;
   const expandedOrActive = expanded || active;

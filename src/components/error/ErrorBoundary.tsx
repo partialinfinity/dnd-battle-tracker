@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import Footer from '../page/footer/Footer';
 import Title from '../page/Title';
 
-export default class ErrorBoundary extends React.Component {
-  constructor(props) {
+type Props = { children?: ReactNode };
+type State = { hasError: boolean };
+
+export default class ErrorBoundary extends React.Component<Props, State> {
+  constructor(props: Props) {
     super(props);
     this.state = { hasError: false };
   }

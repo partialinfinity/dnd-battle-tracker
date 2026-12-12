@@ -1,6 +1,14 @@
-import { useState } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 
-export default function Disclosure({ id, name, children }) {
+export default function Disclosure({
+  id,
+  name,
+  children,
+}: {
+  id: string;
+  name: ReactNode;
+  children: ReactNode;
+}) {
   const [expanded, setExpanded] = useState(false);
   const display = expanded ? 'block' : 'none';
 
@@ -8,7 +16,7 @@ export default function Disclosure({ id, name, children }) {
     setExpanded(!expanded);
   };
 
-  const iconStyle = {
+  const iconStyle: CSSProperties = {
     transform: expanded ? 'rotate(0deg) translate(0, -2px)' : 'rotate(-90deg) translate(0, -2px)',
     color: '#822000',
     forcedColorAdjust: 'auto',

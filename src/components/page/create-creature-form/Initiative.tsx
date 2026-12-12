@@ -1,7 +1,7 @@
-import Input from '../../form/Input';
+import Input, { type InputProps } from '../../form/Input';
 import RollGroupIcon from '../../icons/RollGroupIcon';
 import RollEachIcon from '../../icons/RollEachIcon';
-import Rollable from '../../form/Rollable';
+import Rollable, { type RollableHandle } from '../../form/Rollable';
 
 export default function Initiative({
   initiative,
@@ -10,6 +10,13 @@ export default function Initiative({
   rollEachInitiative,
   toggleRollEachInitiative,
   inputRef,
+}: {
+  initiative: string | number;
+  error: string;
+  handleChange: InputProps['handleChange'];
+  rollEachInitiative: boolean;
+  toggleRollEachInitiative: () => void;
+  inputRef: React.Ref<RollableHandle>;
 }) {
   return (
     <Rollable

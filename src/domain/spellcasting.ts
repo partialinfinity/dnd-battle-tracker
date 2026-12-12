@@ -1,7 +1,7 @@
 import { getSpells, type ApiReference } from '../client/dnd5eapi';
 import type { SpellLevel } from './types';
 
-class SpellList {
+export class SpellList {
   spells: ApiReference[];
 
   constructor(spells: ApiReference[]) {
@@ -18,8 +18,6 @@ class SpellList {
       }));
   }
 }
-
-export type { SpellList };
 
 export async function getSpellList() {
   const spells = await getSpells();

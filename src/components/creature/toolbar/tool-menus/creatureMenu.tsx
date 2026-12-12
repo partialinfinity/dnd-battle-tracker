@@ -1,3 +1,4 @@
+import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
 import StatBlockLink from '../tools/StatBlockLink';
 import MonsterSearcher from '../tools/MonsterSearcher';
 import CreatureLocker from '../tools/CreatureLocker';
@@ -6,7 +7,7 @@ import CreatureHitPointsSharer from '../tools/CreatureHitPointsSharer';
 import CreatureRemover from '../tools/CreatureRemover';
 import CreatureMenuIcon from '../../../icons/CreatureMenuIcon';
 
-export function CreatureMenuToolMenu({ creature, creatureManagement, active }) {
+export function CreatureMenuToolMenu({ creature, creatureManagement, active }: ToolMenuProps) {
   const { statBlock, name, selected } = creature;
   const {
     lockCreature,
@@ -55,7 +56,7 @@ export function CreatureMenuButton({
   toolMenuId,
   toolMenuExpanded,
   focused,
-}) {
+}: ToolButtonProps) {
   const toolbarClass = 'creature-toolbar';
   const buttonClass = `${toolbarClass}-button`;
   const textButtonClass = `${buttonClass} ${buttonClass}__text`;

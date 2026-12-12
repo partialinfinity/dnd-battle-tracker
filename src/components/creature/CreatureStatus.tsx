@@ -1,6 +1,13 @@
 import { isCreatureStable } from '../../state/CreatureManager';
+import type { DisplayedCreature } from '../../domain/types';
 
-export default function CreatureStatus({ creature, shared }) {
+export default function CreatureStatus({
+  creature,
+  shared,
+}: {
+  creature: DisplayedCreature;
+  shared: boolean;
+}) {
   const { alive } = creature;
   const stable = isCreatureStable(creature);
   const dyingMessage = alive ? [] : ['Dying/dead'];

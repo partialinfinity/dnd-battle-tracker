@@ -1,5 +1,13 @@
-export default function ComboboxLabel(expanded, label, ariaLabel, dropdownId, onClick) {
-  const style = {
+import type { CSSProperties, ReactNode } from 'react';
+
+export default function ComboboxLabel(
+  expanded: boolean,
+  label: ReactNode,
+  ariaLabel: string | undefined,
+  dropdownId: string,
+  onClick: () => void,
+) {
+  const style: CSSProperties = {
     transform: expanded ? 'rotate(180deg) translate(0, -3px)' : undefined,
     color: '#822000',
     forcedColorAdjust: 'auto',
@@ -12,7 +20,7 @@ export default function ComboboxLabel(expanded, label, ariaLabel, dropdownId, on
       <button
         className="combobox-dropdown-expander"
         type="button"
-        tabIndex="-1"
+        tabIndex={-1}
         aria-label={ariaLabel}
         aria-expanded={expanded}
         aria-controls={dropdownId}

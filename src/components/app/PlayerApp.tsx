@@ -8,6 +8,9 @@ import RulesSearchBar from '../page/RulesSearchBar';
 import getSecondsElapsed from '../../state/TimeManager';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import Loading from './Loading';
+import type { CreaturesHandle } from '../page/Creatures';
+import type { PlayerStatus } from '../../sharing/playerClient';
+import type { SharedBattle } from '../../sharing/protocol';
 
 export const WAITING_MESSAGE =
   "Waiting for the Dungeon Master… If they've stopped sharing, ask them for a new link";
@@ -15,9 +18,15 @@ export const STOPPED_MESSAGE = 'This battle is no longer shared';
 export const UNREACHABLE_MESSAGE =
   "Can't reach this battle. Check the link with your Dungeon Master";
 
-const noBattle = { round: 0, creatures: [], activeCreatureId: null };
+const noBattle: Omit<SharedBattle, 'battleId'> = {
+  round: 0,
+  creatures: [],
+  activeCreatureId: null,
+};
 
-function SessionStatus({ status, onRetry }) {
+type RetryHandler = (() => void) | null;
+
+function SessionStatus({ status, onRetry }: { status: PlayerStatus; onRetry: RetryHandler }) {
   if (status === 'waiting') return <p role="status">{WAITING_MESSAGE}</p>;
   if (status === 'stopped') return <p role="status">{STOPPED_MESSAGE}</p>;
   if (status === 'unreachable') {
@@ -38,25 +47,35 @@ function SessionStatus({ status, onRetry }) {
 // The Player Session's display. It only shows the Shared Battle it is given:
 // the Dungeon Master's device already left out hidden Creatures and worked
 // out whose turn Players see.
-function PlayerApp({ battleId, status, battle, onRetry }) {
+function PlayerApp({
+  battleId,
+  status,
+  battle,
+  onRetry,
+}: {
+  battleId: string | null;
+  status: PlayerStatus;
+  battle: SharedBattle | null;
+  onRetry: RetryHandler;
+}) {
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
-  const creaturesRef = useRef();
+  const creaturesRef = useRef<CreaturesHandle>(null);
 
   const toggleRulesSearch = () => {
     setRulesSearchOpened((prev) => !prev);
   };
 
-  const hotKeyHandler = (e) => {
+  const hotKeyHandler = (e: KeyboardEvent) => {
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
       e.preventDefault();
       toggleRulesSearch();
     }
   };
 
-  const onHotKey = useEffectEvent((e) => hotKeyHandler(e));
+  const onHotKey = useEffectEvent((e: KeyboardEvent) => hotKeyHandler(e));
 
   useEffect(() => {
-    const listener = (e) => onHotKey(e);
+    const listener = (e: KeyboardEvent) => onHotKey(e);
     window.addEventListener('keydown', listener);
 
     return () => window.removeEventListener('keydown', listener);
@@ -89,7 +108,7 @@ function PlayerApp({ battleId, status, battle, onRetry }) {
       <div className="main-footer-wrapper">
         <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
         <main className="main">
-          <Title battleId={battleId} playerSession />
+          <Title battleId={battleId ?? undefined} playerSession />
           <SessionStatus status={status} onRetry={onRetry} />
           <Creatures
             ref={creaturesRef}
@@ -97,7 +116,6 @@ function PlayerApp({ battleId, status, battle, onRetry }) {
             activeCreatureId={activeCreatureId}
             round={round}
             secondsElapsed={secondsElapsed}
-            creatureManagement={{}}
             playerSession
           />
         </main>

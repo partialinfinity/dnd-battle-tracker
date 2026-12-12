@@ -1,6 +1,12 @@
 import LockedIcon from '../../../icons/LockedIcon';
+import type { Creature } from '../../../../domain/types';
+import type { CreatureManagement } from '../../../app/creatureManagement';
 
-function CreatureLocker({ creature, lockCreature, unlockCreature }) {
+function CreatureLocker({
+  creature,
+  lockCreature,
+  unlockCreature,
+}: { creature: Creature } & Pick<CreatureManagement, 'lockCreature' | 'unlockCreature'>) {
   const { locked, name, id } = creature;
   const text = locked ? 'Unlock' : 'Lock';
   const buttonAriaLabel = locked ? `Unlock ${name}` : `Lock ${name}`;

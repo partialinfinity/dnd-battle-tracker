@@ -2,6 +2,8 @@ import CreatureNoteList from './CreatureNoteList';
 import CreatureStatus from './CreatureStatus';
 import Spellcasting from './Spellcasting';
 import RollResult from '../dice/RollResult';
+import type { ReactNode } from 'react';
+import type { DisplayedCreature } from '../../domain/types';
 
 export default function ExpandedCreature({
   creature,
@@ -9,6 +11,12 @@ export default function ExpandedCreature({
   secondsElapsed,
   healthPoints,
   showHealth,
+}: {
+  creature: DisplayedCreature;
+  round: number;
+  secondsElapsed: number;
+  healthPoints: ReactNode;
+  showHealth: boolean;
 }) {
   const {
     initiative,

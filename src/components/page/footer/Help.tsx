@@ -2,7 +2,7 @@ import Disclosure from '../../widgets/Disclosure';
 import Shortcuts from './Shortcuts';
 import Info from './Info';
 
-export default function Help({ playerSession }) {
+export default function Help({ playerSession }: { playerSession?: boolean }) {
   return (
     <dl>
       <Disclosure id="keyboard-shortcuts" name="Keyboard shortcuts">

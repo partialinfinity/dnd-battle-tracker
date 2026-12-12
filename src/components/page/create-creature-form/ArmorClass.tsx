@@ -1,6 +1,14 @@
-import Input from '../../form/Input';
+import Input, { type InputProps } from '../../form/Input';
 
-export default function ArmorClass({ ac, handleChange, error }) {
+export default function ArmorClass({
+  ac,
+  handleChange,
+  error,
+}: {
+  ac: string | number;
+  handleChange: InputProps['handleChange'];
+  error: string;
+}) {
   return (
     <Input
       ariaLabel="create creature form. AC (optional)"

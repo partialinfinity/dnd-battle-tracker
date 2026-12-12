@@ -1,6 +1,13 @@
 import CrossIcon from '../icons/CrossIcon';
+import type { BattleError } from '../../domain/types';
 
-export default function Errors({ errors, dismissErrors }) {
+export default function Errors({
+  errors,
+  dismissErrors,
+}: {
+  errors: BattleError[];
+  dismissErrors: () => void;
+}) {
   return (
     <div className="error-bar" role="alert">
       <div className="error-bar--errors">
@@ -9,7 +16,7 @@ export default function Errors({ errors, dismissErrors }) {
           const classes = isLast ? 'error-bar--error error-bar--error__last' : 'error-bar--error';
           return (
             <div className={classes} key={`error-${i}`}>
-              {error.message || error}
+              {typeof error === 'string' ? error : error.message}
             </div>
           );
         })}

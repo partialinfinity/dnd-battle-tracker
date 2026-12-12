@@ -1,3 +1,4 @@
+import type { ToolButtonProps } from '../toolbar';
 import KillStabilizeIcon from '../../../icons/KillStabilizeIcon';
 
 export default function StatusTool({
@@ -8,7 +9,7 @@ export default function StatusTool({
   buttonRef,
   creatureManagement,
   focused,
-}) {
+}: ToolButtonProps) {
   const { alive, id } = creature;
   const { killCreature, stabilizeCreature } = creatureManagement;
   const toolbarClass = 'creature-toolbar';

@@ -1,7 +1,8 @@
+import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
 import ConditionsIcon from '../../../icons/ConditionsIcon';
 import ConditionsTool from '../tools/ConditionsTool';
 
-export function ConditionsToolMenu({ creature, creatureManagement, toolMenuId }) {
+export function ConditionsToolMenu({ creature, creatureManagement, toolMenuId }: ToolMenuProps) {
   const { id, conditions: creatureConditions } = creature;
   const { addNoteToCreature, removeNoteFromCreature } = creatureManagement;
   return (
@@ -26,7 +27,7 @@ export function ConditionsButton({
   focused,
   toolMenuId,
   toolMenuExpanded,
-}) {
+}: ToolButtonProps) {
   const { selected } = creature;
   const ariaDisabled = selected ? 'true' : 'false';
   const toolbarClass = 'creature-toolbar';

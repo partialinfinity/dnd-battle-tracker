@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+
+export type View = { id: string; title: ReactNode; content: ReactNode };
 import BuyMeACoffee from '../page/BuyMeACoffee';
 
-export default function ViewSwitcher({ views }) {
+export default function ViewSwitcher({ views }: { views: View[] }) {
   const [viewIndex, setViewIndex] = useState(0);
 
   useEffect(() => {

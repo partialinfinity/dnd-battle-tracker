@@ -1,10 +1,16 @@
 import { useState, useRef } from 'react';
 import RemoveIcon from '../../../icons/RemoveIcon';
 import AlertDialog from '../../../widgets/AlertDialog';
+import type { Creature } from '../../../../domain/types';
+import type { CreatureManagement } from '../../../app/creatureManagement';
 
-export default function CreatureRemover({ creature, removeCreature, disabled }) {
+export default function CreatureRemover({
+  creature,
+  removeCreature,
+  disabled,
+}: { creature: Creature; disabled?: boolean } & Pick<CreatureManagement, 'removeCreature'>) {
   const [removing, setRemoving] = useState(false);
-  const buttonRef = useRef(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const { name, id } = creature;
   const ariaDisabled = disabled ? 'true' : 'false';
   const onClick = () => {
@@ -15,7 +21,7 @@ export default function CreatureRemover({ creature, removeCreature, disabled }) 
   };
   const onCancel = () => {
     setRemoving(false);
-    buttonRef.current.focus();
+    buttonRef.current?.focus();
   };
   const toolbarClass = 'creature-toolbar';
   const buttonClass = `${toolbarClass}-button`;

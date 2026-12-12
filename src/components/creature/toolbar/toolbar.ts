@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ComponentType, type RefObject } from 'react';
 import { CreatureMenuButton, CreatureMenuToolMenu } from './tool-menus/creatureMenu';
 import StatusTool from './tools/StatusTool';
 import { InitiativeButton, InitiativeToolMenu } from './tool-menus/initiative';
@@ -8,8 +8,40 @@ import { HpButton, HpToolMenu } from './tool-menus/hp';
 import { SpellcastingButton, SpellcastingToolMenu } from './tool-menus/spellcasting';
 import { AcButton, AcToolMenu } from './tool-menus/ac';
 import SelectTool from './tools/SelectTool';
+import type { Creature } from '../../../domain/types';
+import type { CreatureManagement } from '../../app/creatureManagement';
 
-export default function getToolbar() {
+/** The props the creature toolbar gives each of its buttons. */
+export type ToolButtonProps = {
+  creature: Creature;
+  active: boolean;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  focused: boolean;
+  onFocus: () => void;
+  onClick: () => void;
+  tabIndex: number;
+  toolMenuId: string;
+  toolMenuExpanded: boolean;
+  creatureManagement: CreatureManagement;
+  closeToolMenu: () => void;
+};
+
+/** The props the creature toolbar gives the tool menu of the button selected. */
+export type ToolMenuProps = {
+  creature: Creature;
+  creatureManagement: CreatureManagement;
+  active: boolean;
+  toolMenuId: string;
+};
+
+export type ToolbarButton = {
+  Button: ComponentType<ToolButtonProps>;
+  ToolMenu?: ComponentType<ToolMenuProps>;
+  ref: RefObject<HTMLButtonElement | null>;
+  key: (id: number) => string;
+};
+
+export default function getToolbar(): ToolbarButton[] {
   return [
     {
       Button: SelectTool,

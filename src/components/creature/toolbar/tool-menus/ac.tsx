@@ -1,7 +1,8 @@
+import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
 import AcIcon from '../../../icons/AcIcon';
 import AcTool from '../tools/AcTool';
 
-export function AcToolMenu({ creature, creatureManagement }) {
+export function AcToolMenu({ creature, creatureManagement }: ToolMenuProps) {
   const { id, name } = creature;
   const { addArmorClassToCreature } = creatureManagement;
   return (
@@ -20,7 +21,7 @@ export function AcButton({
   focused,
   toolMenuId,
   toolMenuExpanded,
-}) {
+}: ToolButtonProps) {
   const { selected } = creature;
   const ariaDisabled = selected ? 'true' : 'false';
   const toolbarClass = 'creature-toolbar';

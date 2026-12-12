@@ -1,5 +1,5 @@
-function OptionsMenuIcon({ open }) {
-  const transform = open ? 'rotate(90deg)' : null;
+function OptionsMenuIcon({ open }: { open?: boolean }) {
+  const transform = open ? 'rotate(90deg)' : undefined;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

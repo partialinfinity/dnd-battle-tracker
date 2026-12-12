@@ -1,5 +1,5 @@
-function SaveLoadIcon({ load }) {
-  const transform = load ? 'rotate(180deg)' : null;
+function SaveLoadIcon({ load }: { load?: boolean }) {
+  const transform = load ? 'rotate(180deg)' : undefined;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

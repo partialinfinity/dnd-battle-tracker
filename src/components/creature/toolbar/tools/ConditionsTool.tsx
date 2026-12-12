@@ -1,4 +1,6 @@
 import conditionsData from '../../../../domain/conditions';
+import type { Condition } from '../../../../domain/types';
+import type { CreatureManagement } from '../../../app/creatureManagement';
 
 export default function ConditionsTool({
   id,
@@ -6,20 +8,30 @@ export default function ConditionsTool({
   addNoteToCreature,
   removeNoteFromCreature,
   toolMenuId,
-}) {
+}: {
+  id: number;
+  creatureConditions: Condition[];
+  toolMenuId: string;
+} & Pick<CreatureManagement, 'addNoteToCreature' | 'removeNoteFromCreature'>) {
   const conditionsId = `conditions-${id}`;
 
-  const selectCondition = (creatureId, condition, activeCondition) => {
+  const selectCondition = (
+    creatureId: number,
+    condition: string,
+    activeCondition: Condition | undefined,
+  ) => {
     if (activeCondition) removeNoteFromCreature(creatureId, activeCondition, true);
     else addNoteToCreature(creatureId, condition, true);
   };
 
-  const onKeyDown = (creatureId, condition, active) => (e) => {
-    if (e.code === 'Space') {
-      e.preventDefault();
-      selectCondition(creatureId, condition, active);
-    }
-  };
+  const onKeyDown =
+    (creatureId: number, condition: string, active: Condition | undefined) =>
+    (e: React.KeyboardEvent) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        selectCondition(creatureId, condition, active);
+      }
+    };
 
   const labelledBy = `${toolMenuId}-conditions`;
 

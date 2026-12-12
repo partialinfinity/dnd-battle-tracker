@@ -1,9 +1,10 @@
+import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
 import HpIcon from '../../../icons/AddHpIcon';
 import HealthPointsTool from '../tools/HealthPointsTool';
 import MaxHitPointsTool from '../tools/MaxHitPointsTool';
 import TemporaryHitPointsTool from '../tools/TemporaryHitPointsTool';
 
-export function HpToolMenu({ creature, creatureManagement }) {
+export function HpToolMenu({ creature, creatureManagement }: ToolMenuProps) {
   const { healthPoints, maxHealthPoints, temporaryHealthPoints, id, name } = creature;
   const { damageCreature, healCreature, addHitPointsToCreature, addTemporaryHealthToCreature } =
     creatureManagement;
@@ -39,7 +40,7 @@ export function HpButton({
   focused,
   toolMenuId,
   toolMenuExpanded,
-}) {
+}: ToolButtonProps) {
   const { selected } = creature;
   const ariaDisabled = selected ? 'true' : 'false';
   const toolbarClass = 'creature-toolbar';

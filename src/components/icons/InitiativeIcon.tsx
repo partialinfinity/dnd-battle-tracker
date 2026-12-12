@@ -1,4 +1,4 @@
-function InitiativeIcon({ className, title }) {
+function InitiativeIcon({ className, title }: { className?: string; title?: string }) {
   const svgTag = (
     <svg
       xmlns="http://www.w3.org/2000/svg"

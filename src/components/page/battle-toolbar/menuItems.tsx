@@ -1,11 +1,23 @@
-import React from 'react';
+import React, { type ReactNode, type RefObject } from 'react';
 import SaveLoadIcon from '../../icons/SaveLoadIcon';
 import ShareIcon from '../../icons/ShareIcon';
 import RulesSearchMenuIcon from '../../icons/RulesSearchMenuIcon';
 import RemoveIcon from '../../icons/RemoveIcon';
 import { isSaveLoadSupported } from '../../../state/SaveManager';
+import type { BattleManagement } from '../../app/BattleManagerContext';
+import type { SharingState } from '../../../domain/types';
 
-const searchRules = (onClick, rulesSearchOpen) => ({
+/** An item of the battle menu; confirm asks with message before onClick. */
+export type MenuItem = {
+  icon: ReactNode;
+  label: string;
+  ref: RefObject<HTMLLIElement | null>;
+  onClick: () => void;
+  confirm?: boolean;
+  message?: ReactNode;
+};
+
+const searchRules = (onClick: () => void, rulesSearchOpen: boolean): MenuItem => ({
   icon: <RulesSearchMenuIcon opened={rulesSearchOpen} />,
   label: rulesSearchOpen ? 'Close search' : 'Search rules',
   ref: React.createRef(),
@@ -14,7 +26,7 @@ const searchRules = (onClick, rulesSearchOpen) => ({
 
 // The Offline Download can't share: point the Dungeon Master to the hosted
 // app instead. The hosted app, without sharing, says nothing.
-const sharingElsewhereItems = () => {
+const sharingElsewhereItems = (): MenuItem[] => {
   if (!__OFFLINE__) return [];
   const { host } = new URL(__HOSTED_URL__);
   return [
@@ -27,7 +39,12 @@ const sharingElsewhereItems = () => {
   ];
 };
 
-const shareItem = (label, onClick, enabled, extra = {}) => ({
+const shareItem = (
+  label: string,
+  onClick: () => void,
+  enabled: boolean,
+  extra: Pick<MenuItem, 'confirm' | 'message'> = {},
+): MenuItem => ({
   icon: <ShareIcon enabled={enabled} />,
   label,
   ref: React.createRef(),
@@ -35,7 +52,7 @@ const shareItem = (label, onClick, enabled, extra = {}) => ({
   ...extra,
 });
 
-const stopSharingItem = (battleManager) =>
+const stopSharingItem = (battleManager: BattleManagement) =>
   shareItem('Stop sharing', battleManager.stopSharing, false, {
     confirm: true,
     message: (
@@ -48,7 +65,7 @@ const stopSharingItem = (battleManager) =>
   });
 
 // Start Sharing when the Battle is not shared, Suspend or Resume while it is.
-const sharingItems = (battleManager, sharing) => {
+const sharingItems = (battleManager: BattleManagement, sharing: SharingState) => {
   if (sharing === 'sharing') {
     return [
       shareItem('Suspend sharing', battleManager.suspendSharing, true),
@@ -64,12 +81,18 @@ const sharingItems = (battleManager, sharing) => {
   return [shareItem('Start sharing', battleManager.startSharing, false)];
 };
 
-export const dmItems = (battleManager, sharing, rulesSearchOpen, toggleRulesSearch, selectFile) => {
+export const dmItems = (
+  battleManager: BattleManagement,
+  sharing: SharingState,
+  rulesSearchOpen: boolean,
+  toggleRulesSearch: () => void,
+  selectFile: () => void,
+): MenuItem[] => {
   const shareItems = __SHARING__ ? sharingItems(battleManager, sharing) : sharingElsewhereItems();
 
   const menuItems1 = [searchRules(toggleRulesSearch, rulesSearchOpen), ...shareItems];
 
-  const saveLoadItems = isSaveLoadSupported()
+  const saveLoadItems: MenuItem[] = isSaveLoadSupported()
     ? [
         {
           icon: <SaveLoadIcon />,
@@ -86,7 +109,7 @@ export const dmItems = (battleManager, sharing, rulesSearchOpen, toggleRulesSear
       ]
     : [];
 
-  const menuItems2 = [
+  const menuItems2: MenuItem[] = [
     {
       icon: <RemoveIcon />,
       label: 'Reset battle',
@@ -106,6 +129,6 @@ export const dmItems = (battleManager, sharing, rulesSearchOpen, toggleRulesSear
   return [...menuItems1, ...saveLoadItems, ...menuItems2];
 };
 
-export const playerItems = (rulesSearchOpen, toggleRulesSearch) => [
+export const playerItems = (rulesSearchOpen: boolean, toggleRulesSearch: () => void) => [
   searchRules(toggleRulesSearch, rulesSearchOpen),
 ];

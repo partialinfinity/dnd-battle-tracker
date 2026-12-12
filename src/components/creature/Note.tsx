@@ -1,6 +1,17 @@
 import Timer from '../page/Timer';
+import type { Note as NoteData } from '../../domain/types';
 
-export default function Note({ note, number, round, secondsElapsed }) {
+export default function Note({
+  note,
+  number,
+  round,
+  secondsElapsed,
+}: {
+  note: NoteData;
+  number: number;
+  round: number;
+  secondsElapsed: number;
+}) {
   return (
     <div className="creature-note-list--item">
       <div className="creature-note-list--note">

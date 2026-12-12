@@ -3,8 +3,22 @@ import ExpandIcon from '../icons/ExpandIcon';
 import CollapseIcon from '../icons/CollapseIcon';
 import InitiativeIcon from '../icons/InitiativeIcon';
 
-function CreatureExpander({ classes, active, expanded, name, expandHandler, focused }) {
-  const buttonRef = useRef(null);
+function CreatureExpander({
+  classes,
+  active,
+  expanded,
+  name,
+  expandHandler,
+  focused,
+}: {
+  classes: string;
+  active: boolean;
+  expanded: boolean;
+  name: string;
+  expandHandler: () => void;
+  focused: boolean;
+}) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const buttonTitle = expanded ? 'Collapse creature' : 'Expand creature';
   const buttonIcon = expanded ? <CollapseIcon /> : <ExpandIcon />;
   const buttonAriaLabel = expanded ? `collapse ${name}` : `expand ${name}`;
@@ -15,7 +29,7 @@ function CreatureExpander({ classes, active, expanded, name, expandHandler, focu
 
   useLayoutEffect(() => {
     if (focused) {
-      buttonRef.current.focus({ preventScroll: true });
+      buttonRef.current?.focus({ preventScroll: true });
     }
   }, [focused]);
 
