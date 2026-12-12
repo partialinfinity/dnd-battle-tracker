@@ -94,6 +94,33 @@ export function setupPrototypeActive() {
 
 export const useProtoView = () => useStore().view;
 
+/* ---------- health on the card ---------- */
+
+export type HealthState = 'down' | 'stable' | 'critical' | 'injured' | 'hurt' | 'fine' | 'unknown';
+
+/**
+ * How badly off a Creature looks, from only what this viewer may see: a Player
+ * without shared hit points learns only down or stabilized. The app has no
+ * separate "dead": Kill and 0 HP are both "killed/made unconscious" (not
+ * alive, Unconscious); Stabilize makes it alive again, still Unconscious.
+ */
+export function healthState(
+  alive: boolean,
+  hp: number | null | undefined,
+  maxHp: number | null | undefined,
+  showHitPoints: boolean,
+  conditions: { text: string }[],
+): HealthState {
+  if (!alive) return 'down';
+  const unconscious = conditions.some(({ text }) => text === 'Unconscious');
+  if (unconscious || (showHitPoints && hp === 0)) return 'stable';
+  if (!showHitPoints || hp == null || !maxHp) return 'unknown';
+  if (hp < maxHp / 4) return 'critical';
+  if (hp < maxHp / 2) return 'injured';
+  if (hp < maxHp) return 'hurt';
+  return 'fine';
+}
+
 /* ---------- turn positions ---------- */
 
 export type TurnPosition = 'done' | 'active' | 'next' | 'todo' | 'none';

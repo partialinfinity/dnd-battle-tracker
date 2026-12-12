@@ -525,6 +525,53 @@
     transform: translateY(-50%);
     background: var(--accent);
   }
+  /* Card backgrounds. Two jobs, kept apart so they don't compete:
+     - the turn is BRIGHTNESS: the Active Creature's card is lit (the brightest
+       surface), every other card a step down into shade. The accent hue is
+       kept for the turn's marks (banner, border, rail), never a card fill.
+     - health is the HP bar's LOST part: a neutral shade when merely hurt,
+       warming toward the danger colour while a Creature is still fighting but
+       in trouble (Injured, Badly injured). Out of the fight goes neutral, with
+       a non-colour cue: a dashed edge for stabilized (alive, Unconscious),
+       hatching and a flat, shadowless card for down (killed or made
+       unconscious, which the app doesn't tell apart).
+     A Player who isn't shown a Creature's hit points sees only down/stabilized. */
+  .creature-wrapper {
+    --card-base: light-dark(#f1eadf, #1d1814);
+    --hp-fill: var(--card-base);
+    --hp-empty: color-mix(in oklab, var(--card-base), var(--text) 8%);
+  }
+  [data-turn='active'] .creature-wrapper {
+    --card-base: light-dark(#fffdf9, #362b22);
+  }
+  .creature-wrapper[data-health='injured'] {
+    --hp-empty: color-mix(in oklab, var(--card-base), var(--danger) 11%);
+  }
+  .creature-wrapper[data-health='critical'] {
+    --hp-empty: color-mix(in oklab, var(--card-base), var(--danger) 21%);
+  }
+  .creature-wrapper[data-health='stable'] {
+    --hp-empty: color-mix(in oklab, var(--card-base), var(--text) 10%);
+  }
+  [data-turn]:not([data-turn='active']) .creature-wrapper[data-health='stable'] {
+    border: 2px dashed var(--border-strong);
+  }
+  .creature-wrapper[data-health='down'] {
+    --hp-empty: color-mix(in oklab, var(--card-base), var(--text) 10%);
+    background-image:
+      repeating-linear-gradient(
+        -45deg,
+        transparent 0 10px,
+        color-mix(in oklab, var(--text) 8%, transparent) 10px 12px
+      ),
+      linear-gradient(var(--hp-empty) 0 0) !important;
+  }
+  [data-turn]:not([data-turn='active']) .creature-wrapper[data-health='down'] {
+    box-shadow: none;
+  }
+  .creature-wrapper[data-health='down'] .creature-name {
+    color: var(--text-muted);
+  }
   [data-turn]:hover .proto-ac-qrail,
   [data-turn]:focus-within .proto-ac-qrail {
     opacity: 1;

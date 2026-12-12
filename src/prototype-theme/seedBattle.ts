@@ -6,6 +6,8 @@ import {
   addNoteToCreature,
   addTemporaryHealthToCreature,
   damageCreature,
+  killCreature,
+  stabilizeCreature,
   shareCreatureHitPoints,
 } from '../state/CreatureManager';
 import { nextInitiative } from '../state/InitiativeManager';
@@ -63,6 +65,10 @@ export default function seedBattle(): Battle {
     false,
   );
   state = addTemporaryHealthToCreature(state, id('Brother Tomas'), 5);
+  // PROTOTYPE (active-creature): one of each health state on the cards.
+  state = damageCreature(state, id('Brother Tomas'), 23);
+  state = killCreature(state, id('Goblin #3'));
+  state = stabilizeCreature(state, id('Goblin #1'));
   state = damageCreature(state, id('Pip Underbough'), 20);
   for (const name of ['Aria Thornwood', 'Brother Tomas', 'Pip Underbough', 'Ogre']) {
     state = shareCreatureHitPoints(state, id(name));

@@ -14,6 +14,7 @@ import type {
   SpellSlots,
 } from '../../domain/types';
 import type { CreatureManagement } from '../app/creatureManagement';
+import { healthState } from '../../prototype-active/PrototypeActive';
 
 /** A Player Session shows the creature list without the Dungeon Master's tools. */
 export type CreatureListProps =
@@ -197,6 +198,14 @@ class CreatureWrapper extends Component<Props, State> {
           className={classes}
           aria-label={creatureAriaLabel}
           data-creature-id={id}
+          // PROTOTYPE (active-creature): the card's health state, for its background.
+          data-health={healthState(
+            alive,
+            creatureHealthPoints,
+            maxHealthPoints,
+            showHitPoints,
+            creatureConditions,
+          )}
           style={{
             // PROTOTYPE: theme tokens, falling back to the current colours.
             backgroundImage: `linear-gradient(to right, var(--hp-fill, #EBE1AD) ${leftPercentage}%, var(--hp-empty, lightgrey) ${rightPercentage}%)`,
