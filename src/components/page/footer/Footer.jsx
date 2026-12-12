@@ -1,4 +1,3 @@
-import React from 'react';
 import ExternalLink from '../ExternalLink';
 import Help from './Help';
 import BuyMeACoffee from '../BuyMeACoffee';

@@ -1,4 +1,3 @@
-import React from 'react';
 
 function KillStabilizeIcon({ alive }) {
   const fillOpacity = alive ? '0' : '1';

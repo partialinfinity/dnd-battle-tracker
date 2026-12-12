@@ -1,4 +1,4 @@
-import React, {
+import {
   useRef,
   useState,
   useContext,
@@ -24,10 +24,12 @@ export default function BattleMenu({
   const battleManager = useContext(BattleManagerContext);
   const parentRef = useRef(null);
   const buttonRef = useRef(null);
-  const fileSelector = useRef(null);
+  // The hidden file input, held in state so the Load item can open it.
+  const [fileSelector, setFileSelector] = useState(null);
+  const selectFile = () => fileSelector.click();
   const items = playerSession
     ? playerItems(rulesSearchOpen, toggleRulesSearch)
-    : dmItems(battleManager, shareEnabled, rulesSearchOpen, toggleRulesSearch, fileSelector);
+    : dmItems(battleManager, shareEnabled, rulesSearchOpen, toggleRulesSearch, selectFile);
 
   const [_, setFocusedItem] = useNavigableList({
     items,
@@ -91,8 +93,8 @@ export default function BattleMenu({
     });
   };
 
-  const handleUpload = () => {
-    const file = fileSelector.current.files[0];
+  const handleUpload = (event) => {
+    const file = event.target.files[0];
     battleManager.loadBattle(file);
   };
 
@@ -147,7 +149,7 @@ export default function BattleMenu({
         type="file"
         className="hidden"
         accept="application/json"
-        ref={fileSelector}
+        ref={setFileSelector}
         onChange={handleUpload}
         value=""
       />

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import Timer from './Timer';
 import StartBattleIcon from '../icons/StartBattleIcon';
 import PageNavigationIcon from '../icons/PageNavigationIcon';

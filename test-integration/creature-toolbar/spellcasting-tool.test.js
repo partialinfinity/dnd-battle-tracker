@@ -439,6 +439,7 @@ describe('SRD spell search', () => {
     await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
     await dmApp.spellcastingTool.openUsedSpells('goblin');
     await dmApp.spellcastingTool.addUsedSrdSpell('goblin', 'Acid Arrow');
+    await dmApp.spellcastingTool.assertUsedSpellsContains('goblin', 'Acid Arrow');
   });
 
   it('filters the SRD spell list by the search term', async () => {

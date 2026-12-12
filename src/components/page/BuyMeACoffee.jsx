@@ -1,4 +1,3 @@
-import React from 'react';
 
 const version = Math.floor(Math.random() * 5) + 1;
 

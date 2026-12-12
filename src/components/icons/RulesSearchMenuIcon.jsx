@@ -1,4 +1,3 @@
-import React from 'react';
 
 function RulesSearchMenuIcon({ opened }) {
   const fillOpacity = opened ? '1' : '0';

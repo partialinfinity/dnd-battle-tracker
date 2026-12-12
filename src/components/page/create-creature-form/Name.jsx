@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import ComboboxList from '../../form/ComboboxList';
 import { getMonsters } from '../../../client/dnd5eapi';
 

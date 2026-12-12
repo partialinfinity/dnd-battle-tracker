@@ -1,4 +1,3 @@
-import React from 'react';
 
 function getTime(startTime, endTime) {
   if (endTime) {

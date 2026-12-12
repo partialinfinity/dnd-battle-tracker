@@ -1,4 +1,3 @@
-import React from 'react';
 import Footer from '../page/footer/Footer';
 import { addCreature } from '../../state/CreatureListManager';
 import CreateCreatureForm from '../page/create-creature-form/CreateCreatureForm';

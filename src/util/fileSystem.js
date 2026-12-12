@@ -19,7 +19,7 @@ function load(fileName) {
 function isSaveSupported() {
   try {
     return !!new Blob();
-  } catch (e) {
+  } catch {
     return false;
   }
 }

@@ -1,4 +1,3 @@
-import React from 'react';
 import KillStabilizeIcon from '../../../icons/KillStabilizeIcon';
 
 export default function StatusTool({

@@ -1,4 +1,3 @@
-import React from 'react';
 import Condition from './Condition';
 import Note from './Note';
 

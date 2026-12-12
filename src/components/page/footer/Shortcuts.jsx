@@ -1,4 +1,3 @@
-import React from 'react';
 import { hotkeys, hotkeyDescriptions, playerSessionHotkeyDescriptions } from '../../../hotkeys/hotkeys';
 
 export default function Shortcuts({ playerSession }) {

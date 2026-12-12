@@ -1,4 +1,3 @@
-import React from 'react';
 
 function PageNavigationIcon({ previous }) {
   const transform = previous ? 'rotate(180deg)' : null;

@@ -1,4 +1,3 @@
-import React from 'react';
 import { isCreatureStable } from '../../state/CreatureManager';
 
 export default function CreatureStatus({ creature, shared }) {

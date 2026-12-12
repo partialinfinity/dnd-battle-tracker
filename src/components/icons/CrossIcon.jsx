@@ -1,4 +1,3 @@
-import React from 'react';
 
 function CrossIcon({ rotate, fill }) {
   const transform = rotate ? null : 'rotate(45deg)';

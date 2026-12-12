@@ -1,4 +1,3 @@
-import React from 'react';
 import SpellcastingIcon from '../../../icons/SpellcastingIcon';
 import SpellcastingTool from '../tools/spellcasting/SpellcastingTool';
 

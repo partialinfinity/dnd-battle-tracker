@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import CheckedIcon from '../../../icons/CheckedIcon';
 import UncheckedIcon from '../../../icons/UncheckedIcon';
 

@@ -114,7 +114,7 @@ export function useAutoSave({
     if (!autoSaveError) {
       try {
         setLocalState(JSON.stringify(state));
-      } catch (e) {
+      } catch {
         const errors = addError(state, 'An error occurred while autosaving the battle. Autosaving will be disabled until the page is reloaded.');
         setState({ ...state, errors, autoSaveError: true });
         window.onbeforeunload = () => true;

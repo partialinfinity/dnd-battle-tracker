@@ -1,4 +1,3 @@
-import React from 'react';
 import ExternalLink from '../../../page/ExternalLink';
 import StatBlockIcon from '../../../icons/StatBlockIcon';
 

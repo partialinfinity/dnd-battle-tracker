@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import isHotkey from 'is-hotkey';
 import Input from './Input';
 import DropdownOption from './DropdownOption';
@@ -34,7 +34,8 @@ export default function ComboboxList({
   validate,
   resetOnSubmit = true,
 }) {
-  const internalInputRef = inputRef || useRef();
+  const ownInputRef = useRef();
+  const internalInputRef = inputRef || ownInputRef;
   const [expanded, setExpanded] = useState(false);
   const [focusedItem, setFocusedItem] = useNavigableList({
     items: list,

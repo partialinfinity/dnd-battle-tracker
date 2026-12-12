@@ -1,4 +1,3 @@
-import React from 'react';
 import ShareHitPointsIcon from '../../../icons/ShareHitPointsIcon';
 
 function CreatureHitPointsSharer({

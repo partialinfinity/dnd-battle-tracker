@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import AddNoteIcon from '../../../icons/AddNoteIcon';
 import CrossIcon from '../../../icons/CrossIcon';
 import RemoveIcon from '../../../icons/RemoveIcon';

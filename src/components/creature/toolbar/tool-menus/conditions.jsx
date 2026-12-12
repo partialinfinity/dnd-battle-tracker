@@ -1,4 +1,3 @@
-import React from 'react';
 import ConditionsIcon from '../../../icons/ConditionsIcon';
 import ConditionsTool from '../tools/ConditionsTool';
 

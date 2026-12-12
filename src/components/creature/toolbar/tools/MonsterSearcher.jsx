@@ -1,4 +1,3 @@
-import React from 'react';
 import ExternalLink from '../../../page/ExternalLink';
 import MonsterSearchIcon from '../../../icons/MonsterSearchIcon';
 import { getRawName } from '../../../../state/CreatureManager';

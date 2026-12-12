@@ -1,4 +1,3 @@
-import React from 'react';
 
 function CheckedIcon({ size = 28, color = '#882200' }) {
   return (

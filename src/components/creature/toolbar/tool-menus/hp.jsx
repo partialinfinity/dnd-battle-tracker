@@ -1,4 +1,3 @@
-import React from 'react';
 import HpIcon from '../../../icons/AddHpIcon';
 import HealthPointsTool from '../tools/HealthPointsTool';
 import MaxHitPointsTool from '../tools/MaxHitPointsTool';

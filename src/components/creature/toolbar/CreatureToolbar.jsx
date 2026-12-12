@@ -1,4 +1,4 @@
-import React, {
+import {
   useState,
   useEffect,
   useRef,
@@ -20,7 +20,7 @@ export default function CreatureToolbar({
     id, name,
   } = creature;
 
-  const buttons = useMemo(getToolbar, []);
+  const buttons = useMemo(() => getToolbar(), []);
 
   const [focusedButton, setFocusedButton] = useNavigableList({
     items: buttons,

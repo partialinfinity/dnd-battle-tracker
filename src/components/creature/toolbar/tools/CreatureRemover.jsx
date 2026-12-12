@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import RemoveIcon from '../../../icons/RemoveIcon';
 import AlertDialog from '../../../widgets/AlertDialog';
 

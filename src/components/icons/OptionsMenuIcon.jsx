@@ -1,4 +1,3 @@
-import React from 'react';
 
 function OptionsMenuIcon({ open }) {
   const transform = open ? 'rotate(90deg)' : null;

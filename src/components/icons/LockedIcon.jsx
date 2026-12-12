@@ -1,4 +1,3 @@
-import React from 'react';
 
 function LockedIcon({ locked = true }) {
   if (locked) {

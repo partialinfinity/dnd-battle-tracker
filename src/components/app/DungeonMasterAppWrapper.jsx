@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import DungeonMasterApp from './DungeonMasterApp';
 import { newBattleState } from '../../state/BattleManager';
 import { autoLoad, useAutoSave } from '../../state/SaveManager';

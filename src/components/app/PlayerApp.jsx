@@ -1,4 +1,4 @@
-import React, {
+import {
   useState,
   useEffect,
   useRef,
@@ -40,7 +40,7 @@ function PlayerApp({
   syncData,
   onlineError,
 }) {
-  const [errors, setErrors] = useState(false);
+  const [errorsDismissed, setErrorsDismissed] = useState(false);
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
 
   const toggleRulesSearch = () => {
@@ -50,12 +50,7 @@ function PlayerApp({
   const battleData = getBattleData(getLoading, getData, syncLoading, syncData);
 
   const creaturesRef = useRef();
-
-  useEffect(() => {
-    if (onlineError || getError || syncError) {
-      setErrors(true);
-    }
-  }, [onlineError, getError, syncError]);
+  const errors = !errorsDismissed && Boolean(onlineError || getError || syncError);
 
   const hotKeyHandler = (e) => {
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
@@ -99,7 +94,7 @@ function PlayerApp({
       { errors && (
       <Errors
         errors={['Error synchronising with Dungeon Master. Try refreshing the page.']}
-        dismissErrors={() => setErrors(false)}
+        dismissErrors={() => setErrorsDismissed(true)}
       />
       )}
       <div className="main-footer-wrapper">

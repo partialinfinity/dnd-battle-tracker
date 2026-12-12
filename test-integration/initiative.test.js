@@ -61,11 +61,12 @@ describe('Start battle', () => {
     await dmApp.createCreatureForm.addCreature('goblin 1', '1');
     await dmApp.navigation.navigateTo('DM Tips');
     await dmApp.battleToolbar.startBattle();
+    await DmApp.assertCurrentTurn(true, 'goblin 1');
   });
 });
 
 describe('Next turn', () => {
-  test('makes the next creature in the initiative order active ', async () => {
+  test('makes the next creature in the initiative order active', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1', '1');
     await dmApp.createCreatureForm.addCreature('goblin 2', '2');
@@ -77,7 +78,7 @@ describe('Next turn', () => {
     await dmApp.assertCreatureInactive('goblin 1');
   });
 
-  test('makes the last creature in the initiative order active ', async () => {
+  test('makes the last creature in the initiative order active', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1', '1');
     await dmApp.createCreatureForm.addCreature('goblin 2', '2');
@@ -89,7 +90,7 @@ describe('Next turn', () => {
     await dmApp.assertCreatureActive('goblin 1');
   });
 
-  test('makes the first creature in the initiative order active again at the start of a new round ', async () => {
+  test('makes the first creature in the initiative order active again at the start of a new round', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1', '1');
     await dmApp.createCreatureForm.addCreature('goblin 2', '2');

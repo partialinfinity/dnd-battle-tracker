@@ -1,4 +1,3 @@
-import React from 'react';
 import TabList from '../../../../widgets/TabList';
 import { maxSpellSlots } from '../../../../../domain/spellcasting';
 import SpellSlotGrid from './SpellSlotGrid';
@@ -37,6 +36,7 @@ export default function SpellcastingTool({
   ];
   const panels = [
     <SpellSlotGrid
+      key="used-slots"
       id="used"
       creatureId={creatureId}
       defaultValue="0"
@@ -47,6 +47,7 @@ export default function SpellcastingTool({
       displayMaxExceeded
     />,
     <SpellSlotGrid
+      key="total-slots"
       id="total"
       creatureId={creatureId}
       defaultValue=""
@@ -56,6 +57,7 @@ export default function SpellcastingTool({
       addSpellSlots={addTotalSpellSlots}
     />,
     <SpellList
+      key="used-spells"
       id="used"
       creatureId={creatureId}
       creatureName={creatureName}
@@ -68,6 +70,7 @@ export default function SpellcastingTool({
       displayMaxExceeded
     />,
     <SpellList
+      key="total-spells"
       id="total"
       creatureId={creatureId}
       creatureName={creatureName}

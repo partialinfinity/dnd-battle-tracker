@@ -127,12 +127,14 @@ describe('nextTurn', () => {
     ]);
     const encounter = new Encounter(creatures);
 
+    let error;
     try {
       encounter.nextTurn();
     } catch (e) {
-      expect(e instanceof MissingInitiativeError).toBe(true);
-      expect(e.creature).toEqual(creatures.get(3));
+      error = e;
     }
+    expect(error).toBeInstanceOf(MissingInitiativeError);
+    expect(error.creature).toEqual(creatures.get(3));
   });
 
   test('throws an error if a creature has an initiative of null', () => {
@@ -152,11 +154,13 @@ describe('nextTurn', () => {
     ]);
     const encounter = new Encounter(creatures);
 
+    let error;
     try {
       encounter.nextTurn();
     } catch (e) {
-      expect(e instanceof MissingInitiativeError).toBe(true);
-      expect(e.creature).toEqual(creatures.get(3));
+      error = e;
     }
+    expect(error).toBeInstanceOf(MissingInitiativeError);
+    expect(error.creature).toEqual(creatures.get(3));
   });
 });

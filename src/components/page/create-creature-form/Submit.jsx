@@ -1,4 +1,3 @@
-import React from 'react';
 import CrossIcon from '../../icons/CrossIcon';
 
 export default function Submit() {

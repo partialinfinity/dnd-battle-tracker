@@ -1,4 +1,3 @@
-import React from 'react';
 import StartBattleIcon from '../icons/StartBattleIcon';
 
 export default function Welcome() {

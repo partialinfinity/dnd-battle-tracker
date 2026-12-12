@@ -1,5 +1,4 @@
-/* eslint-disable class-methods-use-this */
-/* eslint-disable import/no-extraneous-dependencies */
+ 
 import {
   screen,
   findByRole,
@@ -8,7 +7,6 @@ import {
   queryByRole,
   getByText,
   queryByText,
-  fireEvent,
 } from '@testing-library/react';
 
 export default class SpellcastingTool {

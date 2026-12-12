@@ -1,5 +1,4 @@
-/* eslint-disable class-methods-use-this */
-/* eslint-disable import/no-extraneous-dependencies */
+ 
 import {
   screen,
   findByRole,
@@ -11,7 +10,7 @@ function findNoteTool(name) {
   return screen.findByRole('combobox', { name: `add note for ${name}` });
 }
 
-function getRoleForTool(tool) {
+function getRoleForTool(_tool) {
   return 'button';
 }
 

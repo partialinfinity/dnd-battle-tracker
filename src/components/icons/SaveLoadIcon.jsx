@@ -1,4 +1,3 @@
-import React from 'react';
 
 function SaveLoadIcon({ load }) {
   const transform = load ? 'rotate(180deg)' : null;

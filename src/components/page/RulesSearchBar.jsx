@@ -1,19 +1,26 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Input from '../form/Input';
 import ExternalLink from './ExternalLink';
 import RulesSearchIcon from '../icons/RulesSearchIcon';
 
 export default function RulesSearchBar({ rulesSearchOpened, onSearch }) {
   const [value, setValue] = useState('');
-  const [animateNextEntrance, setAnimateNextEntrance] = useState(false);
+  // The panel animates in on every opening but one that starts the app open.
+  const [animateNextEntrance, setAnimateNextEntrance] = useState(!rulesSearchOpened);
+  const [wasOpened, setWasOpened] = useState(rulesSearchOpened);
   const anchorRef = useRef(null);
   const inputRef = useRef(null);
 
-  useEffect(() => {
+  // Closing clears the search, adjusting state during render rather than in an effect.
+  if (rulesSearchOpened !== wasOpened) {
+    setWasOpened(rulesSearchOpened);
     if (!rulesSearchOpened) {
       setValue('');
       setAnimateNextEntrance(true);
     }
+  }
+
+  useEffect(() => {
     if (rulesSearchOpened) inputRef.current.focus();
   }, [rulesSearchOpened]);
 

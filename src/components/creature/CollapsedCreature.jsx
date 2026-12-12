@@ -1,4 +1,3 @@
-import React from 'react';
 
 function commaSeparate(notes, trailing) {
   const suffix = trailing ? ',' : '';

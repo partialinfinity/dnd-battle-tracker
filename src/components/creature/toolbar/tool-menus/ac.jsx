@@ -1,4 +1,3 @@
-import React from 'react';
 import AcIcon from '../../../icons/AcIcon';
 import AcTool from '../tools/AcTool';
 
