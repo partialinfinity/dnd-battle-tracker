@@ -8,10 +8,24 @@ const contentToCache = [
   'https://fonts.googleapis.com/css2?family=IM+Fell+Great+Primer+SC&family=Open+Sans&display=swap'
 ];
 
+// The app's own scripts and styles, as the entry page references them. The
+// first page load happens before this worker controls the page, so these are
+// cached here for the app to work offline after that first load.
+async function entryAssets(cache) {
+  const entry = await cache.match('/');
+  const html = await entry.text();
+  const references = html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g);
+  return [...references]
+    .map(([, url]) => new URL(url, location.origin))
+    .filter((url) => url.origin === location.origin && /\.(js|css)$/.test(url.pathname))
+    .map((url) => url.pathname);
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     await cache.addAll(contentToCache);
+    await cache.addAll(await entryAssets(cache));
   })());
 });
 

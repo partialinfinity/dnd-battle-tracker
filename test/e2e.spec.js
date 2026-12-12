@@ -4,6 +4,8 @@ test('The application is available offline after the first page load', async ({ 
   await page.goto('');
   const title = page.locator('role=heading[name="D&D Battle Tracker"]');
   await expect(title).toBeVisible();
+  // The service worker has saved the app for offline use.
+  await page.evaluate(() => navigator.serviceWorker.ready);
 
   await context.setOffline(true);
   await page.reload();
