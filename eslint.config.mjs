@@ -7,6 +7,7 @@ import { flatConfigs as importX, createNodeResolver } from 'eslint-plugin-import
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 // eslint-plugin-react and jsx-a11y don't declare ESLint 10 support yet: they're
 // installed through package.json `overrides` and wrapped for the flat-config API.
@@ -22,9 +23,6 @@ export default [
       'playwright-report/',
       'test-results/',
       '.wrangler/',
-      // TypeScript files are linted once typescript-eslint arrives with TypeScript.
-      '**/*.ts',
-      '**/*.tsx',
     ],
   },
   {
@@ -50,7 +48,7 @@ export default [
   importX.react,
   {
     // Flat config lints only .js, .mjs and .cjs unless told otherwise.
-    files: ['**/*.{js,jsx,mjs,cjs}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -65,7 +63,9 @@ export default [
     },
     settings: {
       react: { version: 'detect' },
-      'import-x/resolver-next': [createNodeResolver({ extensions: ['.js', '.jsx', '.json'] })],
+      'import-x/resolver-next': [
+        createNodeResolver({ extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'] }),
+      ],
     },
     rules: {
       'react/prop-types': 'off',
@@ -113,8 +113,29 @@ export default [
       'react-hooks/rules-of-hooks': 'off',
     },
   },
+  // typescript-eslint parses TS with the TypeScript 6 API (the 	ypescript`n  // package is @typescript/typescript6); type-checking is TypeScript 7's job.
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ['**/*.{ts,tsx}'],
+  })),
   {
-    files: ['*.config.{js,mjs}', 'eslint.config.mjs'],
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'all',
+          caughtErrorsIgnorePattern: '^_',
+          ignoreRestSiblings: true,
+        },
+      ],
+    },
+  },
+  {
+    files: ['*.config.{js,mjs,ts}', 'eslint.config.mjs'],
     languageOptions: {
       globals: globals.node,
     },

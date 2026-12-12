@@ -144,6 +144,14 @@ Unit and integration tests (Vitest):
 
      $ npm test
 
+Lint, formatting and types:
+
+     $ npm run lint
+     $ npm run format:check
+     $ npm run typecheck
+
+New code is TypeScript (`.ts`/`.tsx`, checked strictly); existing `.js`/`.jsx` files are converted when they're next changed. `npm run typecheck` uses TypeScript 7 (installed as `typescript7`). The `typescript` package is TypeScript 6's compatibility release, there only because typescript-eslint can't parse with TypeScript 7 yet, so `npx tsc` is TypeScript 6: use the script.
+
 End to end tests (Playwright) run against `vite preview` of `dist/` and open the Offline Download from `dist-offline/`, so build both first:
 
      $ npx playwright install --with-deps
@@ -188,7 +196,7 @@ flowchart LR
 
 The app is a Cloudflare Worker serving the build as static assets (`wrangler.jsonc`), deployed from GitHub Actions:
 
-- **Checks** (`checks.yml`) runs lint and unit tests, a build and the e2e suite. The PR and Deploy workflows both call it.
+- **Checks** (`checks.yml`) runs lint, the format check, the typecheck and unit tests, a build and the e2e suite. The PR and Deploy workflows both call it.
 - **PR** (`pr.yml`): every pull request to `main` runs the checks. A pull request from this repo (not from a fork or Dependabot) also gets a preview at `https://pr-<number>-dnd-battle-tracker.partial.workers.dev`, as soon as the build succeeds. The address is posted once as a PR comment, and later pushes update the same preview. A smoke test runs against it after each deploy.
 - **Preview cleanup** (`preview-cleanup.yml`) deletes the preview when the pull request is merged or closed.
 - **Deploy** (`deploy.yml`): every push to `main` runs the checks, then deploys [production](https://github.com/partialinfinity/dnd-battle-tracker/deployments/activity_log?environment=production), one deploy at a time, and smoke tests it. After a production deploy, if tag `v<package.json version>` doesn't exist yet, it creates a GitHub release with that tag, generated notes and the Offline Download attached. Releasing is just bumping the version.
