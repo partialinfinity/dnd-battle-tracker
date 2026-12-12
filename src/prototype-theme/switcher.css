@@ -1,0 +1,101 @@
+/* PROTOTYPE (throwaway). The floating switcher sits outside every design. */
+.proto-switcher {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  background: #ff2bd6;
+  color: #000;
+  border: 2px solid #000;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  font:
+    600 14px/1 system-ui,
+    sans-serif;
+  color-scheme: light;
+}
+.proto-switcher button {
+  all: unset;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font: inherit;
+  color: #000;
+}
+.proto-switcher button:hover {
+  background: rgb(0 0 0 / 0.12);
+}
+.proto-switcher button:focus-visible {
+  outline: 2px solid #000;
+}
+.proto-switcher button[aria-pressed='true'] {
+  background: #000;
+  color: #ff2bd6;
+}
+.proto-switcher--label {
+  min-width: 150px;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  .proto-switcher {
+    bottom: 8px;
+    gap: 0;
+    padding: 4px;
+    font-size: 12px;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+  }
+  .proto-switcher button {
+    padding: 6px 7px;
+  }
+  .proto-switcher--label {
+    min-width: 0;
+    white-space: nowrap;
+  }
+}
+.proto-switcher--sep {
+  width: 1px;
+  height: 20px;
+  background: rgb(0 0 0 / 0.4);
+  margin: 0 4px;
+}
+
+/* Candidate theme toggles: they take the direction's tokens. */
+:root[data-proto-theme] .proto-toggle-toolbar {
+  width: 44px;
+  height: 44px;
+  color: var(--toolbar-text);
+}
+:root[data-proto-theme] .proto-toggle-segmented {
+  display: inline-flex;
+  margin: 8px auto 16px;
+  padding: 3px;
+  gap: 2px;
+  background: var(--surface);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-pill);
+
+  button {
+    width: auto;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 12px;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: var(--label-transform);
+  }
+  button[aria-checked='true'] {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+}
+:root[data-proto-theme] .proto-toggle-footer {
+  margin: 24px auto 0;
+}

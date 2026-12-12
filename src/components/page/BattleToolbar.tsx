@@ -4,6 +4,7 @@ import StartBattleIcon from '../icons/StartBattleIcon';
 import PageNavigationIcon from '../icons/PageNavigationIcon';
 import BattleMenu from './battle-toolbar/BattleMenu';
 import CheckedIcon from '../icons/CheckedIcon';
+import { ThemeToggleCandidate } from '../../prototype-theme/PrototypeTheme';
 import type { SharingState } from '../../domain/types';
 
 type BattleToolbarProps = {
@@ -146,6 +147,7 @@ function BattleToolbar({
           <CheckedIcon />
         </button>
       )}
+      <ThemeToggleCandidate slot="toolbar" />
     </header>
   );
 }

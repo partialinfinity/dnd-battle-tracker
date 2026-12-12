@@ -33,6 +33,7 @@ import ViewError from '../view/ViewError';
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
+import { ThemeToggleCandidate } from '../../prototype-theme/PrototypeTheme';
 
 const DungeonMasterTips = lazy(async () => {
   try {
@@ -191,7 +192,9 @@ function DungeonMasterApp({
         <div className="main-footer-wrapper">
           <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
           <Title battleId={battleId} sharing={sharing} sharingNotice={sharingControls.notice} />
+          <ThemeToggleCandidate slot="title" />
           <ViewSwitcher views={views} />
+          <ThemeToggleCandidate slot="footer" />
         </div>
       </BattleManagerContext.Provider>
     </SrdContext.Provider>

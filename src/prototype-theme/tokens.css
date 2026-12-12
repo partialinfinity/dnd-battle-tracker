@@ -1,0 +1,139 @@
+/*
+ * PROTOTYPE (throwaway, branch prototype/visual-theme).
+ * Three theme directions as design tokens, each light and dark through
+ * light-dark(). The scheme follows color-scheme on :root (System / Light / Dark).
+ * "0" (no data-proto-theme) is the current parchment look, for comparison.
+ */
+
+/* A: Ledger. Calm modern utility: neutral slate, one indigo accent, compact,
+   8px corners, flat surfaces with hairline borders. */
+:root[data-proto-theme='a'] {
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter', system-ui, sans-serif;
+  --display-weight: 700;
+  --display-variant: normal;
+  --display-tracking: -0.02em;
+  --display-size: 22px;
+  --label-transform: none;
+  --base-size: 16px;
+
+  --bg: light-dark(#f6f7f9, #0f1115);
+  --surface: light-dark(#ffffff, #171a21);
+  --surface-2: light-dark(#ffffff, #1d212a);
+  --text: light-dark(#14171f, #e6e8ee);
+  --text-muted: light-dark(#5b6272, #9098a9);
+  --border: light-dark(#dfe2e8, #2a2f3a);
+  --border-strong: light-dark(#c3c8d2, #3a4150);
+  --accent: light-dark(#4f46e5, #8b85ff);
+  --accent-contrast: light-dark(#ffffff, #0f1115);
+  --accent-soft: light-dark(#eef0ff, #23264a);
+  --danger: light-dark(#c62828, #ff7a7a);
+  --ok: light-dark(#18794e, #5fd39b);
+  --hp-fill: light-dark(#e7f5ee, #17352a);
+  --hp-empty: light-dark(#f3f4f6, #1b1e25);
+
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-pill: 8px;
+  --pad: 12px;
+  --gap: 8px;
+  --card-gap: 8px;
+  --shadow-1: none;
+  --shadow-2: 0 4px 16px light-dark(rgb(20 23 31 / 0.08), rgb(0 0 0 / 0.5));
+  --border-w: 1px;
+  --active-edge: 4px;
+  --toolbar-bg: var(--surface);
+  --toolbar-text: var(--text);
+}
+
+/* B: Tome. Warm modern fantasy: a serif display face over a humanist sans,
+   warm stone and oxblood (amber at night), roomy, soft rounded cards that
+   float on gentle shadows. The heritage, without the parchment pastiche. */
+:root[data-proto-theme='b'] {
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --display-weight: 600;
+  --display-variant: normal;
+  --display-tracking: 0;
+  --display-size: 28px;
+  --label-transform: none;
+  --base-size: 18px;
+
+  --bg: light-dark(#f4efe8, #16120f);
+  --surface: light-dark(#fffcf7, #221c17);
+  --surface-2: light-dark(#ece4d8, #2b231d);
+  --text: light-dark(#2a211b, #efe6da);
+  --text-muted: light-dark(#76665a, #b3a596);
+  --border: light-dark(#e3d8c9, #3a3028);
+  --border-strong: light-dark(#cdbba5, #54463a);
+  --accent: light-dark(#8e2a1b, #f0a35e);
+  --accent-contrast: light-dark(#fffcf7, #1c1511);
+  --accent-soft: light-dark(#f6e3d7, #3d2c1e);
+  --danger: light-dark(#b3261e, #ff8f80);
+  --ok: light-dark(#2f6b3a, #8fd19e);
+  --hp-fill: light-dark(#f3e7d3, #33291f);
+  --hp-empty: light-dark(#e7dfd5, #1d1814);
+
+  --radius: 16px;
+  --radius-sm: 12px;
+  --radius-pill: 999px;
+  --pad: 20px;
+  --gap: 12px;
+  --card-gap: 18px;
+  --shadow-1: light-dark(0 1px 2px rgb(60 40 20 / 0.08), 0 1px 2px rgb(0 0 0 / 0.4));
+  /* light-dark() takes colours, so a layered shadow switches per layer. */
+  --shadow-2:
+    0 2px 4px light-dark(rgb(60 40 20 / 0.06), rgb(0 0 0 / 0.3)),
+    0 10px 28px light-dark(rgb(60 40 20 / 0.12), rgb(0 0 0 / 0.55));
+  --border-w: 1px;
+  --active-edge: 3px;
+  --toolbar-bg: var(--surface);
+  --toolbar-text: var(--text);
+}
+
+/* C: Arcane HUD. Bold and game-like: a condensed display face in capitals,
+   high contrast, near-square corners, heavy borders, one electric accent,
+   dense rows, glow instead of shadow at night. */
+:root[data-proto-theme='c'] {
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --display-weight: 700;
+  --display-variant: normal;
+  --display-tracking: 0.04em;
+  --display-size: 26px;
+  --label-transform: uppercase;
+  --base-size: 16px;
+
+  --bg: light-dark(#eceef3, #07080c);
+  --surface: light-dark(#ffffff, #10131b);
+  --surface-2: light-dark(#14161f, #161a25);
+  --text: light-dark(#0b0d13, #f1f3f9);
+  --text-muted: light-dark(#4a5062, #8f97ad);
+  --border: light-dark(#0b0d13, #2c3346);
+  --border-strong: light-dark(#0b0d13, #49536e);
+  --accent: light-dark(#6d28d9, #22e1ff);
+  --accent-contrast: light-dark(#ffffff, #05070b);
+  --accent-soft: light-dark(#ede5fb, #0d2a33);
+  --danger: light-dark(#d4102c, #ff4d6d);
+  --ok: light-dark(#0f7a3d, #3dfc8a);
+  --hp-fill: light-dark(#dff6e8, #0d2a1b);
+  --hp-empty: light-dark(#f2f3f6, #10131b);
+
+  --radius: 3px;
+  --radius-sm: 2px;
+  --radius-pill: 3px;
+  --pad: 10px;
+  --gap: 6px;
+  --card-gap: 6px;
+  --shadow-1: none;
+  /* Hard offset shadow by day, cyan glow by night. */
+  --shadow-2:
+    4px 4px 0 light-dark(#0b0d13, transparent),
+    0 0 24px light-dark(transparent, rgb(34 225 255 / 0.3));
+  --border-w: 2px;
+  --active-edge: 6px;
+  /* The HUD bar stays dark in both schemes. */
+  --toolbar-bg: light-dark(#14161f, #161a25);
+  --toolbar-text: #f1f3f9;
+  --toolbar-accent: light-dark(#c4b5fd, #22e1ff);
+}
