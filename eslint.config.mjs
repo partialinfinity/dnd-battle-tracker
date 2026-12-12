@@ -14,6 +14,15 @@ import tseslint from 'typescript-eslint';
 const reactPlugin = { ...react, rules: fixupPluginRules(react).rules };
 const jsxA11yPlugin = { ...jsxA11y, rules: fixupPluginRules(jsxA11y).rules };
 
+// _-prefixed names are deliberately unused; so are rest siblings.
+const unusedVarsOptions = {
+  argsIgnorePattern: '^_',
+  varsIgnorePattern: '^_',
+  caughtErrors: 'all',
+  caughtErrorsIgnorePattern: '^_',
+  ignoreRestSiblings: true,
+};
+
 export default [
   {
     ignores: [
@@ -69,28 +78,19 @@ export default [
     },
     rules: {
       'react/prop-types': 'off',
-      'no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          caughtErrors: 'all',
-          caughtErrorsIgnorePattern: '^_',
-          ignoreRestSiblings: true,
-        },
-      ],
+      'no-unused-vars': ['error', unusedVarsOptions],
       'no-eval': ['error', { allowIndirect: true }],
     },
   },
   {
     // Vitest globals for tests and their helpers (page objects, msw, setup).
-    files: ['**/*.test.{js,jsx}', 'test-integration/**', 'vitest.setup.js'],
+    files: ['**/*.test.{js,jsx,ts,tsx}', 'test-integration/**', 'vitest.setup.js'],
     languageOptions: {
       globals: vitest.environments.env.globals,
     },
   },
   {
-    files: ['**/*.test.{js,jsx}'],
+    files: ['**/*.test.{js,jsx,ts,tsx}'],
     plugins: { vitest },
     rules: {
       ...vitest.configs.recommended.rules,
@@ -113,7 +113,8 @@ export default [
       'react-hooks/rules-of-hooks': 'off',
     },
   },
-  // typescript-eslint parses TS with the TypeScript 6 API (the 	ypescript`n  // package is @typescript/typescript6); type-checking is TypeScript 7's job.
+  // typescript-eslint parses TS with the TypeScript 6 API (the `typescript`
+  // package is @typescript/typescript6); type-checking is TypeScript 7's job.
   ...tseslint.configs.recommended.map((config) => ({
     ...config,
     files: ['**/*.{ts,tsx}'],
@@ -122,16 +123,7 @@ export default [
     files: ['**/*.{ts,tsx}'],
     rules: {
       'no-unused-vars': 'off',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          caughtErrors: 'all',
-          caughtErrorsIgnorePattern: '^_',
-          ignoreRestSiblings: true,
-        },
-      ],
+      '@typescript-eslint/no-unused-vars': ['error', unusedVarsOptions],
     },
   },
   {
