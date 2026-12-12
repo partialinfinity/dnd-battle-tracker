@@ -3,6 +3,7 @@ import App from './components/app/App';
 import featureFlags from './featureFlags';
 import { setupPrototypeTheme } from './prototype-theme/PrototypeTheme';
 import { PrototypeSwitcher, setupPrototypeActive } from './prototype-active/PrototypeActive';
+import PrototypeIcons, { isPrototypeIcons } from './prototype-icons/PrototypeIcons';
 
 function getUrlParameter(name: string) {
   const cleanName = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
@@ -31,6 +32,10 @@ function render() {
   setFeatureFlags();
   const rootElement = document.getElementById('root')!;
   const root = createRoot(rootElement);
+  if (isPrototypeIcons()) {
+    root.render(<PrototypeIcons />);
+    return;
+  }
   setupPrototypeTheme();
   setupPrototypeActive();
   root.render(
