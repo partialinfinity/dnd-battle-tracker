@@ -1,8 +1,13 @@
-import { screen, getByRole, getByLabelText } from '@testing-library/react';
+import { screen, getByRole, getByLabelText, fireEvent } from '@testing-library/react';
 
 export default class RulesSearchBar {
   constructor(user) {
     this.user = user;
+  }
+
+  // Ctrl+Shift+F (Cmd on a Mac); is-hotkey matches on keyCode.
+  toggleByHotkey() {
+    fireEvent.keyDown(window, { key: 'F', keyCode: 70, which: 70, ctrlKey: true, shiftKey: true });
   }
 
   async enterText(text) {
