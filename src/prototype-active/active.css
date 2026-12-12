@@ -47,7 +47,7 @@
 /* ---------- A: Banner ----------
    The Active Creature's card grows a filled header band that says "Now";
    the next Creature gets a quiet "Up next" tag. */
-:root[data-proto-active='a'] {
+:root:is([data-proto-active='a'], [data-proto-active='e']) {
   .proto-ac-banner {
     display: flex;
     align-items: center;
@@ -418,6 +418,112 @@
   from {
     transform: translateY(10px) scale(0.98);
     box-shadow: var(--shadow-2);
+  }
+}
+
+/* ---------- E: Banner + quiet rail ----------
+   A's banner and Up next tag carry the turn; a rail in the margin only hints
+   at the order. It is quietened every way it can be:
+   - a hairline in a narrow gutter, small plain dots, no labels or icons;
+   - it fades with distance from the turn (--rail-alpha, set per card), faster
+     for Creatures already done than for those still to come;
+   - only the Active Creature's dot is in the accent, joined to its banner by a
+     short tick so the rail and the banner read as one mark;
+   - hovering or focusing a card brings its own dot back to full. */
+:root[data-proto-active='e'] {
+  .creature-list {
+    box-sizing: border-box;
+    padding-left: 32px;
+  }
+  .proto-ac-qrail {
+    position: absolute;
+    left: -32px;
+    top: 0;
+    bottom: 0;
+    width: 32px;
+    opacity: var(--rail-alpha, 1);
+    transition: opacity 300ms;
+  }
+  .proto-ac-qrail::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border-strong);
+  }
+  .creature-list > [data-turn]:first-child .proto-ac-qrail::before {
+    top: calc(var(--card-gap) + 30px);
+  }
+  .creature-list > [data-turn]:last-child .proto-ac-qrail::before {
+    bottom: auto;
+    height: calc(var(--card-gap) + 30px);
+  }
+  .proto-ac-qrail--node {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--card-gap) + 30px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg);
+    border: 1.5px solid var(--border-strong);
+    box-sizing: border-box;
+  }
+  .proto-ac-qrail__done .proto-ac-qrail--node {
+    width: 6px;
+    height: 6px;
+    border: none;
+    background: var(--border-strong);
+  }
+  .proto-ac-qrail__next .proto-ac-qrail--node {
+    /* Below the Up next tag. */
+    top: calc(var(--card-gap) + 62px);
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--text-muted);
+  }
+  .proto-ac-qrail__active {
+    opacity: 1;
+  }
+  .proto-ac-qrail__active .proto-ac-qrail--node {
+    /* Level with the banner. */
+    top: calc(var(--card-gap) + 15px);
+    width: 12px;
+    height: 12px;
+    border: none;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--bg);
+    animation: proto-ac-pop 360ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  /* The tick that joins the dot to the banner. */
+  .proto-ac-qrail__active .proto-ac-qrail--node::after {
+    content: '';
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    width: 13px;
+    height: 2px;
+    transform: translateY(-50%);
+    background: var(--accent);
+  }
+  [data-turn]:hover .proto-ac-qrail,
+  [data-turn]:focus-within .proto-ac-qrail {
+    opacity: 1;
+  }
+  @media (max-width: 825px) {
+    .creature-list {
+      padding-left: 24px;
+    }
+    .proto-ac-qrail {
+      left: -24px;
+      width: 24px;
+    }
+    .proto-ac-qrail__active .proto-ac-qrail--node::after {
+      width: 9px;
+    }
   }
 }
 

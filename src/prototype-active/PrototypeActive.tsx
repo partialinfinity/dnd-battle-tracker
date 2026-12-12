@@ -25,7 +25,7 @@ import './active.css';
 
 /* ---------- store ---------- */
 
-const VARIANTS = ['0', 'a', 'b', 'c', 'd'] as const;
+const VARIANTS = ['0', 'a', 'b', 'c', 'd', 'e'] as const;
 type Variant = (typeof VARIANTS)[number];
 const NAMES: Record<Variant, string> = {
   '0': 'Placeholder ring',
@@ -33,6 +33,7 @@ const NAMES: Record<Variant, string> = {
   b: 'Initiative rail',
   c: 'Now bar',
   d: 'Spotlight',
+  e: 'Banner + quiet rail',
 };
 
 type Vision = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'greyscale';
@@ -146,9 +147,49 @@ const check = (
  * treatment. The card's aria-label already says "active creature", so these
  * are decoration for sighted users (screen readers get the label).
  */
-export function TurnMarker({ position }: { position: TurnPosition }) {
+export function TurnMarker({
+  position,
+  distance,
+}: {
+  position: TurnPosition;
+  /** Cards from the Active Creature: negative above it, positive below. */
+  distance: number;
+}) {
   const { variant } = useStore();
   if (!isPrototypeActive()) return null;
+
+  if (variant === 'e') {
+    // A's banner and Up next tag, over a quiet rail that fades with distance
+    // from the turn. Cards still to come fade more slowly than those done.
+    if (position === 'none') return null;
+    const steps = Math.abs(distance);
+    const fade = distance < 0 ? 0.3 : 0.18;
+    const alpha = Math.max(0.12, 1 - steps * fade);
+    return (
+      <>
+        <div
+          className={`proto-ac-qrail proto-ac-qrail__${position}`}
+          style={{ '--rail-alpha': alpha } as React.CSSProperties}
+          aria-hidden="true"
+        >
+          <span className="proto-ac-qrail--node" />
+        </div>
+        {position === 'active' && (
+          <div className="proto-ac-banner" aria-hidden="true">
+            {play}
+            <span>Now</span>
+            <span className="proto-ac-banner--sub">their turn</span>
+          </div>
+        )}
+        {position === 'next' && (
+          <div className="proto-ac-next-tag" aria-hidden="true">
+            {chevrons}
+            Up next
+          </div>
+        )}
+      </>
+    );
+  }
 
   if (variant === 'a') {
     if (position === 'active')
