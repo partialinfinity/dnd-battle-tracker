@@ -1,10 +1,9 @@
 {
-  // Type-checked by TypeScript 7 (npm run typecheck). New files are .ts/.tsx
-  // and held to strict; existing .js/.jsx files are converted only when touched.
+  // Type-checked by TypeScript 7 (npm run typecheck). Every source and test is
+  // .ts/.tsx and held to strict. public/sw.js is served as it is, and the Worker
+  // has its own tsconfig (worker/).
   "compilerOptions": {
     "strict": true,
-    "allowJs": true,
-    "checkJs": false,
     "jsx": "react-jsx",
     "target": "es2022",
     "lib": ["es2022", "dom", "dom.iterable"],
@@ -17,5 +16,5 @@
     "skipLibCheck": true,
     "types": ["vite/client", "vitest/globals"]
   },
-  "include": ["src", "test-integration", "vitest.setup.js", "*.config.ts", "*.config.mjs"]
+  "include": ["src", "test-integration", "test", "vitest.setup.ts", "*.config.ts", "*.config.mts"]
 }

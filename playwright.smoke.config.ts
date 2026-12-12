@@ -10,7 +10,7 @@ if (!baseURL) throw new Error('Set SMOKE_BASE_URL to the deployed address to smo
 
 const config: PlaywrightTestConfig = {
   testDir: './test',
-  testMatch: 'smoke.spec.js',
+  testMatch: 'smoke.spec.ts',
   timeout: 30 * 1000,
   expect: { timeout: 10000 },
   forbidOnly: !!process.env.CI,

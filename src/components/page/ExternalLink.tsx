@@ -1,7 +1,8 @@
 import type { MouseEventHandler, ReactNode, Ref } from 'react';
 
 type ExternalLinkProps = {
-  url: string;
+  /** A Player's Conditions have no link. */
+  url?: string;
   children?: ReactNode;
   className?: string;
   title?: string;
