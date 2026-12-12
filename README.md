@@ -1,10 +1,12 @@
 # [D&D Battle Tracker](https://dnd-battle-tracker.partial.workers.dev/)
 
+> This repository is a fork of [Paul-Ladyman/dnd-battle-tracker](https://github.com/Paul-Ladyman/dnd-battle-tracker), the original D&D Battle Tracker created by [Paul Ladyman](https://github.com/Paul-Ladyman). All credit for the application, its design and its features goes to him. This fork hosts the app on Cloudflare and modernises its tooling.
+
 D&D Battle Tracker is an initiative and combat tracker tool for Dungeons & Dragons 5th Edition (D&D 5e). Track the initiative and status of all creatures involved in combat with this D&D combat tracker!
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/R5R12KANF)
+[![Support the original author on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20the%20original%20author-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/R5R12KANF)
 
-Feature ideas and general feedback welcome on [Ko-fi](https://ko-fi.com/paulbod). Bugs can be reported through [Github issues](https://github.com/Paul-Ladyman/dnd-battle-tracker/issues/new).
+Feature ideas and general feedback for the original author are welcome on [Ko-fi](https://ko-fi.com/paulbod). Bugs in this fork can be reported through its [GitHub issues](https://github.com/partialinfinity/dnd-battle-tracker/issues/new).
 
 ## Use
 
@@ -12,22 +14,22 @@ The D&D Battle Tracker is a web application designed to run in a browser but doe
 
 First, [access the live D&D Battle Tracker](https://dnd-battle-tracker.partial.workers.dev/). The application will then be saved in your browser for offline use. If your mobile or desktop browser supports it you can install the Battle Tracker as a [Progressive Web App](https://support.google.com/chrome/answer/9658361?hl=en-GB&co=GENIE.Platform%3DDesktop) on your device so you can easily access it whenever you need to.
 
-You can also download a specific release of D&D Battle Tracker below and open it in your favourite browser. This will be necessary if you have downloaded an in-progress battle that is no longer compatible with the live application:
+You can also download a specific release of D&D Battle Tracker and open it in your favourite browser. This will be necessary if you have downloaded an in-progress battle that is no longer compatible with the live application:
 
-* [Latest release](https://github.com/Paul-Ladyman/dnd-battle-tracker/releases/latest)
-* [List of previous releases](https://github.com/Paul-Ladyman/dnd-battle-tracker/releases)
+* [Releases of this fork](https://github.com/partialinfinity/dnd-battle-tracker/releases)
+* [Earlier releases by the original author](https://github.com/Paul-Ladyman/dnd-battle-tracker/releases)
 
-For a particular release download the file `dnd-battle-tracker.zip` under Assets, unzip it and open the file `index.html` in a browser. For older releases you can download and open the `dnd-battle-tracker.html` file directly.
+For the original author's releases, download the file `dnd-battle-tracker.zip` under Assets, unzip it and open the file `index.html` in a browser. For older releases you can download and open the `dnd-battle-tracker.html` file directly.
 
 ## Motivation
 
-As a new DM I found that I was frequently making mistakes during combat, such as:
+The original author, Paul Ladyman, started the D&D Battle Tracker as a new DM who was frequently making mistakes during combat, such as:
 
-* Forgetting who's turn it was or skipping a creature's turn altogether.
+* Forgetting whose turn it was or skipping a creature's turn altogether.
 * Forgetting what conditions creatures were under.
 * Doing maths wrong when applying damage to creatures (!)
 
-It was clear that some automation would be helpful. There's a number of browser-based combat trackers out there at the time of writing, in no particular order:
+It was clear that some automation would be helpful. There were a number of browser-based combat trackers out there when he wrote this, in no particular order:
 
 * [D&D Beyond](https://www.dndbeyond.com/combat-tracker)
 * [Avrae](https://avrae.io/) (Discord bot usable in the browser)
@@ -52,7 +54,7 @@ It was clear that some automation would be helpful. There's a number of browser-
 
 Many of these systems are very feature rich and aim to provide tools beyond the combat tracker itself, which is great. However that does mean that they come with a learning curve and several are gated-off behind login screens.
 
-This D&D Battle Tracker simply aims to automate the process of tracking combat using a pen and paper. It attempts to do this in a way that is as straight-forward and easy to use as possible. As such it does not do things like provide custom character creation tools, battle map creation tools or provide content from the Player's Hand Book. Instead it focuses on automating the smaller things that are prone to error and often distract a DM from the combat itself.
+The D&D Battle Tracker simply aims to automate the process of tracking combat using a pen and paper. It attempts to do this in a way that is as straight-forward and easy to use as possible. As such it does not do things like provide custom character creation tools, battle map creation tools or provide content from the Player's Hand Book. Instead it focuses on automating the smaller things that are prone to error and often distract a DM from the combat itself.
 
 ## Features
 
@@ -60,7 +62,7 @@ This D&D Battle Tracker simply aims to automate the process of tracking combat u
 * Create a list of creatures who are involved in combat by adding a name, initiative score and health points for each one.
 * Track creature status pre- and post-battle so active conditions carry into battle and persist when its over.
 * Automatically order creatures by their initiative.
-* Keep track of who's turn it is as combat progresses as well as what the current round is and how long combat has lasted.
+* Keep track of whose turn it is as combat progresses as well as what the current round is and how long combat has lasted.
 * Keep track of creature conditions and any additional notes and how long they have been applied.
 * Make it obvious when conditions or notes have been applied to help the DM not to forget to take them into account.
 * Provide links to D&D Beyond's list of condition descriptions and monsters.
@@ -68,15 +70,15 @@ This D&D Battle Tracker simply aims to automate the process of tracking combat u
 * Allowing creatures to be killed/made unconscious and making it obvious to the DM that this has happened.
 * Creatures can be added to or removed from the list at any time, even after combat has started.
 * Save and load battles in case they continue into another session.
-* Share your battle with your players so they can see the initiative order and follow along. Requires internet access.
+* Share your battle with your players so they can see the initiative order and follow along. Requires internet access. Sharing used the original author's AWS services, so it doesn't work on this fork yet: it is being rebuilt on Cloudflare.
 
 ## License and Credits
 
-* This application (D&D Battle Tracker) is offered for use under the terms of the [MIT license](https://github.com/Paul-Ladyman/dnd-battle-tracker/blob/master/LICENSE)
+* This application (D&D Battle Tracker) was created by [Paul Ladyman](https://github.com/Paul-Ladyman) and is offered for use under the terms of the [MIT license](LICENSE). This fork keeps his copyright notice and license.
 * Dungeons & Dragons 5th Edition content (e.g. monster stats) provided by [dnd5eapi](https://www.dnd5eapi.co/) under the terms of the [Systems Reference Document and Open-Gaming License](https://dnd.wizards.com/resources/systems-reference-document). The dnd5eapi itself is used under the terms of the [MIT license](https://github.com/5e-bits/5e-srd-api/blob/main/LICENSE.md)
 * All icons taken from [game-icons.net](https://game-icons.net/) under the terms of the [Creative Commons 3.0 BY license](https://creativecommons.org/licenses/by/3.0/). See below for individual credits.
 * Fonts provided by [Google Fonts](https://fonts.google.com/) under the terms of the [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0). See below for individual credits.
-* [Critical Role](https://www.youtube.com/channel/UCpXBGqwsBkpvcYjsJBQ7LEQ) for the inspiration.
+* [Critical Role](https://www.youtube.com/channel/UCpXBGqwsBkpvcYjsJBQ7LEQ) for the original author's inspiration.
 * This application is not affiliated with, endorsed, sponsored, or specifically approved by Wizards of the Coast LLC.
 
 ### Icons
@@ -115,7 +117,7 @@ This D&D Battle Tracker simply aims to automate the process of tracking combat u
 
 ### Checkout and install
 
-     $ git clone git@github.com:Paul-Ladyman/dnd-battle-tracker.git
+     $ git clone git@github.com:partialinfinity/dnd-battle-tracker.git
      $ cd dnd-battle-tracker
      $ npm install
 
@@ -136,7 +138,37 @@ End to end tests:
 
 ## Architecture
 
-![D&D Battle Tracker architecture](architecture.png)
+The app is a React single-page app that runs entirely in the browser. A Cloudflare Worker serves it as static assets; there is no server-side code yet. The browser keeps the Battle in `localStorage`, saves and loads it as JSON files, and caches the app with a service worker so it works offline. Creature and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly, and fonts come from Google Fonts.
+
+```mermaid
+flowchart LR
+    DM(["Dungeon Master"])
+
+    subgraph browser["Browser"]
+        app["React app<br/>single-page app"]
+        sw["Service worker<br/>offline cache"]
+        storage[("localStorage<br/>autosaved Battle")]
+        files[/"Battle files<br/>save and load JSON"/]
+    end
+
+    subgraph cloudflare["Cloudflare"]
+        worker["Worker: dnd-battle-tracker<br/>static assets, SPA fallback"]
+        previews["Preview Workers<br/>one per pull request"]
+    end
+
+    api["dnd5eapi.co<br/>monsters and spells"]
+
+    actions["GitHub Actions<br/>Checks, PR and Deploy workflows"]
+
+    DM --> app
+    worker -- "HTML, JS and CSS" --> app
+    app <--> sw
+    app --> storage
+    app <--> files
+    app -- "Creature and spell search" --> api
+    actions -- "wrangler deploy" --> worker
+    actions -- "wrangler preview" --> previews
+```
 
 ## Deployment Pipeline
 
