@@ -163,8 +163,8 @@ export function TurnMarker({
     // from the turn. Cards still to come fade more slowly than those done.
     if (position === 'none') return null;
     const steps = Math.abs(distance);
-    const fade = distance < 0 ? 0.3 : 0.18;
-    const alpha = Math.max(0.12, 1 - steps * fade);
+    const fade = distance < 0 ? 0.15 : 0.1;
+    const alpha = Math.max(0.35, 1 - steps * fade);
     return (
       <>
         <div
