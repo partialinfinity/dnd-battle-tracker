@@ -150,7 +150,7 @@ Lint, formatting and types:
      $ npm run format:check
      $ npm run typecheck
 
-New code is TypeScript (`.ts`/`.tsx`, checked strictly); existing `.js`/`.jsx` files are converted when they're next changed. `npm run typecheck` uses TypeScript 7 (installed as `typescript7`). The `typescript` package is TypeScript 6's compatibility release, there only because typescript-eslint can't parse with TypeScript 7 yet, so `npx tsc` is TypeScript 6: use the script.
+New code is TypeScript (`.ts`/`.tsx`, checked strictly); existing `.js`/`.jsx` files are converted when they're next changed. When a `.js`/`.jsx` file is converted, run the `types-react-codemod` React 19 preset on it (`npx types-react-codemod preset-19 <path>`). `npm run typecheck` uses TypeScript 7 (installed as `typescript7`). In VS Code, TypeScript 7 comes from the TypeScript Native Preview extension, which the workspace recommends; it replaces the built-in TypeScript language service. The `typescript` package is TypeScript 6's compatibility release, there only because typescript-eslint can't parse with TypeScript 7 yet, so `npx tsc` is TypeScript 6: use the script.
 
 End to end tests (Playwright) run against `vite preview` of `dist/` and open the Offline Download from `dist-offline/`, so build both first:
 
