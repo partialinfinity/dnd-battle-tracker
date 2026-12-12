@@ -6,7 +6,6 @@ import {
   render,
   screen,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 import DungeonMasterAppWrapper from '../src/components/app/DungeonMasterAppWrapper';
 import packageInfo from '../package.json';
@@ -143,7 +142,7 @@ describe('Info', () => {
   });
 
   test('displays only version details if build time is invalid', async () => {
-    window.BUILD_TIME = 'invalid';
+    vi.stubGlobal('__BUILD_TIME__', 'invalid');
     render(<DungeonMasterAppWrapper />);
     const user = userEvent.setup();
     const button = await screen.findByRole('button', { name: 'Info' });
@@ -159,7 +158,7 @@ describe('Info', () => {
   });
 
   test('displays full build details in UTC if build time is set', async () => {
-    window.BUILD_TIME = '1657373230123';
+    vi.stubGlobal('__BUILD_TIME__', 1657373230123);
     render(<DungeonMasterAppWrapper />);
     const user = userEvent.setup();
     const button = await screen.findByRole('button', { name: 'Info' });

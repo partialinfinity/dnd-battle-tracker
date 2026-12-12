@@ -33,13 +33,13 @@ import defaultState from '../../test/fixtures/battle';
 import { monsterUrlFrom5eApiIndex } from '../client/dndBeyond';
 import { maxSpellSlots } from '../domain/spellcasting';
 
-jest.mock('./ConditionsManager');
-jest.mock('../client/dndBeyond');
+vi.mock('./ConditionsManager');
+vi.mock('../client/dndBeyond');
 
 const unconsciousCondition = [{ text: 'Unconscious' }];
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   addCondition.mockReturnValue(unconsciousCondition);
   removeCondition.mockReturnValue([]);
   monsterUrlFrom5eApiIndex.mockReturnValue('https://www.dndbeyond.com/monsters/goblin');

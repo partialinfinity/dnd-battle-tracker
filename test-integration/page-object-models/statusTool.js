@@ -4,7 +4,6 @@ import {
   screen,
   findByRole,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 export default class StatusTool {
   constructor(user) {

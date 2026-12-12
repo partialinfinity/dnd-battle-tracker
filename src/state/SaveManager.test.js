@@ -6,12 +6,12 @@ import { getLocalState } from '../util/localStorage';
 import now from '../util/date';
 import defaultState from '../../test/fixtures/battle';
 
-jest.mock('../util/fileSystem');
-jest.mock('../util/localStorage');
-jest.mock('../util/date');
+vi.mock('../util/fileSystem');
+vi.mock('../util/localStorage');
+vi.mock('../util/date');
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   now.mockReturnValue(1743339621000);
 });
 

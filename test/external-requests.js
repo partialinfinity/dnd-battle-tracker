@@ -23,6 +23,8 @@ const test = base.test.extend({
 
     await context.route(() => true, async (route) => {
       const url = route.request().url();
+      // The Offline Download opens from disk.
+      if (url.startsWith('file:')) return route.fallback();
       const { origin } = new URL(url);
       if (origin === appOrigin) return route.fallback();
       const stub = findStub(url);

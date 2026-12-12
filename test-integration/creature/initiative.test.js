@@ -1,7 +1,7 @@
 import DmApp from '../page-object-models/dmApp';
 import random from '../../src/util/random';
 
-jest.mock('../../src/util/random');
+vi.mock('../../src/util/random');
 
 describe('Initiative display - DM', () => {
   beforeEach(() => {

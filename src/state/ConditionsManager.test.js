@@ -4,7 +4,7 @@ import {
 } from './ConditionsManager';
 import getSecondsElapsed from './TimeManager';
 
-jest.mock('./TimeManager');
+vi.mock('./TimeManager');
 
 const blinded = 'Blinded';
 const blindedUrl = 'https://www.dndbeyond.com/sources/basic-rules/appendix-a-conditions#Blinded';
@@ -13,7 +13,7 @@ const blindedId = 'blinded-0';
 const round = 1;
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   getSecondsElapsed.mockReturnValue(0);
 });
 

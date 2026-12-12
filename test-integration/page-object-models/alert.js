@@ -5,7 +5,6 @@ import {
   getByRole,
   screen,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 export default class Alert {
   constructor(user) {

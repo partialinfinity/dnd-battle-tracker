@@ -7,7 +7,6 @@ import {
   waitFor,
   getAllByRole,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 function findSrdSearch() {
   return screen.findByRole('combobox', { name: 'create creature form. Name (required)' });

@@ -6,8 +6,8 @@ import {
 import { resetCreature } from './CreatureManager';
 import defaultState from '../../test/fixtures/battle';
 
-jest.mock('./CreatureManager');
-jest.mock('../../package.json', () => ({ version: '1.0.0' }));
+vi.mock('./CreatureManager');
+vi.mock('../../package.json', () => ({ default: { version: '1.0.0' } }));
 
 beforeEach(() => {
   resetCreature.mockClear();

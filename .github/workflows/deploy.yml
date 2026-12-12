@@ -59,3 +59,40 @@ jobs:
           name: smoke-report-production
           path: playwright-report/
           retention-days: 30
+
+  release:
+    name: Release
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # One at a time, so two pushes of the same version can't both create it.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build the Offline Download
+        env:
+          HOSTED_URL: https://dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
+        run: npm run build:offline
+      # Releasing is bumping the version: a release is created only when its tag is new.
+      - name: Create the release if v<version> is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if gh api "repos/$REPO/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "Release $tag already exists"
+          else
+            gh release create "$tag" dist-offline/dnd-battle-tracker.html \
+              --repo "$REPO" --target "$GITHUB_SHA" --generate-notes --latest
+          fi

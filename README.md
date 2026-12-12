@@ -14,10 +14,13 @@ The D&D Battle Tracker is a web application designed to run in a browser but doe
 
 First, [access the live D&D Battle Tracker](https://dnd-battle-tracker.partial.workers.dev/). The application will then be saved in your browser for offline use. If your mobile or desktop browser supports it you can install the Battle Tracker as a [Progressive Web App](https://support.google.com/chrome/answer/9658361?hl=en-GB&co=GENIE.Platform%3DDesktop) on your device so you can easily access it whenever you need to.
 
-You can also download a specific release of D&D Battle Tracker and open it in your favourite browser. This will be necessary if you have downloaded an in-progress battle that is no longer compatible with the live application:
+You can also download a specific release of D&D Battle Tracker and open it in your favourite browser, with no internet connection or server. This will be necessary if you have downloaded an in-progress battle that is no longer compatible with the live application:
 
+* [Latest release of this fork](https://github.com/partialinfinity/dnd-battle-tracker/releases/latest)
 * [Releases of this fork](https://github.com/partialinfinity/dnd-battle-tracker/releases)
 * [Earlier releases by the original author](https://github.com/Paul-Ladyman/dnd-battle-tracker/releases)
+
+For this fork's releases, download the file `dnd-battle-tracker.html` under Assets and open it in a browser, for example by double-clicking it. It is the whole app in one file. Sharing a battle with players isn't available in the downloaded file: use the live application for that.
 
 For the original author's releases, download the file `dnd-battle-tracker.zip` under Assets, unzip it and open the file `index.html` in a browser. For older releases you can download and open the `dnd-battle-tracker.html` file directly.
 
@@ -125,15 +128,26 @@ The D&D Battle Tracker simply aims to automate the process of tracking combat us
 
      $ npm start
 
+### To build
+
+The hosted site, into `dist/`:
+
+     $ npm run build
+
+The Offline Download, a single `dnd-battle-tracker.html` that opens from disk, into `dist-offline/`:
+
+     $ npm run build:offline
+
 ### To test
 
-Unit and integration tests:
+Unit and integration tests (Vitest):
 
      $ npm test
 
-End to end tests:
+End to end tests (Playwright) run against `vite preview` of `dist/` and open the Offline Download from `dist-offline/`, so build both first:
 
      $ npx playwright install --with-deps
+     $ npm run build && npm run build:offline
      $ npm run test:e2e
 
 ## Architecture
@@ -177,7 +191,7 @@ The app is a Cloudflare Worker serving the build as static assets (`wrangler.jso
 - **Checks** (`checks.yml`) runs lint and unit tests, a build and the e2e suite. The PR and Deploy workflows both call it.
 - **PR** (`pr.yml`): every pull request to `main` runs the checks. A pull request from this repo (not from a fork or Dependabot) also gets a preview at `https://pr-<number>-dnd-battle-tracker.partial.workers.dev`, as soon as the build succeeds. The address is posted once as a PR comment, and later pushes update the same preview. A smoke test runs against it after each deploy.
 - **Preview cleanup** (`preview-cleanup.yml`) deletes the preview when the pull request is merged or closed.
-- **Deploy** (`deploy.yml`): every push to `main` runs the checks, then deploys [production](https://github.com/partialinfinity/dnd-battle-tracker/deployments/activity_log?environment=production), one deploy at a time, and smoke tests it.
+- **Deploy** (`deploy.yml`): every push to `main` runs the checks, then deploys [production](https://github.com/partialinfinity/dnd-battle-tracker/deployments/activity_log?environment=production), one deploy at a time, and smoke tests it. After a production deploy, if tag `v<package.json version>` doesn't exist yet, it creates a GitHub release with that tag, generated notes and the Offline Download attached. Releasing is just bumping the version.
 
 To smoke test a deployed address by hand:
 

@@ -1,10 +1,10 @@
 import DmApp from '../page-object-models/dmApp';
 import random from '../../src/util/random';
 
-jest.mock('../../src/util/random');
+vi.mock('../../src/util/random');
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   random.mockReturnValue(0.999999);
 });
 

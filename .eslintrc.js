@@ -5,7 +5,12 @@ module.exports = {
     'jest/globals': true,
   },
   globals: {
+    // Compile-time constants: vite.config.mjs `define`.
+    __BUILD_TIME__: 'readonly',
     __SHARING__: 'readonly',
+    __OFFLINE__: 'readonly',
+    __HOSTED_URL__: 'readonly',
+    vi: 'readonly',
   },
   extends: [
     'plugin:react/recommended',

@@ -1,4 +1,3 @@
-import '@testing-library/jest-dom';
 import DmApp from '../page-object-models/dmApp';
 
 describe('Search rules - DM', () => {

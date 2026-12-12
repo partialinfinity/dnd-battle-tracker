@@ -1,6 +1,5 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import React from 'react';
-import '@testing-library/jest-dom';
 import DndBattleTracker from './dndBattleTracker';
 import App from '../../src/components/app/App';
 import CreateCreatureForm from './createCreatureForm';

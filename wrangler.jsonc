@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // One Worker serving the webpack build as static assets. It has no script yet:
+  // One Worker serving the Vite build as static assets. It has no script yet:
   // the Sharing spec adds `main`, a Durable Object (also under `previews`) and
   // `assets.run_worker_first` for the relay path.
   "name": "dnd-battle-tracker",

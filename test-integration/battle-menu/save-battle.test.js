@@ -1,11 +1,10 @@
-import '@testing-library/jest-dom';
 import DmApp from '../page-object-models/dmApp';
 import FileSystem from '../../src/util/fileSystem';
 
-jest.mock('../../src/util/fileSystem');
+vi.mock('../../src/util/fileSystem');
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   FileSystem.isSaveSupported.mockReturnValue(true);
 });
 

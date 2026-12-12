@@ -5,7 +5,6 @@ import {
   queryByRole,
   fireEvent,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 export default class ConditionsTool {
   constructor(user) {

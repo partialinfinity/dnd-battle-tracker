@@ -1,11 +1,10 @@
 /* eslint-disable no-new */
 import { waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import DmApp from './page-object-models/dmApp';
 import now from '../src/util/date';
 import defaultState from '../test/fixtures/battle';
 
-jest.mock('../src/util/date');
+vi.mock('../src/util/date');
 
 const sharedFields = (sharedTimestamp) => ({
   shareEnabled: true,
@@ -17,7 +16,7 @@ const sharedFields = (sharedTimestamp) => ({
 const savedBattle = () => JSON.parse(global.localStorage.getItem('battle'));
 
 afterEach(() => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('Auto save/load', () => {
@@ -132,7 +131,7 @@ describe('Auto save/load', () => {
   });
 
   it('shows an error if loading a battle fails', async () => {
-    jest.spyOn(Storage.prototype, 'getItem');
+    vi.spyOn(Storage.prototype, 'getItem');
     global.localStorage.getItem.mockImplementation(() => {
       throw new Error('oops');
     });
@@ -147,7 +146,7 @@ describe('Auto save/load', () => {
   });
 
   it('shows an error if saving a battle fails', async () => {
-    jest.spyOn(Storage.prototype, 'setItem');
+    vi.spyOn(Storage.prototype, 'setItem');
     global.localStorage.setItem.mockImplementation(() => {
       throw new Error('oops');
     });
@@ -156,7 +155,7 @@ describe('Auto save/load', () => {
   });
 
   it('stops auto-saving after an error', async () => {
-    jest.spyOn(Storage.prototype, 'setItem');
+    vi.spyOn(Storage.prototype, 'setItem');
     global.localStorage.setItem.mockImplementation(() => {
       throw new Error('oops');
     });
@@ -168,7 +167,7 @@ describe('Auto save/load', () => {
   });
 
   it('will warn the user about losing data when they close the app if there was an error saving', async () => {
-    jest.spyOn(Storage.prototype, 'setItem');
+    vi.spyOn(Storage.prototype, 'setItem');
     global.localStorage.setItem.mockImplementation(() => {
       throw new Error('oops');
     });

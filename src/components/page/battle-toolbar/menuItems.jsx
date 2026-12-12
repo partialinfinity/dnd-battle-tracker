@@ -12,6 +12,21 @@ const searchRules = (onClick, rulesSearchOpen) => ({
   onClick,
 });
 
+// The Offline Download can't share: point the Dungeon Master to the hosted
+// app instead. The hosted app, without sharing, says nothing.
+const sharingElsewhereItems = () => {
+  if (!__OFFLINE__) return [];
+  const { host } = new URL(__HOSTED_URL__);
+  return [
+    {
+      icon: <ShareIcon enabled={false} />,
+      label: `Sharing is available at ${host}`,
+      ref: React.createRef(),
+      onClick: () => window.open(__HOSTED_URL__, '_blank', 'noopener,noreferrer'),
+    },
+  ];
+};
+
 export const dmItems = (
   battleManager,
   shareEnabled,
@@ -28,7 +43,7 @@ export const dmItems = (
         onClick: battleManager.toggleShare,
       },
     ]
-    : [];
+    : sharingElsewhereItems();
 
   const menuItems1 = [
     searchRules(toggleRulesSearch, rulesSearchOpen),

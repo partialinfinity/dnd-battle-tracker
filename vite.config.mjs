@@ -1,0 +1,75 @@
+import { renameSync } from 'node:fs';
+import { join } from 'node:path';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { viteSingleFile } from 'vite-plugin-singlefile';
+
+// Where the hosted app lives. The Offline Download points Dungeon Masters
+// there for sharing.
+const HOSTED_URL = process.env.HOSTED_URL || 'https://dnd-battle-tracker.partial.workers.dev';
+const OFFLINE_FILE = 'dnd-battle-tracker.html';
+
+// The single-file output is named after the HTML entry: rename it once written.
+function renameEntry(fileName) {
+  return {
+    name: 'rename-offline-entry',
+    writeBundle({ dir }) {
+      renameSync(join(dir, 'index.html'), join(dir, fileName));
+    },
+  };
+}
+
+// The Offline Download is one file: drop links to the hosted site's other files.
+function dropPublicFileLinks() {
+  return {
+    name: 'drop-public-file-links',
+    transformIndexHtml: (html) => html
+      .replace(/\s*<link rel="manifest"[^>]*>/, '')
+      .replace(/\s*<link rel="shortcut icon"[^>]*>/, ''),
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const offline = mode === 'offline';
+
+  // Compile-time constants. Tests set them as globals instead
+  // (vitest.setup.js), so a test can vary them.
+  const define = {
+    __BUILD_TIME__: JSON.stringify(Date.now()),
+    // Off in every build until the Sharing spec turns it on for the hosted
+    // build; the bundler drops the code it guards.
+    __SHARING__: JSON.stringify(false),
+    __OFFLINE__: JSON.stringify(offline),
+    __HOSTED_URL__: JSON.stringify(HOSTED_URL),
+  };
+
+  return {
+    plugins: offline
+      ? [react(), dropPublicFileLinks(), viteSingleFile(), renameEntry(OFFLINE_FILE)]
+      : [react()],
+    define: process.env.VITEST ? {} : define,
+    base: offline ? './' : '/',
+    // The Offline Download has no service worker, manifest or other files.
+    publicDir: offline ? false : 'public',
+    build: {
+      outDir: offline ? 'dist-offline' : 'dist',
+      emptyOutDir: true,
+    },
+    // e2e tests run here: answer as the Worker's static assets do in production.
+    preview: {
+      port: 3000,
+      strictPort: true,
+      headers: { 'Cache-Control': 'public, must-revalidate, max-age=0' },
+    },
+    test: {
+      environment: 'jsdom',
+      globals: true,
+      include: [
+        'src/**/*.test.{js,jsx}',
+        'test-integration/**/*.test.{js,jsx}',
+      ],
+      setupFiles: ['./vitest.setup.js'],
+      unstubGlobals: true,
+    },
+  };
+});

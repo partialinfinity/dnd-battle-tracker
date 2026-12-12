@@ -7,7 +7,7 @@ import {
 } from './CreatureListManager';
 import defaultState from '../../test/fixtures/battle';
 
-jest.mock('./CreatureManager');
+vi.mock('./CreatureManager');
 
 beforeEach(() => {
   createCreature.mockClear();
@@ -353,11 +353,11 @@ describe('addCreature', () => {
   });
 
   it('creates multiple creatures at once based on the quantity', () => {
-    const initiative = jest.fn()
+    const initiative = vi.fn()
       .mockReturnValueOnce(9)
       .mockReturnValueOnce(10);
 
-    const healthPoints = jest.fn()
+    const healthPoints = vi.fn()
       .mockReturnValueOnce(4)
       .mockReturnValueOnce(5);
 
