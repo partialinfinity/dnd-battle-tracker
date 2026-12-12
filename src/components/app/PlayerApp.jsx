@@ -17,7 +17,7 @@ import { getCreatureList } from '../../state/CreatureListManager';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import Loading from './Loading';
 
-// TODO abstract into SyncManager
+// Unreachable while sharing is off: the Sharing spec reuses this display.
 function getBattleData(getLoading, getData, syncLoading, syncData) {
   if (!syncLoading && syncData && syncData.onUpdateDndbattletracker) {
     return syncData.onUpdateDndbattletracker;

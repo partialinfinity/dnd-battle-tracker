@@ -1,9 +1,7 @@
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { graphql, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 
 export default [
-  http.get('https://wyqoq6xpifbjlm6xq6jnqugjvm.appsync-realtime-api.eu-west-2.amazonaws.com/graphql', null),
-
   http.get('https://www.dnd5eapi.co/api/monsters', () => HttpResponse.json({
     results: [
       { index: 'goblin', name: 'Goblin', url: '/api/monsters/goblin' },
@@ -147,35 +145,5 @@ export default [
         url: '/api/spells/aid',
       },
     ],
-  })),
-
-  graphql.mutation('CREATE_BATTLE', () => HttpResponse.json({
-    data: {
-      createDndbattletracker: {
-        battleId: 'some-battle-id',
-      },
-    },
-  })),
-
-  graphql.mutation('UPDATE_BATTLE', () => HttpResponse.json({
-    data: {
-      updateDndbattletracker: {
-        battleId: 'some-battle-id',
-        round: 0,
-        creatures: [],
-        activeCreature: null,
-      },
-    },
-  })),
-
-  graphql.query('GET_BATTLE', () => HttpResponse.json({
-    data: {
-      getDndbattletracker: {
-        battleId: 'some-battle-id',
-        round: 0,
-        creatures: [],
-        activeCreature: null,
-      },
-    },
   })),
 ];

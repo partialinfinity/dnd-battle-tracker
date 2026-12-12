@@ -1,5 +1,4 @@
 import DmApp from '../page-object-models/dmApp';
-import PlayerApp from '../page-object-models/playerApp';
 
 describe('Battle Menu', () => {
   it('is closed by default', async () => {
@@ -24,18 +23,9 @@ describe('Battle Menu', () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.assertMenuItem('Search rules');
-    await dmApp.battleMenu.assertMenuItem('Share battle');
     await dmApp.battleMenu.assertMenuItem('Reset battle');
     await dmApp.battleMenu.assertMenuItem('Save battle');
     await dmApp.battleMenu.assertMenuItem('Load battle');
-  });
-
-  it('displays only Search rules in the Player App', async () => {
-    const playerApp = new PlayerApp();
-    await PlayerApp.waitForOnline();
-    await playerApp.battleMenu.toggle();
-    await playerApp.battleMenu.assertMenuItem('Search rules');
-    await playerApp.battleMenu.assertMenuItemsLength(1);
   });
 });
 
@@ -59,7 +49,7 @@ describe('Battle Menu navigation', () => {
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Search rules');
     await dmApp.battleMenu.navigate(2);
-    await dmApp.battleMenu.assertMenuItemFocused('Save battle');
+    await dmApp.battleMenu.assertMenuItemFocused('Load battle');
   });
 
   it('wraps navigation when navigating forwards with the keyboard', async () => {
@@ -68,7 +58,7 @@ describe('Battle Menu navigation', () => {
     await dmApp.battleMenu.selectMenuItem('Reset battle');
     await dmApp.alert.clickNo();
     await dmApp.battleMenu.navigate(2);
-    await dmApp.battleMenu.assertMenuItemFocused('Share battle');
+    await dmApp.battleMenu.assertMenuItemFocused('Save battle');
   });
 
   it('allows the menu items to be navigated backwards with the keyboard', async () => {

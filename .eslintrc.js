@@ -4,6 +4,9 @@ module.exports = {
     es2021: true,
     'jest/globals': true,
   },
+  globals: {
+    __SHARING__: 'readonly',
+  },
   extends: [
     'plugin:react/recommended',
     'airbnb',

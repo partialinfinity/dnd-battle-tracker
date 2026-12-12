@@ -2,7 +2,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 import DndBattleTracker from './dndBattleTracker';
-import DungeonMasterAppWrapper from '../../src/components/app/DungeonMasterAppWrapper';
+import App from '../../src/components/app/App';
 import CreateCreatureForm from './createCreatureForm';
 import CreatureToolbar from './creatureToolbar';
 import MenuTool from './menuTool';
@@ -18,7 +18,7 @@ import Alert from './alert';
 import SelectTool from './selectTool';
 
 function TestDmApp() {
-  return <DungeonMasterAppWrapper />;
+  return <App />;
 }
 
 export default class DmApp extends DndBattleTracker {

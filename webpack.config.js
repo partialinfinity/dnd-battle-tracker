@@ -8,7 +8,6 @@ const path = require('path');
 module.exports = {
   resolve: {
     extensions: ['.js', '.jsx', '.json'],
-    fallback: { url: false, util: false, buffer: require.resolve('buffer/') },
   },
   optimization: {
     minimizer: [
@@ -58,8 +57,10 @@ module.exports = {
       },
       filename: './index.html',
     }),
-    new webpack.ProvidePlugin({
-      Buffer: ['buffer', 'Buffer'],
+    // Compiles sharing in or out. Off in every build until the Sharing spec
+    // turns it on for the hosted build; the guarded code is then dropped.
+    new webpack.DefinePlugin({
+      __SHARING__: JSON.stringify(false),
     }),
   ],
   output: {

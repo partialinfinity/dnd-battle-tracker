@@ -1,13 +1,20 @@
 /* eslint-disable no-new */
-import { screen, waitFor } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { graphql, HttpResponse } from 'msw';
-import msw from './mocks/server';
 import DmApp from './page-object-models/dmApp';
 import now from '../src/util/date';
 import defaultState from '../test/fixtures/battle';
 
 jest.mock('../src/util/date');
+
+const sharedFields = (sharedTimestamp) => ({
+  shareEnabled: true,
+  battleCreated: true,
+  battleId: 'some-battle-id',
+  sharedTimestamp,
+});
+
+const savedBattle = () => JSON.parse(global.localStorage.getItem('battle'));
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -43,32 +50,33 @@ describe('Auto save/load', () => {
     await DmApp.assertError('Cannot autoload battle. The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version');
   });
 
-  it('allows a previously shared battle to be continued after loading', async () => {
+  it("keeps a shared battle's sharing fields when it is loaded and saved again", async () => {
+    const nowMs = Date.now();
+    now.mockReturnValue(nowMs);
+    global.localStorage.setItem('battle', JSON.stringify({
+      ...defaultState,
+      ...sharedFields(nowMs),
+    }));
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Share battle');
-    await screen.findByRole('link', { name: 'Player session random-battle-id (link copied)' });
-    dmApp.close();
-    new DmApp();
-    const playerSessionLink = await screen.findByRole('link', { name: 'Player session random-battle-id (link copied)' });
-    expect(playerSessionLink).toBeVisible();
+    await DmApp.assertCreatureVisible('goblin');
+    expect(savedBattle()).toMatchObject(sharedFields(nowMs));
   });
 
-  it('allows a previously shared battle that has been reset to be continued after loading', async () => {
+  it("keeps a shared battle's sharing fields when it is reset", async () => {
+    const nowMs = Date.now();
+    now.mockReturnValue(nowMs);
+    global.localStorage.setItem('battle', JSON.stringify({
+      ...defaultState,
+      ...sharedFields(nowMs),
+    }));
     const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Share battle');
-    await screen.findByRole('link', { name: 'Player session random-battle-id (link copied)' });
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Reset battle');
     await dmApp.alert.clickYes();
-    await dmApp.assertCreatureListEmpty();
-    dmApp.close();
-    new DmApp();
-    const playerSessionLink = await screen.findByRole('link', { name: 'Player session random-battle-id (link copied)' });
-    expect(playerSessionLink).toBeVisible();
+    // The fixture's two goblins are locked, so they survive the reset.
+    await waitFor(() => dmApp.assertCreatureListLength(2));
+    expect(savedBattle()).toMatchObject(sharedFields(nowMs));
   });
 
   it('resets the the saved state when a battle is fully reset', async () => {
@@ -96,57 +104,21 @@ describe('Auto save/load', () => {
     await DmApp.assertCreatureVisible('goblin');
   });
 
-  it('unshares a battle if there was an error sharing after loading', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Share battle');
-    await screen.findByRole('link', { name: 'Player session random-battle-id (link copied)' });
-    dmApp.close();
-    msw.use(
-      graphql.mutation('UPDATE_BATTLE', () => HttpResponse.json({
-        errors: [
-          {
-            message: 'Update error',
-          },
-        ],
-      })),
-    );
-    try {
-      new DmApp();
-    } catch {
-      await DmApp.assertError('Error rejoining previously shared battle. Try resharing the battle.');
-    }
-  });
-
   it('unshares a battle if it was shared more than 12 hours ago', async () => {
     const nowMs = Date.now();
     now.mockReturnValue(nowMs);
     global.localStorage.setItem('battle', JSON.stringify({
       ...defaultState,
-      sharedTimestamp: nowMs - 12 * 60 * 60 * 1000,
+      ...sharedFields(nowMs - 12 * 60 * 60 * 1000),
     }));
     const dmApp = new DmApp();
     await waitFor(() => dmApp.assertCreatureListLength(3));
-    const playerSessionLink = screen.queryByRole('link', { name: 'Player session 123 (link copied)' });
-    expect(playerSessionLink).toBeNull();
-  });
-
-  it('does not unshare a battle that was initially shared more than 12 hours ago but has been reshared since', async () => {
-    const nowMs = Date.now();
-    now.mockReturnValue(nowMs);
-    global.localStorage.setItem('battle', JSON.stringify({
-      ...defaultState,
-      sharedTimestamp: nowMs - 12 * 60 * 60 * 1000,
-    }));
-    const dmApp = new DmApp();
-    await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Share battle');
-    await screen.findByRole('link', { name: 'Player session random-battle-id (link copied)' });
-    dmApp.close();
-    new DmApp();
-    const playerSessionLink = await screen.findByRole('link', { name: 'Player session random-battle-id (link copied)' });
-    expect(playerSessionLink).toBeVisible();
+    expect(savedBattle()).toMatchObject({
+      shareEnabled: false,
+      battleCreated: false,
+      sharedTimestamp: null,
+    });
+    expect(savedBattle().battleId).toBeUndefined();
   });
 
   it('does not save errors', async () => {

@@ -19,14 +19,20 @@ export const dmItems = (
   toggleRulesSearch,
   fileSelector,
 ) => {
+  const shareItems = __SHARING__
+    ? [
+      {
+        icon: <ShareIcon enabled={shareEnabled} />,
+        label: shareEnabled ? 'Unshare battle' : 'Share battle',
+        ref: React.createRef(),
+        onClick: battleManager.toggleShare,
+      },
+    ]
+    : [];
+
   const menuItems1 = [
     searchRules(toggleRulesSearch, rulesSearchOpen),
-    {
-      icon: <ShareIcon enabled={shareEnabled} />,
-      label: shareEnabled ? 'Unshare battle' : 'Share battle',
-      ref: React.createRef(),
-      onClick: battleManager.toggleShare,
-    },
+    ...shareItems,
   ];
 
   const saveLoadItems = isSaveLoadSupported()
