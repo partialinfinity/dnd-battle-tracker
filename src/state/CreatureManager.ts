@@ -5,14 +5,7 @@ import { isSpellLevel, maxSpellSlots } from '../domain/spellcasting';
 import conditionsData from '../domain/conditions';
 import Creatures from '../domain/creatures';
 import type { MonsterStats } from '../client/dnd5eapi';
-import type {
-  Battle,
-  Creature,
-  DiceRoll,
-  Note,
-  Spells,
-  SpellSlots,
-} from '../domain/types';
+import type { Battle, Creature, DiceRoll, Note, Spells, SpellSlots } from '../domain/types';
 
 /** What the create creature form gives for one Creature. */
 export type CreatureStats = {
