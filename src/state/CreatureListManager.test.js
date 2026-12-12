@@ -477,12 +477,6 @@ describe('getCreatureList', () => {
     const expected = [defaultState.creatures, 3];
     expect(getCreatureList(defaultState)).toEqual(expected);
   });
-
-  it('returns only shared creatures for a player session', () => {
-    const expectedCreatures = [defaultState.creatures[0], defaultState.creatures[2]];
-    const expected = [expectedCreatures, 2];
-    expect(getCreatureList(defaultState, true)).toEqual(expected);
-  });
 });
 
 describe('unselectAll', () => {

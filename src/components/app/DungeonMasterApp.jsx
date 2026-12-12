@@ -14,7 +14,8 @@ import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
 import AriaAnnouncements from '../page/AriaAnnouncements';
 import RulesSearchBar from '../page/RulesSearchBar';
-import { resetBattle, toggleSync } from '../../state/BattleManager';
+import { resetBattle } from '../../state/BattleManager';
+import useDungeonMasterSharing from '../../sharing/useDungeonMasterSharing';
 import { nextInitiative, getInitiative } from '../../state/InitiativeManager';
 import { removeCreature, getCreatureList, unselectAll } from '../../state/CreatureListManager';
 import getSecondsElapsed from '../../state/TimeManager';
@@ -98,7 +99,8 @@ function DungeonMasterApp({ state, setState }) {
   const [round, activeCreatureName, activeCreatureId] = getInitiative(state);
   const [creatures, creatureCount] = getCreatureList(state);
   const secondsElapsed = getSecondsElapsed(round);
-  const { shareEnabled, ariaAnnouncements, battleId, focusedCreature } = state;
+  const { sharing, ariaAnnouncements, battleId, focusedCreature } = state;
+  const sharingControls = useDungeonMasterSharing(state, setState);
   const selectedCreatureCount = creatures.filter(({ selected }) => selected).length;
 
   useEffect(() => {
@@ -146,7 +148,10 @@ function DungeonMasterApp({ state, setState }) {
 
   const battleManagement = useMemo(
     () => ({
-      toggleShare: updateBattle(toggleSync),
+      startSharing: sharingControls.start,
+      suspendSharing: sharingControls.suspend,
+      resumeSharing: sharingControls.resume,
+      stopSharing: sharingControls.stop,
       resetBattle: updateBattle(resetBattle),
       saveBattle: updateBattle(save),
       loadBattle: async (file) => {
@@ -154,7 +159,7 @@ function DungeonMasterApp({ state, setState }) {
         setState(newState);
       },
     }),
-    [state, setState, updateBattle],
+    [state, setState, updateBattle, sharingControls],
   );
 
   const srd = useMemo(() => ({ spellList }), [spellList]);
@@ -217,7 +222,7 @@ function DungeonMasterApp({ state, setState }) {
           secondsElapsed={secondsElapsed}
           creatureCount={creatureCount}
           nextInitiative={updateBattle(nextInitiative)}
-          shareEnabled={shareEnabled}
+          sharing={sharing}
           rulesSearchOpen={rulesSearchOpened}
           toggleRulesSearch={toggleRulesSearch}
           onScrollActiveInitiative={onScrollActiveInitiative}
@@ -228,7 +233,7 @@ function DungeonMasterApp({ state, setState }) {
         <AriaAnnouncements announcements={ariaAnnouncements} />
         <div className="main-footer-wrapper">
           <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
-          <Title shareEnabled={shareEnabled} battleId={battleId} />
+          <Title battleId={battleId} sharing={sharing} sharingNotice={sharingControls.notice} />
           <ViewSwitcher views={views} />
         </div>
       </BattleManagerContext.Provider>

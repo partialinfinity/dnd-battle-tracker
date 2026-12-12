@@ -48,8 +48,10 @@ const config: PlaywrightTestConfig = {
     baseURL: 'http://localhost:3000/',
   },
 
+  // The built app, the sharing relay and its Durable Objects, as the Worker
+  // serves them in production. Build first: npm run build
   webServer: {
-    command: 'npm run preview',
+    command: 'npx wrangler dev --port 3000',
     url: 'http://localhost:3000/',
     timeout: 120 * 1000,
     reuseExistingServer: !process.env.CI,

@@ -3,6 +3,7 @@ import FileSystem from '../util/fileSystem';
 import { getLocalState, setLocalState } from '../util/localStorage';
 import { addError } from './ErrorManager';
 import now from '../util/date';
+import { isBattleId, isSecret } from '../sharing/battleId';
 
 function versionCompatibility(version, loadedVersion) {
   const majorVersion = version.split('.')[0];
@@ -10,9 +11,31 @@ function versionCompatibility(version, loadedVersion) {
   return majorVersion === loadedMajorVersion;
 }
 
-function battleSavedMoreThan12HoursAgo(timestamp) {
-  const twelveHours = 12 * 60 * 60 * 1000;
-  return Math.abs(now() - timestamp) >= twelveHours;
+const SHARING_STATES = ['notShared', 'sharing', 'suspended'];
+
+// A loaded Battle's sharing. The AppSync-era fields are dropped, and a Battle
+// without a valid Battle ID and secret (one saved before this sharing) is not
+// shared. A file loaded while sharing opens Suspended, so loading never
+// publishes to Players; a reload (autoload) carries on as it was.
+function loadSharing(loadedState, auto) {
+  const { shareEnabled, battleCreated, sharedTimestamp, ...battle } = loadedState;
+  const { battleId, battleSecret, sharing } = battle;
+  const hasIdentity =
+    typeof battleId === 'string' &&
+    isBattleId(battleId) &&
+    typeof battleSecret === 'string' &&
+    isSecret(battleSecret);
+
+  if (!hasIdentity || !SHARING_STATES.includes(sharing) || sharing === 'notShared') {
+    return {
+      ...battle,
+      battleId: hasIdentity ? battleId : undefined,
+      battleSecret: hasIdentity ? battleSecret : undefined,
+      sharing: 'notShared',
+    };
+  }
+
+  return { ...battle, sharing: !auto && sharing === 'sharing' ? 'suspended' : sharing };
 }
 
 function getLoadStateJson(getState) {
@@ -40,7 +63,7 @@ function loadState(defaultState, getState, auto) {
   }
 
   const { battleTrackerVersion } = defaultState;
-  const { battleTrackerVersion: loadedBattleTrackerVersion, sharedTimestamp } = loadedState;
+  const { battleTrackerVersion: loadedBattleTrackerVersion } = loadedState;
 
   const versionsAreCompatible = versionCompatibility(
     battleTrackerVersion,
@@ -60,24 +83,12 @@ function loadState(defaultState, getState, auto) {
     };
   }
 
-  const loadedBattle = {
-    ...loadedState,
+  return {
+    ...loadSharing(loadedState, auto),
     errors: [],
     ariaAnnouncements: ['battle loaded'],
     loaded: true,
   };
-
-  if (battleSavedMoreThan12HoursAgo(sharedTimestamp)) {
-    return {
-      ...loadedBattle,
-      battleCreated: defaultState.battleCreated,
-      battleId: defaultState.battleId,
-      shareEnabled: defaultState.shareEnabled,
-      sharedTimestamp: defaultState.sharedTimestamp,
-    };
-  }
-
-  return loadedBattle;
 }
 
 export async function load(state, file) {

@@ -18,8 +18,7 @@ describe('While sharing is off', () => {
   it('offers no sharing in the Battle Menu', async () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.assertMenuItemNotVisible('Share battle');
-    await dmApp.battleMenu.assertMenuItemNotVisible('Unshare battle');
+    await dmApp.battleMenu.assertMenuItemNotVisible(/sharing/i);
     await dmApp.battleMenu.assertMenuItemsLength(4);
   });
 
@@ -47,10 +46,9 @@ describe('While sharing is off', () => {
       'battle',
       JSON.stringify({
         ...defaultState,
-        shareEnabled: true,
-        battleCreated: true,
-        battleId: 'some-battle-id',
-        sharedTimestamp: Date.now(),
+        battleId: 'QS2WP9G5QWVB',
+        battleSecret: '000102030405060708090a0b0c0d0e0f',
+        sharing: 'sharing',
       }),
     );
     new DmApp();

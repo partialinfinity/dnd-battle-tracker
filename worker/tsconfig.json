@@ -1,0 +1,15 @@
+{
+  // The Worker and its relay run in the Workers runtime, not the browser.
+  "compilerOptions": {
+    "strict": true,
+    "target": "es2022",
+    "lib": ["es2022"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"]
+  },
+  "include": ["./**/*.ts", "../src/sharing/battleId.ts", "../src/sharing/protocol.ts"]
+}

@@ -57,7 +57,7 @@ export default [
   importX.react,
   {
     // Flat config lints only .js, .mjs and .cjs unless told otherwise.
-    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -127,9 +127,17 @@ export default [
     },
   },
   {
-    files: ['*.config.{js,mjs,ts}', 'eslint.config.mjs'],
+    files: ['*.config.{js,mjs,ts,mts}', 'eslint.config.mjs'],
     languageOptions: {
       globals: globals.node,
+    },
+  },
+  {
+    // The Worker's runtime modules (cloudflare:workers, cloudflare:test) exist
+    // only inside the Workers runtime.
+    files: ['worker/**'],
+    rules: {
+      'import-x/no-unresolved': ['error', { ignore: ['^cloudflare:'] }],
     },
   },
   prettier,

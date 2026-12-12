@@ -71,9 +71,6 @@ export default {
   round: 0,
   ariaAnnouncements: [],
   errors: [],
-  battleCreated: false,
-  shareEnabled: true,
-  battleId: '123',
+  sharing: 'notShared',
   battleTrackerVersion: '5.0.0',
-  sharedTimestamp: null,
 };

@@ -37,9 +37,9 @@ export default defineConfig(({ mode }) => {
   // (vitest.setup.js), so a test can vary them.
   const define = {
     __BUILD_TIME__: JSON.stringify(Date.now()),
-    // Off in every build until the Sharing spec turns it on for the hosted
-    // build; the bundler drops the code it guards.
-    __SHARING__: JSON.stringify(false),
+    // On for the hosted build, off for the Offline Download, where the
+    // bundler drops the code it guards.
+    __SHARING__: JSON.stringify(!offline),
     __OFFLINE__: JSON.stringify(offline),
     __HOSTED_URL__: JSON.stringify(HOSTED_URL),
   };

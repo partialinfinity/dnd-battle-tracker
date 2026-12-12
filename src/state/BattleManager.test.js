@@ -1,9 +1,21 @@
-import { newBattleState, resetBattle, toggleSync } from './BattleManager';
+import {
+  newBattleState,
+  resetBattle,
+  startSharing,
+  suspendSharing,
+  resumeSharing,
+  stopSharing,
+} from './BattleManager';
 import { resetCreature } from './CreatureManager';
 import defaultState from '../../test/fixtures/battle';
 
 vi.mock('./CreatureManager');
 vi.mock('../../package.json', () => ({ default: { version: '1.0.0' } }));
+
+const sharedIdentity = {
+  battleId: 'QS2WP9G5QWVB',
+  battleSecret: '000102030405060708090a0b0c0d0e0f',
+};
 
 beforeEach(() => {
   resetCreature.mockClear();
@@ -19,11 +31,10 @@ describe('newBattleState', () => {
       round: 0,
       ariaAnnouncements: [],
       errors: [],
-      battleCreated: false,
-      shareEnabled: false,
       battleId: undefined,
+      battleSecret: undefined,
+      sharing: 'notShared',
       battleTrackerVersion: '1.0.0',
-      sharedTimestamp: null,
     };
 
     expect(newBattleState()).toEqual(expected);
@@ -66,51 +77,39 @@ describe('resetBattle', () => {
     expect(resetCreature).toHaveBeenCalledTimes(2);
   });
 
-  test('resets the battle state, keeping the battleId', () => {
-    const expected = {
-      battleId: '123',
-    };
-
-    expect(resetBattle(defaultState)).toMatchObject(expected);
-  });
-
-  test('resets the battle state, keeping share enabled', () => {
-    const state = { ...defaultState, shareEnabled: true };
-    const expected = { shareEnabled: true };
-    expect(resetBattle(state)).toMatchObject(expected);
-  });
-
-  test('resets the battle state, keeping battleCreated', () => {
-    const state = { ...defaultState, battleCreated: true };
-    const expected = { battleCreated: true };
-    expect(resetBattle(state)).toMatchObject(expected);
-  });
-
-  test('resets the battle state, keeping sharedTimestamp', () => {
-    const state = { ...defaultState, sharedTimestamp: 1743339621000 };
-    const expected = { sharedTimestamp: 1743339621000 };
-    expect(resetBattle(state)).toMatchObject(expected);
+  test('resets the battle state, keeping its Battle ID, secret and sharing state', () => {
+    const state = { ...defaultState, ...sharedIdentity, sharing: 'suspended' };
+    expect(resetBattle(state)).toMatchObject({ ...sharedIdentity, sharing: 'suspended' });
   });
 });
 
-describe('toggleSync', () => {
-  it('enables share if it is disabled', () => {
-    const state = {
-      ...defaultState,
-      shareEnabled: false,
-    };
-    expect(toggleSync(state)).toEqual({
-      ...state,
-      shareEnabled: true,
-      ariaAnnouncements: ['share enabled'],
-    });
+describe('sharing', () => {
+  const notShared = { ...defaultState, battleId: undefined, battleSecret: undefined };
+
+  it('starts sharing with a new Battle ID and secret when the Battle has none', () => {
+    const state = startSharing(notShared, sharedIdentity);
+    expect(state).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
+    expect(state.ariaAnnouncements).toEqual(['sharing started']);
   });
 
-  it('disables share if it is disabled', () => {
-    expect(toggleSync(defaultState)).toEqual({
-      ...defaultState,
-      shareEnabled: false,
-      ariaAnnouncements: ['share disabled'],
-    });
+  it('keeps the Battle ID and secret the Battle already has', () => {
+    const state = { ...defaultState, ...sharedIdentity, sharing: 'notShared' };
+    const other = { battleId: 'ZZZZZZZZZZZZ', battleSecret: 'ff'.repeat(16) };
+    expect(startSharing(state, other)).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
+  });
+
+  it('suspends and resumes on the same Battle ID', () => {
+    const sharing = startSharing(notShared, sharedIdentity);
+    const suspended = suspendSharing(sharing);
+    expect(suspended).toMatchObject({ ...sharedIdentity, sharing: 'suspended' });
+    expect(resumeSharing(suspended)).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
+  });
+
+  it('forgets the Battle ID and secret when sharing stops', () => {
+    const state = stopSharing(startSharing(notShared, sharedIdentity));
+    expect(state.sharing).toBe('notShared');
+    expect(state.battleId).toBeUndefined();
+    expect(state.battleSecret).toBeUndefined();
+    expect(state.ariaAnnouncements).toContain('sharing stopped');
   });
 });
