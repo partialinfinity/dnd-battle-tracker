@@ -22,6 +22,8 @@ module.exports = {
   rules: {
     'react/prop-types': 'off',
     'react/jsx-filename-extension': 'off',
+    // React 19 drops defaultProps on function components: use destructuring defaults.
+    'react/require-default-props': 'off',
     'no-unused-vars': [
       'error',
       {
