@@ -422,15 +422,14 @@
 }
 
 /* ---------- E: Banner + quiet rail ----------
-   A's banner and Up next tag carry the turn; a rail in the margin shows the
-   order, quieter than B's but still readable at a glance:
-   - a 2px line in a modest gutter, plain dots, no labels or icons;
-   - the part of the round already played is drawn in, in a tint of the accent;
-   - it fades gently with distance from the turn (--rail-alpha, set per card),
-     a little faster for Creatures already done, never below 35%;
+   A's banner carries the turn; a rail in the margin shows the order, quieter
+   than B's but readable at a glance:
+   - a 2px line in a modest gutter, plain dots, no icons; one label, Up next,
+     under the next Creature's ring;
+   - the part of the round already played is drawn in, in a tint of the accent,
+     with smaller dots than the Creatures still to come;
    - only the Active Creature's dot is in the full accent, joined to its banner
-     by a short tick so the rail and the banner read as one mark;
-   - hovering or focusing a card brings its part of the rail back to full. */
+     by a short tick so the rail and the banner read as one mark. */
 :root[data-proto-active='e'] {
   --qrail-w: 40px;
   --qrail-done: color-mix(in oklab, var(--accent) 55%, var(--border-strong));
@@ -445,9 +444,8 @@
     top: 0;
     bottom: 0;
     width: var(--qrail-w);
-    opacity: var(--rail-alpha, 1);
-    transition: opacity 300ms;
   }
+
   .proto-ac-qrail::before {
     content: '';
     position: absolute;
@@ -489,8 +487,8 @@
     box-sizing: border-box;
   }
   .proto-ac-qrail__done .proto-ac-qrail--node {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border: none;
     background: var(--qrail-done);
   }
@@ -589,10 +587,7 @@
   .creature-wrapper[data-health='down'] .creature-name {
     color: var(--text-muted);
   }
-  [data-turn]:hover .proto-ac-qrail,
-  [data-turn]:focus-within .proto-ac-qrail {
-    opacity: 1;
-  }
+
   @media (max-width: 825px) {
     --qrail-w: 30px;
   }

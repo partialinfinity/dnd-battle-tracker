@@ -174,31 +174,16 @@ const check = (
  * treatment. The card's aria-label already says "active creature", so these
  * are decoration for sighted users (screen readers get the label).
  */
-export function TurnMarker({
-  position,
-  distance,
-}: {
-  position: TurnPosition;
-  /** Cards from the Active Creature: negative above it, positive below. */
-  distance: number;
-}) {
+export function TurnMarker({ position }: { position: TurnPosition }) {
   const { variant } = useStore();
   if (!isPrototypeActive()) return null;
 
   if (variant === 'e') {
-    // A's banner and Up next tag, over a quiet rail that fades with distance
-    // from the turn. Cards still to come fade more slowly than those done.
+    // A's banner, over a quiet rail that carries the turn order and Up next.
     if (position === 'none') return null;
-    const steps = Math.abs(distance);
-    const fade = distance < 0 ? 0.15 : 0.1;
-    const alpha = Math.max(0.35, 1 - steps * fade);
     return (
       <>
-        <div
-          className={`proto-ac-qrail proto-ac-qrail__${position}`}
-          style={{ '--rail-alpha': alpha } as React.CSSProperties}
-          aria-hidden="true"
-        >
+        <div className={`proto-ac-qrail proto-ac-qrail__${position}`} aria-hidden="true">
           <span className="proto-ac-qrail--node" />
           {position === 'next' && (
             <span className="proto-ac-qrail--label">

@@ -93,7 +93,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
         const position = turnPosition(i, activeIndex, creatures.length);
         return (
           <div className="creature-scroll-effect" key={id} ref={refs[id]} data-turn={position}>
-            <TurnMarker position={position} distance={i - activeIndex} />
+            <TurnMarker position={position} />
             <CreatureWrapper
               creature={creature}
               selectedCreatures={selectedCreatures}
