@@ -16,7 +16,7 @@ process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
 const config: PlaywrightTestConfig = {
   testDir: './test',
   /* The smoke spec runs against a deployed address: see playwright.smoke.config.ts */
-  testIgnore: 'smoke.spec.js',
+  testIgnore: 'smoke.spec.ts',
   /* Maximum time one test can run for. */
   timeout: 30 * 1000,
   expect: {

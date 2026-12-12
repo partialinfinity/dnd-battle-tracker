@@ -156,7 +156,7 @@ Lint, formatting and types:
 
 TypeScript:
 
-- New code is TypeScript (`.ts`/`.tsx`), checked strictly. Existing `.js`/`.jsx` files are converted when they're next changed for another reason.
+- All code is TypeScript (`.ts`/`.tsx`), checked strictly. The one exception is `public/sw.js`, which browsers load as it is.
 - After renaming a file to `.ts`/`.tsx`, run the React 19 types codemod on it: `npx types-react-codemod@latest preset-19 <path>`, keeping every transform selected (it asks).
 - `npm run typecheck` uses TypeScript 7 (installed as `typescript7`). The `typescript` package is TypeScript 6's compatibility release, there only because typescript-eslint can't parse with TypeScript 7 yet, so `npx tsc` is TypeScript 6: use the script.
 - In VS Code, TypeScript 7 comes from the TypeScript Native Preview extension, which the workspace recommends. Once installed, switch it on (see the extension's page) to replace the built-in TypeScript language service. It runs its own bundled TypeScript 7, which can differ from `typescript7`, so `npm run typecheck` is the one CI trusts.

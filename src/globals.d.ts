@@ -1,5 +1,5 @@
-// Compile-time constants: vite.config.mjs `define`. Tests set them as globals
-// (vitest.setup.js).
+// Compile-time constants: vite.config.ts `define`. Tests set them as globals
+// (vitest.setup.ts).
 declare const __BUILD_TIME__: number | string | undefined;
 declare const __SHARING__: boolean;
 declare const __OFFLINE__: boolean;

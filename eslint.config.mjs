@@ -63,7 +63,7 @@ export default [
       sourceType: 'module',
       globals: {
         ...globals.browser,
-        // Compile-time constants: vite.config.mjs `define`.
+        // Compile-time constants: vite.config.ts `define`.
         __BUILD_TIME__: 'readonly',
         __SHARING__: 'readonly',
         __OFFLINE__: 'readonly',
@@ -84,7 +84,7 @@ export default [
   },
   {
     // Vitest globals for tests and their helpers (page objects, msw, setup).
-    files: ['**/*.test.{js,jsx,ts,tsx}', 'test-integration/**', 'vitest.setup.js'],
+    files: ['**/*.test.{js,jsx,ts,tsx}', 'test-integration/**', 'vitest.setup.ts'],
     languageOptions: {
       globals: vitest.environments.env.globals,
     },
@@ -102,10 +102,9 @@ export default [
     },
   },
   {
-    // Playwright specs and their fixture, run by Node as CommonJS.
-    files: ['test/**/*.spec.js', 'test/external-requests.js'],
+    // Playwright specs and their fixture, run by Node.
+    files: ['test/**/*.ts'],
     languageOptions: {
-      sourceType: 'commonjs',
       globals: globals.node,
     },
     rules: {

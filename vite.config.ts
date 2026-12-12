@@ -10,7 +10,7 @@ const HOSTED_URL = process.env.HOSTED_URL || 'https://dnd-battle-tracker.partial
 const OFFLINE_FILE = 'dnd-battle-tracker.html';
 
 // The single-file output is named after the HTML entry: rename it once written.
-function renameEntry(fileName) {
+function renameEntry(fileName: string) {
   return {
     name: 'rename-offline-entry',
     writeBundle({ dir }) {
@@ -23,7 +23,7 @@ function renameEntry(fileName) {
 function dropPublicFileLinks() {
   return {
     name: 'drop-public-file-links',
-    transformIndexHtml: (html) =>
+    transformIndexHtml: (html: string) =>
       html
         .replace(/\s*<link rel="manifest"[^>]*>/, '')
         .replace(/\s*<link rel="shortcut icon"[^>]*>/, ''),
@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
   const offline = mode === 'offline';
 
   // Compile-time constants. Tests set them as globals instead
-  // (vitest.setup.js), so a test can vary them.
+  // (vitest.setup.ts), so a test can vary them.
   const define = {
     __BUILD_TIME__: JSON.stringify(Date.now()),
     // On for the hosted build, off for the Offline Download, where the
@@ -66,7 +66,7 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       globals: true,
       include: ['src/**/*.test.{js,jsx,ts,tsx}', 'test-integration/**/*.test.{js,jsx,ts,tsx}'],
-      setupFiles: ['./vitest.setup.js'],
+      setupFiles: ['./vitest.setup.ts'],
       unstubGlobals: true,
     },
   };
