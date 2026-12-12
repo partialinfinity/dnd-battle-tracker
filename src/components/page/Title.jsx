@@ -54,13 +54,15 @@ function SubTitle({
     return `Player Session ${battleId}`;
   }
 
+  if (!__SHARING__) return null;
+
   return (<DungeonMasterSubTitle battleId={battleId} />);
 }
 
 export default function Title({
   shareEnabled, battleId, playerSession, error,
 }) {
-  const showSubtitle = error || shareEnabled || playerSession;
+  const showSubtitle = error || (__SHARING__ && shareEnabled) || playerSession;
 
   const titleClasses = `main-title ${showSubtitle ? 'main-title__short' : ''}`;
 

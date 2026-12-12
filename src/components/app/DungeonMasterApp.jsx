@@ -63,7 +63,6 @@ import {
   findCreatureWithError,
   battleHasErrors,
   dismissErrors,
-  updateErrors,
 } from '../../state/ErrorManager';
 import { getSpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
@@ -80,9 +79,7 @@ const DungeonMasterTips = lazy(async () => {
   }
 });
 
-function DungeonMasterApp({
-  state, setState, shareBattle, onlineError,
-}) {
+function DungeonMasterApp({ state, setState }) {
   const [spellList, setSpellList] = useState([]);
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
   const creaturesRef = useRef(null);
@@ -91,12 +88,8 @@ function DungeonMasterApp({
     setRulesSearchOpened((prev) => !prev);
   };
 
-  const updateBattle = (update, doShare = true) => (...args) => {
-    setState((prevState) => {
-      const newState = update(prevState, ...args);
-      if (doShare) return shareBattle(newState);
-      return newState;
-    });
+  const updateBattle = (update) => (...args) => {
+    setState((prevState) => update(prevState, ...args));
   };
 
   const hotKeyHandler = (e) => {
@@ -106,12 +99,12 @@ function DungeonMasterApp({
 
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
       e.preventDefault();
-      updateBattle(toggleRulesSearch, false)();
+      updateBattle(toggleRulesSearch)();
     }
   };
 
   const loadBattle = async (file) => {
-    const newState = shareBattle(await load(state, file));
+    const newState = await load(state, file);
     setState(newState);
   };
 
@@ -141,26 +134,22 @@ function DungeonMasterApp({
     return () => {};
   }, [selectedCreatureCount]);
 
-  useEffect(() => {
-    if (onlineError) updateBattle(updateErrors, false)('Error sharing battle with players. Try toggling share button.');
-  }, [onlineError]);
-
   const creatureManagement = {
     killCreature: updateBattle(killCreature),
     stabilizeCreature: updateBattle(stabilizeCreature),
     damageCreature: updateBattle(damageCreature),
     healCreature: updateBattle(healCreature),
     addHitPointsToCreature: updateBattle(addHitPointsToCreature),
-    addTemporaryHealthToCreature: updateBattle(addTemporaryHealthToCreature, false),
-    addArmorClassToCreature: updateBattle(addArmorClassToCreature, false),
+    addTemporaryHealthToCreature: updateBattle(addTemporaryHealthToCreature),
+    addArmorClassToCreature: updateBattle(addArmorClassToCreature),
     addInitiativeToCreature: updateBattle(addInitiativeToCreature),
     addTieBreakerToCreature: updateBattle(addTieBreakerToCreature),
     removeCreature: updateBattle(removeCreature),
     addNoteToCreature: updateBattle(addNoteToCreature),
     updateNoteForCreature: updateBattle(updateNoteForCreature),
     removeNoteFromCreature: updateBattle(removeNoteFromCreature),
-    lockCreature: updateBattle(lockCreature, false),
-    unlockCreature: updateBattle(unlockCreature, false),
+    lockCreature: updateBattle(lockCreature),
+    unlockCreature: updateBattle(unlockCreature),
     shareCreature: updateBattle(shareCreature),
     unshareCreature: updateBattle(unshareCreature),
     shareCreatureHitPoints: updateBattle(shareCreatureHitPoints),
@@ -170,14 +159,14 @@ function DungeonMasterApp({
     addSpell: updateBattle(addSpell),
     addSpellTotalUses: updateBattle(addSpellTotalUses),
     addSpellUses: updateBattle(addSpellUses),
-    toggleSelect: updateBattle(toggleSelect, false),
+    toggleSelect: updateBattle(toggleSelect),
   };
 
   const battleManagement = useMemo(() => ({
     toggleShare: updateBattle(toggleSync),
-    toggleRulesSearch: updateBattle(toggleRulesSearch, false),
+    toggleRulesSearch: updateBattle(toggleRulesSearch),
     resetBattle: updateBattle(resetBattle),
-    saveBattle: updateBattle(save, false),
+    saveBattle: updateBattle(save),
     loadBattle,
   }), [state]);
 
@@ -242,12 +231,12 @@ function DungeonMasterApp({
           toggleRulesSearch={toggleRulesSearch}
           onScrollActiveInitiative={onScrollActiveInitiative}
           selectedCreatureCount={selectedCreatureCount}
-          unselectAll={updateBattle(unselectAll, false)}
+          unselectAll={updateBattle(unselectAll)}
         />
         { errors && (
         <Errors
           errors={state.errors}
-          dismissErrors={updateBattle(dismissErrors, false)}
+          dismissErrors={updateBattle(dismissErrors)}
         />
         )}
         <AriaAnnouncements announcements={ariaAnnouncements} />
