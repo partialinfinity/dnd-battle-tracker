@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // One Worker serving the webpack build as static assets. It has no script yet:
+  // the Sharing spec adds `main`, a Durable Object (also under `previews`) and
+  // `assets.run_worker_first` for the relay path.
+  "name": "dnd-battle-tracker",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "./dist/",
+    // Unknown paths return the app with status 200.
+    "not_found_handling": "single-page-application"
+  },
+  // The docs disagree on the defaults, so both are set explicitly.
+  "workers_dev": true,
+  "preview_urls": true,
+  // Required for `wrangler preview`, even when empty.
+  "previews": {}
+}

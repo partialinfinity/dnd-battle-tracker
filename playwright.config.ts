@@ -12,6 +12,8 @@ import { devices } from '@playwright/test';
  */
 const config: PlaywrightTestConfig = {
   testDir: './test',
+  /* The smoke spec runs against a deployed address: see playwright.smoke.config.ts */
+  testIgnore: 'smoke.spec.js',
   /* Maximum time one test can run for. */
   timeout: 30 * 1000,
   expect: {

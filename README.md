@@ -1,4 +1,4 @@
-# [D&D Battle Tracker](http://dndbattletracker.com/)
+# [D&D Battle Tracker](https://dnd-battle-tracker.partial.workers.dev/)
 
 D&D Battle Tracker is an initiative and combat tracker tool for Dungeons & Dragons 5th Edition (D&D 5e). Track the initiative and status of all creatures involved in combat with this D&D combat tracker!
 
@@ -10,7 +10,7 @@ Feature ideas and general feedback welcome on [Ko-fi](https://ko-fi.com/paulbod)
 
 The D&D Battle Tracker is a web application designed to run in a browser but does not require an internet connection.
 
-First, [access the live D&D Battle Tracker](http://dndbattletracker.com/). The application will then be saved in your browser for offline use. If your mobile or desktop browser supports it you can install the Battle Tracker as a [Progressive Web App](https://support.google.com/chrome/answer/9658361?hl=en-GB&co=GENIE.Platform%3DDesktop) on your device so you can easily access it whenever you need to.
+First, [access the live D&D Battle Tracker](https://dnd-battle-tracker.partial.workers.dev/). The application will then be saved in your browser for offline use. If your mobile or desktop browser supports it you can install the Battle Tracker as a [Progressive Web App](https://support.google.com/chrome/answer/9658361?hl=en-GB&co=GENIE.Platform%3DDesktop) on your device so you can easily access it whenever you need to.
 
 You can also download a specific release of D&D Battle Tracker below and open it in your favourite browser. This will be necessary if you have downloaded an in-progress battle that is no longer compatible with the live application:
 
@@ -140,13 +140,19 @@ End to end tests:
 
 ## Deployment Pipeline
 
-- Following a Continuous Integration workflow, all commits to `master` will trigger the execution of automated tests and a build of the project
-- Commits to `master` that successfully pass the CI step will result in the build artefact being deployed to the [staging environment](https://github.com/Paul-Ladyman/dnd-battle-tracker/deployments/activity_log?environment=staging)
-- Commits to `master` that include a change in the package version and have successfully passed the CI and stage deploy steps will be deployed to the [production environment](https://github.com/Paul-Ladyman/dnd-battle-tracker/deployments/activity_log?environment=production)
-- In this way, a Continuous Delivery workflow can be followed by increasing the version in the same commit as the code is modified. If a manual testing step is called for, the version can be left as it is and the change tested on the stage environment. A version change can then be committed seperately to promote the change to production
-- Each version successfully deployed to production results in a Github release being created with the build artefact `dnd-battle-tracker.html` attached. This ensures the current version of the project can be easily downloaded for use offline and all previous versions are available
+The app is a Cloudflare Worker serving the build as static assets (`wrangler.jsonc`), deployed from GitHub Actions:
+
+- **Checks** (`checks.yml`) runs lint and unit tests, a build and the e2e suite. The PR and Deploy workflows both call it.
+- **PR** (`pr.yml`): every pull request to `main` runs the checks. A pull request from this repo (not from a fork or Dependabot) also gets a preview at `https://pr-<number>-dnd-battle-tracker.partial.workers.dev`, as soon as the build succeeds. The address is posted once as a PR comment, and later pushes update the same preview. A smoke test runs against it after each deploy.
+- **Preview cleanup** (`preview-cleanup.yml`) deletes the preview when the pull request is merged or closed.
+- **Deploy** (`deploy.yml`): every push to `main` runs the checks, then deploys [production](https://github.com/partialinfinity/dnd-battle-tracker/deployments/activity_log?environment=production), one deploy at a time, and smoke tests it.
+
+To smoke test a deployed address by hand:
+
+     $ SMOKE_BASE_URL=<address> npm run test:smoke
 
 ### Dependabot
 
-- The project's dependencies are automatically kept up to date using Dependabot, which creates pull requests for each update
-- Commits to pull requests also trigger the CI step of the pipeline and this step must execute successfully before the PR can be merged
+- Dependabot keeps npm dependencies and GitHub Actions up to date monthly. Minor and patch npm updates are grouped into one pull request
+- Dependabot pull requests run the checks like any other, but get no preview
+- Branch protection on `main` requires the checks to pass before a pull request can be merged
