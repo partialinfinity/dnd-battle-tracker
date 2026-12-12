@@ -6,7 +6,7 @@ vi.mock('../../src/util/fileSystem');
 
 beforeEach(() => {
   vi.resetAllMocks();
-  FileSystem.isSaveSupported.mockReturnValue(true);
+  vi.mocked(FileSystem.isSaveSupported).mockReturnValue(true);
 });
 
 describe('Load battle', () => {
@@ -18,7 +18,7 @@ describe('Load battle', () => {
   });
 
   test('loads the battle', async () => {
-    FileSystem.load.mockResolvedValue(JSON.stringify(defaultState));
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(defaultState));
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.loadBattle();
@@ -26,7 +26,7 @@ describe('Load battle', () => {
   });
 
   test('is not displayed if the browser does not support loading', async () => {
-    FileSystem.isSaveSupported.mockReturnValue(false);
+    vi.mocked(FileSystem.isSaveSupported).mockReturnValue(false);
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.assertMenuItemNotVisible('Load battle');

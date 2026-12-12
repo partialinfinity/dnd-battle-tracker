@@ -1,61 +1,63 @@
+import type { UserEvent } from '@testing-library/user-event';
 import { screen, getByRole, queryByRole, findByRole } from '@testing-library/react';
 
 export default class MenuTool {
-  constructor(user) {
+  user: UserEvent;
+  constructor(user: UserEvent) {
     this.user = user;
   }
 
-  async lockCreature(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async lockCreature(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const lockTool = await findByRole(toolMenu, 'button', { name: `Lock ${name}` });
     return this.user.click(lockTool);
   }
 
-  async unlockCreature(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async unlockCreature(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const lockTool = await findByRole(toolMenu, 'button', { name: `Unlock ${name}` });
     return this.user.click(lockTool);
   }
 
-  async shareCreature(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async shareCreature(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Share ${name}` });
     return this.user.click(shareTool);
   }
 
-  async unshareCreature(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async unshareCreature(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Unshare ${name}` });
     return this.user.click(shareTool);
   }
 
-  async shareHP(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async shareHP(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Share ${name} HP` });
     return this.user.click(shareTool);
   }
 
-  async unshareHP(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async unshareHP(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Unshare ${name} HP` });
     return this.user.click(shareTool);
   }
 
-  async removeCreature(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async removeCreature(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const removeTool = await findByRole(toolMenu, 'button', { name: `remove ${name}` });
     return this.user.click(removeTool);
   }
 
-  async assertCreatureStatBlockLink(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertCreatureStatBlockLink(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const link = getByRole(toolMenu, 'link', { name: 'Stat Block' });
     expect(link).toBeVisible();
@@ -63,8 +65,8 @@ export default class MenuTool {
     return expect(link).toHaveAttribute('href', expectedHref);
   }
 
-  async assertCreatureSearchLink(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertCreatureSearchLink(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const link = getByRole(toolMenu, 'link', { name: `Search ${name} on D&D Beyond` });
     expect(link).toBeVisible();
@@ -72,91 +74,91 @@ export default class MenuTool {
     return expect(link).toHaveAttribute('href', expectedHref);
   }
 
-  async assertNoCreatureSearchLink(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertNoCreatureSearchLink(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const link = queryByRole(toolMenu, 'link', { name: `Search ${name} on D&D Beyond` });
     expect(link).toBeNull();
   }
 
-  async assertNoCreatureStatBlockLink(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertNoCreatureStatBlockLink(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const link = queryByRole(toolMenu, 'link', { name: 'Stat Block' });
     expect(link).toBeNull();
   }
 
-  async assertCreatureUnlocked(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertCreatureUnlocked(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const lockTool = await findByRole(toolMenu, 'button', { name: `Lock ${name}` });
     expect(lockTool).toBeVisible();
     expect(lockTool).toHaveAttribute('aria-pressed', 'false');
   }
 
-  async assertCreatureLocked(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertCreatureLocked(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const lockTool = await findByRole(toolMenu, 'button', { name: `Unlock ${name}` });
     expect(lockTool).toBeVisible();
     expect(lockTool).toHaveAttribute('aria-pressed', 'true');
   }
 
-  async assertCreatureNotShared(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertCreatureNotShared(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Share ${name}` });
     expect(shareTool).toBeVisible();
     expect(shareTool).toHaveAttribute('aria-pressed', 'false');
   }
 
-  async assertCreatureShared(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertCreatureShared(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Unshare ${name}` });
     expect(shareTool).toBeVisible();
     expect(shareTool).toHaveAttribute('aria-pressed', 'true');
   }
 
-  async assertHPNotShared(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertHPNotShared(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Share ${name} HP` });
     expect(shareTool).toBeVisible();
     expect(shareTool).toHaveAttribute('aria-pressed', 'false');
   }
 
-  async assertHPShared(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertHPShared(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Unshare ${name} HP` });
     expect(shareTool).toBeVisible();
     expect(shareTool).toHaveAttribute('aria-pressed', 'true');
   }
 
-  async assertCreatureShareDisabled(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertCreatureShareDisabled(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Unshare ${name}` });
     expect(shareTool).toHaveAttribute('aria-disabled', 'true');
   }
 
-  async assertCreatureShareEnabled(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertCreatureShareEnabled(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const shareTool = await findByRole(toolMenu, 'button', { name: `Share ${name}` });
     expect(shareTool).toHaveAttribute('aria-disabled', 'false');
   }
 
-  async assertRemoveCreatureDisabled(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertRemoveCreatureDisabled(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const removeTool = await findByRole(toolMenu, 'button', { name: `remove ${name}` });
     expect(removeTool).toHaveAttribute('aria-disabled', 'true');
   }
 
-  async assertRemoveCreatureFocused(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertRemoveCreatureFocused(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 
     const removeTool = await findByRole(toolMenu, 'button', { name: `remove ${name}` });
     expect(removeTool).toHaveFocus();

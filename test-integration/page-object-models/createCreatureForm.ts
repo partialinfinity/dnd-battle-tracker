@@ -1,3 +1,4 @@
+import type { UserEvent } from '@testing-library/user-event';
 import { screen, findByText, fireEvent, waitFor, getAllByRole } from '@testing-library/react';
 
 function findSrdSearch() {
@@ -5,7 +6,8 @@ function findSrdSearch() {
 }
 
 export default class CreateCreatureForm {
-  constructor(user) {
+  user: UserEvent;
+  constructor(user: UserEvent) {
     this.user = user;
   }
 
@@ -51,40 +53,42 @@ export default class CreateCreatureForm {
     return this.user.type(quantityField, '{enter}');
   }
 
-  async enterCreatureName(name) {
+  async enterCreatureName(name: string) {
     const nameField = await screen.findByText('Creature Name');
     return this.user.type(nameField, name);
   }
 
-  async enterInitiative(initiative) {
+  async enterInitiative(initiative: string) {
     const initiativeField = await screen.findByRole('textbox', {
       name: 'create creature form. Initiative (optional)',
     });
     return this.user.type(initiativeField, initiative);
   }
 
-  async enterHp(hp) {
+  async enterHp(hp: string) {
     const hpField = await this.findHpField();
     return this.user.type(hpField, hp);
   }
 
-  async enterAc(ac) {
+  async enterAc(ac: string) {
     const acField = await screen.findByRole('spinbutton', {
       name: 'create creature form. AC (optional)',
     });
     return this.user.type(acField, ac);
   }
 
-  async enterQuantity(quantity) {
+  async enterQuantity(quantity: string) {
     const quantityField = await screen.findByText('Quantity');
     await this.user.type(quantityField, '{backspace}');
     await this.user.type(quantityField, '{delete}');
     await this.user.type(quantityField, quantity);
   }
 
-  async navigateToCreatureByKeyboard(nameText) {
+  async navigateToCreatureByKeyboard(nameText: string) {
     const srdSearch = await findSrdSearch();
-    const creatures = screen.queryByRole('listbox', { name: 'Creature search results' });
+    const creatures = screen.queryByRole('listbox', {
+      name: 'Creature search results',
+    }) as HTMLElement;
     const creatureNodes = creatures.childNodes;
     const creatureIndex = Array.from(creatureNodes).findIndex(
       (node) => node.textContent === nameText,
@@ -100,9 +104,11 @@ export default class CreateCreatureForm {
     return Promise.all(promises);
   }
 
-  async selectSrdCreature(name) {
+  async selectSrdCreature(name: string) {
     await this.enterCreatureName(name);
-    const creatures = screen.queryByRole('listbox', { name: 'Creature search results' });
+    const creatures = screen.queryByRole('listbox', {
+      name: 'Creature search results',
+    }) as HTMLElement;
     const creature = await findByText(creatures, name);
     return this.user.click(creature);
   }
@@ -110,7 +116,7 @@ export default class CreateCreatureForm {
   async selectHpRoll() {
     const hpDropdown = await this.findHpField();
     await this.user.click(hpDropdown);
-    const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' });
+    const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' }) as HTMLElement;
     const hpRoll = getAllByRole(hpOptions, 'option')[1];
     return this.user.click(hpRoll);
   }
@@ -118,7 +124,7 @@ export default class CreateCreatureForm {
   async selectHpAverage() {
     const hpDropdown = await this.findHpField();
     await this.user.click(hpDropdown);
-    const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' });
+    const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' }) as HTMLElement;
     const hpRoll = getAllByRole(hpOptions, 'option')[0];
     return this.user.click(hpRoll);
   }
@@ -138,15 +144,17 @@ export default class CreateCreatureForm {
     return this.user.click(hpDropdown);
   }
 
-  async addSrdCreature(name) {
+  async addSrdCreature(name: string) {
     await this.enterCreatureName(name);
-    const creatures = screen.queryByRole('listbox', { name: 'Creature search results' });
+    const creatures = screen.queryByRole('listbox', {
+      name: 'Creature search results',
+    }) as HTMLElement;
     const creature = await findByText(creatures, name);
     await this.user.click(creature);
     return this.submitCreature();
   }
 
-  async selectSrdCreatureByKeyboard(name) {
+  async selectSrdCreatureByKeyboard(name: string) {
     await this.enterCreatureName(name);
     await this.navigateToCreatureByKeyboard(name);
     const srdSearch = await findSrdSearch();
@@ -177,7 +185,15 @@ export default class CreateCreatureForm {
     return this.user.click(hpRollButton);
   }
 
-  async addCreature(name, initiative, hp, quantity, rollEachInitiative, rollEachHp, ac) {
+  async addCreature(
+    name: string,
+    initiative?: string | null,
+    hp?: string | null,
+    quantity?: string | null,
+    rollEachInitiative?: boolean | null,
+    rollEachHp?: boolean | null,
+    ac?: string | null,
+  ) {
     await this.enterCreatureName(name);
 
     if (initiative) {
@@ -210,7 +226,7 @@ export default class CreateCreatureForm {
     return this.submitCreature();
   }
 
-  async typeName(name) {
+  async typeName(name: string) {
     const srdSearch = await findSrdSearch();
     return this.user.type(srdSearch, name);
   }
@@ -270,69 +286,69 @@ export default class CreateCreatureForm {
     expect(names).toBe(null);
   }
 
-  async assertHpOptionExists(hp) {
-    const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' });
+  async assertHpOptionExists(hp: string | number) {
+    const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' }) as HTMLElement;
     const option = await findByText(hpOptions, hp);
     return expect(option).toBeVisible();
   }
 
-  assertHpOptionsLength(length) {
-    const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' });
+  assertHpOptionsLength(length: number) {
+    const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' }) as HTMLElement;
     expect(hpOptions.childElementCount).toBe(length);
   }
 
-  async assertCreatureSelected(nameText) {
-    const names = screen.queryByRole('listbox', { name: 'Creature search results' });
+  async assertCreatureSelected(nameText: string) {
+    const names = screen.queryByRole('listbox', { name: 'Creature search results' }) as HTMLElement;
     const name = await findByText(names, nameText);
     return expect(name).toHaveAttribute('aria-selected', 'true');
   }
 
-  async assertCreatureNotSelected(nameText) {
-    const names = screen.queryByRole('listbox', { name: 'Creature search results' });
+  async assertCreatureNotSelected(nameText: string) {
+    const names = screen.queryByRole('listbox', { name: 'Creature search results' }) as HTMLElement;
     const name = await findByText(names, nameText);
     return expect(name).toHaveAttribute('aria-selected', 'false');
   }
 
-  async assertCreatureExists(nameText) {
-    const names = screen.queryByRole('listbox', { name: 'Creature search results' });
+  async assertCreatureExists(nameText: string) {
+    const names = screen.queryByRole('listbox', { name: 'Creature search results' }) as HTMLElement;
     const name = await findByText(names, nameText);
     return expect(name).toBeVisible();
   }
 
-  assertCreaturesLength(length) {
-    const names = screen.queryByRole('listbox', { name: 'Creature search results' });
+  assertCreaturesLength(length: number) {
+    const names = screen.queryByRole('listbox', { name: 'Creature search results' }) as HTMLElement;
     expect(names.childElementCount).toBe(length);
   }
 
-  async assertName(name) {
+  async assertName(name: string) {
     const srdSearch = await findSrdSearch();
     await waitFor(() => expect(srdSearch).toHaveDisplayValue(name));
   }
 
-  async assertHp(hp) {
+  async assertHp(hp: string | number) {
     const hpField = await this.findHpField();
-    await waitFor(() => expect(hpField).toHaveDisplayValue(hp));
+    await waitFor(() => expect(hpField).toHaveDisplayValue(String(hp)));
   }
 
-  async assertInitiative(initiative) {
+  async assertInitiative(initiative: string | number) {
     const initiativeField = await screen.findByLabelText('Initiative (optional)');
-    await waitFor(() => expect(initiativeField).toHaveDisplayValue(initiative));
+    await waitFor(() => expect(initiativeField).toHaveDisplayValue(String(initiative)));
   }
 
-  async assertAc(ac) {
+  async assertAc(ac: string | number) {
     const acField = await screen.findByLabelText('AC (optional)');
-    await waitFor(() => expect(acField).toHaveDisplayValue(ac));
+    await waitFor(() => expect(acField).toHaveDisplayValue(String(ac)));
   }
 
   async assertInvalid() {
     const hpField = await this.findHpField();
-    const form = hpField.closest('form');
+    const form = hpField.closest('form')!;
     expect(form.checkValidity()).toBe(false);
   }
 
   async assertValid() {
     const hpField = await this.findHpField();
-    const form = hpField.closest('form');
+    const form = hpField.closest('form')!;
     expect(form.checkValidity()).toBe(true);
   }
 }

@@ -24,14 +24,13 @@ import Errors from '../error/Errors';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import BattleManagerContext from './BattleManagerContext';
 import { findCreatureWithError, battleHasErrors, dismissErrors } from '../../state/ErrorManager';
-import { getSpellList } from '../../domain/spellcasting';
+import { getSpellList, SpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
 import Loading from './Loading';
 import ViewSwitcher from '../view/ViewSwitcher';
 import InitiativeView from '../view/InitiativeView';
 import ViewError from '../view/ViewError';
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
-import { SpellList } from '../../domain/spellcasting';
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
 

@@ -1,3 +1,4 @@
+import { partialCreature } from '../../test/fixtures/partialCreature';
 import {
   killCreature,
   stabilizeCreature,
@@ -27,22 +28,27 @@ import {
   unshareCreature,
   shareCreatureHitPoints,
   unshareCreatureHitPoints,
+  type CreatureStats,
 } from './CreatureManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import defaultState from '../../test/fixtures/battle';
 import { monsterUrlFrom5eApiIndex } from '../client/dndBeyond';
 import { maxSpellSlots } from '../domain/spellcasting';
+import type { Battle, Condition, SpellLevel } from '../domain/types';
 
 vi.mock('./ConditionsManager');
 vi.mock('../client/dndBeyond');
 
-const unconsciousCondition = [{ text: 'Unconscious' }];
+// Monster stats as the 5e API sends them, malformed ones included.
+const creatureStats = (fields: object) => fields as CreatureStats;
+
+const unconsciousCondition = [{ text: 'Unconscious' }] as Condition[];
 
 beforeEach(() => {
   vi.resetAllMocks();
-  addCondition.mockReturnValue(unconsciousCondition);
-  removeCondition.mockReturnValue([]);
-  monsterUrlFrom5eApiIndex.mockReturnValue('https://www.dndbeyond.com/monsters/goblin');
+  vi.mocked(addCondition).mockReturnValue(unconsciousCondition);
+  vi.mocked(removeCondition).mockReturnValue([]);
+  vi.mocked(monsterUrlFrom5eApiIndex).mockReturnValue('https://www.dndbeyond.com/monsters/goblin');
 });
 
 describe('toggleSelect', () => {
@@ -52,7 +58,7 @@ describe('toggleSelect', () => {
   });
 
   it('adds an aria announcement when a creature is unselected', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -68,7 +74,7 @@ describe('toggleSelect', () => {
   });
 
   it('sets the creature as focused when it is unselected', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -87,7 +93,7 @@ describe('toggleSelect', () => {
   });
 
   it('does not set the creature as focused when it is the last to be unselected', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -110,7 +116,7 @@ describe('killCreature', () => {
   });
 
   it('adds an aria announcement for multiple selected creatures', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -136,7 +142,7 @@ describe('stabilizeCreature', () => {
   });
 
   it('adds an aria announcement for multiple selected creatures', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -161,7 +167,7 @@ describe('damageCreature', () => {
   });
 
   it('does nothing to an already dead creature without temporary health points', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -178,7 +184,7 @@ describe('damageCreature', () => {
   });
 
   it('does nothing to an already dead creature with 0 temporary health points', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -200,7 +206,7 @@ describe('damageCreature', () => {
   });
 
   it('removes health points from a creature', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -217,7 +223,7 @@ describe('damageCreature', () => {
   });
 
   it('removes temporary health points first', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -236,7 +242,7 @@ describe('damageCreature', () => {
   });
 
   it('removes all temporary health points before health points', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -255,7 +261,7 @@ describe('damageCreature', () => {
   });
 
   it('removes health points once temporary health points are down to 0', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -275,7 +281,7 @@ describe('damageCreature', () => {
   });
 
   it('removes health points if temporary health points are already 0', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -287,7 +293,7 @@ describe('damageCreature', () => {
       ],
     };
 
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -307,7 +313,7 @@ describe('damageCreature', () => {
   });
 
   it('kills a creature with temporary health if enough damage is done', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -329,7 +335,7 @@ describe('damageCreature', () => {
   });
 
   it('removes temporary health points from an already dead creature', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -362,7 +368,7 @@ describe('damageCreature', () => {
   });
 
   it('kills a creature if it drops to 0 health points', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -381,7 +387,7 @@ describe('damageCreature', () => {
   });
 
   it('kills a creature and sets its HP to 0 if it drops below 0 health points', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -406,7 +412,7 @@ describe('healCreature', () => {
   });
 
   it('does nothing to a fully healed creature', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ["healed Goblin #1 by 5. Goblin #1's health is 10"],
     };
@@ -418,7 +424,7 @@ describe('healCreature', () => {
   });
 
   it('adds health points to a creature', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -430,7 +436,7 @@ describe('healCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ["healed Goblin #1 by 5. Goblin #1's health is 10"],
     };
@@ -439,7 +445,7 @@ describe('healCreature', () => {
   });
 
   it("does not exceed a creature's maximum health points", () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -451,7 +457,7 @@ describe('healCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ["healed Goblin #1 by 10. Goblin #1's health is 10"],
     };
@@ -460,7 +466,7 @@ describe('healCreature', () => {
   });
 
   it('stabilizes a creature if it was dead and removes the unconscious condition', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -474,7 +480,7 @@ describe('healCreature', () => {
       ],
     };
 
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -494,7 +500,7 @@ describe('healCreature', () => {
   });
 
   it('heals a stable creature and removes the unconscious condition', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -507,7 +513,7 @@ describe('healCreature', () => {
       ],
     };
 
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -526,7 +532,7 @@ describe('healCreature', () => {
   });
 
   it('does not remove the unconscious condition if the creature was not dead', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -539,7 +545,7 @@ describe('healCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -668,12 +674,12 @@ describe('createCreature', () => {
     expect(creature).toEqual(expectedCreature);
   });
 
-  test.each([[0], [-1]])("it sets a creature's HP to 1 if it is 0 or less", (hp) => {
-    const creature = {
+  test.each([[0], [-1]])("it sets a creature's HP to 1 if it is 0 or less", (hp: number) => {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: hp,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     expect(createdCreature.healthPoints).toBe(1);
     expect(createdCreature.maxHealthPoints).toBe(1);
@@ -681,24 +687,24 @@ describe('createCreature', () => {
 
   test("it adds a statBlock URL if the creature's stats include its index", () => {
     const stats = { index: 'goblin' };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     expect(createdCreature.statBlock).toEqual('https://www.dndbeyond.com/monsters/goblin');
   });
 
   test('it maps the dnd5eapi index to a valid D&D Beyond URL', () => {
     const stats = { index: 'goblin' };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     createCreature(1, creature);
     expect(monsterUrlFrom5eApiIndex).toHaveBeenCalledWith('goblin');
   });
@@ -717,12 +723,12 @@ describe('createCreature', () => {
         },
       ],
     };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     const expectedSlots = {
       '1st': 4,
@@ -764,12 +770,12 @@ describe('createCreature', () => {
         },
       ],
     };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     const expectedSpells = {
       spellname1: {
@@ -809,12 +815,12 @@ describe('createCreature', () => {
         },
       ],
     };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     expect(createdCreature.spells).toEqual({});
   });
@@ -834,12 +840,12 @@ describe('createCreature', () => {
         },
       ],
     };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     expect(createdCreature.spells).toEqual({});
   });
@@ -852,12 +858,12 @@ describe('createCreature', () => {
         },
       ],
     };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     expect(createdCreature.totalSpellSlots).toBeNull();
   });
@@ -866,12 +872,12 @@ describe('createCreature', () => {
     const stats = {
       special_abilities: [{}],
     };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     expect(createdCreature.totalSpellSlots).toBeNull();
   });
@@ -880,12 +886,12 @@ describe('createCreature', () => {
     const stats = {
       special_abilities: {},
     };
-    const creature = {
+    const creature = creatureStats({
       name: 'name',
       initiative: { result: 13 },
       healthPoints: 10,
       stats,
-    };
+    });
     const createdCreature = createCreature(1, creature);
     expect(createdCreature.totalSpellSlots).toBeNull();
   });
@@ -904,7 +910,7 @@ describe('createCreature', () => {
 
 describe('addNoteToCreature', () => {
   it('adds a note to a creature including an ID and application round and time', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       round: 2,
     };
@@ -946,7 +952,7 @@ describe('addNoteToCreature', () => {
       appliedAtSeconds: 0,
       id: 4,
     };
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -995,7 +1001,7 @@ describe('addNoteToCreature', () => {
       appliedAtSeconds: 0,
       id: 4,
     };
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1032,7 +1038,7 @@ describe('addNoteToCreature', () => {
   });
 
   it('adds a note as a condition to a creature if isCondition is true', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       round: 2,
     };
@@ -1071,7 +1077,7 @@ describe('updateNoteForCreature', () => {
       appliedAtSeconds: 6,
       id: 1,
     };
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1089,7 +1095,7 @@ describe('updateNoteForCreature', () => {
       ...note2,
       text: 'new value',
     };
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1123,7 +1129,7 @@ describe('removeNoteFromCreature', () => {
       appliedAtSeconds: 6,
       id: 0,
     };
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1135,7 +1141,7 @@ describe('removeNoteFromCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['note removed from Goblin #1'],
     };
@@ -1152,7 +1158,7 @@ describe('removeNoteFromCreature', () => {
       appliedAtSeconds: 6,
       id: 0,
     };
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1172,7 +1178,7 @@ describe('removeNoteFromCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1204,7 +1210,7 @@ describe('removeNoteFromCreature', () => {
       appliedAtSeconds: 6,
       id: 0,
     };
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1216,7 +1222,7 @@ describe('removeNoteFromCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['note removed from Goblin #1'],
     };
@@ -1231,9 +1237,9 @@ describe('removeNoteFromCreature', () => {
       text: 'blinded',
       appliedAtRound: 2,
       appliedAtSeconds: 6,
-    };
+    } as Condition;
 
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1245,7 +1251,7 @@ describe('removeNoteFromCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['blinded condition removed from Goblin #1'],
     };
@@ -1260,7 +1266,7 @@ describe('removeNoteFromCreature', () => {
 
 describe('addHitPointsToCreature', () => {
   it('adds hp to a creature that does not already have it', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -1279,7 +1285,7 @@ describe('addHitPointsToCreature', () => {
   });
 
   it('sets hp to 0 if creature is dead', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -1312,7 +1318,7 @@ describe('addHitPointsToCreature', () => {
   it("updates a creature's hp if it is on full hp and the max hp increases", () => {
     const result = addHitPointsToCreature(defaultState, 1, 30);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1329,7 +1335,7 @@ describe('addHitPointsToCreature', () => {
   });
 
   it("updates a creature's hp if it is on less than full hp and the max hp increases", () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1343,7 +1349,7 @@ describe('addHitPointsToCreature', () => {
 
     const result = addHitPointsToCreature(state, 1, 20);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1362,7 +1368,7 @@ describe('addHitPointsToCreature', () => {
   it("updates a creature's hp if it is on full hp and the max hp decreases", () => {
     const result = addHitPointsToCreature(defaultState, 1, 5);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1379,7 +1385,7 @@ describe('addHitPointsToCreature', () => {
   });
 
   it("updates a creature's hp if it is on less than full hp and the max hp decreases below it", () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1393,7 +1399,7 @@ describe('addHitPointsToCreature', () => {
 
     const result = addHitPointsToCreature(state, 1, 2);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1410,7 +1416,7 @@ describe('addHitPointsToCreature', () => {
   });
 
   it("updates a creature's hp if it is on less than full hp and the max hp decreases whilst staying above it", () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1424,7 +1430,7 @@ describe('addHitPointsToCreature', () => {
 
     const result = addHitPointsToCreature(state, 1, 7);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1443,7 +1449,7 @@ describe('addHitPointsToCreature', () => {
   it('does nothing to a creature if it is on full hp and the max hp stays the same', () => {
     const result = addHitPointsToCreature(defaultState, 1, 10);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ["Goblin #1's hp is 10, max hp is 10"],
     };
@@ -1451,7 +1457,7 @@ describe('addHitPointsToCreature', () => {
   });
 
   it('does nothing to a creature if it is on less than full hp and the max hp stays the same', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1485,7 +1491,7 @@ describe('addHitPointsToCreature', () => {
 
 describe('addArmorClassToCreature', () => {
   it('adds an armor class to a creature that does not already have it', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -1503,7 +1509,7 @@ describe('addArmorClassToCreature', () => {
   });
 
   it('overrides the armor class of a creature that already has it', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1521,7 +1527,7 @@ describe('addArmorClassToCreature', () => {
   });
 
   it('allows an armor class of 0 to be added to a creature', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -1546,7 +1552,7 @@ describe('addArmorClassToCreature', () => {
 
 describe('addTemporaryHealthToCreature', () => {
   it('adds temporary health to a creature that does not already have it', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -1564,7 +1570,7 @@ describe('addTemporaryHealthToCreature', () => {
   });
 
   it('overrides temporary health for a creature that already has it', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1582,7 +1588,7 @@ describe('addTemporaryHealthToCreature', () => {
   });
 
   it('allows 0 temporary health to be added to a creature', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -1607,7 +1613,7 @@ describe('addTemporaryHealthToCreature', () => {
 
 describe('addInitiativeToCreature', () => {
   it('adds initiative to a creature that does not already have it', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1619,7 +1625,7 @@ describe('addInitiativeToCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1638,7 +1644,7 @@ describe('addInitiativeToCreature', () => {
   });
 
   it("adds initiative to a creature who's initiative is currently null", () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1651,7 +1657,7 @@ describe('addInitiativeToCreature', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1671,7 +1677,7 @@ describe('addInitiativeToCreature', () => {
 
   it("modifies a creature's initiative", () => {
     const result = addInitiativeToCreature(defaultState, 1, 30);
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1688,7 +1694,7 @@ describe('addInitiativeToCreature', () => {
   });
 
   it('does nothing to a creature if it is active', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       activeCreature: 0,
     };
@@ -1700,7 +1706,7 @@ describe('addInitiativeToCreature', () => {
 
 describe('addTieBreakerToCreature', () => {
   it('adds a tie breaker to a creature that does not already have it', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -1712,7 +1718,7 @@ describe('addTieBreakerToCreature', () => {
       ],
     };
     const result = addTieBreakerToCreature(state, 0, 1);
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -1729,7 +1735,7 @@ describe('addTieBreakerToCreature', () => {
   });
 
   it("adds a tie breaker to a creature who's tie breaker is currently null", () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1748,7 +1754,7 @@ describe('addTieBreakerToCreature', () => {
 
   it("modifies a creature's tie breaker", () => {
     const result = addTieBreakerToCreature(defaultState, 1, 2);
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1764,7 +1770,7 @@ describe('addTieBreakerToCreature', () => {
   });
 
   it('does nothing to a creature if it is active', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       activeCreature: 0,
     };
@@ -1781,7 +1787,7 @@ describe('lockCreature', () => {
   });
 
   it('adds an aria announcement for multiple selected creatures when one is locked', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1807,7 +1813,7 @@ describe('unlockCreature', () => {
   });
 
   it('adds an aria announcement for multiple selected creatures when one is unlocked', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1833,7 +1839,7 @@ describe('shareCreature', () => {
   });
 
   it('adds an aria announcement for multiple selected creatures when one is shared', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1859,7 +1865,7 @@ describe('unshareCreature', () => {
   });
 
   it('adds an aria announcement for multiple selected creatures when one is unshared', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1885,7 +1891,7 @@ describe('shareCreatureHitPoints', () => {
   });
 
   it("adds an aria announcement for multiple selected creatures when one's HP is shared", () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1911,7 +1917,7 @@ describe('unshareCreatureHitPoints', () => {
   });
 
   it("adds an aria announcement for multiple selected creatures when one's HP is unshared", () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -1932,7 +1938,7 @@ describe('unshareCreatureHitPoints', () => {
 
 describe('resetCreatures', () => {
   it("resets a creature's id, initiative, notes and conditions", () => {
-    const creature = {
+    const creature = partialCreature({
       name: 'Goblin',
       healthPoints: 10,
       maxHealthPoints: 10,
@@ -1951,7 +1957,7 @@ describe('resetCreatures', () => {
         },
       ],
       locked: true,
-    };
+    });
     const expectedCreature = {
       ...creature,
       initiative: undefined,
@@ -2043,7 +2049,7 @@ describe('isCreatureStable', () => {
 
 describe('addTotalSpellSlots', () => {
   it('adds a total number of spell slots for a specific level to a creature', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2063,7 +2069,7 @@ describe('addTotalSpellSlots', () => {
   });
 
   it('overrides the previous total number of spell slots for a specific level', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2077,7 +2083,7 @@ describe('addTotalSpellSlots', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2097,7 +2103,7 @@ describe('addTotalSpellSlots', () => {
   });
 
   it('maintains existing spell slots when adding a new level to a creature', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2111,7 +2117,7 @@ describe('addTotalSpellSlots', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2132,7 +2138,7 @@ describe('addTotalSpellSlots', () => {
   });
 
   it('sets the corresponding used spell slot value if the total spell slots for the same level is reduced below the current value', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2147,7 +2153,7 @@ describe('addTotalSpellSlots', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2171,7 +2177,7 @@ describe('addTotalSpellSlots', () => {
   });
 
   it('does not modify the corresponding used spell slot value if the total spell slots for the same level is reduced but remains above the current value', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2186,7 +2192,7 @@ describe('addTotalSpellSlots', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2209,9 +2215,19 @@ describe('addTotalSpellSlots', () => {
     expect(result).toEqual(expectedState);
   });
 
-  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
+  it.each<[SpellLevel]>([
+    ['1st'],
+    ['2nd'],
+    ['3rd'],
+    ['4th'],
+    ['5th'],
+    ['6th'],
+    ['7th'],
+    ['8th'],
+    ['9th'],
+  ])(
     'does nothing if the total value is above the maximum allowed for %p level',
-    (level) => {
+    (level: SpellLevel) => {
       const max = maxSpellSlots[level];
       const result = addTotalSpellSlots(defaultState, 1, level, max + 1);
       expect(result).toEqual(defaultState);
@@ -2231,7 +2247,7 @@ describe('addTotalSpellSlots', () => {
 
 describe('addUsedSpellSlots', () => {
   it('adds a used number of spell slots for a specific level to a creature', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2251,7 +2267,7 @@ describe('addUsedSpellSlots', () => {
   });
 
   it('overrides the previous used number of spell slots for a specific level', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2265,7 +2281,7 @@ describe('addUsedSpellSlots', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2284,35 +2300,52 @@ describe('addUsedSpellSlots', () => {
     expect(result).toEqual(expectedState);
   });
 
-  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
+  it.each<[SpellLevel]>([
+    ['1st'],
+    ['2nd'],
+    ['3rd'],
+    ['4th'],
+    ['5th'],
+    ['6th'],
+    ['7th'],
+    ['8th'],
+    ['9th'],
+  ])(
     'does nothing if the used value is above the total value for %p level',
-    (level) => {
+    (level: SpellLevel) => {
       const max = maxSpellSlots[level];
       const result = addUsedSpellSlots(defaultState, 1, level, max + 1);
       expect(result).toEqual(defaultState);
     },
   );
 
-  it.each([['1st'], ['2nd'], ['3rd'], ['4th'], ['5th'], ['6th'], ['7th'], ['8th'], ['9th']])(
-    'does nothing if the used value is above the maximum allowed for %p level',
-    (level) => {
-      const state = {
-        ...defaultState,
-        creatures: [
-          defaultState.creatures[0],
-          {
-            ...defaultState.creatures[1],
-            totalSpellSlots: {
-              [level]: 0,
-            },
+  it.each<[SpellLevel]>([
+    ['1st'],
+    ['2nd'],
+    ['3rd'],
+    ['4th'],
+    ['5th'],
+    ['6th'],
+    ['7th'],
+    ['8th'],
+    ['9th'],
+  ])('does nothing if the used value is above the maximum allowed for %p level', (level) => {
+    const state: Battle = {
+      ...defaultState,
+      creatures: [
+        defaultState.creatures[0],
+        {
+          ...defaultState.creatures[1],
+          totalSpellSlots: {
+            [level]: 0,
           },
-          defaultState.creatures[2],
-        ],
-      };
-      const result = addUsedSpellSlots(state, 1, level, 1);
-      expect(result).toEqual(state);
-    },
-  );
+        },
+        defaultState.creatures[2],
+      ],
+    };
+    const result = addUsedSpellSlots(state, 1, level, 1);
+    expect(result).toEqual(state);
+  });
 
   it('does nothing if the used value is less than 0', () => {
     const result = addUsedSpellSlots(defaultState, 1, '1st', -1);
@@ -2327,7 +2360,7 @@ describe('addUsedSpellSlots', () => {
 
 describe('addSpell', () => {
   it('adds a spell to a creature', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2349,7 +2382,7 @@ describe('addSpell', () => {
   });
 
   it('maintains existing spells', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2390,7 +2423,7 @@ describe('addSpell', () => {
   });
 
   it('does nothing if a spell already exists', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2414,7 +2447,7 @@ describe('addSpell', () => {
 
 describe('addSpellTotalUses', () => {
   it('adds total uses to a spell', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2453,7 +2486,7 @@ describe('addSpellTotalUses', () => {
   });
 
   it('overrides the previous total uses of a spell', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2493,7 +2526,7 @@ describe('addSpellTotalUses', () => {
   });
 
   it('maintains existing spells when adding total uses', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2540,7 +2573,7 @@ describe('addSpellTotalUses', () => {
   });
 
   it('sets the corresponding used spell value if the total for the same spell is reduced below the current value', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2557,7 +2590,7 @@ describe('addSpellTotalUses', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2581,7 +2614,7 @@ describe('addSpellTotalUses', () => {
   });
 
   it('does not modify the corresponding used spell value if the total for the same level is reduced but remains above the current value', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2598,7 +2631,7 @@ describe('addSpellTotalUses', () => {
       ],
     };
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2627,7 +2660,7 @@ describe('addSpellTotalUses', () => {
   });
 
   it('does nothing if the total value is above the maximum allowed', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2647,7 +2680,7 @@ describe('addSpellTotalUses', () => {
   });
 
   it('does nothing if the total value is less than 0', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2669,7 +2702,7 @@ describe('addSpellTotalUses', () => {
 
 describe('addSpellUses', () => {
   it('adds uses to a spell', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2708,7 +2741,7 @@ describe('addSpellUses', () => {
   });
 
   it('overrides the previous number of uses of a spell', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2753,7 +2786,7 @@ describe('addSpellUses', () => {
   });
 
   it('does nothing if the used value is above the default total value', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2773,7 +2806,7 @@ describe('addSpellUses', () => {
   });
 
   it('does nothing if the used value is above the maximum allowed for the spell', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -2794,7 +2827,7 @@ describe('addSpellUses', () => {
   });
 
   it('does nothing if the used value is less than 0', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],

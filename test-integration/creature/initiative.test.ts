@@ -5,8 +5,8 @@ vi.mock('../../src/util/random');
 
 describe('Initiative display - DM', () => {
   beforeEach(() => {
-    random.mockReset();
-    random.mockReturnValue(0.999999);
+    vi.mocked(random).mockReset();
+    vi.mocked(random).mockReturnValue(0.999999);
   });
 
   test('does not show initiative if the creature does not have an initiative', async () => {

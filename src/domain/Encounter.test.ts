@@ -2,8 +2,9 @@ import defaultState from '../../test/fixtures/battle';
 import Creatures from './creatures';
 import Encounter from './Encounter';
 import MissingInitiativeError from './MissingInitiativeError';
+import { partialCreature } from '../../test/fixtures/partialCreature';
 
-const droop = {
+const droop = partialCreature({
   name: 'Droop',
   initiative: 15,
   healthPoints: 10,
@@ -13,7 +14,7 @@ const droop = {
   conditions: [],
   notes: [],
   shared: true,
-};
+});
 
 describe('nextTurn', () => {
   it('starts on round 0 with no turn', () => {
@@ -101,7 +102,7 @@ describe('nextTurn', () => {
     expect.assertions(2);
     const creatures = new Creatures([
       ...defaultState.creatures,
-      {
+      partialCreature({
         name: 'Droop',
         healthPoints: 10,
         maxHealthPoints: 10,
@@ -109,7 +110,7 @@ describe('nextTurn', () => {
         alive: true,
         conditions: [],
         notes: [],
-      },
+      }),
     ]);
     const encounter = new Encounter(creatures);
 
@@ -120,14 +121,14 @@ describe('nextTurn', () => {
       error = e;
     }
     expect(error).toBeInstanceOf(MissingInitiativeError);
-    expect(error.creature).toEqual(creatures.get(3));
+    expect((error as MissingInitiativeError).creature).toEqual(creatures.get(3));
   });
 
   test('throws an error if a creature has an initiative of null', () => {
     expect.assertions(2);
     const creatures = new Creatures([
       ...defaultState.creatures,
-      {
+      partialCreature({
         name: 'Droop',
         healthPoints: 10,
         maxHealthPoints: 10,
@@ -136,7 +137,7 @@ describe('nextTurn', () => {
         alive: true,
         conditions: [],
         notes: [],
-      },
+      }),
     ]);
     const encounter = new Encounter(creatures);
 
@@ -147,6 +148,6 @@ describe('nextTurn', () => {
       error = e;
     }
     expect(error).toBeInstanceOf(MissingInitiativeError);
-    expect(error.creature).toEqual(creatures.get(3));
+    expect((error as MissingInitiativeError).creature).toEqual(creatures.get(3));
   });
 });

@@ -1,3 +1,5 @@
+import type { Battle } from './types';
+import { partialCreature } from '../../test/fixtures/partialCreature';
 import Creature from './creature';
 import defaultState from '../../test/fixtures/battle';
 import conditionsData from './conditions';
@@ -20,7 +22,7 @@ describe('toggleSelect', () => {
   });
 
   it('unselects a creature that is selected', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -55,7 +57,7 @@ describe('unselect', () => {
   });
 
   it('unselects a creature that is selected', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -212,10 +214,10 @@ describe('lock', () => {
   });
 
   it('locks a creature that does not have a locked field', () => {
-    const state = {
+    const state = partialCreature({
       ...defaultState.creatures[0],
       locked: undefined,
-    };
+    });
     const creature = new Creature(state);
     const newCreature = creature.lock();
     expect(newCreature.locked).toBe(true);
@@ -236,10 +238,10 @@ describe('unlock', () => {
   });
 
   it('unlocks a creature that does not have a locked field', () => {
-    const state = {
+    const state = partialCreature({
       ...defaultState.creatures[0],
       locked: undefined,
-    };
+    });
     const creature = new Creature(state);
     const newCreature = creature.unlock();
     expect(newCreature.locked).toBe(false);
@@ -260,10 +262,10 @@ describe('share', () => {
   });
 
   it('shares a creature that does not have a shared field', () => {
-    const state = {
+    const state = partialCreature({
       ...defaultState.creatures[0],
       shared: undefined,
-    };
+    });
     const creature = new Creature(state);
     const newCreature = creature.share();
     expect(newCreature.shared).toBe(true);
@@ -284,10 +286,10 @@ describe('unshare', () => {
   });
 
   it('unshares a creature that does not have a shared field', () => {
-    const state = {
+    const state = partialCreature({
       ...defaultState.creatures[0],
       shared: undefined,
-    };
+    });
     const creature = new Creature(state);
     const newCreature = creature.unshare();
     expect(newCreature.shared).toBe(false);
@@ -308,10 +310,10 @@ describe('shareHitPoints', () => {
   });
 
   it("shares a creature's HP when the creature does not have a HP shared field", () => {
-    const state = {
+    const state = partialCreature({
       ...defaultState.creatures[0],
       hitPointsShared: undefined,
-    };
+    });
     const creature = new Creature(state);
     const newCreature = creature.shareHitPoints();
     expect(newCreature.hitPointsShared).toBe(true);
@@ -332,10 +334,10 @@ describe('unshareHitPoints', () => {
   });
 
   it("unshares a creature's HP when the creaturedoes not have a HP shared field", () => {
-    const state = {
+    const state = partialCreature({
       ...defaultState.creatures[0],
       hitPointsShared: undefined,
-    };
+    });
     const creature = new Creature(state);
     const newCreature = creature.unshareHitPoints();
     expect(newCreature.hitPointsShared).toBe(false);

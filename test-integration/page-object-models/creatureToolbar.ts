@@ -1,64 +1,66 @@
+import type { UserEvent } from '@testing-library/user-event';
 import { screen, findByRole, findByText, fireEvent } from '@testing-library/react';
 
-function findNoteTool(name) {
+function findNoteTool(name: string) {
   return screen.findByRole('combobox', { name: `add note for ${name}` });
 }
 
-function getRoleForTool(_tool) {
+function getRoleForTool(_tool: string) {
   return 'button';
 }
 
 export default class CreatureToolbar {
-  constructor(user) {
+  user: UserEvent;
+  constructor(user: UserEvent) {
     this.user = user;
   }
 
-  findToolbar(name) {
+  findToolbar(name: string) {
     return screen.findByRole('toolbar', { name: `${name} toolbar` });
   }
 
-  async typeNote(name, note) {
+  async typeNote(name: string, note: string) {
     const noteTool = await findNoteTool(name);
     return this.user.type(noteTool, note);
   }
 
-  async addNote(name, note) {
+  async addNote(name: string, note: string) {
     const noteTool = await findNoteTool(name);
     await this.user.type(noteTool, note);
-    const add = await findByRole(noteTool.parentElement, 'button', { name: 'Add Note' });
+    const add = await findByRole(noteTool.parentElement!, 'button', { name: 'Add Note' });
     return this.user.click(add);
   }
 
-  async addNoteByKeyboard(name, note) {
+  async addNoteByKeyboard(name: string, note: string) {
     const noteTool = await findNoteTool(name);
     await this.user.type(noteTool, note);
     return fireEvent.keyDown(noteTool, { key: 'enter', keyCode: 13 });
   }
 
-  async editNote(name, noteText, newText) {
+  async editNote(name: string, noteText: string, newText: string) {
     const noteTool = await findNoteTool(name);
     await this.user.click(noteTool);
-    const notes = await screen.queryByRole('listbox', { name: `${name} notes` });
+    const notes = (await screen.queryByRole('listbox', { name: `${name} notes` })) as HTMLElement;
     const note = await findByText(notes, noteText);
     await this.user.click(note);
     await this.user.type(noteTool, newText);
-    const edit = await findByRole(noteTool.parentElement, 'button', { name: 'Edit Note' });
+    const edit = await findByRole(noteTool.parentElement!, 'button', { name: 'Edit Note' });
     return this.user.click(edit);
   }
 
-  async navigateNotesUp(name) {
+  async navigateNotesUp(name: string) {
     const noteTool = await findNoteTool(name);
     fireEvent.keyDown(noteTool, { key: 'arrowup', keyCode: 38 });
   }
 
-  async navigateNotesDown(name) {
+  async navigateNotesDown(name: string) {
     const noteTool = await findNoteTool(name);
     fireEvent.keyDown(noteTool, { key: 'arrowdown', keyCode: 40 });
   }
 
-  async navigateToNoteByKeyboard(name, noteText) {
+  async navigateToNoteByKeyboard(name: string, noteText: string) {
     const noteTool = await findNoteTool(name);
-    const notes = screen.queryByRole('listbox', { name: `${name} notes` });
+    const notes = screen.queryByRole('listbox', { name: `${name} notes` }) as HTMLElement;
     const noteNodes = notes.childNodes;
     const noteIndex = Array.from(noteNodes).findIndex((node) => node.textContent === noteText);
     const navigationSteps = Array.from({ length: noteIndex });
@@ -72,7 +74,7 @@ export default class CreatureToolbar {
     return Promise.all(promises);
   }
 
-  async editNoteByKeyboard(name, noteText, newText) {
+  async editNoteByKeyboard(name: string, noteText: string, newText: string) {
     const noteTool = await findNoteTool(name);
     fireEvent.keyDown(noteTool, { key: 'arrowdown', keyCode: 40 });
     await this.navigateToNoteByKeyboard(name, noteText);
@@ -81,31 +83,31 @@ export default class CreatureToolbar {
     return fireEvent.keyDown(noteTool, { key: 'enter', keyCode: 13 });
   }
 
-  async removeNote(name, noteText) {
+  async removeNote(name: string, noteText: string) {
     const noteTool = await findNoteTool(name);
     await this.user.click(noteTool);
-    const notes = await screen.queryByRole('listbox', { name: `${name} notes` });
+    const notes = (await screen.queryByRole('listbox', { name: `${name} notes` })) as HTMLElement;
     const note = await findByText(notes, noteText);
     await this.user.click(note);
-    const remove = await findByRole(noteTool.parentElement, 'button', { name: 'Remove note' });
+    const remove = await findByRole(noteTool.parentElement!, 'button', { name: 'Remove note' });
     return this.user.click(remove);
   }
 
-  async removeNoteByKeyboard(name, noteText) {
+  async removeNoteByKeyboard(name: string, noteText: string) {
     const noteTool = await findNoteTool(name);
     fireEvent.keyDown(noteTool, { key: 'arrowdown', keyCode: 40 });
     await this.navigateToNoteByKeyboard(name, noteText);
     return fireEvent.keyDown(noteTool, { key: 'delete', keyCode: 46 });
   }
 
-  async openNotes(name) {
+  async openNotes(name: string) {
     const notes = screen.queryByRole('listbox', { name: `${name} notes` });
     if (notes) return Promise.resolve();
     const noteTool = await findNoteTool(name);
     return this.user.click(noteTool);
   }
 
-  async closeNotes(name) {
+  async closeNotes(name: string) {
     const notes = screen.queryByRole('listbox', { name: `${name} notes` });
     if (notes) {
       const noteTool = await findNoteTool(name);
@@ -114,7 +116,7 @@ export default class CreatureToolbar {
     return Promise.resolve();
   }
 
-  async closeNotesByKeyboard(name) {
+  async closeNotesByKeyboard(name: string) {
     const notes = screen.queryByRole('listbox', { name: `${name} notes` });
     if (notes) {
       const noteTool = await findNoteTool(name);
@@ -123,56 +125,56 @@ export default class CreatureToolbar {
     return Promise.resolve();
   }
 
-  async assertCreatureNoteToolClosed(name) {
+  async assertCreatureNoteToolClosed(name: string) {
     const noteTool = await findNoteTool(name);
     return expect(noteTool).toHaveAttribute('aria-expanded', 'false');
   }
 
-  async assertCreatureNoteToolOpen(name) {
+  async assertCreatureNoteToolOpen(name: string) {
     const noteTool = await findNoteTool(name);
     return expect(noteTool).toHaveAttribute('aria-expanded', 'true');
   }
 
-  assertCreatureNotesEmpty(name) {
+  assertCreatureNotesEmpty(name: string) {
     const notes = screen.queryByRole('listbox', { name: `${name} notes` });
     expect(notes).toBe(null);
   }
 
-  async assertCreatureNoteSelected(name, noteText) {
-    const notes = screen.queryByRole('listbox', { name: `${name} notes` });
+  async assertCreatureNoteSelected(name: string, noteText: string) {
+    const notes = screen.queryByRole('listbox', { name: `${name} notes` }) as HTMLElement;
     const note = await findByText(notes, noteText);
     return expect(note).toHaveAttribute('aria-selected', 'true');
   }
 
-  async assertCreatureNoteNotSelected(name, noteText) {
-    const notes = screen.queryByRole('listbox', { name: `${name} notes` });
+  async assertCreatureNoteNotSelected(name: string, noteText: string) {
+    const notes = screen.queryByRole('listbox', { name: `${name} notes` }) as HTMLElement;
     const note = await findByText(notes, noteText);
     return expect(note).toHaveAttribute('aria-selected', 'false');
   }
 
-  async assertCreatureNoteExists(name, noteText) {
-    const notes = screen.queryByRole('listbox', { name: `${name} notes` });
+  async assertCreatureNoteExists(name: string, noteText: string) {
+    const notes = screen.queryByRole('listbox', { name: `${name} notes` }) as HTMLElement;
     const note = await findByText(notes, noteText);
     return expect(note).toBeVisible();
   }
 
-  assertCreatureNotesLength(name, length) {
-    const notes = screen.queryByRole('listbox', { name: `${name} notes` });
+  assertCreatureNotesLength(name: string, length: number) {
+    const notes = screen.queryByRole('listbox', { name: `${name} notes` }) as HTMLElement;
     expect(notes.childElementCount).toBe(length);
   }
 
-  async selectTool(name, tool) {
+  async selectTool(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
     const toolbarButton = await findByRole(toolbar, 'button', { name: tool });
     return this.user.click(toolbarButton);
   }
 
-  async closeToolbarByKeyboard(name) {
+  async closeToolbarByKeyboard(name: string) {
     const toolbar = await this.findToolbar(name);
     return fireEvent.keyDown(toolbar, { key: 'esc', keyCode: 27 });
   }
 
-  async navigate(name, steps, forward = true) {
+  async navigate(name: string, steps: number, forward: boolean = true) {
     const toolbar = await this.findToolbar(name);
     const navigationSteps = Array.from({ length: steps });
     const key = forward ? 'ArrowRight' : 'ArrowLeft';
@@ -187,62 +189,62 @@ export default class CreatureToolbar {
     return Promise.all(promises);
   }
 
-  async navigateHome(name) {
+  async navigateHome(name: string) {
     const toolbar = await this.findToolbar(name);
     return fireEvent.keyDown(toolbar, { key: 'home', code: 'home', keyCode: '36' });
   }
 
-  async navigateEnd(name) {
+  async navigateEnd(name: string) {
     const toolbar = await this.findToolbar(name);
     return fireEvent.keyDown(toolbar, { key: 'end', code: 'end', keyCode: '35' });
   }
 
-  async assertToolbarVisible(name) {
+  async assertToolbarVisible(name: string) {
     const toolbar = await this.findToolbar(name);
     return expect(toolbar).toBeVisible();
   }
 
-  async assertToolVisible(name, tool) {
+  async assertToolVisible(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
     const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
     return expect(toolbarButton).toBeVisible();
   }
 
-  async assertToolNotFocused(name, tool) {
+  async assertToolNotFocused(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
     const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
     return expect(toolbarButton).not.toHaveFocus();
   }
 
-  async assertToolFocused(name, tool) {
+  async assertToolFocused(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
     const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
     return expect(toolbarButton).toHaveFocus();
   }
 
-  async assertToolTabable(name, tool) {
+  async assertToolTabable(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
     const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
     return expect(toolbarButton).toHaveAttribute('tabindex', '0');
   }
 
-  async assertToolNotTabable(name, tool) {
+  async assertToolNotTabable(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
     const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
     return expect(toolbarButton).toHaveAttribute('tabindex', '-1');
   }
 
-  async assertToolMenuVisible(name) {
+  async assertToolMenuVisible(name: string) {
     const toolMenu = await screen.findByRole('menu', { name: `${name} tool menu` });
     return expect(toolMenu).toBeVisible();
   }
 
-  async assertToolMenuNotVisible(name) {
+  async assertToolMenuNotVisible(name: string) {
     const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
     return expect(toolMenu).toBeNull();
   }
 
-  async asserToolDisabled(name, tool) {
+  async asserToolDisabled(name: string, tool: string) {
     const toolbar = await screen.findByRole('toolbar', { name: `${name} toolbar` });
     const toolbarButton = await findByRole(toolbar, 'button', { name: tool });
     expect(toolbarButton).toHaveAttribute('aria-disabled', 'true');

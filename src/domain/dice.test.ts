@@ -14,10 +14,13 @@ describe('roll result', () => {
     ['20', 20],
     [0, 0],
     [-1, -1],
-  ])('returns the result of a roll described by an integer of %p', (integer, total) => {
-    const { result } = roll(integer);
-    expect(result).toBe(total);
-  });
+  ])(
+    'returns the result of a roll described by an integer of %p',
+    (integer: number | string, total: number) => {
+      const { result } = roll(integer);
+      expect(result).toBe(total);
+    },
+  );
 
   test.each([
     ['d100', 100],
@@ -36,7 +39,7 @@ describe('roll result', () => {
     ['1d4', 4],
   ])(
     'returns the result of a single dice roll described by %p when Math.random returns close to 1',
-    (notation, total) => {
+    (notation: string, total: number) => {
       const { result } = roll(notation);
       expect(result).toBe(total);
     },
@@ -52,7 +55,7 @@ describe('roll result', () => {
     ['d4', 3],
   ])(
     'returns the result of a single dice roll described by %p when Math.random returns 0.5',
-    (notation, total) => {
+    (notation: string, total: number) => {
       vi.spyOn(globalThis.Math, 'random').mockReturnValue(0.5);
       const { result } = roll(notation);
       expect(result).toBe(total);
@@ -69,7 +72,7 @@ describe('roll result', () => {
     ['d4', 1],
   ])(
     'returns the result of a single dice roll described by %p when Math.random returns 0',
-    (notation, total) => {
+    (notation: string, total: number) => {
       vi.spyOn(globalThis.Math, 'random').mockReturnValue(0);
       const { result } = roll(notation);
       expect(result).toBe(total);
@@ -92,7 +95,7 @@ describe('roll result', () => {
     [0.99, 6],
   ])(
     'returns an approximately uniform distribution of integer results for dice rolls - Math.random returns %p',
-    (random, total) => {
+    (random: number, total: number) => {
       vi.spyOn(globalThis.Math, 'random').mockReturnValue(random);
       const { result } = roll('d6');
       expect(result).toBe(total);
@@ -102,7 +105,7 @@ describe('roll result', () => {
   test.each([
     ['D20', 20],
     ['1D20', 20],
-  ])('allows capital D to be used in the notation', (notation, total) => {
+  ])('allows capital D to be used in the notation', (notation: string, total: number) => {
     const { result } = roll(notation);
     expect(result).toBe(total);
   });
@@ -173,28 +176,28 @@ describe('roll result', () => {
   });
 
   test('returns null if the dice notation was undefined', () => {
-    const { result } = roll();
+    const { result } = roll(undefined);
     expect(result).toBeNull();
   });
 
   test('returns an error object if the dice notation was invalid', () => {
     const { result } = roll('invalid');
-    expect(result.message).toBe('invalid dice notation: invalid');
+    expect((result as Error).message).toBe('invalid dice notation: invalid');
   });
 
   test('returns an error object if a + is not followed by a valid character', () => {
     const { result } = roll('+');
-    expect(result.message).toBe('invalid dice notation: +');
+    expect((result as Error).message).toBe('invalid dice notation: +');
   });
 
   test('returns an error object if a - is not followed by a valid character', () => {
     const { result } = roll('-');
-    expect(result.message).toBe('invalid dice notation: -');
+    expect((result as Error).message).toBe('invalid dice notation: -');
   });
 
   test('returns an error object if a d is not followed by a valid character', () => {
     const { result } = roll('d');
-    expect(result.message).toBe('invalid dice notation: d');
+    expect((result as Error).message).toBe('invalid dice notation: d');
   });
 
   test('returns an error object if the dice notation was too long', () => {
@@ -211,17 +214,17 @@ describe('roll result', () => {
       d100+d100+d100+d100+d100+d100+d100+d100+d100+d100+d100
     `.replace(/\s/g, '');
     const { result } = roll(notation);
-    expect(result.message).toContain('invalid dice notation');
+    expect((result as Error).message).toContain('invalid dice notation');
   });
 
   test('returns an error object if the multiplier for a single dice is greater than 500', () => {
     const { result } = roll('501d6');
-    expect(result.message).toBe('invalid dice notation: 501d6');
+    expect((result as Error).message).toBe('invalid dice notation: 501d6');
   });
 
   test('returns an error object if the multipliers for multiple dice add to greater than 500', () => {
     const { result } = roll('500d6 + 1d20');
-    expect(result.message).toBe('invalid dice notation: 500d6 + 1d20');
+    expect((result as Error).message).toBe('invalid dice notation: 500d6 + 1d20');
   });
 });
 

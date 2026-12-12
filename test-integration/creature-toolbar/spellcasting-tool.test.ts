@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import msw from '../mocks/server';
 import DmApp from '../page-object-models/dmApp';
 import { maxSpellSlots } from '../../src/domain/spellcasting';
+import type { SpellLevel } from '../../src/domain/types';
 
 describe('Spellcasting tool', () => {
   it('opens the tool menu when the Spell Slots toolbar button is selected', async () => {
@@ -92,7 +93,7 @@ describe('Used spell slots', () => {
       await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', level, '0');
 
       await dmApp.spellcastingTool.openUsedSpellSlots('goblin');
-      const expectedValue = (expectedLevel) =>
+      const expectedValue = (expectedLevel: SpellLevel) =>
         expectedLevel === level ? '0' : maxSpellSlots[expectedLevel].toString();
       await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '1st', expectedValue('1st'));
       await dmApp.spellcastingTool.assertUsedSpellSlotMax('goblin', '2nd', expectedValue('2nd'));

@@ -1,3 +1,4 @@
+import type { UserEvent } from '@testing-library/user-event';
 import {
   render,
   screen,
@@ -7,14 +8,21 @@ import {
   findByRole,
   findAllByRole,
   queryAllByRole,
+  type RenderResult,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RulesSearchBar from './rulesSearchBar';
 import BattleMenu from './battleMenu';
 import Creature from './creature';
+import type { ReactElement } from 'react';
 
 export default class DndBattleTracker {
-  constructor(component) {
+  screen: RenderResult;
+  creature: Creature;
+  battleMenu: BattleMenu;
+  rulesSearchBar: RulesSearchBar;
+  user: UserEvent;
+  constructor(component: ReactElement) {
     this.user = userEvent.setup();
     this.rulesSearchBar = new RulesSearchBar(this.user);
     this.battleMenu = new BattleMenu(this.user);
@@ -26,14 +34,14 @@ export default class DndBattleTracker {
     this.screen.unmount();
   }
 
-  static async assertCreatureList(expectedCreatureNames) {
+  static async assertCreatureList(expectedCreatureNames: string[]) {
     const main = await screen.findByRole('main');
     const creatures = await findAllByRole(main, 'region');
     const creatureNames = creatures.map((creature) => getByRole(creature, 'heading').textContent);
     return expect(creatureNames).toEqual(expectedCreatureNames);
   }
 
-  async assertUnselectedCreatureList(expectedCreatureNames) {
+  async assertUnselectedCreatureList(expectedCreatureNames: string[]) {
     const main = await screen.findByRole('main');
     const creatures = await findAllByRole(main, 'checkbox');
     const creatureNames = creatures.map((creature) => getByRole(creature, 'heading').textContent);
@@ -46,13 +54,18 @@ export default class DndBattleTracker {
     return expect(creatures).toHaveLength(0);
   }
 
-  async assertCreatureListLength(length) {
+  async assertCreatureListLength(length: number) {
     const main = await screen.findByRole('main');
     const creatures = await queryAllByRole(main, 'region');
     return expect(creatures).toHaveLength(length);
   }
 
-  static async assertCreatureVisible(name, hp, ac, note) {
+  static async assertCreatureVisible(
+    name: string,
+    hp?: string | number | null,
+    ac?: string | number | null,
+    note?: string | null,
+  ) {
     const creature = await screen.findByRole('region', { name });
 
     if (hp) {
@@ -73,7 +86,7 @@ export default class DndBattleTracker {
     return expect(creature).toBeVisible();
   }
 
-  static async assertError(message) {
+  static async assertError(message: string) {
     const errorBar = await screen.findByRole('alert');
     return expect(errorBar).toHaveTextContent(message);
   }
@@ -83,7 +96,7 @@ export default class DndBattleTracker {
     return expect(errorBar).toBeNull();
   }
 
-  static async assertCurrentTurn(enabled, name) {
+  static async assertCurrentTurn(enabled: boolean, name: string) {
     const banner = await screen.findByRole('banner');
     const currentTurnButton = await findByRole(banner, 'button', { name });
     expect(currentTurnButton).toBeVisible();
@@ -94,15 +107,18 @@ export default class DndBattleTracker {
     return expect(currentTurnButton).toHaveAttribute('aria-disabled', 'true');
   }
 
-  async assertCreatureActive(name) {
+  async assertCreatureActive(name: string) {
     const creature = await screen.findByRole('region', { name: `active creature ${name}` });
     const button = await findByRole(creature, 'button', { name: `expand ${name}` });
     expect(button).toHaveFocus();
-    const screenText = getAllByText(creature, (_, element) => element.textContent === 'Initiative');
+    const screenText = getAllByText(
+      creature,
+      (_, element) => element?.textContent === 'Initiative',
+    );
     return expect(screenText.length).toBeGreaterThan(0);
   }
 
-  async assertCreatureInactive(name) {
+  async assertCreatureInactive(name: string) {
     const creature = screen.queryByRole('region', { name: `active creature ${name}` });
     expect(creature).toBeNull();
     const inactiveCreature = screen.queryByRole('region', { name });

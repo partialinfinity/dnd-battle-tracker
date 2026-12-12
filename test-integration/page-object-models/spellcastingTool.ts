@@ -1,3 +1,4 @@
+import type { UserEvent } from '@testing-library/user-event';
 import {
   screen,
   findByRole,
@@ -9,265 +10,266 @@ import {
 } from '@testing-library/react';
 
 export default class SpellcastingTool {
-  constructor(user) {
+  user: UserEvent;
+  constructor(user: UserEvent) {
     this.user = user;
   }
 
-  async openTotalSpellSlots(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async openTotalSpellSlots(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tab', { name: 'Total slots' });
     return this.user.click(tab);
   }
 
-  async openUsedSpellSlots(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async openUsedSpellSlots(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tab', { name: 'Used slots' });
     return this.user.click(tab);
   }
 
-  async openUsedSpells(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async openUsedSpells(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tab', { name: 'Used spells' });
     return this.user.click(tab);
   }
 
-  async openTotalSpells(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async openTotalSpells(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tab', { name: 'Total spells' });
     return this.user.click(tab);
   }
 
-  async setUsedSpellSlotValue(name, level, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async setUsedSpellSlotValue(name: string, level: string, value: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return this.user.type(spellSlot, value);
   }
 
-  async setTotalSpellSlotValue(name, level, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async setTotalSpellSlotValue(name: string, level: string, value: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return this.user.type(spellSlot, value);
   }
 
-  async addUsedSpell(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async addUsedSpell(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const spellTool = await findByRole(tab, 'combobox', { name: `Add spells for ${name}` });
     await this.user.type(spellTool, spell);
-    const add = await findByRole(spellTool.parentElement, 'button', { name: 'Add spell' });
+    const add = await findByRole(spellTool.parentElement!, 'button', { name: 'Add spell' });
     return this.user.click(add);
   }
 
-  async addUsedSpellByKeyboard(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async addUsedSpellByKeyboard(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const spellTool = await findByRole(tab, 'combobox', { name: `Add spells for ${name}` });
     await this.user.type(spellTool, spell);
-    const add = await findByRole(spellTool.parentElement, 'button', { name: 'Add spell' });
+    const add = await findByRole(spellTool.parentElement!, 'button', { name: 'Add spell' });
     return this.user.type(add, '{enter}');
   }
 
-  async searchUsedSrdSpell(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async searchUsedSrdSpell(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const spellTool = await findByRole(tab, 'combobox', { name: `Add spells for ${name}` });
     return this.user.type(spellTool, spell);
   }
 
-  async addUsedSrdSpell(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async addUsedSrdSpell(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const spellTool = await findByRole(tab, 'combobox', { name: `Add spells for ${name}` });
     await this.user.type(spellTool, spell);
 
-    const spells = queryByRole(tab, 'listbox', { name: 'Spell search results' });
+    const spells = queryByRole(tab, 'listbox', { name: 'Spell search results' }) as HTMLElement;
     const spellResult = await findByText(spells, spell);
     await this.user.click(spellResult);
 
-    const add = await findByRole(spellTool.parentElement, 'button', { name: 'Add spell' });
+    const add = await findByRole(spellTool.parentElement!, 'button', { name: 'Add spell' });
     return this.user.click(add);
   }
 
-  async addTotalSpell(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async addTotalSpell(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tabpanel', { name: 'Total spells' });
     const spellTool = await findByRole(tab, 'combobox', { name: `Add spells for ${name}` });
     await this.user.type(spellTool, spell);
-    const add = await findByRole(spellTool.parentElement, 'button', { name: 'Add spell' });
+    const add = await findByRole(spellTool.parentElement!, 'button', { name: 'Add spell' });
     return this.user.click(add);
   }
 
-  async setTotalSpellValue(name, spell, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async setTotalSpellValue(name: string, spell: string, value: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total spells' });
     const totalSpell = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return this.user.type(totalSpell, value);
   }
 
-  async setUsedSpellValue(name, spell, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async setUsedSpellValue(name: string, spell: string, value: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const usedSpell = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return this.user.type(usedSpell, value);
   }
 
-  async assertUsedSpellSlotValue(name, level, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellSlotValue(name: string, level: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return expect(spellSlot).toHaveValue(value);
   }
 
-  async assertUsedSpellSlotDisabled(name, level) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellSlotDisabled(name: string, level: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return expect(spellSlot).toHaveAttribute('aria-disabled', 'true');
   }
 
-  async assertUsedSpellSlotMin(name, level, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellSlotMin(name: string, level: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return expect(spellSlot).toHaveAttribute('min', value);
   }
 
-  async assertUsedSpellSlotMax(name, level, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellSlotMax(name: string, level: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return expect(spellSlot).toHaveAttribute('max', value);
   }
 
-  async assertTotalSpellSlotValue(name, level, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpellSlotValue(name: string, level: string, value: string | number | null) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return expect(spellSlot).toHaveValue(value);
   }
 
-  async assertTotalSpellSlotMin(name, level, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpellSlotMin(name: string, level: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return expect(spellSlot).toHaveAttribute('min', value);
   }
 
-  async assertTotalSpellSlotMax(name, level, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpellSlotMax(name: string, level: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total slots' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: `${level} Level` });
     return expect(spellSlot).toHaveAttribute('max', value);
   }
 
-  async assertUsedSpellsEmpty(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellsEmpty(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const spells = queryByRole(tabPanel, 'list', { name: 'Spells' });
     return expect(spells).toBeNull();
   }
 
-  async assertTotalSpellsEmpty(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpellsEmpty(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total spells' });
     const spells = queryByRole(tabPanel, 'list', { name: 'Spells' });
     return expect(spells).toBeNull();
   }
 
-  async assertUsedSpellsContains(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellsContains(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const spells = await findByRole(tabPanel, 'list', { name: 'Spells' });
     const usedSpell = getByText(spells, spell);
     return expect(usedSpell).toBeVisible();
   }
 
-  async assertTotalSpellsContains(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpellsContains(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total spells' });
     const spells = await findByRole(tabPanel, 'list', { name: 'Spells' });
     const usedSpell = getByText(spells, spell);
     return expect(usedSpell).toBeVisible();
   }
 
-  async assertUsedSpellValue(name, spell, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellValue(name: string, spell: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const usedSpell = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return expect(usedSpell).toHaveValue(value);
   }
 
-  async assertUsedSpellMin(name, spell, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellMin(name: string, spell: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const usedSpell = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return expect(usedSpell).toHaveAttribute('min', value);
   }
 
-  async assertUsedSpellMax(name, spell, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellMax(name: string, spell: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const totalSpell = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return expect(totalSpell).toHaveAttribute('max', value);
   }
 
-  async assertTotalSpellValue(name, spell, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpellValue(name: string, spell: string, value: string | number | null) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total spells' });
     const totalSpell = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return expect(totalSpell).toHaveValue(value);
   }
 
-  async assertTotalSpells(name, number) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpells(name: string, number: number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total spells' });
     const spells = await findAllByRole(tabPanel, 'listitem');
     return expect(spells).toHaveLength(number);
   }
 
-  async assertTotalSpellMin(name, spell, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpellMin(name: string, spell: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total spells' });
     const totalSpell = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return expect(totalSpell).toHaveAttribute('min', value);
   }
 
-  async assertTotalSpellMax(name, spell, value) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertTotalSpellMax(name: string, spell: string, value: string | number) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Total spells' });
     const totalSpell = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return expect(totalSpell).toHaveAttribute('max', value);
   }
 
-  async assertUsedSpellDisabled(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSpellDisabled(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tabPanel = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
     const spellSlot = await findByRole(tabPanel, 'spinbutton', { name: spell });
     return expect(spellSlot).toHaveAttribute('aria-disabled', 'true');
   }
 
-  async assertUsedSrdSpell(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertUsedSrdSpell(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
 
-    const spells = queryByRole(tab, 'listbox', { name: 'Spell search results' });
+    const spells = queryByRole(tab, 'listbox', { name: 'Spell search results' }) as HTMLElement;
     const spellResult = await findByText(spells, spell);
     return expect(spellResult).toBeVisible();
   }
 
-  async assertNotUsedSrdSpell(name, spell) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertNotUsedSrdSpell(name: string, spell: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
 
-    const spells = queryByRole(tab, 'listbox', { name: 'Spell search results' });
+    const spells = queryByRole(tab, 'listbox', { name: 'Spell search results' }) as HTMLElement;
     const spellResult = queryByText(spells, spell);
     return expect(spellResult).toBeNull();
   }
 
-  async assertNoUsedSrdSpells(name) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` });
+  async assertNoUsedSrdSpells(name: string) {
+    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const tab = await findByRole(toolMenu, 'tabpanel', { name: 'Used spells' });
 
     const spells = queryByRole(tab, 'listbox', { name: 'Spell search results' });

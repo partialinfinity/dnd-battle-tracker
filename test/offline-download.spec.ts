@@ -1,6 +1,6 @@
-const path = require('node:path');
-const { pathToFileURL } = require('node:url');
-const { test, expect } = require('./external-requests');
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { test, expect } from './external-requests';
 
 // Opens the Offline Download from disk, as a Dungeon Master would.
 // Build it first: npm run build:offline

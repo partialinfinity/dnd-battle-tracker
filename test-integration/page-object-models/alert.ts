@@ -1,7 +1,9 @@
+import type { UserEvent } from '@testing-library/user-event';
 import { fireEvent, getByRole, screen } from '@testing-library/react';
 
 export default class Alert {
-  constructor(user) {
+  user: UserEvent;
+  constructor(user: UserEvent) {
     this.user = user;
   }
 
@@ -23,7 +25,7 @@ export default class Alert {
     return fireEvent.keyUp(no, { key: 'esc', keyCode: 27 });
   }
 
-  async assertMessage(message) {
+  async assertMessage(message: string) {
     const dialog = await screen.findByRole('alertdialog');
     return expect(dialog).toHaveTextContent(message);
   }

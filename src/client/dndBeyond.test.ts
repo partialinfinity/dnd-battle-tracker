@@ -30,7 +30,7 @@ describe('monsterUrlFrom5eApiIndex', () => {
     ['werewolf-human', 'https://www.dndbeyond.com/monsters/werewolf'],
     ['werewolf-hybrid', 'https://www.dndbeyond.com/monsters/werewolf'],
     ['werewolf-wolf', 'https://www.dndbeyond.com/monsters/werewolf'],
-  ])('it returns the correct monster URL for %p', (index, url) => {
+  ])('it returns the correct monster URL for %p', (index: string, url: string) => {
     expect(monsterUrlFrom5eApiIndex(index)).toBe(url);
   });
 
@@ -39,7 +39,7 @@ describe('monsterUrlFrom5eApiIndex', () => {
   });
 
   it('returns null if the dnd5eapi index is undefined', () => {
-    expect(monsterUrlFrom5eApiIndex()).toBeNull();
+    expect(monsterUrlFrom5eApiIndex(undefined)).toBeNull();
   });
 
   it('returns null if the dnd5eapi index is null', () => {

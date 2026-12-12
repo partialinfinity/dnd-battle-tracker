@@ -7,7 +7,7 @@ vi.mock('../src/util/random');
 
 beforeEach(() => {
   vi.resetAllMocks();
-  random.mockReturnValue(0.999999);
+  vi.mocked(random).mockReturnValue(0.999999);
 });
 
 describe('SRD search', () => {
@@ -350,7 +350,7 @@ describe('Initiative', () => {
   });
 
   it('adds the same dice notation initiative to each creature in a group', async () => {
-    random.mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
+    vi.mocked(random).mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '5');
     await dmApp.createCreatureForm.addCreature('owlbear', '1d20', null, '2');
@@ -358,7 +358,7 @@ describe('Initiative', () => {
   });
 
   it("allows each creature's initiative to be rolled separately in a group", async () => {
-    random.mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
+    vi.mocked(random).mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '5');
     await dmApp.createCreatureForm.addCreature('owlbear', '1d20', null, '2', true);
@@ -366,7 +366,7 @@ describe('Initiative', () => {
   });
 
   it('returns to rolling initiative for the group when a creature is added', async () => {
-    random
+    vi.mocked(random)
       .mockReturnValueOnce(0.999999)
       .mockReturnValueOnce(0)
       .mockReturnValueOnce(0.999999)
@@ -378,7 +378,7 @@ describe('Initiative', () => {
   });
 
   it('allows the initiative rolling strategy to be toggled', async () => {
-    random.mockReturnValueOnce(0).mockReturnValueOnce(0.999999);
+    vi.mocked(random).mockReturnValueOnce(0).mockReturnValueOnce(0.999999);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.setRollInitiativePerCreature();
     await dmApp.createCreatureForm.setRollInitiativeAsGroup();
@@ -445,7 +445,7 @@ describe('Hit points', () => {
   });
 
   it('adds the same dice notation HP to each creature in a group', async () => {
-    random.mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
+    vi.mocked(random).mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', null, '1d6', '2');
     await DmApp.assertCreatureVisible('goblin #1', '6');
@@ -453,7 +453,7 @@ describe('Hit points', () => {
   });
 
   it("allows each creature's HP to be rolled separately in a group", async () => {
-    random.mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
+    vi.mocked(random).mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', null, '1d6', '2', false, true);
     await DmApp.assertCreatureVisible('goblin #1', '6');
@@ -461,7 +461,7 @@ describe('Hit points', () => {
   });
 
   it("allows each creature's HP to be rolled separately in a group based on the SRD dice value", async () => {
-    random
+    vi.mocked(random)
       .mockReturnValueOnce(0.999999)
       .mockReturnValueOnce(0.999999)
       .mockReturnValueOnce(0.999999)
@@ -478,7 +478,7 @@ describe('Hit points', () => {
   });
 
   it('returns to rolling HP for the group when a creature is added', async () => {
-    random
+    vi.mocked(random)
       .mockReturnValueOnce(0.999999)
       .mockReturnValueOnce(0)
       .mockReturnValueOnce(0.999999)
@@ -493,7 +493,7 @@ describe('Hit points', () => {
   });
 
   it('allows the HP rolling strategy to be toggled', async () => {
-    random.mockReturnValueOnce(0).mockReturnValueOnce(0.999999);
+    vi.mocked(random).mockReturnValueOnce(0).mockReturnValueOnce(0.999999);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.setRollHpPerCreature();
     await dmApp.createCreatureForm.setRollHpAsGroup();

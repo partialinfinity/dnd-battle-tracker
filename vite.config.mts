@@ -1,6 +1,6 @@
 import { renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
@@ -10,11 +10,12 @@ const HOSTED_URL = process.env.HOSTED_URL || 'https://dnd-battle-tracker.partial
 const OFFLINE_FILE = 'dnd-battle-tracker.html';
 
 // The single-file output is named after the HTML entry: rename it once written.
-function renameEntry(fileName: string) {
+function renameEntry(fileName: string): Plugin {
   return {
     name: 'rename-offline-entry',
     writeBundle({ dir }) {
-      renameSync(join(dir, 'index.html'), join(dir, fileName));
+      // Vite always passes the output directory to writeBundle.
+      renameSync(join(dir as string, 'index.html'), join(dir as string, fileName));
     },
   };
 }

@@ -1,7 +1,9 @@
+import { partialCreature } from '../../test/fixtures/partialCreature';
+import type { Battle } from '../domain/types';
 import { nextInitiative, getInitiative, sortByInitiative } from './InitiativeManager';
 import defaultState from '../../test/fixtures/battle';
 
-const droop = {
+const droop = partialCreature({
   name: 'Droop',
   initiative: 15,
   healthPoints: 10,
@@ -11,11 +13,11 @@ const droop = {
   conditions: [],
   notes: [],
   shared: true,
-};
+});
 
 describe('nextInitiative', () => {
   it('starts the first round with the first creature in the list', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       round: 1,
       activeCreature: 0,
@@ -28,7 +30,7 @@ describe('nextInitiative', () => {
   });
 
   it('does not advance the shared active creature or shared round on the first round if the first creature is not shared', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -52,11 +54,11 @@ describe('nextInitiative', () => {
   });
 
   it('sorts creatures by their initiative', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [...defaultState.creatures, droop],
     };
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [droop, ...defaultState.creatures],
       round: 1,
@@ -70,7 +72,7 @@ describe('nextInitiative', () => {
   });
 
   it('announces if the active creature is dead', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         {
@@ -94,7 +96,7 @@ describe('nextInitiative', () => {
   });
 
   it('advances the active creature by 1', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       round: 1,
       activeCreature: 0,
@@ -103,7 +105,7 @@ describe('nextInitiative', () => {
       turns: [0],
     };
 
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       round: 1,
       activeCreature: 1,
@@ -117,7 +119,7 @@ describe('nextInitiative', () => {
   });
 
   it('advances the active creature by 1 after sorting creatures', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [...defaultState.creatures, droop],
       round: 1,
@@ -127,7 +129,7 @@ describe('nextInitiative', () => {
       turns: [0],
     };
 
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [droop, ...defaultState.creatures],
       round: 1,
@@ -142,7 +144,7 @@ describe('nextInitiative', () => {
   });
 
   it('resets the focused creature if it has been changed', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       round: 1,
       activeCreature: 0,
@@ -151,7 +153,7 @@ describe('nextInitiative', () => {
       turns: [0],
     };
 
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       round: 1,
       activeCreature: 1,
@@ -165,7 +167,7 @@ describe('nextInitiative', () => {
   });
 
   it('starts at the top of the next round after all creatures have had their turn', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       round: 1,
       activeCreature: 2,
@@ -174,7 +176,7 @@ describe('nextInitiative', () => {
       turns: [0, 1, 2],
     };
 
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       round: 2,
       activeCreature: 0,
@@ -188,7 +190,7 @@ describe('nextInitiative', () => {
   });
 
   test('it does nothing if there are no creatures', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [],
       ariaAnnouncements: [],
@@ -201,11 +203,11 @@ describe('nextInitiative', () => {
   });
 
   test('sets an error and does not continue if a creature is missing initiative', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         ...defaultState.creatures,
-        {
+        partialCreature({
           name: 'Droop',
           healthPoints: 10,
           maxHealthPoints: 10,
@@ -213,7 +215,7 @@ describe('nextInitiative', () => {
           alive: true,
           conditions: [],
           notes: [],
-        },
+        }),
       ],
     };
     const expected = {
@@ -231,11 +233,11 @@ describe('nextInitiative', () => {
   });
 
   test('sets an error and does not continue if a creature has an initiative of null', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         ...defaultState.creatures,
-        {
+        partialCreature({
           name: 'Droop',
           healthPoints: 10,
           maxHealthPoints: 10,
@@ -244,7 +246,7 @@ describe('nextInitiative', () => {
           alive: true,
           conditions: [],
           notes: [],
-        },
+        }),
       ],
     };
     const expected = {
@@ -262,11 +264,11 @@ describe('nextInitiative', () => {
   });
 
   test('clears existing errors before adding new ones', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         ...defaultState.creatures,
-        {
+        partialCreature({
           name: 'Droop',
           healthPoints: 10,
           maxHealthPoints: 10,
@@ -274,7 +276,7 @@ describe('nextInitiative', () => {
           alive: true,
           conditions: [],
           notes: [],
-        },
+        }),
       ],
       errors: ['some error'],
     };
@@ -293,11 +295,11 @@ describe('nextInitiative', () => {
   });
 
   test('clears existing errors when advancing to next initiative', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [
         ...defaultState.creatures,
-        {
+        partialCreature({
           name: 'Droop',
           initiative: 1,
           healthPoints: 10,
@@ -306,7 +308,7 @@ describe('nextInitiative', () => {
           alive: true,
           conditions: [],
           notes: [],
-        },
+        }),
       ],
       errors: ['some error'],
     };
@@ -326,7 +328,7 @@ describe('nextInitiative', () => {
 
 describe('getInitiative', () => {
   it('gets the round and the name and id of the currently active creature for a DM session', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       activeCreature: 2,
       round: 1,
@@ -335,7 +337,7 @@ describe('getInitiative', () => {
   });
 
   it('gets the round and the name and id of the currently active creature if it is not shared', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       activeCreature: 1,
       round: 1,
@@ -344,7 +346,7 @@ describe('getInitiative', () => {
   });
 
   it('returns round 0 and no name and id if there are no creatures', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [],
     };
@@ -352,7 +354,7 @@ describe('getInitiative', () => {
   });
 
   it('returns round 0 and no name and id if the battle has not started', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       round: 0,
     };

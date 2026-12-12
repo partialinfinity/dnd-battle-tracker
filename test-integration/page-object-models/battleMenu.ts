@@ -1,8 +1,10 @@
+import type { UserEvent } from '@testing-library/user-event';
 import { screen, findByRole, findAllByRole, fireEvent, queryByRole } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 export default class BattleMenu {
-  constructor(user) {
+  user: UserEvent;
+  constructor(user: UserEvent) {
     this.user = user;
   }
 
@@ -16,7 +18,7 @@ export default class BattleMenu {
     return fireEvent.keyDown(button, { key: 'esc', keyCode: 27 });
   }
 
-  async navigate(steps, forward = true) {
+  async navigate(steps: number, forward: boolean = true) {
     const button = await screen.findByRole('button', { name: 'Battle Menu' });
     const navigationSteps = Array.from({ length: steps });
     const key = forward ? 'ArrowDown' : 'ArrowUp';
@@ -41,13 +43,13 @@ export default class BattleMenu {
     return fireEvent.keyDown(button, { key: 'end', code: 'end', keyCode: '35' });
   }
 
-  async selectMenuItem(name) {
+  async selectMenuItem(name: string) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
     const item = await findByRole(menu, 'menuitem', { name });
     return this.user.click(item);
   }
 
-  async selectMenuItemByKeyboard(name) {
+  async selectMenuItemByKeyboard(name: string) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
     const item = await findByRole(menu, 'menuitem', { name });
     return fireEvent.keyDown(item, { key: 'Enter', code: 'Enter', keyCode: 13 });
@@ -73,25 +75,25 @@ export default class BattleMenu {
     return expect(menu).toBeVisible();
   }
 
-  async assertMenuItem(name) {
+  async assertMenuItem(name: string) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
     const item = await findByRole(menu, 'menuitem', { name });
     return expect(item).toBeVisible();
   }
 
-  async assertMenuItemNotVisible(name) {
+  async assertMenuItemNotVisible(name: string | RegExp) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
     const item = queryByRole(menu, 'menuitem', { name });
     return expect(item).toBeNull();
   }
 
-  async assertMenuItemsLength(length) {
+  async assertMenuItemsLength(length: number) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
     const items = await findAllByRole(menu, 'menuitem');
     return expect(items).toHaveLength(length);
   }
 
-  async assertMenuItemFocused(name) {
+  async assertMenuItemFocused(name: string) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
     const item = await findByRole(menu, 'menuitem', { name });
     return expect(item).toHaveFocus();

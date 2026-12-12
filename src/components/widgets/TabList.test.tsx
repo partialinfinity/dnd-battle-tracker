@@ -1,6 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import TabList from './TabList';
+import type { ComponentProps, ReactNode } from 'react';
+import TabListWithAllProps from './TabList';
+
+// The cases leave out the ids, which they are not about.
+const TabList = TabListWithAllProps as (
+  props: Partial<ComponentProps<typeof TabListWithAllProps>>,
+) => ReactNode;
 
 const tabs = [
   {

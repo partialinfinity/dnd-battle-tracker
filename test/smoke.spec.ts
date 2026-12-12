@@ -1,4 +1,4 @@
-const { test, expect } = require('./external-requests');
+import { test, expect } from './external-requests';
 
 // Runs against a deployed address: SMOKE_BASE_URL=<url> npm run test:smoke
 
@@ -28,7 +28,7 @@ test('The service worker script and the webmanifest are served', async ({ page }
 
 test('An unknown path returns the app', async ({ page }) => {
   const response = await page.goto('an-unknown-path');
-  expect(response.status()).toBe(200);
+  expect(response?.status()).toBe(200);
   await expect(page.locator('role=heading[name="D&D Battle Tracker"]')).toBeVisible();
 });
 

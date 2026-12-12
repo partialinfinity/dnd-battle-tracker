@@ -1,4 +1,5 @@
-const { test, expect } = require('./external-requests');
+import type { Page } from '@playwright/test';
+import { test, expect, type NewContext } from './external-requests';
 
 // A Dungeon Master and a Player, each in their own browser context, sharing a
 // Battle through the local Worker's relay (wrangler dev).
@@ -12,12 +13,16 @@ const CHUNK_ERROR = 'Sharing could not be loaded. Check your internet connection
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-async function openDungeonMaster(page) {
+async function openDungeonMaster(page: Page) {
   await page.goto('');
   await expect(page.locator('role=heading[name="D&D Battle Tracker"]')).toBeVisible();
 }
 
-async function addCreature(page, name, { initiative, hp } = {}) {
+async function addCreature(
+  page: Page,
+  name: string,
+  { initiative, hp }: { initiative?: number; hp?: number } = {},
+) {
   await page.fill('text=Creature Name', name);
   if (initiative !== undefined) await page.fill('text=Initiative (optional)', String(initiative));
   if (hp !== undefined) await page.fill('text=HP (optional)', String(hp));
@@ -25,17 +30,17 @@ async function addCreature(page, name, { initiative, hp } = {}) {
   await expect(creature(page, name)).toBeVisible();
 }
 
-async function selectMenuItem(page, item) {
+async function selectMenuItem(page: Page, item: string) {
   await page.locator('role=button[name="Battle Menu"]').click();
   await page.locator(`role=menuitem[name="${item}"]`).click();
 }
 
-async function stopSharing(page) {
+async function stopSharing(page: Page) {
   await selectMenuItem(page, 'Stop sharing');
   await page.locator('role=alertdialog >> role=button[name="Yes"]').click();
 }
 
-async function creatureMenu(page, name, button) {
+async function creatureMenu(page: Page, name: string, button: string) {
   const toolbar = page.locator(`role=toolbar[name="${name} toolbar"]`);
   await toolbar.locator('role=button[name="Creature Menu"]').click();
   await page
@@ -44,16 +49,16 @@ async function creatureMenu(page, name, button) {
   await toolbar.locator('role=button[name="Creature Menu"]').click();
 }
 
-function creature(page, name) {
+function creature(page: Page, name: string) {
   return page.locator('[data-creature-id]', { hasText: name });
 }
 
-function currentTurn(page) {
+function currentTurn(page: Page) {
   return page.locator('role=region[name="turn"] >> role=button');
 }
 
 // Start Sharing and copy the share link, as a Dungeon Master would.
-async function startSharing(page) {
+async function startSharing(page: Page) {
   await selectMenuItem(page, 'Start sharing');
   await expect(page.locator('role=link', { hasText: /^Player Session / })).toBeVisible();
   await page.locator('role=button[name="Copy link"]').click();
@@ -61,10 +66,10 @@ async function startSharing(page) {
   return page.evaluate(() => navigator.clipboard.readText());
 }
 
-async function joinAsPlayer(newContext, link) {
+async function joinAsPlayer(newContext: NewContext, link: string) {
   const context = await newContext();
   const page = await context.newPage();
-  const frames = [];
+  const frames: string[] = [];
   page.on('websocket', (socket) => {
     socket.on('framereceived', ({ payload }) => frames.push(String(payload)));
   });
@@ -156,7 +161,7 @@ test('Resume sends the finished scene in one step', async ({ page, newContext })
     .slice(framesBefore)
     .map((frame) => JSON.parse(frame))
     .filter(({ type }) => type === 'battle');
-  const names = battles[0].battle.creatures.map(({ name }) => name);
+  const names = battles[0].battle.creatures.map(({ name }: { name: string }) => name);
   expect(names).toEqual(['Wellby', 'Ogre', 'Troll']);
 });
 

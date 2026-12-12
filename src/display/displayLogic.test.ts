@@ -126,7 +126,7 @@ describe('getHitPointsBar', () => {
   });
 
   it('sets both indicators fully left if a creature is not alive', () => {
-    const style = getHitPointsBar(null, null, false, true);
+    const style = getHitPointsBar(null, null as unknown as number, false, true);
     expect(style).toEqual([0, 0]);
   });
 

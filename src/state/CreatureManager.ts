@@ -9,10 +9,8 @@ import type {
   Battle,
   Creature,
   DiceRoll,
-  DisplayedCreature,
   Note,
   Spells,
-  SpellLevel,
   SpellSlots,
 } from '../domain/types';
 
@@ -314,7 +312,8 @@ export function updateNoteForCreature(
 export function removeNoteFromCreature(
   state: Battle,
   creatureId: number,
-  note: Pick<Note, 'text' | 'id'> | { text: string; id: string },
+  // A condition is found by its text, a note by its id.
+  note: { text: string; id?: Note['id'] | string },
   isCondition: boolean,
 ): Battle {
   const creature = findCreature(state.creatures, creatureId);
@@ -510,7 +509,11 @@ export function resetCreature(id: number, creature: Creature): Creature {
   };
 }
 
-export function isCreatureStable(creature: DisplayedCreature) {
+export function isCreatureStable(creature: {
+  alive: boolean;
+  healthPoints?: number | null;
+  conditions: { text: string }[];
+}) {
   const { alive, healthPoints, conditions } = creature;
 
   if (!alive || (healthPoints as number) > 0) {

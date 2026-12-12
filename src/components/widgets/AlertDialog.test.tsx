@@ -1,7 +1,13 @@
 import { getByRole, render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import isHotkey from 'is-hotkey';
-import AlertDialog from './AlertDialog';
+import type { ComponentProps, ReactNode } from 'react';
+import AlertDialogWithAllProps from './AlertDialog';
+
+// Each case passes only the props it is about.
+const AlertDialog = AlertDialogWithAllProps as (
+  props: Partial<ComponentProps<typeof AlertDialogWithAllProps>>,
+) => ReactNode;
 
 vi.mock('is-hotkey');
 
@@ -51,7 +57,7 @@ describe('AlertDialog', () => {
         </>
       );
     }
-    isHotkey.mockReturnValue(true);
+    vi.mocked(isHotkey).mockReturnValue(true);
     render(<Test />);
     const alertDialog = screen.getByRole('alertdialog');
     await user.click(alertDialog);

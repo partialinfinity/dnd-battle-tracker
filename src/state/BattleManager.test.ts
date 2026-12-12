@@ -1,3 +1,4 @@
+import type { Battle } from '../domain/types';
 import {
   newBattleState,
   resetBattle,
@@ -18,7 +19,7 @@ const sharedIdentity = {
 };
 
 beforeEach(() => {
-  resetCreature.mockClear();
+  vi.mocked(resetCreature).mockClear();
 });
 
 describe('newBattleState', () => {
@@ -68,7 +69,9 @@ describe('resetBattle', () => {
       id: 1,
       initiative: undefined,
     };
-    resetCreature.mockReturnValueOnce(resetCreature1).mockReturnValueOnce(resetCreature2);
+    vi.mocked(resetCreature)
+      .mockReturnValueOnce(resetCreature1)
+      .mockReturnValueOnce(resetCreature2);
     const expected = {
       creatures: [resetCreature1, resetCreature2],
     };
@@ -78,13 +81,13 @@ describe('resetBattle', () => {
   });
 
   test('resets the battle state, keeping its Battle ID, secret and sharing state', () => {
-    const state = { ...defaultState, ...sharedIdentity, sharing: 'suspended' };
+    const state: Battle = { ...defaultState, ...sharedIdentity, sharing: 'suspended' };
     expect(resetBattle(state)).toMatchObject({ ...sharedIdentity, sharing: 'suspended' });
   });
 });
 
 describe('sharing', () => {
-  const notShared = { ...defaultState, battleId: undefined, battleSecret: undefined };
+  const notShared: Battle = { ...defaultState, battleId: undefined, battleSecret: undefined };
 
   it('starts sharing with a new Battle ID and secret when the Battle has none', () => {
     const state = startSharing(notShared, sharedIdentity);
@@ -93,7 +96,7 @@ describe('sharing', () => {
   });
 
   it('keeps the Battle ID and secret the Battle already has', () => {
-    const state = { ...defaultState, ...sharedIdentity, sharing: 'notShared' };
+    const state: Battle = { ...defaultState, ...sharedIdentity, sharing: 'notShared' };
     const other = { battleId: 'ZZZZZZZZZZZZ', battleSecret: 'ff'.repeat(16) };
     expect(startSharing(state, other)).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
   });

@@ -20,7 +20,6 @@ const SHARING_STATES: unknown[] = ['notShared', 'sharing', 'suspended'] satisfie
 // publishes to Players; a reload (autoload) carries on as it was.
 function loadSharing(loadedState: Record<string, unknown>, auto: boolean): Battle {
   // The AppSync-era fields are taken out so the rest can be kept.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { shareEnabled, battleCreated, sharedTimestamp, ...rest } = loadedState;
   // A loaded Battle is trusted to have the shape it was saved with.
   const battle = rest as unknown as Battle;

@@ -1,8 +1,12 @@
+import type { Battle } from './types';
 import defaultState from '../../test/fixtures/battle';
 import Creature from './creature';
 import Creatures from './creatures';
 
-const state = {
+// Marks each Creature it touches: the list then shows which ones were updated.
+const markUpdated = (creature: Creature) => `${creature.name} updated` as unknown as Creature;
+
+const state: Battle = {
   ...defaultState,
   creatures: [
     defaultState.creatures[0],
@@ -20,19 +24,13 @@ const state = {
 describe('updateCreatureAndSelected', () => {
   it('updates the specified creature and all selected creatures', () => {
     const creatures = new Creatures(state.creatures);
-    const newCreatures = creatures.updateCreatureAndSelected(
-      0,
-      (creature) => `${creature.name} updated`,
-    );
+    const newCreatures = creatures.updateCreatureAndSelected(0, markUpdated);
     expect(newCreatures.list).toEqual(['Wellby updated', 'Goblin #1 updated', 'Goblin #2 updated']);
   });
 
   it('updates only the specified creature if there are no selected creatures', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateCreatureAndSelected(
-      0,
-      (creature) => `${creature.name} updated`,
-    );
+    const newCreatures = creatures.updateCreatureAndSelected(0, markUpdated);
     expect(newCreatures.list).toEqual([
       'Wellby updated',
       new Creature(defaultState.creatures[1]),
@@ -42,10 +40,7 @@ describe('updateCreatureAndSelected', () => {
 
   it('updates only selected creatures if the specified creature does not exist', () => {
     const creatures = new Creatures(state.creatures);
-    const newCreatures = creatures.updateCreatureAndSelected(
-      3,
-      (creature) => `${creature.name} updated`,
-    );
+    const newCreatures = creatures.updateCreatureAndSelected(3, markUpdated);
     expect(newCreatures.list).toEqual([
       new Creature(defaultState.creatures[0]),
       'Goblin #1 updated',
@@ -55,10 +50,7 @@ describe('updateCreatureAndSelected', () => {
 
   it('does nothing if the specified creature does not exist and there are no selected creatures', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateCreatureAndSelected(
-      3,
-      (creature) => `${creature.name} updated`,
-    );
+    const newCreatures = creatures.updateCreatureAndSelected(3, markUpdated);
     expect(newCreatures.list).toEqual([
       new Creature(defaultState.creatures[0]),
       new Creature(defaultState.creatures[1]),
@@ -70,11 +62,7 @@ describe('updateCreatureAndSelected', () => {
 describe('updateCreature', () => {
   it('updates a single specified creature', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateCreature(
-      1,
-      (creature) => `${creature.name} updated`,
-      false,
-    );
+    const newCreatures = creatures.updateCreature(1, markUpdated);
     expect(newCreatures.list).toEqual([
       new Creature(defaultState.creatures[0]),
       'Goblin #1 updated',
@@ -84,11 +72,7 @@ describe('updateCreature', () => {
 
   it('does nothing if the specified creature does not exist', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateCreature(
-      3,
-      (creature) => `${creature.name} updated`,
-      false,
-    );
+    const newCreatures = creatures.updateCreature(3, markUpdated);
     expect(newCreatures.list).toEqual([
       new Creature(defaultState.creatures[0]),
       new Creature(defaultState.creatures[1]),
@@ -100,7 +84,7 @@ describe('updateCreature', () => {
 describe('updateAll', () => {
   it('updates all creatures', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateAll((creature) => `${creature.name} updated`, false);
+    const newCreatures = creatures.updateAll(markUpdated);
     expect(newCreatures.list).toEqual(['Wellby updated', 'Goblin #1 updated', 'Goblin #2 updated']);
   });
 });

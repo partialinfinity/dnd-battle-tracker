@@ -1,16 +1,27 @@
+import { partialCreature } from '../../test/fixtures/partialCreature';
+import type { Battle } from '../domain/types';
 import { createCreature } from './CreatureManager';
-import { removeCreature, addCreature, getCreatureList, unselectAll } from './CreatureListManager';
+import {
+  removeCreature,
+  addCreature,
+  getCreatureList,
+  unselectAll,
+  type NewCreature,
+} from './CreatureListManager';
 import defaultState from '../../test/fixtures/battle';
 
 vi.mock('./CreatureManager');
 
+// createCreature is mocked, so these inputs only travel through addCreature.
+const creatureInput = (fields: object) => fields as NewCreature;
+
 beforeEach(() => {
-  createCreature.mockClear();
+  vi.mocked(createCreature).mockClear();
 });
 
 describe('removeCreature', () => {
   it('returns the new state when the battle has not yet started', () => {
-    const expected = {
+    const expected: Battle = {
       ...defaultState,
       creatures: [defaultState.creatures[0], defaultState.creatures[2]],
       ariaAnnouncements: ['creature removed from battle'],
@@ -21,7 +32,7 @@ describe('removeCreature', () => {
   });
 
   it('returns the new state when the first creature is active', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       activeCreature: 0,
     };
@@ -36,7 +47,7 @@ describe('removeCreature', () => {
   });
 
   it('returns the new state when the creature before the active creature is removed', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       activeCreature: 1,
     };
@@ -52,7 +63,7 @@ describe('removeCreature', () => {
   });
 
   it('returns the new state when the active creature is removed', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       activeCreature: 1,
     };
@@ -67,7 +78,7 @@ describe('removeCreature', () => {
   });
 
   it('returns the new state when the creature after the active creature is removed', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       activeCreature: 1,
     };
@@ -82,7 +93,7 @@ describe('removeCreature', () => {
   });
 
   it('returns the new state when the last creature is removed', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       creatures: [defaultState.creatures[0]],
       activeCreature: 0,
@@ -98,7 +109,7 @@ describe('removeCreature', () => {
   });
 
   it('returns the current state if it is not valid', () => {
-    const state = { not: 'valid' };
+    const state = { not: 'valid' } as unknown as Battle;
     const result = removeCreature(state, 0);
     expect(result).toEqual(state);
   });
@@ -106,13 +117,13 @@ describe('removeCreature', () => {
 
 describe('addCreature', () => {
   it('creates a creature, adds it to the list and increments relevant counts', () => {
-    const creature = {
+    const creature = creatureInput({
       name: 'name',
       initiative: () => 9,
       healthPoints: () => 10,
-    };
+    });
 
-    const createdCreature = {
+    const createdCreature = partialCreature({
       name: 'name',
       initiative: 9,
       healthPoints: 10,
@@ -121,11 +132,11 @@ describe('addCreature', () => {
       alive: true,
       conditions: [],
       notes: [],
-    };
+    });
 
-    createCreature.mockReturnValue(createdCreature);
+    vi.mocked(createCreature).mockReturnValue(createdCreature);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -147,13 +158,13 @@ describe('addCreature', () => {
   });
 
   it('removes focus on a creature if it is set', () => {
-    const creature = {
+    const creature = creatureInput({
       name: 'name',
       initiative: () => 9,
       healthPoints: () => 10,
-    };
+    });
 
-    const createdCreature = {
+    const createdCreature = partialCreature({
       name: 'name',
       initiative: 9,
       healthPoints: 10,
@@ -162,11 +173,11 @@ describe('addCreature', () => {
       alive: true,
       conditions: [],
       notes: [],
-    };
+    });
 
-    createCreature.mockReturnValue(createdCreature);
+    vi.mocked(createCreature).mockReturnValue(createdCreature);
 
-    const state = {
+    const state: Battle = {
       ...defaultState,
       focusedCreature: 0,
     };
@@ -189,13 +200,13 @@ describe('addCreature', () => {
   });
 
   it('sorts creatures by their initiative', () => {
-    const creature = {
+    const creature = creatureInput({
       name: 'name',
       initiative: () => 5,
       healthPoints: () => 10,
-    };
+    });
 
-    const createdCreature = {
+    const createdCreature = partialCreature({
       name: 'name',
       initiative: 5,
       healthPoints: 10,
@@ -204,11 +215,11 @@ describe('addCreature', () => {
       alive: true,
       conditions: [],
       notes: [],
-    };
+    });
 
-    createCreature.mockReturnValue(createdCreature);
+    vi.mocked(createCreature).mockReturnValue(createdCreature);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -231,13 +242,13 @@ describe('addCreature', () => {
   });
 
   it('keeps the currently active creature', () => {
-    const creature = {
+    const creature = creatureInput({
       name: 'name',
       initiative: () => 15,
       healthPoints: () => 10,
-    };
+    });
 
-    const createdCreature = {
+    const createdCreature = partialCreature({
       name: 'name',
       initiative: 15,
       healthPoints: 10,
@@ -246,11 +257,11 @@ describe('addCreature', () => {
       alive: true,
       conditions: [],
       notes: [],
-    };
+    });
 
-    createCreature.mockReturnValue(createdCreature);
+    vi.mocked(createCreature).mockReturnValue(createdCreature);
 
-    const state = {
+    const state: Battle = {
       ...defaultState,
       round: 1,
       activeCreature: 1,
@@ -274,13 +285,13 @@ describe('addCreature', () => {
   });
 
   it('does not change the active creature if the battle has not begun', () => {
-    const creature = {
+    const creature = creatureInput({
       name: 'name',
       initiative: () => 15,
       healthPoints: () => 10,
-    };
+    });
 
-    const createdCreature = {
+    const createdCreature = partialCreature({
       name: 'name',
       initiative: 15,
       healthPoints: 10,
@@ -289,11 +300,11 @@ describe('addCreature', () => {
       alive: true,
       conditions: [],
       notes: [],
-    };
+    });
 
-    createCreature.mockReturnValue(createdCreature);
+    vi.mocked(createCreature).mockReturnValue(createdCreature);
 
-    const state = {
+    const state: Battle = {
       ...defaultState,
       round: 0,
       activeCreature: 0,
@@ -325,14 +336,14 @@ describe('addCreature', () => {
 
     const healthPoints = vi.fn().mockReturnValueOnce(4).mockReturnValueOnce(5);
 
-    const creature = {
+    const creature = creatureInput({
       name: 'name',
       initiative,
       healthPoints,
       quantity: 2,
-    };
+    });
 
-    const createdCreature = {
+    const createdCreature = partialCreature({
       name: 'name #1',
       initiative: 9,
       healthPoints: 4,
@@ -341,20 +352,22 @@ describe('addCreature', () => {
       alive: true,
       conditions: [],
       notes: [],
-    };
+    });
 
-    const createdCreature2 = {
+    const createdCreature2 = partialCreature({
       ...createdCreature,
       initiative: 10,
       healthPoints: 5,
       maxHealthPoints: 5,
       name: 'name #2',
       id: 4,
-    };
+    });
 
-    createCreature.mockReturnValueOnce(createdCreature).mockReturnValueOnce(createdCreature2);
+    vi.mocked(createCreature)
+      .mockReturnValueOnce(createdCreature)
+      .mockReturnValueOnce(createdCreature2);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       creatures: [
         defaultState.creatures[0],
@@ -370,7 +383,7 @@ describe('addCreature', () => {
     const newState = addCreature(defaultState, creature);
 
     expect(newState).toEqual(expectedState);
-    expect(createCreature.mock.calls.length).toBe(2);
+    expect(vi.mocked(createCreature).mock.calls.length).toBe(2);
     const expectedCreature1 = {
       name: 'name',
       number: 1,
@@ -388,14 +401,14 @@ describe('addCreature', () => {
   });
 
   it('adds multiple creatures to an existing group based on the quantity', () => {
-    const creature = {
+    const creature = creatureInput({
       name: 'Goblin',
       initiative: () => 9,
       healthPoints: () => 10,
       quantity: 2,
-    };
+    });
 
-    const createdCreature = {
+    const createdCreature = partialCreature({
       name: 'goblin #5',
       initiative: 9,
       healthPoints: 10,
@@ -404,12 +417,14 @@ describe('addCreature', () => {
       alive: true,
       conditions: [],
       notes: [],
-    };
-    const createdCreature2 = { ...createdCreature, name: 'goblin #6', id: 6 };
+    });
+    const createdCreature2 = partialCreature({ ...createdCreature, name: 'goblin #6', id: 6 });
 
-    createCreature.mockReturnValueOnce(createdCreature).mockReturnValueOnce(createdCreature2);
+    vi.mocked(createCreature)
+      .mockReturnValueOnce(createdCreature)
+      .mockReturnValueOnce(createdCreature2);
 
-    const initialCreature = {
+    const initialCreature = partialCreature({
       name: 'goblin #3',
       initiative: 15,
       healthPoints: 10,
@@ -418,10 +433,10 @@ describe('addCreature', () => {
       alive: true,
       conditions: [],
       notes: [],
-    };
-    const initialCreature2 = { ...initialCreature, name: 'goblin#4', id: 4 };
+    });
+    const initialCreature2 = partialCreature({ ...initialCreature, name: 'goblin#4', id: 4 });
 
-    const initialState = {
+    const initialState: Battle = {
       ...defaultState,
       creatures: [initialCreature, initialCreature2, ...defaultState.creatures],
       creatureIdCount: 5,
@@ -437,7 +452,7 @@ describe('addCreature', () => {
     const newState = addCreature(initialState, creature);
 
     expect(newState).toEqual(expectedState);
-    expect(createCreature.mock.calls.length).toBe(2);
+    expect(vi.mocked(createCreature).mock.calls.length).toBe(2);
     const expectedCreature1 = {
       name: 'Goblin',
       number: 5,
@@ -455,14 +470,14 @@ describe('addCreature', () => {
   });
 
   it('resets all errors', () => {
-    const creature = {
+    const creature = creatureInput({
       name: 'name',
       initiative: () => 9,
       healthPoints: () => 10,
       quantity: 2,
-    };
+    });
 
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['create creature error'],
     };

@@ -1,6 +1,9 @@
 // Compile-time constants: vite.config.mts `define`. Tests set them as globals
 // (vitest.setup.ts).
-declare const __BUILD_TIME__: number | string | undefined;
-declare const __SHARING__: boolean;
-declare const __OFFLINE__: boolean;
-declare const __HOSTED_URL__: string;
+// `var` makes them properties of globalThis too, which is how the tests set them.
+/* eslint-disable no-var */
+declare var __BUILD_TIME__: number | string | undefined;
+declare var __SHARING__: boolean;
+declare var __OFFLINE__: boolean;
+declare var __HOSTED_URL__: string;
+/* eslint-enable no-var */

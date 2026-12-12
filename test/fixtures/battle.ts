@@ -1,4 +1,6 @@
-export default {
+import type { Battle } from '../../src/domain/types';
+
+const battle: Battle = {
   creatures: [
     {
       name: 'Wellby',
@@ -74,3 +76,5 @@ export default {
   sharing: 'notShared',
   battleTrackerVersion: '5.0.0',
 };
+
+export default battle;

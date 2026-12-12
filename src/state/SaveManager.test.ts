@@ -1,3 +1,4 @@
+import type { Battle } from '../domain/types';
 import { save, load, autoLoad, isSaveLoadSupported } from './SaveManager';
 import FileSystem from '../util/fileSystem';
 import { getLocalState } from '../util/localStorage';
@@ -23,13 +24,13 @@ const oldSharedFields = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  now.mockReturnValue(1743339621000);
+  vi.mocked(now).mockReturnValue(1743339621000);
 });
 
 describe('save', () => {
   it('saves the current app state removing aria announcements and errors', () => {
     save(defaultState);
-    const { calls } = FileSystem.save.mock;
+    const { calls } = vi.mocked(FileSystem.save).mock;
     expect(calls.length).toBe(1);
     const fileContents = JSON.parse(calls[0][2]);
     const { ariaAnnouncements, errors, ...expectedFileContents } = defaultState;
@@ -38,22 +39,22 @@ describe('save', () => {
 
   it('saves the file in JSON format', () => {
     save(defaultState);
-    const { calls } = FileSystem.save.mock;
+    const { calls } = vi.mocked(FileSystem.save).mock;
     expect(calls[0][1]).toBe('application/json');
   });
 
   it('includes the current time in the file name', () => {
     save(defaultState);
-    const { calls } = FileSystem.save.mock;
+    const { calls } = vi.mocked(FileSystem.save).mock;
     const fileNameRegex =
       /dnd_battle_tracker_(\d|\d\d)_(\d|\d\d)_\d\d\d\d_(\d|\d\d)_(\d|\d\d)_(\d|\d\d)\.json/g;
     const fileName = calls[0][0];
 
-    expect(fileName.match(fileNameRegex).length).toBe(1);
+    expect(fileName.match(fileNameRegex)?.length).toBe(1);
   });
 
   it('sets an aria announcement in the app state', () => {
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['battle saved'],
     };
@@ -62,20 +63,21 @@ describe('save', () => {
 });
 
 describe('load', () => {
+  // FileSystem.load is mocked, so only the name is read.
   const file = {
     name: 'fileName',
-  };
+  } as File;
 
   it('parses the contents of a file as JSON and adds an aria announcement', async () => {
     const { ariaAnnouncements, ...fileContents } = defaultState;
-    FileSystem.load.mockResolvedValue(JSON.stringify(fileContents));
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
     const loadedFileContents = await load(defaultState, file);
 
-    const { calls } = FileSystem.load.mock;
+    const { calls } = vi.mocked(FileSystem.load).mock;
     expect(calls.length).toBe(1);
     expect(calls[0][0]).toBe(file);
-    const expectedFileContents = {
+    const expectedFileContents: Battle = {
       ...defaultState,
       loaded: true,
       ariaAnnouncements: ['battle loaded'],
@@ -85,7 +87,7 @@ describe('load', () => {
 
   it('opens a Battle that was being shared Suspended, on the same Battle ID', async () => {
     const { ariaAnnouncements, ...fileContents } = defaultState;
-    FileSystem.load.mockResolvedValue(
+    vi.mocked(FileSystem.load).mockResolvedValue(
       JSON.stringify({ ...fileContents, ...sharedIdentity, sharing: 'sharing' }),
     );
 
@@ -95,7 +97,7 @@ describe('load', () => {
   });
 
   it('keeps a Suspended Battle Suspended', async () => {
-    FileSystem.load.mockResolvedValue(
+    vi.mocked(FileSystem.load).mockResolvedValue(
       JSON.stringify({ ...defaultState, ...sharedIdentity, sharing: 'suspended' }),
     );
     expect(await load(defaultState, file)).toMatchObject({
@@ -105,8 +107,8 @@ describe('load', () => {
   });
 
   it('replaces the sharing of the Battle it loads over', async () => {
-    FileSystem.load.mockResolvedValue(JSON.stringify(defaultState));
-    const current = { ...defaultState, ...sharedIdentity, sharing: 'sharing' };
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(defaultState));
+    const current: Battle = { ...defaultState, ...sharedIdentity, sharing: 'sharing' };
 
     const loaded = await load(current, file);
 
@@ -116,7 +118,9 @@ describe('load', () => {
   });
 
   it('loads a Battle saved by the old sharing as not shared', async () => {
-    FileSystem.load.mockResolvedValue(JSON.stringify({ ...defaultState, ...oldSharedFields }));
+    vi.mocked(FileSystem.load).mockResolvedValue(
+      JSON.stringify({ ...defaultState, ...oldSharedFields }),
+    );
 
     const loaded = await load(defaultState, file);
 
@@ -127,19 +131,19 @@ describe('load', () => {
     expect(loaded).not.toHaveProperty('sharedTimestamp');
   });
   it('resets errors on load', async () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['an error'],
     };
     const { ariaAnnouncements, errors, ...fileContents } = defaultState;
-    FileSystem.load.mockResolvedValue(JSON.stringify(fileContents));
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
     const loadedFileContents = await load(state, file);
 
-    const { calls } = FileSystem.load.mock;
+    const { calls } = vi.mocked(FileSystem.load).mock;
     expect(calls.length).toBe(1);
     expect(calls[0][0]).toBe(file);
-    const expectedFileContents = {
+    const expectedFileContents: Battle = {
       ...defaultState,
       loaded: true,
       ariaAnnouncements: ['battle loaded'],
@@ -152,11 +156,11 @@ describe('load', () => {
 
     const { ariaAnnouncements, ...state } = defaultState;
     const fileContents = { ...state, battleTrackerVersion: '0.1.0' };
-    FileSystem.load.mockResolvedValue(JSON.stringify(fileContents));
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
     const results = await load(defaultState, file);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
@@ -172,11 +176,11 @@ describe('load', () => {
 
     const { ariaAnnouncements, ...state } = defaultState;
     const fileContents = { ...state, battleTrackerVersion: '2.0.0' };
-    FileSystem.load.mockResolvedValue(JSON.stringify(fileContents));
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
     const results = await load(defaultState, file);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
@@ -192,11 +196,11 @@ describe('load', () => {
 
     const { ariaAnnouncements, ...state } = defaultState;
     const fileContents = { ...state, battleTrackerVersion: undefined };
-    FileSystem.load.mockResolvedValue(JSON.stringify(fileContents));
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
     const results = await load(defaultState, file);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
@@ -210,11 +214,11 @@ describe('load', () => {
   it('sets an error in app state if the loaded file contents are not JSON', async () => {
     expect.assertions(1);
 
-    FileSystem.load.mockResolvedValue('not JSON');
+    vi.mocked(FileSystem.load).mockResolvedValue('not JSON');
 
     const results = await load(defaultState, file);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: ['Failed to load battle. An unexpected error occured.'],
@@ -227,11 +231,11 @@ describe('load', () => {
 describe('autoLoad', () => {
   it('gets the auto saved battle as JSON and adds an aria announcement', async () => {
     const { ariaAnnouncements, ...autoSave } = defaultState;
-    getLocalState.mockReturnValue(JSON.stringify(autoSave));
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify(autoSave));
 
     const loadedBattle = await autoLoad(defaultState);
 
-    const expectedBattle = {
+    const expectedBattle: Battle = {
       ...defaultState,
       loaded: true,
       ariaAnnouncements: ['battle loaded'],
@@ -240,21 +244,23 @@ describe('autoLoad', () => {
   });
 
   it('keeps a shared Battle sharing on the same Battle ID after a reload', async () => {
-    getLocalState.mockReturnValue(
+    vi.mocked(getLocalState).mockReturnValue(
       JSON.stringify({ ...defaultState, ...sharedIdentity, sharing: 'sharing' }),
     );
     expect(await autoLoad(defaultState)).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
   });
 
   it('keeps a Suspended Battle Suspended after a reload', async () => {
-    getLocalState.mockReturnValue(
+    vi.mocked(getLocalState).mockReturnValue(
       JSON.stringify({ ...defaultState, ...sharedIdentity, sharing: 'suspended' }),
     );
     expect(await autoLoad(defaultState)).toMatchObject({ ...sharedIdentity, sharing: 'suspended' });
   });
 
   it('autoloads a Battle saved by the old sharing as not shared', async () => {
-    getLocalState.mockReturnValue(JSON.stringify({ ...defaultState, ...oldSharedFields }));
+    vi.mocked(getLocalState).mockReturnValue(
+      JSON.stringify({ ...defaultState, ...oldSharedFields }),
+    );
 
     const loaded = await autoLoad(defaultState);
 
@@ -266,7 +272,7 @@ describe('autoLoad', () => {
   });
 
   it('does not share a Battle whose Battle ID does not match a secret', async () => {
-    getLocalState.mockReturnValue(
+    vi.mocked(getLocalState).mockReturnValue(
       JSON.stringify({ ...defaultState, battleId: 'QS2WP9G5QWVB', sharing: 'sharing' }),
     );
     const loaded = await autoLoad(defaultState);
@@ -274,16 +280,16 @@ describe('autoLoad', () => {
     expect(loaded.battleId).toBeUndefined();
   });
   it('resets errors on load', async () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['an error'],
     };
     const { ariaAnnouncements, errors, ...autoSave } = defaultState;
-    getLocalState.mockReturnValue(JSON.stringify(autoSave));
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify(autoSave));
 
     const loadedFileContents = await autoLoad(state);
 
-    const expectedFileContents = {
+    const expectedFileContents: Battle = {
       ...defaultState,
       loaded: true,
       ariaAnnouncements: ['battle loaded'],
@@ -296,11 +302,11 @@ describe('autoLoad', () => {
 
     const { ariaAnnouncements, ...state } = defaultState;
     const autoSave = { ...state, battleTrackerVersion: '0.1.0' };
-    getLocalState.mockReturnValue(JSON.stringify(autoSave));
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify(autoSave));
 
     const results = await autoLoad(defaultState);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
@@ -316,11 +322,11 @@ describe('autoLoad', () => {
 
     const { ariaAnnouncements, ...state } = defaultState;
     const autoSave = { ...state, battleTrackerVersion: '2.0.0' };
-    getLocalState.mockReturnValue(JSON.stringify(autoSave));
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify(autoSave));
 
     const results = await autoLoad(defaultState);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
@@ -336,11 +342,11 @@ describe('autoLoad', () => {
 
     const { ariaAnnouncements, ...state } = defaultState;
     const autoSave = { ...state, battleTrackerVersion: undefined };
-    getLocalState.mockReturnValue(JSON.stringify(autoSave));
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify(autoSave));
 
     const results = await autoLoad(defaultState);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
@@ -354,10 +360,10 @@ describe('autoLoad', () => {
   it('sets an error in app state if the loaded file contents are not JSON', async () => {
     expect.assertions(1);
 
-    getLocalState.mockReturnValue('invalid');
+    vi.mocked(getLocalState).mockReturnValue('invalid');
     const results = await autoLoad(defaultState);
 
-    const expectedState = {
+    const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: ['Cannot autoload battle. An unexpected error occured.'],
@@ -369,12 +375,12 @@ describe('autoLoad', () => {
 
 describe('isSaveLoadSupported', () => {
   it('returns true if saving a file is supported', () => {
-    FileSystem.isSaveSupported.mockReturnValue(true);
+    vi.mocked(FileSystem.isSaveSupported).mockReturnValue(true);
     expect(isSaveLoadSupported()).toBe(true);
   });
 
   it('returns false if saving a file is not supported', () => {
-    FileSystem.isSaveSupported.mockReturnValue(false);
+    vi.mocked(FileSystem.isSaveSupported).mockReturnValue(false);
     expect(isSaveLoadSupported()).toBe(false);
   });
 });

@@ -1,7 +1,9 @@
+import type { UserEvent } from '@testing-library/user-event';
 import { screen, getByRole, queryByRole } from '@testing-library/react';
 
 export default class BattleToolbar {
-  constructor(user) {
+  user: UserEvent;
+  constructor(user: UserEvent) {
     this.user = user;
   }
 
@@ -23,20 +25,18 @@ export default class BattleToolbar {
     return this.user.click(nextTurnButton);
   }
 
-  async advanceTurns(turns) {
-    const advances = Array(turns)
-      .fill()
-      .map(() => this.nextTurn());
+  async advanceTurns(turns: number) {
+    const advances = Array.from({ length: turns }, () => this.nextTurn());
     return Promise.all(advances);
   }
 
-  async assertTimeElapsed(time) {
+  async assertTimeElapsed(time: string) {
     const battleToolbar = await screen.findByRole('banner');
     const timeElapsed = getByRole(battleToolbar, 'region', { name: 'time elapsed' });
     return expect(timeElapsed).toHaveTextContent(`Time Elapsed:${time}`);
   }
 
-  async assertSelectedCreatures(number) {
+  async assertSelectedCreatures(number: string | number) {
     const battleToolbar = await screen.findByRole('banner');
     const selectedCreatures = getByRole(battleToolbar, 'region', { name: 'selected creatures' });
     return expect(selectedCreatures).toHaveTextContent(`Selected Creatures:${number}`);

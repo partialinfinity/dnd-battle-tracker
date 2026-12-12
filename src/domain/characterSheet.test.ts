@@ -32,9 +32,12 @@ describe('calculateAbilityModifier', () => {
     [9, 28],
     [9, 29],
     [10, 30],
-  ])('returns a modifier of %i for an ability score of %i', (modifier, abilityScore) => {
-    expect(calculateAbilityModifier(abilityScore)).toBe(modifier);
-  });
+  ])(
+    'returns a modifier of %i for an ability score of %i',
+    (modifier: number, abilityScore: number) => {
+      expect(calculateAbilityModifier(abilityScore)).toBe(modifier);
+    },
+  );
 
   it('returns a modifier of -5 for an ability score of 0', () => {
     expect(calculateAbilityModifier(0)).toBe(-5);
@@ -49,7 +52,7 @@ describe('calculateAbilityModifier', () => {
   });
 
   it('returns a modifier of 0 if the ability score is undefined', () => {
-    expect(calculateAbilityModifier()).toBe(0);
+    expect(calculateAbilityModifier(undefined)).toBe(0);
   });
 
   it('returns a modifier of 0 if the ability score is null', () => {

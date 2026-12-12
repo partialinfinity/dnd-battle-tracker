@@ -5,7 +5,7 @@ vi.mock('../../src/util/fileSystem');
 
 beforeEach(() => {
   vi.resetAllMocks();
-  FileSystem.isSaveSupported.mockReturnValue(true);
+  vi.mocked(FileSystem.isSaveSupported).mockReturnValue(true);
 });
 
 describe('Save battle', () => {
@@ -24,7 +24,7 @@ describe('Save battle', () => {
   });
 
   test('is not displayed if the browser does not support saving', async () => {
-    FileSystem.isSaveSupported.mockReturnValue(false);
+    vi.mocked(FileSystem.isSaveSupported).mockReturnValue(false);
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.assertMenuItemNotVisible('Save battle');

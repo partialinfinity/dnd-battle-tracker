@@ -1,3 +1,4 @@
+import type { Battle, InitiativeError } from '../domain/types';
 import defaultState from '../../test/fixtures/battle';
 import {
   findCreatureWithError,
@@ -10,7 +11,7 @@ import {
 
 describe('findCreatureWithError', () => {
   test('returns the context of an InitiativeError if it exists', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: [
         'one',
@@ -27,7 +28,7 @@ describe('findCreatureWithError', () => {
   });
 
   test('returns the context of the first InitiativeError if there are multiple', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: [
         'one',
@@ -48,7 +49,7 @@ describe('findCreatureWithError', () => {
   });
 
   test('returns null if there are no errors', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: [],
     };
@@ -57,9 +58,9 @@ describe('findCreatureWithError', () => {
   });
 
   test('returns null if errors does not exist', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
-      errors: undefined,
+      errors: undefined as unknown as Battle['errors'],
     };
     const result = findCreatureWithError(state);
     expect(result).toBeNull();
@@ -68,7 +69,7 @@ describe('findCreatureWithError', () => {
 
 describe('battleHasErrors', () => {
   test('returns true if the battle has errors', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['one'],
     };
@@ -77,7 +78,7 @@ describe('battleHasErrors', () => {
   });
 
   test('returns false if the battle has no errors', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: [],
     };
@@ -86,9 +87,9 @@ describe('battleHasErrors', () => {
   });
 
   test('returns false if errors does not exist', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
-      errors: undefined,
+      errors: undefined as unknown as Battle['errors'],
     };
     const result = battleHasErrors(state);
     expect(result).toBe(false);
@@ -97,7 +98,7 @@ describe('battleHasErrors', () => {
 
 describe('addError', () => {
   test('adds a new error', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['one', 'two', 'three'],
     };
@@ -109,7 +110,7 @@ describe('addError', () => {
 
   test('does not add an error if it exists', () => {
     const errors = ['one', 'two', 'three'];
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors,
     };
@@ -119,12 +120,12 @@ describe('addError', () => {
   });
 
   test('adds a new error with context', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['one', 'two', 'three'],
     };
 
-    const error = {
+    const error: InitiativeError = {
       type: 'InitiativeError',
       context: 0,
       message: 'error',
@@ -135,12 +136,12 @@ describe('addError', () => {
   });
 
   test('does not add an error with context if it already exists as a simple error', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['one', 'two', 'three'],
     };
 
-    const error = {
+    const error: InitiativeError = {
       type: 'InitiativeError',
       context: 0,
       message: 'three',
@@ -150,12 +151,12 @@ describe('addError', () => {
   });
 
   test('does not add an error with context if it already exists', () => {
-    const error = {
+    const error: InitiativeError = {
       type: 'InitiativeError',
       context: 0,
       message: 'three',
     };
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['one', 'two', error],
     };
@@ -166,7 +167,7 @@ describe('addError', () => {
 
 describe('dismissErrors', () => {
   it('resets errors to an empty array', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['one', 'two', 'three'],
     };
@@ -183,7 +184,7 @@ describe('dismissErrors', () => {
 
 describe('updateErrors', () => {
   test('adds a new error to state', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['one', 'two', 'three'],
     };
@@ -195,7 +196,7 @@ describe('updateErrors', () => {
 
   test('returns the existing state if an error if it exists', () => {
     const errors = ['one', 'two', 'three'];
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors,
     };
@@ -207,7 +208,7 @@ describe('updateErrors', () => {
 
 describe('addInitiativeError', () => {
   test('adds a new InitiativeError error', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: [],
     };
@@ -229,7 +230,7 @@ describe('addInitiativeError', () => {
   });
 
   test('removes existing errors when adding a new InitiativeError error', () => {
-    const state = {
+    const state: Battle = {
       ...defaultState,
       errors: ['one', 'two'],
     };

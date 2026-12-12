@@ -44,7 +44,7 @@ describe('Accessibility relationships', () => {
     fireEvent.keyDown(input, { key: 'arrowdown', keyCode: 40 });
 
     const activeId = input.getAttribute('aria-activedescendant');
-    const activeOption = document.getElementById(activeId);
+    const activeOption = document.getElementById(activeId as string);
 
     expect(activeId).toBeTruthy();
     expect(activeOption).not.toBeNull();

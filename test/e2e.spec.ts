@@ -1,4 +1,4 @@
-const { test, expect } = require('./external-requests');
+import { test, expect } from './external-requests';
 
 test('The application is available offline after the first page load', async ({
   page,

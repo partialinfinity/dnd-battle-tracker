@@ -5,7 +5,7 @@ vi.mock('../../src/util/random');
 
 beforeEach(() => {
   vi.resetAllMocks();
-  random.mockReturnValue(0.999999);
+  vi.mocked(random).mockReturnValue(0.999999);
 });
 
 describe('Initiative tool', () => {

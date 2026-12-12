@@ -19,6 +19,19 @@ function TestDmApp() {
 }
 
 export default class DmApp extends DndBattleTracker {
+  alert: Alert;
+  navigation: Navigation;
+  battleToolbar: BattleToolbar;
+  spellcastingTool: SpellcastingTool;
+  conditionsTool: ConditionsTool;
+  initiativeTool: InitiativeTool;
+  acTool: AcTool;
+  hpTool: HpTool;
+  selectTool: SelectTool;
+  statusTool: StatusTool;
+  menuTool: MenuTool;
+  creatureToolbar: CreatureToolbar;
+  createCreatureForm: CreateCreatureForm;
   constructor() {
     super(<TestDmApp />);
     this.createCreatureForm = new CreateCreatureForm(this.user);

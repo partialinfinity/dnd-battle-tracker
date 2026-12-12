@@ -11,7 +11,7 @@ const round = 1;
 
 beforeEach(() => {
   vi.resetAllMocks();
-  getSecondsElapsed.mockReturnValue(0);
+  vi.mocked(getSecondsElapsed).mockReturnValue(0);
 });
 
 describe('addCondition', () => {

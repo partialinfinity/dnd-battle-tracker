@@ -8,7 +8,7 @@ const sharedFields = {
   sharing: 'suspended',
 };
 
-const savedBattle = () => JSON.parse(globalThis.localStorage.getItem('battle'));
+const savedBattle = () => JSON.parse(globalThis.localStorage.getItem('battle') as string);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -118,7 +118,7 @@ describe('Auto save/load', () => {
 
   it('shows an error if loading a battle fails', async () => {
     vi.spyOn(Storage.prototype, 'getItem');
-    globalThis.localStorage.getItem.mockImplementation(() => {
+    vi.mocked(globalThis.localStorage.getItem).mockImplementation(() => {
       throw new Error('oops');
     });
     new DmApp();
@@ -133,7 +133,7 @@ describe('Auto save/load', () => {
 
   it('shows an error if saving a battle fails', async () => {
     vi.spyOn(Storage.prototype, 'setItem');
-    globalThis.localStorage.setItem.mockImplementation(() => {
+    vi.mocked(globalThis.localStorage.setItem).mockImplementation(() => {
       throw new Error('oops');
     });
     new DmApp();
@@ -144,23 +144,25 @@ describe('Auto save/load', () => {
 
   it('stops auto-saving after an error', async () => {
     vi.spyOn(Storage.prototype, 'setItem');
-    globalThis.localStorage.setItem.mockImplementation(() => {
+    vi.mocked(globalThis.localStorage.setItem).mockImplementation(() => {
       throw new Error('oops');
     });
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     await dmApp.createCreatureForm.addCreature('goblin');
-    const saves = globalThis.localStorage.setItem.mock.calls.filter((call) => call[0] === 'battle');
+    const saves = vi
+      .mocked(globalThis.localStorage.setItem)
+      .mock.calls.filter((call) => call[0] === 'battle');
     expect(saves).toHaveLength(1);
   });
 
   it('will warn the user about losing data when they close the app if there was an error saving', async () => {
     vi.spyOn(Storage.prototype, 'setItem');
-    globalThis.localStorage.setItem.mockImplementation(() => {
+    vi.mocked(globalThis.localStorage.setItem).mockImplementation(() => {
       throw new Error('oops');
     });
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    expect(window.onbeforeunload()).toBe(true);
+    expect(window.onbeforeunload?.(new Event('beforeunload'))).toBe(true);
   });
 });
