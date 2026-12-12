@@ -200,18 +200,19 @@ export function TurnMarker({
           aria-hidden="true"
         >
           <span className="proto-ac-qrail--node" />
+          {position === 'next' && (
+            <span className="proto-ac-qrail--label">
+              Up
+              <br />
+              next
+            </span>
+          )}
         </div>
         {position === 'active' && (
           <div className="proto-ac-banner" aria-hidden="true">
             {play}
             <span>Now</span>
             <span className="proto-ac-banner--sub">their turn</span>
-          </div>
-        )}
-        {position === 'next' && (
-          <div className="proto-ac-next-tag" aria-hidden="true">
-            {chevrons}
-            Up next
           </div>
         )}
       </>

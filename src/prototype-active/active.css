@@ -494,9 +494,26 @@
     border: none;
     background: var(--qrail-done);
   }
+  /* Up next lives on the rail now, so the next card keeps its normal gap. */
+  [data-turn='next'] .creature-wrapper {
+    margin-top: var(--card-gap);
+  }
+  .proto-ac-qrail--label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--card-gap) + 42px);
+    padding: 2px 0;
+    background: var(--bg);
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-transform: uppercase;
+  }
   .proto-ac-qrail__next .proto-ac-qrail--node {
-    /* Below the Up next tag. */
-    top: calc(var(--card-gap) + 62px);
     width: 14px;
     height: 14px;
     border: 3px solid var(--accent);
