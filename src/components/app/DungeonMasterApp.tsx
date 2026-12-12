@@ -33,7 +33,7 @@ import ViewError from '../view/ViewError';
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
-import { ThemeToggleCandidate } from '../../prototype-theme/PrototypeTheme';
+import { SharingSlot, reportTurn } from '../../prototype-sharing/PrototypeSharing';
 
 const DungeonMasterTips = lazy(async () => {
   try {
@@ -86,6 +86,8 @@ function DungeonMasterApp({
   const secondsElapsed = getSecondsElapsed(round);
   const { sharing, ariaAnnouncements, battleId, focusedCreature } = state;
   const sharingControls = useDungeonMasterSharing(state, setState);
+  // PROTOTYPE: the sharing placements react to the turn.
+  useEffect(() => reportTurn(round, activeCreatureName), [round, activeCreatureName]);
   const selectedCreatureCount = creatures.filter(({ selected }) => selected).length;
 
   useEffect(() => {
@@ -190,11 +192,12 @@ function DungeonMasterApp({
         {errors && <Errors errors={state.errors} dismissErrors={updateBattle(dismissErrors)} />}
         <AriaAnnouncements announcements={ariaAnnouncements} />
         <div className="main-footer-wrapper">
+          <SharingSlot slot="belowToolbar" />
           <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
           <Title battleId={battleId} sharing={sharing} sharingNotice={sharingControls.notice} />
-          <ThemeToggleCandidate slot="title" />
+          <SharingSlot slot="title" />
           <ViewSwitcher views={views} />
-          <ThemeToggleCandidate slot="footer" />
+          <SharingSlot slot="float" />
         </div>
       </BattleManagerContext.Provider>
     </SrdContext.Provider>

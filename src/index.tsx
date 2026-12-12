@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import App from './components/app/App';
 import featureFlags from './featureFlags';
-import { setupPrototypeTheme, PrototypeSwitcher } from './prototype-theme/PrototypeTheme';
+import { setupPrototypeTheme } from './prototype-theme/PrototypeTheme';
+import { PrototypeSwitcher } from './prototype-sharing/PrototypeSharing';
 
 function getUrlParameter(name: string) {
   const cleanName = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');

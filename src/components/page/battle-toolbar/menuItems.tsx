@@ -6,6 +6,7 @@ import RemoveIcon from '../../icons/RemoveIcon';
 import { isSaveLoadSupported } from '../../../state/SaveManager';
 import type { BattleManagement } from '../../app/BattleManagerContext';
 import type { SharingState } from '../../../domain/types';
+import { isPrototypeActive } from '../../../prototype-theme/PrototypeTheme';
 
 /** An item of the battle menu; confirm asks with message before onClick. */
 export type MenuItem = {
@@ -88,7 +89,12 @@ export const dmItems = (
   toggleRulesSearch: () => void,
   selectFile: () => void,
 ): MenuItem[] => {
-  const shareItems = __SHARING__ ? sharingItems(battleManager, sharing) : sharingElsewhereItems();
+  // PROTOTYPE (sharing-controls): sharing leaves the battle menu.
+  const shareItems = isPrototypeActive()
+    ? []
+    : __SHARING__
+      ? sharingItems(battleManager, sharing)
+      : sharingElsewhereItems();
 
   const menuItems1 = [searchRules(toggleRulesSearch, rulesSearchOpen), ...shareItems];
 

@@ -5,6 +5,7 @@ import PageNavigationIcon from '../icons/PageNavigationIcon';
 import BattleMenu from './battle-toolbar/BattleMenu';
 import CheckedIcon from '../icons/CheckedIcon';
 import { ThemeToggleCandidate } from '../../prototype-theme/PrototypeTheme';
+import { SharingSlot } from '../../prototype-sharing/PrototypeSharing';
 import type { SharingState } from '../../domain/types';
 
 type BattleToolbarProps = {
@@ -147,6 +148,7 @@ function BattleToolbar({
           <CheckedIcon />
         </button>
       )}
+      {!playerSession && <SharingSlot slot="toolbar" />}
       <ThemeToggleCandidate slot="toolbar" />
     </header>
   );

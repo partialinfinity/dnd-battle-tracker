@@ -19,7 +19,7 @@ const NAMES: Record<Variant, string> = {
 const TOGGLE_SPOT: Record<Variant, Slot | null> = {
   '0': null,
   a: 'toolbar',
-  b: 'title',
+  b: 'toolbar',
   c: 'footer',
 };
 type Slot = 'toolbar' | 'title' | 'footer';
@@ -38,8 +38,8 @@ const subscribe = (l: () => void) => {
 };
 
 function readVariant(): Variant {
-  const v = new URLSearchParams(window.location.search).get('variant');
-  return (VARIANTS as readonly string[]).includes(v ?? '') ? (v as Variant) : 'b';
+  // PROTOTYPE (sharing-controls): Tome was chosen; ?variant= now picks a sharing placement.
+  return 'b';
 }
 function readScheme(): Scheme {
   const s = localStorage.getItem('proto-scheme');

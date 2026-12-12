@@ -74,6 +74,7 @@ export default function seedBattle(): Battle {
     ariaAnnouncements: [],
     battleId: 'K7Q2M9XR4T1B',
     battleSecret: '0123456789abcdef0123456789abcdef',
-    sharing: 'sharing',
+    // PROTOTYPE (sharing-controls): the real sharing stays off; a stub drives it.
+    sharing: 'notShared',
   };
 }
