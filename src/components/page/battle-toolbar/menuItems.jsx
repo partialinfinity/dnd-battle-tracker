@@ -36,35 +36,32 @@ export const dmItems = (
 ) => {
   const shareItems = __SHARING__
     ? [
-      {
-        icon: <ShareIcon enabled={shareEnabled} />,
-        label: shareEnabled ? 'Unshare battle' : 'Share battle',
-        ref: React.createRef(),
-        onClick: battleManager.toggleShare,
-      },
-    ]
+        {
+          icon: <ShareIcon enabled={shareEnabled} />,
+          label: shareEnabled ? 'Unshare battle' : 'Share battle',
+          ref: React.createRef(),
+          onClick: battleManager.toggleShare,
+        },
+      ]
     : sharingElsewhereItems();
 
-  const menuItems1 = [
-    searchRules(toggleRulesSearch, rulesSearchOpen),
-    ...shareItems,
-  ];
+  const menuItems1 = [searchRules(toggleRulesSearch, rulesSearchOpen), ...shareItems];
 
   const saveLoadItems = isSaveLoadSupported()
     ? [
-      {
-        icon: <SaveLoadIcon />,
-        label: 'Save battle',
-        ref: React.createRef(),
-        onClick: battleManager.saveBattle,
-      },
-      {
-        icon: <SaveLoadIcon load />,
-        label: 'Load battle',
-        ref: React.createRef(),
-        onClick: selectFile,
-      },
-    ]
+        {
+          icon: <SaveLoadIcon />,
+          label: 'Save battle',
+          ref: React.createRef(),
+          onClick: battleManager.saveBattle,
+        },
+        {
+          icon: <SaveLoadIcon load />,
+          label: 'Load battle',
+          ref: React.createRef(),
+          onClick: selectFile,
+        },
+      ]
     : [];
 
   const menuItems2 = [
@@ -87,6 +84,6 @@ export const dmItems = (
   return [...menuItems1, ...saveLoadItems, ...menuItems2];
 };
 
-export const playerItems = (rulesSearchOpen, toggleRulesSearch) => ([
+export const playerItems = (rulesSearchOpen, toggleRulesSearch) => [
   searchRules(toggleRulesSearch, rulesSearchOpen),
-]);
+];

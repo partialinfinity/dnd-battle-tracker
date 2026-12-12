@@ -1,8 +1,4 @@
-import {
-  newBattleState,
-  resetBattle,
-  toggleSync,
-} from './BattleManager';
+import { newBattleState, resetBattle, toggleSync } from './BattleManager';
 import { resetCreature } from './CreatureManager';
 import defaultState from '../../test/fixtures/battle';
 
@@ -63,10 +59,7 @@ describe('resetBattle', () => {
     };
     resetCreature.mockReturnValueOnce(resetCreature1).mockReturnValueOnce(resetCreature2);
     const expected = {
-      creatures: [
-        resetCreature1,
-        resetCreature2,
-      ],
+      creatures: [resetCreature1, resetCreature2],
     };
 
     expect(resetBattle(defaultState)).toMatchObject(expected);

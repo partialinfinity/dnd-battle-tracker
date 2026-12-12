@@ -1,8 +1,4 @@
-import {
-  nextInitiative,
-  getInitiative,
-  sortByInitiative,
-} from './InitiativeManager';
+import { nextInitiative, getInitiative, sortByInitiative } from './InitiativeManager';
 import defaultState from '../../test/fixtures/battle';
 
 const droop = {
@@ -24,7 +20,7 @@ describe('nextInitiative', () => {
       round: 1,
       activeCreature: 0,
       focusedCreature: 0,
-      ariaAnnouncements: ['its Wellby\'s go'],
+      ariaAnnouncements: ["its Wellby's go"],
       turn: 0,
       turns: [0],
     };
@@ -48,7 +44,7 @@ describe('nextInitiative', () => {
       round: 1,
       activeCreature: 0,
       focusedCreature: 0,
-      ariaAnnouncements: ['its Wellby\'s go'],
+      ariaAnnouncements: ["its Wellby's go"],
       turn: 0,
       turns: [0],
     };
@@ -58,21 +54,15 @@ describe('nextInitiative', () => {
   it('sorts creatures by their initiative', () => {
     const state = {
       ...defaultState,
-      creatures: [
-        ...defaultState.creatures,
-        droop,
-      ],
+      creatures: [...defaultState.creatures, droop],
     };
     const expected = {
       ...defaultState,
-      creatures: [
-        droop,
-        ...defaultState.creatures,
-      ],
+      creatures: [droop, ...defaultState.creatures],
       round: 1,
       activeCreature: 0,
       focusedCreature: 0,
-      ariaAnnouncements: ['its Droop\'s go'],
+      ariaAnnouncements: ["its Droop's go"],
       turn: 3,
       turns: [3],
     };
@@ -96,7 +86,7 @@ describe('nextInitiative', () => {
       round: 1,
       activeCreature: 0,
       focusedCreature: 0,
-      ariaAnnouncements: ['its Wellby\'s go. Wellby is dead/unconscious'],
+      ariaAnnouncements: ["its Wellby's go. Wellby is dead/unconscious"],
       turn: 0,
       turns: [0],
     };
@@ -118,7 +108,7 @@ describe('nextInitiative', () => {
       round: 1,
       activeCreature: 1,
       focusedCreature: 1,
-      ariaAnnouncements: ['its Goblin #1\'s go'],
+      ariaAnnouncements: ["its Goblin #1's go"],
       turn: 1,
       turns: [0, 1],
     };
@@ -129,10 +119,7 @@ describe('nextInitiative', () => {
   it('advances the active creature by 1 after sorting creatures', () => {
     const state = {
       ...defaultState,
-      creatures: [
-        ...defaultState.creatures,
-        droop,
-      ],
+      creatures: [...defaultState.creatures, droop],
       round: 1,
       activeCreature: 0,
       focusedCreature: 0,
@@ -142,14 +129,11 @@ describe('nextInitiative', () => {
 
     const expected = {
       ...defaultState,
-      creatures: [
-        droop,
-        ...defaultState.creatures,
-      ],
+      creatures: [droop, ...defaultState.creatures],
       round: 1,
       activeCreature: 2,
       focusedCreature: 2,
-      ariaAnnouncements: ['its Goblin #1\'s go'],
+      ariaAnnouncements: ["its Goblin #1's go"],
       turn: 1,
       turns: [0, 1],
     };
@@ -172,7 +156,7 @@ describe('nextInitiative', () => {
       round: 1,
       activeCreature: 1,
       focusedCreature: 1,
-      ariaAnnouncements: ['its Goblin #1\'s go'],
+      ariaAnnouncements: ["its Goblin #1's go"],
       turn: 1,
       turns: [0, 1],
     };
@@ -195,7 +179,7 @@ describe('nextInitiative', () => {
       round: 2,
       activeCreature: 0,
       focusedCreature: 0,
-      ariaAnnouncements: ['its Wellby\'s go'],
+      ariaAnnouncements: ["its Wellby's go"],
       turn: 0,
       turns: [0],
     };
@@ -235,11 +219,13 @@ describe('nextInitiative', () => {
     const expected = {
       ...state,
       ariaAnnouncements: ['Cannot continue battle; Droop has no initiative.'],
-      errors: [{
-        type: 'InitiativeError',
-        context: 3,
-        message: 'Cannot continue battle; Droop has no initiative.',
-      }],
+      errors: [
+        {
+          type: 'InitiativeError',
+          context: 3,
+          message: 'Cannot continue battle; Droop has no initiative.',
+        },
+      ],
     };
     expect(nextInitiative(state)).toEqual(expected);
   });
@@ -264,11 +250,13 @@ describe('nextInitiative', () => {
     const expected = {
       ...state,
       ariaAnnouncements: ['Cannot continue battle; Droop has no initiative.'],
-      errors: [{
-        type: 'InitiativeError',
-        context: 3,
-        message: 'Cannot continue battle; Droop has no initiative.',
-      }],
+      errors: [
+        {
+          type: 'InitiativeError',
+          context: 3,
+          message: 'Cannot continue battle; Droop has no initiative.',
+        },
+      ],
     };
     expect(nextInitiative(state)).toEqual(expected);
   });
@@ -293,11 +281,13 @@ describe('nextInitiative', () => {
     const expected = {
       ...state,
       ariaAnnouncements: ['Cannot continue battle; Droop has no initiative.'],
-      errors: [{
-        type: 'InitiativeError',
-        context: 3,
-        message: 'Cannot continue battle; Droop has no initiative.',
-      }],
+      errors: [
+        {
+          type: 'InitiativeError',
+          context: 3,
+          message: 'Cannot continue battle; Droop has no initiative.',
+        },
+      ],
     };
     expect(nextInitiative(state)).toEqual(expected);
   });
@@ -326,7 +316,7 @@ describe('nextInitiative', () => {
       activeCreature: 0,
       focusedCreature: 0,
       errors: [],
-      ariaAnnouncements: ['its Wellby\'s go'],
+      ariaAnnouncements: ["its Wellby's go"],
       turn: 0,
       turns: [0],
     };
@@ -468,11 +458,7 @@ describe('sortByInitiative', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[1],
-      creatures[2],
-      creatures[0],
-    ];
+    const expectedCreatures = [creatures[1], creatures[2], creatures[0]];
 
     expect(sortByInitiative(creatures, 1, 1)).toEqual([expectedCreatures, 0]);
   });
@@ -522,11 +508,7 @@ describe('sortByInitiative', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[0],
-      creatures[2],
-      creatures[1],
-    ];
+    const expectedCreatures = [creatures[0], creatures[2], creatures[1]];
 
     expect(sortByInitiative(creatures, 1, 1)).toEqual([expectedCreatures, 2]);
   });
@@ -544,11 +526,7 @@ describe('sortByInitiative', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[0],
-      creatures[2],
-      creatures[1],
-    ];
+    const expectedCreatures = [creatures[0], creatures[2], creatures[1]];
 
     expect(sortByInitiative(creatures, 1, 1)).toEqual([expectedCreatures, 2]);
   });
@@ -566,11 +544,7 @@ describe('sortByInitiative', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[0],
-      creatures[2],
-      creatures[1],
-    ];
+    const expectedCreatures = [creatures[0], creatures[2], creatures[1]];
 
     expect(sortByInitiative(creatures, 1, 1)).toEqual([expectedCreatures, 2]);
   });
@@ -591,11 +565,7 @@ describe('sortByInitiative', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[1],
-      creatures[2],
-      creatures[0],
-    ];
+    const expectedCreatures = [creatures[1], creatures[2], creatures[0]];
 
     const result = sortByInitiative(expectedCreatures, undefined, 0);
     expect(result).toEqual([expectedCreatures, undefined]);

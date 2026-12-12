@@ -51,21 +51,23 @@ export default function RulesSearchBar({ rulesSearchOpened, onSearch }) {
   const className = 'rules-search-bar';
   const classModifier = animateNextEntrance ? `${className}__entrance-animation` : '';
 
-  return rulesSearchOpened && (
-    <aside className="rules-search-bar-wrapper" role="search">
-      <div className={`rules-search-bar ${classModifier}`}>
-        <Input
-          ariaLabel="search rules using D&D Beyond"
-          label="Search rules using D&D Beyond"
-          rightControls={{ RightControl }}
-          inputId="dnd-beyond-search"
-          value={value}
-          handleChange={handleChange}
-          formHandler={formHandler}
-          inputRef={inputRef}
-          customClasses="dnd-beyond-search"
-        />
-      </div>
-    </aside>
+  return (
+    rulesSearchOpened && (
+      <aside className="rules-search-bar-wrapper" role="search">
+        <div className={`rules-search-bar ${classModifier}`}>
+          <Input
+            ariaLabel="search rules using D&D Beyond"
+            label="Search rules using D&D Beyond"
+            rightControls={{ RightControl }}
+            inputId="dnd-beyond-search"
+            value={value}
+            handleChange={handleChange}
+            formHandler={formHandler}
+            inputRef={inputRef}
+            customClasses="dnd-beyond-search"
+          />
+        </div>
+      </aside>
+    )
   );
 }

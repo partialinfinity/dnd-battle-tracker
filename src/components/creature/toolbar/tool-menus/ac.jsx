@@ -1,17 +1,9 @@
 import AcIcon from '../../../icons/AcIcon';
 import AcTool from '../tools/AcTool';
 
-export function AcToolMenu({
-  creature,
-  creatureManagement,
-}) {
-  const {
-    id,
-    name,
-  } = creature;
-  const {
-    addArmorClassToCreature,
-  } = creatureManagement;
+export function AcToolMenu({ creature, creatureManagement }) {
+  const { id, name } = creature;
+  const { addArmorClassToCreature } = creatureManagement;
   return (
     <div className="creature-toolbar--grid creature-toolbar--entrance">
       <AcTool name={name} id={id} addArmorClassToCreature={addArmorClassToCreature} />

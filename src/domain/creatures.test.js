@@ -20,17 +20,19 @@ const state = {
 describe('updateCreatureAndSelected', () => {
   it('updates the specified creature and all selected creatures', () => {
     const creatures = new Creatures(state.creatures);
-    const newCreatures = creatures.updateCreatureAndSelected(0, (creature) => `${creature.name} updated`);
-    expect(newCreatures.list).toEqual([
-      'Wellby updated',
-      'Goblin #1 updated',
-      'Goblin #2 updated',
-    ]);
+    const newCreatures = creatures.updateCreatureAndSelected(
+      0,
+      (creature) => `${creature.name} updated`,
+    );
+    expect(newCreatures.list).toEqual(['Wellby updated', 'Goblin #1 updated', 'Goblin #2 updated']);
   });
 
   it('updates only the specified creature if there are no selected creatures', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateCreatureAndSelected(0, (creature) => `${creature.name} updated`);
+    const newCreatures = creatures.updateCreatureAndSelected(
+      0,
+      (creature) => `${creature.name} updated`,
+    );
     expect(newCreatures.list).toEqual([
       'Wellby updated',
       new Creature(defaultState.creatures[1]),
@@ -40,7 +42,10 @@ describe('updateCreatureAndSelected', () => {
 
   it('updates only selected creatures if the specified creature does not exist', () => {
     const creatures = new Creatures(state.creatures);
-    const newCreatures = creatures.updateCreatureAndSelected(3, (creature) => `${creature.name} updated`);
+    const newCreatures = creatures.updateCreatureAndSelected(
+      3,
+      (creature) => `${creature.name} updated`,
+    );
     expect(newCreatures.list).toEqual([
       new Creature(defaultState.creatures[0]),
       'Goblin #1 updated',
@@ -50,7 +55,10 @@ describe('updateCreatureAndSelected', () => {
 
   it('does nothing if the specified creature does not exist and there are no selected creatures', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateCreatureAndSelected(3, (creature) => `${creature.name} updated`);
+    const newCreatures = creatures.updateCreatureAndSelected(
+      3,
+      (creature) => `${creature.name} updated`,
+    );
     expect(newCreatures.list).toEqual([
       new Creature(defaultState.creatures[0]),
       new Creature(defaultState.creatures[1]),
@@ -62,7 +70,11 @@ describe('updateCreatureAndSelected', () => {
 describe('updateCreature', () => {
   it('updates a single specified creature', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateCreature(1, (creature) => `${creature.name} updated`, false);
+    const newCreatures = creatures.updateCreature(
+      1,
+      (creature) => `${creature.name} updated`,
+      false,
+    );
     expect(newCreatures.list).toEqual([
       new Creature(defaultState.creatures[0]),
       'Goblin #1 updated',
@@ -72,7 +84,11 @@ describe('updateCreature', () => {
 
   it('does nothing if the specified creature does not exist', () => {
     const creatures = new Creatures(defaultState.creatures);
-    const newCreatures = creatures.updateCreature(3, (creature) => `${creature.name} updated`, false);
+    const newCreatures = creatures.updateCreature(
+      3,
+      (creature) => `${creature.name} updated`,
+      false,
+    );
     expect(newCreatures.list).toEqual([
       new Creature(defaultState.creatures[0]),
       new Creature(defaultState.creatures[1]),
@@ -85,11 +101,7 @@ describe('updateAll', () => {
   it('updates all creatures', () => {
     const creatures = new Creatures(defaultState.creatures);
     const newCreatures = creatures.updateAll((creature) => `${creature.name} updated`, false);
-    expect(newCreatures.list).toEqual([
-      'Wellby updated',
-      'Goblin #1 updated',
-      'Goblin #2 updated',
-    ]);
+    expect(newCreatures.list).toEqual(['Wellby updated', 'Goblin #1 updated', 'Goblin #2 updated']);
   });
 });
 
@@ -169,18 +181,13 @@ describe('getAndSelected', () => {
   it('returns only the specified creature if there are no selected creatures', () => {
     const creatures = new Creatures(defaultState.creatures);
     const list = creatures.getAndSelected(0);
-    expect(list).toEqual([
-      new Creature(defaultState.creatures[0]),
-    ]);
+    expect(list).toEqual([new Creature(defaultState.creatures[0])]);
   });
 
   it('returns only selected creatures if the specified creature does not exist', () => {
     const creatures = new Creatures(state.creatures);
     const list = creatures.getAndSelected(3);
-    expect(list).toEqual([
-      new Creature(state.creatures[1]),
-      new Creature(state.creatures[2]),
-    ]);
+    expect(list).toEqual([new Creature(state.creatures[1]), new Creature(state.creatures[2])]);
   });
 
   it('returns an empty list if the specified creature does not exist and there are no selected creatures', () => {
@@ -238,11 +245,7 @@ describe('getInitiativeOrder', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[1],
-      creatures[2],
-      creatures[0],
-    ];
+    const expectedCreatures = [creatures[1], creatures[2], creatures[0]];
 
     const initiativeOrder = new Creatures(creatures).getInitiativeOrder();
     expect(initiativeOrder.serialize()).toEqual(expectedCreatures);
@@ -295,11 +298,7 @@ describe('getInitiativeOrder', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[0],
-      creatures[2],
-      creatures[1],
-    ];
+    const expectedCreatures = [creatures[0], creatures[2], creatures[1]];
 
     const initiativeOrder = new Creatures(creatures).getInitiativeOrder();
     expect(initiativeOrder.serialize()).toEqual(expectedCreatures);
@@ -318,11 +317,7 @@ describe('getInitiativeOrder', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[0],
-      creatures[2],
-      creatures[1],
-    ];
+    const expectedCreatures = [creatures[0], creatures[2], creatures[1]];
 
     const initiativeOrder = new Creatures(creatures).getInitiativeOrder();
     expect(initiativeOrder.serialize()).toEqual(expectedCreatures);
@@ -341,11 +336,7 @@ describe('getInitiativeOrder', () => {
       },
     ];
 
-    const expectedCreatures = [
-      creatures[0],
-      creatures[2],
-      creatures[1],
-    ];
+    const expectedCreatures = [creatures[0], creatures[2], creatures[1]];
 
     const initiativeOrder = new Creatures(creatures).getInitiativeOrder();
     expect(initiativeOrder.serialize()).toEqual(expectedCreatures);

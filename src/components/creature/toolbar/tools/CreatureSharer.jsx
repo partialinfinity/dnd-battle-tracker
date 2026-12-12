@@ -1,16 +1,7 @@
 import ShareIcon from '../../../icons/ShareIcon';
 
-function CreatureSharer({
-  creature,
-  shareCreature,
-  unshareCreature,
-  active,
-}) {
-  const {
-    shared,
-    name,
-    id,
-  } = creature;
+function CreatureSharer({ creature, shareCreature, unshareCreature, active }) {
+  const { shared, name, id } = creature;
   const disabled = active && shared;
 
   const text = shared ? 'Unshare' : 'Share';

@@ -32,9 +32,11 @@ describe('Creature SRD search', () => {
 
   it('has no creatures if the search returned an empty list', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters', () => HttpResponse.json({
-        results: [],
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters', () =>
+        HttpResponse.json({
+          results: [],
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.typeName('goblin');
@@ -42,18 +44,14 @@ describe('Creature SRD search', () => {
   });
 
   it('has no creatures if the search returned malformed JSON', async () => {
-    msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters', () => HttpResponse.json({})),
-    );
+    msw.use(http.get('https://www.dnd5eapi.co/api/monsters', () => HttpResponse.json({})));
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.typeName('goblin');
     dmApp.createCreatureForm.assertCreaturesEmpty();
   });
 
   it('has no creatures if the search returned a malformed response', async () => {
-    msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters', () => new HttpResponse('malformed')),
-    );
+    msw.use(http.get('https://www.dnd5eapi.co/api/monsters', () => new HttpResponse('malformed')));
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.typeName('goblin');
     dmApp.createCreatureForm.assertCreaturesEmpty();
@@ -61,7 +59,10 @@ describe('Creature SRD search', () => {
 
   it('has no creatures if the search returned an error', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters', () => new HttpResponse(null, { status: 500 })),
+      http.get(
+        'https://www.dnd5eapi.co/api/monsters',
+        () => new HttpResponse(null, { status: 500 }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.typeName('goblin');

@@ -1,9 +1,4 @@
- 
-import {
-  screen,
-  getByRole,
-  queryByRole,
-} from '@testing-library/react';
+import { screen, getByRole, queryByRole } from '@testing-library/react';
 
 export default class BattleToolbar {
   constructor(user) {
@@ -29,7 +24,9 @@ export default class BattleToolbar {
   }
 
   async advanceTurns(turns) {
-    const advances = Array(turns).fill().map(() => this.nextTurn());
+    const advances = Array(turns)
+      .fill()
+      .map(() => this.nextTurn());
     return Promise.all(advances);
   }
 

@@ -2,11 +2,7 @@ import { useState, useRef } from 'react';
 import RemoveIcon from '../../../icons/RemoveIcon';
 import AlertDialog from '../../../widgets/AlertDialog';
 
-export default function CreatureRemover({
-  creature,
-  removeCreature,
-  disabled,
-}) {
+export default function CreatureRemover({ creature, removeCreature, disabled }) {
   const [removing, setRemoving] = useState(false);
   const buttonRef = useRef(null);
   const { name, id } = creature;

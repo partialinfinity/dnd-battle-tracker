@@ -23,9 +23,10 @@ function renameEntry(fileName) {
 function dropPublicFileLinks() {
   return {
     name: 'drop-public-file-links',
-    transformIndexHtml: (html) => html
-      .replace(/\s*<link rel="manifest"[^>]*>/, '')
-      .replace(/\s*<link rel="shortcut icon"[^>]*>/, ''),
+    transformIndexHtml: (html) =>
+      html
+        .replace(/\s*<link rel="manifest"[^>]*>/, '')
+        .replace(/\s*<link rel="shortcut icon"[^>]*>/, ''),
   };
 }
 
@@ -64,10 +65,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       globals: true,
-      include: [
-        'src/**/*.test.{js,jsx}',
-        'test-integration/**/*.test.{js,jsx}',
-      ],
+      include: ['src/**/*.test.{js,jsx}', 'test-integration/**/*.test.{js,jsx}'],
       setupFiles: ['./vitest.setup.js'],
       unstubGlobals: true,
     },

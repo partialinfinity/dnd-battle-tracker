@@ -2,17 +2,20 @@ import React, { useImperativeHandle } from 'react';
 import CreatureWrapper from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
 
-function Creatures({
-  creatures,
-  activeCreatureId,
-  errorCreatureId,
-  focusedCreature,
-  round,
-  secondsElapsed,
-  creatureManagement,
-  playerSession,
-  selectedCreatureCount,
-}, forwardedRef) {
+function Creatures(
+  {
+    creatures,
+    activeCreatureId,
+    errorCreatureId,
+    focusedCreature,
+    round,
+    secondsElapsed,
+    creatureManagement,
+    playerSession,
+    selectedCreatureCount,
+  },
+  forwardedRef,
+) {
   const refs = creatures.reduce((acc, value) => {
     acc[value.id] = React.createRef();
     return acc;
@@ -56,12 +59,7 @@ function Creatures({
         }
 
         return (
-          <div
-            className="creature-scroll-effect"
-            key={id}
-            ref={refs[id]}
-          >
-
+          <div className="creature-scroll-effect" key={id} ref={refs[id]}>
             <CreatureWrapper
               creature={creature}
               selectedCreatures={selectedCreatures}
@@ -77,7 +75,6 @@ function Creatures({
           </div>
         );
       })}
-
     </div>
   );
 }

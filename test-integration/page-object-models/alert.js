@@ -1,9 +1,4 @@
- 
-import {
-  fireEvent,
-  getByRole,
-  screen,
-} from '@testing-library/react';
+import { fireEvent, getByRole, screen } from '@testing-library/react';
 
 export default class Alert {
   constructor(user) {

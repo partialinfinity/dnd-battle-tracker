@@ -7,11 +7,7 @@ import CreatureRemover from '../tools/CreatureRemover';
 import CreatureMenuIcon from '../../../icons/CreatureMenuIcon';
 
 export function CreatureMenuToolMenu({ creature, creatureManagement, active }) {
-  const {
-    statBlock,
-    name,
-    selected,
-  } = creature;
+  const { statBlock, name, selected } = creature;
   const {
     lockCreature,
     unlockCreature,
@@ -24,8 +20,8 @@ export function CreatureMenuToolMenu({ creature, creatureManagement, active }) {
 
   return (
     <div className="creature-toolbar--grid creature-toolbar--grid__buttons-only creature-toolbar--entrance">
-      { !statBlock && <MonsterSearcher search={name} /> }
-      { statBlock && <StatBlockLink url={statBlock} /> }
+      {!statBlock && <MonsterSearcher search={name} />}
+      {statBlock && <StatBlockLink url={statBlock} />}
       <CreatureLocker
         creature={creature}
         lockCreature={lockCreature}

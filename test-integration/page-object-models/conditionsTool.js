@@ -1,9 +1,4 @@
- 
-import {
-  screen,
-  queryByRole,
-  fireEvent,
-} from '@testing-library/react';
+import { screen, queryByRole, fireEvent } from '@testing-library/react';
 
 export default class ConditionsTool {
   constructor(user) {

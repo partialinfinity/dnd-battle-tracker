@@ -38,11 +38,13 @@ function hasSpells(spells) {
 }
 
 function isMultiColumn(conditions, notes, totalSpellSlots, usedSpellSlots, spells) {
-  return conditions.length > 0
-    || notes.length > 0
-    || hasSpellSlots(totalSpellSlots)
-    || hasSpellSlots(usedSpellSlots)
-    || hasSpells(spells);
+  return (
+    conditions.length > 0 ||
+    notes.length > 0 ||
+    hasSpellSlots(totalSpellSlots) ||
+    hasSpellSlots(usedSpellSlots) ||
+    hasSpells(spells)
+  );
 }
 
 class CreatureWrapper extends Component {
@@ -62,24 +64,17 @@ class CreatureWrapper extends Component {
    * is updated.
    */
   shouldComponentUpdate(nextProps, nextState) {
-    const {
-      creature,
-      active,
-      focused,
-      hasError,
-      round,
-    } = this.props;
+    const { creature, active, focused, hasError, round } = this.props;
 
-    const {
-      expanded,
-    } = this.state;
+    const { expanded } = this.state;
 
-    const shouldUpdate = JSON.stringify(nextProps.creature) !== JSON.stringify(creature)
-      || nextProps.active !== active
-      || nextProps.focused !== focused
-      || nextProps.hasError !== hasError
-      || nextState.expanded !== expanded
-      || nextProps.round !== round;
+    const shouldUpdate =
+      JSON.stringify(nextProps.creature) !== JSON.stringify(creature) ||
+      nextProps.active !== active ||
+      nextProps.focused !== focused ||
+      nextProps.hasError !== hasError ||
+      nextState.expanded !== expanded ||
+      nextProps.round !== round;
 
     return shouldUpdate;
   }
@@ -121,13 +116,13 @@ class CreatureWrapper extends Component {
     const showExpanded = active || expanded;
     const errorClassModifier = hasError ? 'creature-wrapper__error' : '';
     const activeClassModifier = active ? 'creature-wrapper__active' : '';
-    const selectedCreaturesModifier = selectedCreatures ? 'creature-wrapper__selected-creatures' : '';
+    const selectedCreaturesModifier = selectedCreatures
+      ? 'creature-wrapper__selected-creatures'
+      : '';
     const firstModifier = first ? 'creature-wrapper__first' : '';
     const classes = `creature-wrapper ${activeClassModifier} ${errorClassModifier} ${selectedCreaturesModifier} ${firstModifier}`;
     const creatureAriaLabel = getCreatureAriaLabel(creature, active, expanded);
-    const {
-      removeCreature,
-    } = creatureManagement;
+    const { removeCreature } = creatureManagement;
 
     const healthPoints = (
       <HealthPoints
@@ -149,10 +144,12 @@ class CreatureWrapper extends Component {
       spells,
     );
 
-    const [
-      leftPercentage,
-      rightPercentage,
-    ] = getHitPointsBar(creatureHealthPoints, maxHealthPoints, alive, showHitPoints);
+    const [leftPercentage, rightPercentage] = getHitPointsBar(
+      creatureHealthPoints,
+      maxHealthPoints,
+      alive,
+      showHitPoints,
+    );
 
     return (
       <>
@@ -160,7 +157,9 @@ class CreatureWrapper extends Component {
           className={classes}
           aria-label={creatureAriaLabel}
           data-creature-id={id}
-          style={{ backgroundImage: `linear-gradient(to right, #EBE1AD ${leftPercentage}%, lightgrey ${rightPercentage}%)` }}
+          style={{
+            backgroundImage: `linear-gradient(to right, #EBE1AD ${leftPercentage}%, lightgrey ${rightPercentage}%)`,
+          }}
         >
           <div className={getColumnClasses(showExpanded, multiColumn)}>
             <CreatureHeader
@@ -171,27 +170,25 @@ class CreatureWrapper extends Component {
               focused={focused}
               multiColumn={multiColumn}
             />
-            {showExpanded
-              ? (
-                <ExpandedCreature
-                  creature={creature}
-                  round={round}
-                  secondsElapsed={secondsElapsed}
-                  removeCreature={removeCreature}
-                  healthPoints={healthPoints}
-                  showHealth={showHitPoints}
-                />
-              )
-              : (
-                <CollapsedCreature
-                  creature={creature}
-                  healthPoints={healthPoints}
-                  showHealth={showHitPoints}
-                />
-              )}
+            {showExpanded ? (
+              <ExpandedCreature
+                creature={creature}
+                round={round}
+                secondsElapsed={secondsElapsed}
+                removeCreature={removeCreature}
+                healthPoints={healthPoints}
+                showHealth={showHitPoints}
+              />
+            ) : (
+              <CollapsedCreature
+                creature={creature}
+                healthPoints={healthPoints}
+                showHealth={showHitPoints}
+              />
+            )}
           </div>
         </section>
-        { !playerSession && (
+        {!playerSession && (
           <CreatureToolbar
             creature={creature}
             creatureManagement={creatureManagement}

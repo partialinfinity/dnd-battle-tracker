@@ -1,30 +1,13 @@
-import {
-  useEffect,
-  useRef,
-  useMemo,
-  useState,
-  Suspense,
-  lazy,
-} from 'react';
+import { useEffect, useRef, useMemo, useState, Suspense, lazy } from 'react';
 import isHotkey from 'is-hotkey';
 import '../App.css';
 import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
 import AriaAnnouncements from '../page/AriaAnnouncements';
 import RulesSearchBar from '../page/RulesSearchBar';
-import {
-  resetBattle,
-  toggleSync,
-} from '../../state/BattleManager';
-import {
-  nextInitiative,
-  getInitiative,
-} from '../../state/InitiativeManager';
-import {
-  removeCreature,
-  getCreatureList,
-  unselectAll,
-} from '../../state/CreatureListManager';
+import { resetBattle, toggleSync } from '../../state/BattleManager';
+import { nextInitiative, getInitiative } from '../../state/InitiativeManager';
+import { removeCreature, getCreatureList, unselectAll } from '../../state/CreatureListManager';
 import getSecondsElapsed from '../../state/TimeManager';
 import {
   killCreature,
@@ -52,18 +35,11 @@ import {
   shareCreatureHitPoints,
   unshareCreatureHitPoints,
 } from '../../state/CreatureManager';
-import {
-  save,
-  load,
-} from '../../state/SaveManager';
+import { save, load } from '../../state/SaveManager';
 import Errors from '../error/Errors';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import BattleManagerContext from './BattleManagerContext';
-import {
-  findCreatureWithError,
-  battleHasErrors,
-  dismissErrors,
-} from '../../state/ErrorManager';
+import { findCreatureWithError, battleHasErrors, dismissErrors } from '../../state/ErrorManager';
 import { getSpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
 import Loading from './Loading';
@@ -88,9 +64,11 @@ function DungeonMasterApp({ state, setState }) {
     setRulesSearchOpened((prev) => !prev);
   };
 
-  const updateBattle = (update) => (...args) => {
-    setState((prevState) => update(prevState, ...args));
-  };
+  const updateBattle =
+    (update) =>
+    (...args) => {
+      setState((prevState) => update(prevState, ...args));
+    };
 
   const hotKeyHandler = (e) => {
     if (isHotkey(hotkeys.nextInitiative, e)) {
@@ -114,12 +92,7 @@ function DungeonMasterApp({ state, setState }) {
   const [round, activeCreatureName, activeCreatureId] = getInitiative(state);
   const [creatures, creatureCount] = getCreatureList(state);
   const secondsElapsed = getSecondsElapsed(round);
-  const {
-    shareEnabled,
-    ariaAnnouncements,
-    battleId,
-    focusedCreature,
-  } = state;
+  const { shareEnabled, ariaAnnouncements, battleId, focusedCreature } = state;
   const selectedCreatureCount = creatures.filter(({ selected }) => selected).length;
 
   useEffect(() => {
@@ -162,13 +135,16 @@ function DungeonMasterApp({ state, setState }) {
     toggleSelect: updateBattle(toggleSelect),
   };
 
-  const battleManagement = useMemo(() => ({
-    toggleShare: updateBattle(toggleSync),
-    toggleRulesSearch: updateBattle(toggleRulesSearch),
-    resetBattle: updateBattle(resetBattle),
-    saveBattle: updateBattle(save),
-    loadBattle,
-  }), [state]);
+  const battleManagement = useMemo(
+    () => ({
+      toggleShare: updateBattle(toggleSync),
+      toggleRulesSearch: updateBattle(toggleRulesSearch),
+      resetBattle: updateBattle(resetBattle),
+      saveBattle: updateBattle(save),
+      loadBattle,
+    }),
+    [state],
+  );
 
   const srd = useMemo(() => ({ spellList }));
 
@@ -192,19 +168,21 @@ function DungeonMasterApp({ state, setState }) {
     {
       id: 'initiative',
       title: 'Initiative',
-      content: <InitiativeView
-        updateBattle={updateBattle}
-        state={state}
-        creaturesRef={creaturesRef}
-        creatures={creatures}
-        activeCreatureId={activeCreatureId}
-        errorCreatureId={errorCreatureId}
-        focusedCreature={focusedCreature}
-        round={round}
-        secondsElapsed={secondsElapsed}
-        creatureManagement={creatureManagement}
-        selectedCreatureCount={selectedCreatureCount}
-      />,
+      content: (
+        <InitiativeView
+          updateBattle={updateBattle}
+          state={state}
+          creaturesRef={creaturesRef}
+          creatures={creatures}
+          activeCreatureId={activeCreatureId}
+          errorCreatureId={errorCreatureId}
+          focusedCreature={focusedCreature}
+          round={round}
+          secondsElapsed={secondsElapsed}
+          creatureManagement={creatureManagement}
+          selectedCreatureCount={selectedCreatureCount}
+        />
+      ),
     },
     {
       id: 'dmtips',
@@ -233,22 +211,11 @@ function DungeonMasterApp({ state, setState }) {
           selectedCreatureCount={selectedCreatureCount}
           unselectAll={updateBattle(unselectAll)}
         />
-        { errors && (
-        <Errors
-          errors={state.errors}
-          dismissErrors={updateBattle(dismissErrors)}
-        />
-        )}
+        {errors && <Errors errors={state.errors} dismissErrors={updateBattle(dismissErrors)} />}
         <AriaAnnouncements announcements={ariaAnnouncements} />
         <div className="main-footer-wrapper">
-          <RulesSearchBar
-            rulesSearchOpened={rulesSearchOpened}
-            onSearch={toggleRulesSearch}
-          />
-          <Title
-            shareEnabled={shareEnabled}
-            battleId={battleId}
-          />
+          <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
+          <Title shareEnabled={shareEnabled} battleId={battleId} />
           <ViewSwitcher views={views} />
         </div>
       </BattleManagerContext.Provider>

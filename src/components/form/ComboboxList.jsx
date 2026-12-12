@@ -148,10 +148,7 @@ export default function ComboboxList({
   });
 
   return (
-    <div
-      className={`input--form combobox-wrapper ${customClasses}`}
-      id={id}
-    >
+    <div className={`input--form combobox-wrapper ${customClasses}`} id={id}>
       <Input
         ariaLabel={ariaLabel}
         ariaAutoComplete="list"
@@ -175,31 +172,35 @@ export default function ComboboxList({
         validate={validate}
         spellCheck={spellCheck}
       />
-      <ul className={dropdownClassName} style={{ display }} id={dropdownId} role="listbox" aria-label={listAriaLabel}>
-        {
-          list.map((item, i) => {
-            const selected = focusedItem === i;
-            const itemClass = 'combobox-dropdown-item';
-            const itemModifier = selected ? ` ${itemClass}__focused` : '';
-            const itemClassName = `${itemClass}${itemModifier}`;
-            const { id: itemId, text, title } = item;
-            const htmlId = `combobox-dropdown-${id}-${itemId}`;
-            const itemLabel = title || dropdownLabel;
-            return (
-              <div className="combobox-dropdown-group" key={htmlId}>
-                <DropdownOption
-                  className={itemClassName}
-                  onClick={() => handleItemSubmit(item)}
-                  selected={selected}
-                  id={htmlId}
-                  ariaLabel={itemLabel}
-                  title={itemLabel}
-                  text={text}
-                />
-              </div>
-            );
-          })
-        }
+      <ul
+        className={dropdownClassName}
+        style={{ display }}
+        id={dropdownId}
+        role="listbox"
+        aria-label={listAriaLabel}
+      >
+        {list.map((item, i) => {
+          const selected = focusedItem === i;
+          const itemClass = 'combobox-dropdown-item';
+          const itemModifier = selected ? ` ${itemClass}__focused` : '';
+          const itemClassName = `${itemClass}${itemModifier}`;
+          const { id: itemId, text, title } = item;
+          const htmlId = `combobox-dropdown-${id}-${itemId}`;
+          const itemLabel = title || dropdownLabel;
+          return (
+            <div className="combobox-dropdown-group" key={htmlId}>
+              <DropdownOption
+                className={itemClassName}
+                onClick={() => handleItemSubmit(item)}
+                selected={selected}
+                id={htmlId}
+                ariaLabel={itemLabel}
+                title={itemLabel}
+                text={text}
+              />
+            </div>
+          );
+        })}
       </ul>
     </div>
   );

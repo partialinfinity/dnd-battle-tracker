@@ -1,4 +1,3 @@
- 
 import { useState } from 'react';
 import Input from '../../../../form/Input';
 
@@ -45,21 +44,12 @@ function SpellSlot({
   );
 }
 
-function SpellSlotRow({
-  row,
-  ...props
-}) {
+function SpellSlotRow({ row, ...props }) {
   return (
     <div className="spell-slot-row">
-      {
-        row.map((level) => (
-          <SpellSlot
-            key={level}
-            level={level}
-            {...props}
-          />
-        ))
-      }
+      {row.map((level) => (
+        <SpellSlot key={level} level={level} {...props} />
+      ))}
     </div>
   );
 }
@@ -70,18 +60,9 @@ export default function SpellSlotGrid(props) {
   const row3 = ['7th', '8th', '9th'];
   return (
     <div className="spell-slot-grid">
-      <SpellSlotRow
-        row={row1}
-        {...props}
-      />
-      <SpellSlotRow
-        row={row2}
-        {...props}
-      />
-      <SpellSlotRow
-        row={row3}
-        {...props}
-      />
+      <SpellSlotRow row={row1} {...props} />
+      <SpellSlotRow row={row2} {...props} />
+      <SpellSlotRow row={row3} {...props} />
     </div>
   );
 }

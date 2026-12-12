@@ -1,6 +1,9 @@
 const { test, expect } = require('./external-requests');
 
-test('The application is available offline after the first page load', async ({ page, context }) => {
+test('The application is available offline after the first page load', async ({
+  page,
+  context,
+}) => {
   await page.goto('');
   const title = page.locator('role=heading[name="D&D Battle Tracker"]');
   await expect(title).toBeVisible();
@@ -13,7 +16,10 @@ test('The application is available offline after the first page load', async ({ 
   await expect(offlineTitle).toBeVisible();
 });
 
-test('New application versions are fetched immediately if the network allows', async ({ page, context }) => {
+test('New application versions are fetched immediately if the network allows', async ({
+  page,
+  context,
+}) => {
   await page.goto('');
   // Ensure page is controlled by service worker
   await page.reload();
@@ -33,14 +39,19 @@ test('New application versions are fetched immediately if the network allows', a
   await expect(newTitle).toBeVisible();
 });
 
-test('An error message is displayed if the DM Tips view cannot be downloaded', async ({ page, context }) => {
+test('An error message is displayed if the DM Tips view cannot be downloaded', async ({
+  page,
+  context,
+}) => {
   await page.goto('');
   const title = page.locator('role=heading[name="D&D Battle Tracker"]');
   await expect(title).toBeVisible();
 
   await context.setOffline(true);
   await page.locator('role=button[name="DM Tips"]').click();
-  const offlineMessage = page.locator('text=This page is not available right now. Please check your internet connection.');
+  const offlineMessage = page.locator(
+    'text=This page is not available right now. Please check your internet connection.',
+  );
   await expect(offlineMessage).toBeVisible();
 });
 

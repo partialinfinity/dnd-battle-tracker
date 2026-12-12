@@ -1,9 +1,4 @@
- 
-import {
-  screen,
-  findByText,
-  findByRole,
-} from '@testing-library/react';
+import { screen, findByText, findByRole } from '@testing-library/react';
 
 export default class AcTool {
   constructor(user) {

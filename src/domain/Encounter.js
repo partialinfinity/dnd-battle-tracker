@@ -24,10 +24,7 @@ export default class Encounter {
     );
     if (nextCreature) {
       const { id } = nextCreature;
-      const turns = [
-        ...this.turns,
-        id,
-      ];
+      const turns = [...this.turns, id];
       const round = this.round === 0 ? 1 : this.round;
       return new Encounter(initiativeOrder, round, id, turns);
     }

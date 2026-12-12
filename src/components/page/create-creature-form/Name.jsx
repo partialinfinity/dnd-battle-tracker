@@ -13,13 +13,7 @@ function getFilteredMonsters(name, monsterData) {
     }));
 }
 
-export default function Name({
-  name,
-  setName,
-  onSelectMonster,
-  inputRef,
-  error,
-}) {
+export default function Name({ name, setName, onSelectMonster, inputRef, error }) {
   const [monsterData, setMonsterData] = useState([]);
 
   useEffect(() => {

@@ -1,13 +1,6 @@
 import { getDamageLevel } from '../../display/displayLogic';
 
-function HealthPoints({
-  short = false,
-  hp,
-  maxHp,
-  tempHp,
-  className,
-  playerSession,
-}) {
+function HealthPoints({ short = false, hp, maxHp, tempHp, className, playerSession }) {
   const displayLong = !short && !playerSession;
   const displayTempHp = tempHp !== null && tempHp !== 0;
   const { level, display } = getDamageLevel(hp, maxHp);
@@ -21,25 +14,19 @@ function HealthPoints({
     <>
       {displayLong && (
         <div className={className}>
-          <b>Max Hit Points</b>
-          {' '}
-          {maxHp}
+          <b>Max Hit Points</b> {maxHp}
         </div>
       )}
       {displayLong && displayTempHp && (
         <div className={className}>
-          <b>Temporary Hit Points</b>
-          {' '}
-          {tempHp}
+          <b>Temporary Hit Points</b> {tempHp}
         </div>
       )}
       <div className={classes}>
         {short && `HP ${shortHpDisplay}`}
         {!short && (
           <>
-            <b>{hpLabel}</b>
-            {' '}
-            {longHpDisplay}
+            <b>{hpLabel}</b> {longHpDisplay}
           </>
         )}
       </div>

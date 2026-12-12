@@ -32,7 +32,7 @@ export default class Creatures {
 
   updateCreatureAndSelected(id, fn) {
     const newList = this.list.map((creature) => {
-      if (creature.id === id || (creature.selected)) return fn(creature);
+      if (creature.id === id || creature.selected) return fn(creature);
       return creature;
     });
     return new Creatures(newList, false);

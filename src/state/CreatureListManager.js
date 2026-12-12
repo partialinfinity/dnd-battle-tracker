@@ -19,9 +19,10 @@ export function removeCreature(state, creatureId) {
     activeCreature = null;
   } else if (state.activeCreature) {
     const currentlyActiveCreature = state.creatures[state.activeCreature];
-    activeCreature = currentlyActiveCreature.id === creatureId
-      ? state.activeCreature
-      : findCreatureIndex(creatures, currentlyActiveCreature);
+    activeCreature =
+      currentlyActiveCreature.id === creatureId
+        ? state.activeCreature
+        : findCreatureIndex(creatures, currentlyActiveCreature);
   } else {
     activeCreature = state.activeCreature;
   }
@@ -29,7 +30,10 @@ export function removeCreature(state, creatureId) {
   const ariaAnnouncement = 'creature removed from battle';
   const ariaAnnouncements = state.ariaAnnouncements.concat([ariaAnnouncement]);
   return {
-    ...state, creatures, activeCreature, ariaAnnouncements,
+    ...state,
+    creatures,
+    activeCreature,
+    ariaAnnouncements,
   };
 }
 
@@ -52,19 +56,21 @@ function createCreatures(creatureIdCount, creatures, creatureStats, quantity) {
   const groupSize = groupIndexes.length;
   const groupOffset = groupSize > 0 ? groupIndexes[groupSize - 1] : 0;
 
-  return Array(quantity).fill().map((_, i) => {
-    const { name } = creatureStats;
-    const number = i + 1 + groupOffset;
-    const initiative = creatureStats.initiative();
-    const healthPoints = creatureStats.healthPoints();
-    return createCreature(creatureIdCount + i, {
-      ...creatureStats,
-      initiative,
-      healthPoints,
-      name,
-      number,
+  return Array(quantity)
+    .fill()
+    .map((_, i) => {
+      const { name } = creatureStats;
+      const number = i + 1 + groupOffset;
+      const initiative = creatureStats.initiative();
+      const healthPoints = creatureStats.healthPoints();
+      return createCreature(creatureIdCount + i, {
+        ...creatureStats,
+        initiative,
+        healthPoints,
+        name,
+        number,
+      });
     });
-  });
 }
 
 export function addCreature(state, creature) {
@@ -78,14 +84,16 @@ export function addCreature(state, creature) {
     creatureQuantity,
   );
 
-  const [
-    creatures,
-    activeCreature,
-  ] = sortByInitiative([...state.creatures, ...newCreatures], state.activeCreature, state.round);
+  const [creatures, activeCreature] = sortByInitiative(
+    [...state.creatures, ...newCreatures],
+    state.activeCreature,
+    state.round,
+  );
 
   const creatureIdCount = state.creatureIdCount + creatureQuantity;
 
-  const ariaAnnouncement = newCreatures.length > 1 ? 'creatures added' : `${newCreatures[0].name} added`;
+  const ariaAnnouncement =
+    newCreatures.length > 1 ? 'creatures added' : `${newCreatures[0].name} added`;
   const ariaAnnouncements = state.ariaAnnouncements.concat([ariaAnnouncement]);
 
   return {

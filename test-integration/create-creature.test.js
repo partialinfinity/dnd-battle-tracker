@@ -30,11 +30,13 @@ describe('SRD search', () => {
 
   it("sets initiative to d20 if a creature's dexterity modifier is 0", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-        dexterity: 10,
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+          dexterity: 10,
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -43,11 +45,13 @@ describe('SRD search', () => {
 
   it("sets initiative to a well-formed dice notation if a creature's dexterity modifier is a negative", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-        dexterity: 1,
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+          dexterity: 1,
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -78,11 +82,11 @@ describe('SRD search', () => {
 
   it("selects only a creature's name if it does not specify a URL", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters', () => HttpResponse.json({
-        results: [
-          { index: 'goblin', name: 'Goblin' },
-        ],
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters', () =>
+        HttpResponse.json({
+          results: [{ index: 'goblin', name: 'Goblin' }],
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -104,9 +108,13 @@ describe('SRD search', () => {
 
   it("selects only a creature's name if fetching its data returns an error", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => new HttpResponse(null, {
-        status: 500,
-      })),
+      http.get(
+        'https://www.dnd5eapi.co/api/monsters/goblin',
+        () =>
+          new HttpResponse(null, {
+            status: 500,
+          }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -117,11 +125,13 @@ describe('SRD search', () => {
 
   it("selects a creature's average HP if dice roll HP is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-        hit_points: 7,
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+          hit_points: 7,
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -134,11 +144,13 @@ describe('SRD search', () => {
 
   it("selects a creature's HP dice roll if the average HP is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-        hit_points_roll: '2d6',
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+          hit_points_roll: '2d6',
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -151,10 +163,12 @@ describe('SRD search', () => {
 
   it("does not set a creature's HP if it is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -166,10 +180,12 @@ describe('SRD search', () => {
 
   it("does not set initiative if a creature's dexterity it is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -179,10 +195,12 @@ describe('SRD search', () => {
 
   it("does not set AC if a creature's armor_class it is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -192,11 +210,13 @@ describe('SRD search', () => {
 
   it("does not set AC if a creature's armor_class is malformed", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-        armor_class: 'malformed',
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+          armor_class: 'malformed',
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -206,11 +226,13 @@ describe('SRD search', () => {
 
   it("does not set AC if a creature's armor_class is empty", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-        armor_class: [],
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+          armor_class: [],
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -220,11 +242,13 @@ describe('SRD search', () => {
 
   it("does not set AC if a creature's armor_class has no value", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-        armor_class: [{}],
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+          armor_class: [{}],
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -234,11 +258,13 @@ describe('SRD search', () => {
 
   it('sets AC to the first armor_class available', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => HttpResponse.json({
-        index: 'goblin',
-        name: 'Goblin',
-        armor_class: [{ value: 15 }, { value: 10 }],
-      })),
+      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+        HttpResponse.json({
+          index: 'goblin',
+          name: 'Goblin',
+          armor_class: [{ value: 15 }, { value: 10 }],
+        }),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -324,9 +350,7 @@ describe('Initiative', () => {
   });
 
   it('adds the same dice notation initiative to each creature in a group', async () => {
-    random
-      .mockReturnValueOnce(0.999999)
-      .mockReturnValueOnce(0);
+    random.mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '5');
     await dmApp.createCreatureForm.addCreature('owlbear', '1d20', null, '2');
@@ -334,9 +358,7 @@ describe('Initiative', () => {
   });
 
   it("allows each creature's initiative to be rolled separately in a group", async () => {
-    random
-      .mockReturnValueOnce(0.999999)
-      .mockReturnValueOnce(0);
+    random.mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '5');
     await dmApp.createCreatureForm.addCreature('owlbear', '1d20', null, '2', true);
@@ -356,9 +378,7 @@ describe('Initiative', () => {
   });
 
   it('allows the initiative rolling strategy to be toggled', async () => {
-    random
-      .mockReturnValueOnce(0)
-      .mockReturnValueOnce(0.999999);
+    random.mockReturnValueOnce(0).mockReturnValueOnce(0.999999);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.setRollInitiativePerCreature();
     await dmApp.createCreatureForm.setRollInitiativeAsGroup();
@@ -370,7 +390,13 @@ describe('Initiative', () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.setRollInitiativePerCreature();
     await dmApp.createCreatureForm.addCreature('goblin', '1', null, '5');
-    await DmApp.assertCreatureList(['goblin #1', 'goblin #2', 'goblin #3', 'goblin #4', 'goblin #5']);
+    await DmApp.assertCreatureList([
+      'goblin #1',
+      'goblin #2',
+      'goblin #3',
+      'goblin #4',
+      'goblin #5',
+    ]);
   });
 
   it('does not allow an initiative that is invalid dice notation', async () => {
@@ -419,9 +445,7 @@ describe('Hit points', () => {
   });
 
   it('adds the same dice notation HP to each creature in a group', async () => {
-    random
-      .mockReturnValueOnce(0.999999)
-      .mockReturnValueOnce(0);
+    random.mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', null, '1d6', '2');
     await DmApp.assertCreatureVisible('goblin #1', '6');
@@ -429,9 +453,7 @@ describe('Hit points', () => {
   });
 
   it("allows each creature's HP to be rolled separately in a group", async () => {
-    random
-      .mockReturnValueOnce(0.999999)
-      .mockReturnValueOnce(0);
+    random.mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', null, '1d6', '2', false, true);
     await DmApp.assertCreatureVisible('goblin #1', '6');
@@ -471,9 +493,7 @@ describe('Hit points', () => {
   });
 
   it('allows the HP rolling strategy to be toggled', async () => {
-    random
-      .mockReturnValueOnce(0)
-      .mockReturnValueOnce(0.999999);
+    random.mockReturnValueOnce(0).mockReturnValueOnce(0.999999);
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.setRollHpPerCreature();
     await dmApp.createCreatureForm.setRollHpAsGroup();
@@ -568,7 +588,14 @@ describe('Quantity', () => {
   it('allows the group size to be specified as dice notation', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', null, null, '1d6');
-    await DmApp.assertCreatureList(['goblin #1', 'goblin #2', 'goblin #3', 'goblin #4', 'goblin #5', 'goblin #6']);
+    await DmApp.assertCreatureList([
+      'goblin #1',
+      'goblin #2',
+      'goblin #3',
+      'goblin #4',
+      'goblin #5',
+      'goblin #6',
+    ]);
   });
 
   it('does not allow an empty quantity', async () => {

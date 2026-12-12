@@ -8,7 +8,6 @@ export default function Errors({ errors, dismissErrors }) {
           const isLast = i === errors.length - 1;
           const classes = isLast ? 'error-bar--error error-bar--error__last' : 'error-bar--error';
           return (
-             
             <div className={classes} key={`error-${i}`}>
               {error.message || error}
             </div>

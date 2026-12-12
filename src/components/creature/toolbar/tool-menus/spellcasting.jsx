@@ -1,26 +1,11 @@
 import SpellcastingIcon from '../../../icons/SpellcastingIcon';
 import SpellcastingTool from '../tools/spellcasting/SpellcastingTool';
 
-export function SpellcastingToolMenu({
-  creature,
-  creatureManagement,
-  toolMenuId,
-}) {
-  const {
-    id,
-    name,
-    totalSpellSlots,
-    usedSpellSlots,
-    spells,
-  } = creature;
+export function SpellcastingToolMenu({ creature, creatureManagement, toolMenuId }) {
+  const { id, name, totalSpellSlots, usedSpellSlots, spells } = creature;
 
-  const {
-    addTotalSpellSlots,
-    addUsedSpellSlots,
-    addSpell,
-    addSpellTotalUses,
-    addSpellUses,
-  } = creatureManagement;
+  const { addTotalSpellSlots, addUsedSpellSlots, addSpell, addSpellTotalUses, addSpellUses } =
+    creatureManagement;
   return (
     <div className="creature-toolbar--entrance">
       <SpellcastingTool

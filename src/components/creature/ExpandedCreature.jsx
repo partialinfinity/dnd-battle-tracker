@@ -32,34 +32,21 @@ export default function ExpandedCreature({
         <CreatureStatus creature={creature} shared={shared} />
         <div className="expanded-creature--separator" />
         {showHealth && healthPoints}
-        {showAc
-          && (
-            <div className="expanded-creature--stat">
-              <b>Armor Class</b>
-              {' '}
-              {armorClass}
-            </div>
-          )}
-        {showInitiative
-          && (
+        {showAc && (
           <div className="expanded-creature--stat">
-            <b>Initiative</b>
-            {' '}
-            {initiative}
-            <RollResult roll={initiativeRoll} />
-            {initiativeTieBreaker
-              && (
-              <>
-                {' '}
-                (Tie
-                {' '}
-                {initiativeTieBreaker}
-                )
-              </>
-              )}
+            <b>Armor Class</b> {armorClass}
           </div>
-          )}
-        { (showHealth || showAc || showInitiative) && <div className="expanded-creature--separator" /> }
+        )}
+        {showInitiative && (
+          <div className="expanded-creature--stat">
+            <b>Initiative</b> {initiative}
+            <RollResult roll={initiativeRoll} />
+            {initiativeTieBreaker && <> (Tie {initiativeTieBreaker})</>}
+          </div>
+        )}
+        {(showHealth || showAc || showInitiative) && (
+          <div className="expanded-creature--separator" />
+        )}
       </div>
       <CreatureNoteList
         creatureId={id}

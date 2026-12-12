@@ -7,11 +7,7 @@ function StatBlockLink({ url }) {
   const textButtonClass = `${buttonClass} ${buttonClass}__text`;
 
   return (
-    <ExternalLink
-      url={url}
-      className={`button ${textButtonClass}`}
-      ariaLabel="Stat Block"
-    >
+    <ExternalLink url={url} className={`button ${textButtonClass}`} ariaLabel="Stat Block">
       <StatBlockIcon />
       Stat Block
     </ExternalLink>

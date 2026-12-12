@@ -35,17 +35,11 @@ describe('nextTurn', () => {
   });
 
   it('sorts creatures by their initiative before advancing to the first turn in a round', () => {
-    const creatures = new Creatures([
-      ...defaultState.creatures,
-      droop,
-    ]);
+    const creatures = new Creatures([...defaultState.creatures, droop]);
     const encounter = new Encounter(creatures);
     const nextTurn = encounter.nextTurn();
 
-    const expectedCreatures = new Creatures([
-      droop,
-      ...defaultState.creatures,
-    ]);
+    const expectedCreatures = new Creatures([droop, ...defaultState.creatures]);
     expect(nextTurn.creatures).toEqual(expectedCreatures);
     expect(nextTurn.round).toBe(1);
     expect(nextTurn.turn).toBe(3);
@@ -62,17 +56,11 @@ describe('nextTurn', () => {
   });
 
   it('sorts creatures by their initiative before advancing to the next turn in a round without going backwards', () => {
-    const creatures = new Creatures([
-      ...defaultState.creatures,
-      droop,
-    ]);
+    const creatures = new Creatures([...defaultState.creatures, droop]);
     const encounter = new Encounter(creatures, 1, 0, [0]);
     const nextTurn = encounter.nextTurn();
 
-    const expectedCreatures = new Creatures([
-      droop,
-      ...defaultState.creatures,
-    ]);
+    const expectedCreatures = new Creatures([droop, ...defaultState.creatures]);
     expect(nextTurn.creatures).toEqual(expectedCreatures);
     expect(nextTurn.round).toBe(1);
     expect(nextTurn.turn).toBe(1);
@@ -89,9 +77,7 @@ describe('nextTurn', () => {
   });
 
   it('advances several rounds', () => {
-    const creatures = new Creatures([
-      droop,
-    ]);
+    const creatures = new Creatures([droop]);
     const encounter = new Encounter(creatures);
     const nextTurn = encounter.nextTurn().nextTurn().nextTurn();
 

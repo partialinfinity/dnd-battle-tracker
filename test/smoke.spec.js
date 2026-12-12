@@ -20,7 +20,10 @@ test('The service worker script and the webmanifest are served', async ({ page }
 
   const manifest = await page.request.get('dndbattletracker.webmanifest');
   expect(manifest.ok()).toBe(true);
-  expect(JSON.parse(await manifest.text())).toMatchObject({ name: 'D&D Battle Tracker', start_url: '/' });
+  expect(JSON.parse(await manifest.text())).toMatchObject({
+    name: 'D&D Battle Tracker',
+    start_url: '/',
+  });
 });
 
 test('An unknown path returns the app', async ({ page }) => {

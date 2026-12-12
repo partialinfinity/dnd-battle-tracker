@@ -18,7 +18,13 @@ export default function ViewSwitcher({ views }) {
             const activeClass = i === viewIndex ? 'navigation-option__active' : '';
             return (
               <li key={id}>
-                <button className={`navigation-option ${activeClass}`} type="button" onClick={() => setViewIndex(i)}>{title}</button>
+                <button
+                  className={`navigation-option ${activeClass}`}
+                  type="button"
+                  onClick={() => setViewIndex(i)}
+                >
+                  {title}
+                </button>
               </li>
             );
           })}

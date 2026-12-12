@@ -1,10 +1,4 @@
- 
-import {
-  screen,
-  findByRole,
-  findByText,
-  fireEvent,
-} from '@testing-library/react';
+import { screen, findByRole, findByText, fireEvent } from '@testing-library/react';
 
 function findNoteTool(name) {
   return screen.findByRole('combobox', { name: `add note for ${name}` });
@@ -68,10 +62,13 @@ export default class CreatureToolbar {
     const noteNodes = notes.childNodes;
     const noteIndex = Array.from(noteNodes).findIndex((node) => node.textContent === noteText);
     const navigationSteps = Array.from({ length: noteIndex });
-    const promises = navigationSteps.map(() => new Promise((resolve) => {
-      const keyDown = fireEvent.keyDown(noteTool, { key: 'arrowdown', keyCode: 40 });
-      resolve(keyDown);
-    }));
+    const promises = navigationSteps.map(
+      () =>
+        new Promise((resolve) => {
+          const keyDown = fireEvent.keyDown(noteTool, { key: 'arrowdown', keyCode: 40 });
+          resolve(keyDown);
+        }),
+    );
     return Promise.all(promises);
   }
 
@@ -180,10 +177,13 @@ export default class CreatureToolbar {
     const navigationSteps = Array.from({ length: steps });
     const key = forward ? 'ArrowRight' : 'ArrowLeft';
     const keyCode = forward ? 39 : 37;
-    const promises = navigationSteps.map(() => new Promise((resolve) => {
-      const keyDown = fireEvent.keyDown(toolbar, { key, code: key, keyCode });
-      resolve(keyDown);
-    }));
+    const promises = navigationSteps.map(
+      () =>
+        new Promise((resolve) => {
+          const keyDown = fireEvent.keyDown(toolbar, { key, code: key, keyCode });
+          resolve(keyDown);
+        }),
+    );
     return Promise.all(promises);
   }
 

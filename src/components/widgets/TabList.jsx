@@ -1,12 +1,6 @@
 import { useState } from 'react';
 
-export default function TabList({
-  id,
-  labelledBy,
-  tabs,
-  panels,
-  customClasses,
-}) {
+export default function TabList({ id, labelledBy, tabs, panels, customClasses }) {
   const [selected, setSelected] = useState(0);
 
   const onClick = (tab) => setSelected(tab);
@@ -34,20 +28,18 @@ export default function TabList({
           );
         })}
       </div>
-      {
-        panels.map((panel, i) => {
-          const panelSelected = i === selected;
-          const display = panelSelected ? 'block' : 'none';
-          const { id: tab } = tabs[i];
-          const tabId = `${id}-${tab}`;
-          const key = `${id}-${tab}-panel`;
-          return (
-            <div role="tabpanel" key={key} id={key} aria-labelledby={tabId} style={{ display }}>
-              {panelSelected && panel}
-            </div>
-          );
-        })
-      }
+      {panels.map((panel, i) => {
+        const panelSelected = i === selected;
+        const display = panelSelected ? 'block' : 'none';
+        const { id: tab } = tabs[i];
+        const tabId = `${id}-${tab}`;
+        const key = `${id}-${tab}-panel`;
+        return (
+          <div role="tabpanel" key={key} id={key} aria-labelledby={tabId} style={{ display }}>
+            {panelSelected && panel}
+          </div>
+        );
+      })}
     </div>
   );
 }

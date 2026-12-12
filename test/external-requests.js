@@ -4,14 +4,16 @@ const base = require('@playwright/test');
 const emptyList = { contentType: 'application/json', body: '{"count":0,"results":[]}' };
 const stubs = [
   { url: /^https:\/\/cdn\.ko-fi\.com\/cdn\/kofi\d\.png\?v=3$/, response: { body: '' } },
-  { url: 'https://fonts.googleapis.com/css2?family=IM+Fell+Great+Primer+SC&family=Open+Sans&display=swap', response: { body: '' } },
+  {
+    url: 'https://fonts.googleapis.com/css2?family=IM+Fell+Great+Primer+SC&family=Open+Sans&display=swap',
+    response: { body: '' },
+  },
   { url: 'https://www.dnd5eapi.co/api/monsters', response: emptyList },
   { url: 'https://www.dnd5eapi.co/api/spells', response: emptyList },
 ];
 
-const findStub = (url) => stubs.find((stub) => (
-  typeof stub.url === 'string' ? stub.url === url : stub.url.test(url)
-));
+const findStub = (url) =>
+  stubs.find((stub) => (typeof stub.url === 'string' ? stub.url === url : stub.url.test(url)));
 
 // Every request to an origin other than the app's own is stubbed or aborted.
 // An aborted request fails the test, naming its origin.
@@ -20,17 +22,20 @@ const test = base.test.extend({
     const appOrigin = new URL(baseURL).origin;
     const unexpectedOrigins = new Set();
 
-    await context.route(() => true, async (route) => {
-      const url = route.request().url();
-      // The Offline Download opens from disk.
-      if (url.startsWith('file:')) return route.fallback();
-      const { origin } = new URL(url);
-      if (origin === appOrigin) return route.fallback();
-      const stub = findStub(url);
-      if (stub) return route.fulfill(stub.response);
-      unexpectedOrigins.add(origin);
-      return route.abort('blockedbyclient');
-    });
+    await context.route(
+      () => true,
+      async (route) => {
+        const url = route.request().url();
+        // The Offline Download opens from disk.
+        if (url.startsWith('file:')) return route.fallback();
+        const { origin } = new URL(url);
+        if (origin === appOrigin) return route.fallback();
+        const stub = findStub(url);
+        if (stub) return route.fulfill(stub.response);
+        unexpectedOrigins.add(origin);
+        return route.abort('blockedbyclient');
+      },
+    );
 
     await use(context);
 

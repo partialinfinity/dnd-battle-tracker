@@ -8,11 +8,11 @@
   "assets": {
     "directory": "./dist/",
     // Unknown paths return the app with status 200.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
   },
   // The docs disagree on the defaults, so both are set explicitly.
   "workers_dev": true,
   "preview_urls": true,
   // Required for `wrangler preview`, even when empty.
-  "previews": {}
+  "previews": {},
 }

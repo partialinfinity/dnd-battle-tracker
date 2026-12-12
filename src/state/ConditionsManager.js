@@ -2,14 +2,12 @@ import getSecondsElapsed from './TimeManager';
 import conditionsData from '../domain/conditions';
 
 function conditionExists(conditionId, creatureId, existingConditions) {
-  const validIds = [
-    conditionId,
-    `${conditionId}-${creatureId}`,
-  ];
+  const validIds = [conditionId, `${conditionId}-${creatureId}`];
 
-  return existingConditions.findIndex(
-    (existingCondition) => validIds.includes(existingCondition.id),
-  ) > -1;
+  return (
+    existingConditions.findIndex((existingCondition) => validIds.includes(existingCondition.id)) >
+    -1
+  );
 }
 
 export function addCondition(conditionToAdd, creature, round) {

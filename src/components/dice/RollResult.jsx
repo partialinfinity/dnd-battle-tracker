@@ -1,4 +1,3 @@
-
 function Terms({ terms }) {
   if (terms.length === 1 && terms.findIndex(({ type }) => type === 'dice') === -1) return null;
 
@@ -8,9 +7,12 @@ function Terms({ terms }) {
       (
       {terms.map((term) => {
         switch (term.type) {
-          case 'operator': return ` ${term.term} `;
-          case 'dice': return `[${term.rolls.join(' + ')}]`;
-          default: return term.term;
+          case 'operator':
+            return ` ${term.term} `;
+          case 'dice':
+            return `[${term.rolls.join(' + ')}]`;
+          default:
+            return term.term;
         }
       })}
       )

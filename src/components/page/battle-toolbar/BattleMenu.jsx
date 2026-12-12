@@ -1,9 +1,4 @@
-import {
-  useRef,
-  useState,
-  useContext,
-  useEffect,
-} from 'react';
+import { useRef, useState, useContext, useEffect } from 'react';
 import isHotkey from 'is-hotkey';
 import OptionsMenuIcon from '../../icons/OptionsMenuIcon';
 import useNavigableList from '../../widgets/useNavigableList';
@@ -121,14 +116,7 @@ export default function BattleMenu({
         style={{ display: menuDisplay }}
         className="battle-menu"
       >
-        {items.map(({
-          icon,
-          label,
-          ref,
-          onClick,
-          confirm,
-          message,
-        }, i) => (
+        {items.map(({ icon, label, ref, onClick, confirm, message }, i) => (
           <li
             ref={ref}
             key={label}

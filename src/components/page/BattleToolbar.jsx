@@ -29,7 +29,9 @@ function BattleToolbar({
   const nextButtonLabel = round0 ? <StartBattleIcon /> : <PageNavigationIcon />;
   const nextButtonTitle = round0 ? 'Start battle' : 'Next turn';
   const currentTurnDefaultClasses = 'battle-toolbar--stat-value battle-toolbar--stat-value__button';
-  const currentTurnClasses = round0 ? `${currentTurnDefaultClasses} battle-toolbar--stat-value__button-disabled` : `${currentTurnDefaultClasses} battle-toolbar--stat-value__button-enabled`;
+  const currentTurnClasses = round0
+    ? `${currentTurnDefaultClasses} battle-toolbar--stat-value__button-disabled`
+    : `${currentTurnDefaultClasses} battle-toolbar--stat-value__button-enabled`;
 
   const nextOnClick = () => {
     if (creaturesAdded) nextInitiative();
@@ -63,7 +65,10 @@ function BattleToolbar({
         </section>
       )}
       {!selectedCreatures && (
-        <section aria-label="creatures" className="battle-toolbar--stat battle-toolbar--stat__extra2">
+        <section
+          aria-label="creatures"
+          className="battle-toolbar--stat battle-toolbar--stat__extra2"
+        >
           Creatures:
           <div className="battle-toolbar--stat-value">{creatureCount}</div>
         </section>
@@ -75,13 +80,19 @@ function BattleToolbar({
         </section>
       )}
       {!selectedCreatures && (
-        <section aria-label="time elapsed" className="battle-toolbar--stat battle-toolbar--stat__extra2">
+        <section
+          aria-label="time elapsed"
+          className="battle-toolbar--stat battle-toolbar--stat__extra2"
+        >
           Time Elapsed:
           <Timer startTime={secondsElapsed} className="battle-toolbar--stat-value" />
         </section>
       )}
       {selectedCreatures && (
-        <section aria-label="selected creatures" className="battle-toolbar--stat battle-toolbar--stat__wide">
+        <section
+          aria-label="selected creatures"
+          className="battle-toolbar--stat battle-toolbar--stat__wide"
+        >
           Selected Creatures:
           <div className="battle-toolbar--stat-value">{selectedCreatureCount}</div>
         </section>

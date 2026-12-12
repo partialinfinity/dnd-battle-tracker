@@ -1,6 +1,4 @@
-import {
-  save, load, autoLoad, isSaveLoadSupported,
-} from './SaveManager';
+import { save, load, autoLoad, isSaveLoadSupported } from './SaveManager';
 import FileSystem from '../util/fileSystem';
 import { getLocalState } from '../util/localStorage';
 import now from '../util/date';
@@ -21,9 +19,7 @@ describe('save', () => {
     const { calls } = FileSystem.save.mock;
     expect(calls.length).toBe(1);
     const fileContents = JSON.parse(calls[0][2]);
-    const {
-      ariaAnnouncements, errors, ...expectedFileContents
-    } = defaultState;
+    const { ariaAnnouncements, errors, ...expectedFileContents } = defaultState;
     expect(fileContents).toEqual(expectedFileContents);
   });
 
@@ -36,7 +32,8 @@ describe('save', () => {
   it('includes the current time in the file name', () => {
     save(defaultState);
     const { calls } = FileSystem.save.mock;
-    const fileNameRegex = /dnd_battle_tracker_(\d|\d\d)_(\d|\d\d)_\d\d\d\d_(\d|\d\d)_(\d|\d\d)_(\d|\d\d)\.json/g;
+    const fileNameRegex =
+      /dnd_battle_tracker_(\d|\d\d)_(\d|\d\d)_\d\d\d\d_(\d|\d\d)_(\d|\d\d)_(\d|\d\d)\.json/g;
     const fileName = calls[0][0];
 
     expect(fileName.match(fileNameRegex).length).toBe(1);
@@ -102,9 +99,7 @@ describe('load', () => {
       ...defaultState,
       errors: ['an error'],
     };
-    const {
-      ariaAnnouncements, errors, ...fileContents
-    } = defaultState;
+    const { ariaAnnouncements, errors, ...fileContents } = defaultState;
     FileSystem.load.mockResolvedValue(JSON.stringify(fileContents));
 
     const loadedFileContents = await load(state, file);
@@ -132,7 +127,9 @@ describe('load', () => {
     const expectedState = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
-      errors: ['Failed to load battle. The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version, 5.0.0.'],
+      errors: [
+        'Failed to load battle. The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version, 5.0.0.',
+      ],
     };
 
     expect(results).toEqual(expectedState);
@@ -150,7 +147,9 @@ describe('load', () => {
     const expectedState = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
-      errors: ['Failed to load battle. The saved battle was from version 2.0.0 of the battle tracker and is not compatible with the current version, 5.0.0.'],
+      errors: [
+        'Failed to load battle. The saved battle was from version 2.0.0 of the battle tracker and is not compatible with the current version, 5.0.0.',
+      ],
     };
 
     expect(results).toEqual(expectedState);
@@ -168,7 +167,9 @@ describe('load', () => {
     const expectedState = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
-      errors: ['Failed to load battle. The saved battle was from a different version of the battle tracker and is not compatible with the current version, 5.0.0.'],
+      errors: [
+        'Failed to load battle. The saved battle was from a different version of the battle tracker and is not compatible with the current version, 5.0.0.',
+      ],
     };
 
     expect(results).toEqual(expectedState);
@@ -269,9 +270,7 @@ describe('autoLoad', () => {
       ...defaultState,
       errors: ['an error'],
     };
-    const {
-      ariaAnnouncements, errors, ...autoSave
-    } = defaultState;
+    const { ariaAnnouncements, errors, ...autoSave } = defaultState;
     getLocalState.mockReturnValue(JSON.stringify(autoSave));
 
     const loadedFileContents = await autoLoad(state);
@@ -296,7 +295,9 @@ describe('autoLoad', () => {
     const expectedState = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
-      errors: ['Cannot autoload battle. The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version, 5.0.0.'],
+      errors: [
+        'Cannot autoload battle. The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version, 5.0.0.',
+      ],
     };
 
     expect(results).toEqual(expectedState);
@@ -314,7 +315,9 @@ describe('autoLoad', () => {
     const expectedState = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
-      errors: ['Cannot autoload battle. The saved battle was from version 2.0.0 of the battle tracker and is not compatible with the current version, 5.0.0.'],
+      errors: [
+        'Cannot autoload battle. The saved battle was from version 2.0.0 of the battle tracker and is not compatible with the current version, 5.0.0.',
+      ],
     };
 
     expect(results).toEqual(expectedState);
@@ -332,7 +335,9 @@ describe('autoLoad', () => {
     const expectedState = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
-      errors: ['Cannot autoload battle. The saved battle was from a different version of the battle tracker and is not compatible with the current version, 5.0.0.'],
+      errors: [
+        'Cannot autoload battle. The saved battle was from a different version of the battle tracker and is not compatible with the current version, 5.0.0.',
+      ],
     };
 
     expect(results).toEqual(expectedState);

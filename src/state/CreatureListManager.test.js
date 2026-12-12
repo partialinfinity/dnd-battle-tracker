@@ -1,10 +1,5 @@
 import { createCreature } from './CreatureManager';
-import {
-  removeCreature,
-  addCreature,
-  getCreatureList,
-  unselectAll,
-} from './CreatureListManager';
+import { removeCreature, addCreature, getCreatureList, unselectAll } from './CreatureListManager';
 import defaultState from '../../test/fixtures/battle';
 
 vi.mock('./CreatureManager');
@@ -17,10 +12,7 @@ describe('removeCreature', () => {
   it('returns the new state when the battle has not yet started', () => {
     const expected = {
       ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        defaultState.creatures[2],
-      ],
+      creatures: [defaultState.creatures[0], defaultState.creatures[2]],
       ariaAnnouncements: ['creature removed from battle'],
     };
 
@@ -36,10 +28,7 @@ describe('removeCreature', () => {
 
     const expected = {
       ...state,
-      creatures: [
-        state.creatures[0],
-        state.creatures[2],
-      ],
+      creatures: [state.creatures[0], state.creatures[2]],
       ariaAnnouncements: ['creature removed from battle'],
     };
     const result = removeCreature(state, 1);
@@ -54,10 +43,7 @@ describe('removeCreature', () => {
 
     const expected = {
       ...state,
-      creatures: [
-        state.creatures[1],
-        state.creatures[2],
-      ],
+      creatures: [state.creatures[1], state.creatures[2]],
       activeCreature: 0,
       ariaAnnouncements: ['creature removed from battle'],
     };
@@ -73,10 +59,7 @@ describe('removeCreature', () => {
 
     const expected = {
       ...state,
-      creatures: [
-        state.creatures[0],
-        state.creatures[2],
-      ],
+      creatures: [state.creatures[0], state.creatures[2]],
       ariaAnnouncements: ['creature removed from battle'],
     };
     const result = removeCreature(state, 1);
@@ -91,10 +74,7 @@ describe('removeCreature', () => {
 
     const expected = {
       ...state,
-      creatures: [
-        state.creatures[0],
-        state.creatures[1],
-      ],
+      creatures: [state.creatures[0], state.creatures[1]],
       ariaAnnouncements: ['creature removed from battle'],
     };
     const result = removeCreature(state, 2);
@@ -104,9 +84,7 @@ describe('removeCreature', () => {
   it('returns the new state when the last creature is removed', () => {
     const state = {
       ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-      ],
+      creatures: [defaultState.creatures[0]],
       activeCreature: 0,
     };
     const expected = {
@@ -195,12 +173,7 @@ describe('addCreature', () => {
 
     const expectedState = {
       ...state,
-      creatures: [
-        state.creatures[0],
-        state.creatures[1],
-        state.creatures[2],
-        createdCreature,
-      ],
+      creatures: [state.creatures[0], state.creatures[1], state.creatures[2], createdCreature],
       creatureIdCount: 4,
       focusedCreature: undefined,
       ariaAnnouncements: ['name added'],
@@ -285,12 +258,7 @@ describe('addCreature', () => {
 
     const expectedState = {
       ...state,
-      creatures: [
-        createdCreature,
-        state.creatures[0],
-        state.creatures[1],
-        state.creatures[2],
-      ],
+      creatures: [createdCreature, state.creatures[0], state.creatures[1], state.creatures[2]],
       creatureIdCount: 4,
       activeCreature: 2,
       ariaAnnouncements: ['name added'],
@@ -353,13 +321,9 @@ describe('addCreature', () => {
   });
 
   it('creates multiple creatures at once based on the quantity', () => {
-    const initiative = vi.fn()
-      .mockReturnValueOnce(9)
-      .mockReturnValueOnce(10);
+    const initiative = vi.fn().mockReturnValueOnce(9).mockReturnValueOnce(10);
 
-    const healthPoints = vi.fn()
-      .mockReturnValueOnce(4)
-      .mockReturnValueOnce(5);
+    const healthPoints = vi.fn().mockReturnValueOnce(4).mockReturnValueOnce(5);
 
     const creature = {
       name: 'name',
@@ -388,9 +352,7 @@ describe('addCreature', () => {
       id: 4,
     };
 
-    createCreature
-      .mockReturnValueOnce(createdCreature)
-      .mockReturnValueOnce(createdCreature2);
+    createCreature.mockReturnValueOnce(createdCreature).mockReturnValueOnce(createdCreature2);
 
     const expectedState = {
       ...defaultState,
@@ -445,9 +407,7 @@ describe('addCreature', () => {
     };
     const createdCreature2 = { ...createdCreature, name: 'goblin #6', id: 6 };
 
-    createCreature
-      .mockReturnValueOnce(createdCreature)
-      .mockReturnValueOnce(createdCreature2);
+    createCreature.mockReturnValueOnce(createdCreature).mockReturnValueOnce(createdCreature2);
 
     const initialCreature = {
       name: 'goblin #3',
@@ -463,21 +423,13 @@ describe('addCreature', () => {
 
     const initialState = {
       ...defaultState,
-      creatures: [
-        initialCreature,
-        initialCreature2,
-        ...defaultState.creatures,
-      ],
+      creatures: [initialCreature, initialCreature2, ...defaultState.creatures],
       creatureIdCount: 5,
     };
 
     const expectedState = {
       ...initialState,
-      creatures: [
-        ...initialState.creatures,
-        createdCreature,
-        createdCreature2,
-      ],
+      creatures: [...initialState.creatures, createdCreature, createdCreature2],
       creatureIdCount: 7,
       ariaAnnouncements: ['creatures added'],
     };
@@ -527,10 +479,7 @@ describe('getCreatureList', () => {
   });
 
   it('returns only shared creatures for a player session', () => {
-    const expectedCreatures = [
-      defaultState.creatures[0],
-      defaultState.creatures[2],
-    ];
+    const expectedCreatures = [defaultState.creatures[0], defaultState.creatures[2]];
     const expected = [expectedCreatures, 2];
     expect(getCreatureList(defaultState, true)).toEqual(expected);
   });

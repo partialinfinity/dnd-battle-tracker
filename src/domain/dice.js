@@ -20,17 +20,20 @@ function calculateTotal(total, expression) {
 function validateTotalRolls(notation) {
   const multipliers = notation.match(/\d+d/g);
   if (!multipliers) return true;
-  const totalRolls = multipliers
-    .reduce((total, multiplier) => calculateTotal(total, multiplier.replace('d', '')), 0);
+  const totalRolls = multipliers.reduce(
+    (total, multiplier) => calculateTotal(total, multiplier.replace('d', '')),
+    0,
+  );
   return totalRolls <= 500;
 }
 
 export function validateDiceNotation(notation) {
   const standardisedNotation = notation.toString().replace(whiteSpace, '').toLowerCase();
 
-  const isValid = validateLength(standardisedNotation)
-    && validateSyntax(standardisedNotation)
-    && validateTotalRolls(standardisedNotation);
+  const isValid =
+    validateLength(standardisedNotation) &&
+    validateSyntax(standardisedNotation) &&
+    validateTotalRolls(standardisedNotation);
 
   return isValid ? standardisedNotation : false;
 }
@@ -45,19 +48,17 @@ function rollAllDice(term) {
 }
 
 function getRawTerms(notation) {
-  return Array.from(notation)
-    .reduce((terms, char) => {
-      const currentTerm = terms[terms.length - 1];
-      const isNewTerm = currentTerm === undefined
-        || operators.includes(currentTerm)
-        || operators.includes(char);
+  return Array.from(notation).reduce((terms, char) => {
+    const currentTerm = terms[terms.length - 1];
+    const isNewTerm =
+      currentTerm === undefined || operators.includes(currentTerm) || operators.includes(char);
 
-      if (isNewTerm) return [...terms, char];
+    if (isNewTerm) return [...terms, char];
 
-      const updatedTerm = `${currentTerm}${char}`;
-      const otherTerms = terms.slice(0, -1);
-      return [...otherTerms, updatedTerm];
-    }, []);
+    const updatedTerm = `${currentTerm}${char}`;
+    const otherTerms = terms.slice(0, -1);
+    return [...otherTerms, updatedTerm];
+  }, []);
 }
 
 function parseRawTerms(terms) {

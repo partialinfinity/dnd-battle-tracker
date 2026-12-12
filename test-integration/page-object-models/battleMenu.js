@@ -1,11 +1,4 @@
- 
-import {
-  screen,
-  findByRole,
-  findAllByRole,
-  fireEvent,
-  queryByRole,
-} from '@testing-library/react';
+import { screen, findByRole, findAllByRole, fireEvent, queryByRole } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 export default class BattleMenu {
@@ -28,10 +21,13 @@ export default class BattleMenu {
     const navigationSteps = Array.from({ length: steps });
     const key = forward ? 'ArrowDown' : 'ArrowUp';
     const keyCode = forward ? 40 : 38;
-    const promises = navigationSteps.map(() => new Promise((resolve) => {
-      const keyDown = fireEvent.keyDown(button, { key, code: key, keyCode });
-      resolve(keyDown);
-    }));
+    const promises = navigationSteps.map(
+      () =>
+        new Promise((resolve) => {
+          const keyDown = fireEvent.keyDown(button, { key, code: key, keyCode });
+          resolve(keyDown);
+        }),
+    );
     return Promise.all(promises);
   }
 

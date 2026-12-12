@@ -1,14 +1,7 @@
 import Condition from './Condition';
 import Note from './Note';
 
-function CreatureNoteList({
-  creatureId,
-  label,
-  noteList,
-  round,
-  secondsElapsed,
-  isConditionList,
-}) {
+function CreatureNoteList({ creatureId, label, noteList, round, secondsElapsed, isConditionList }) {
   if (noteList.length === 0) {
     return undefined;
   }
@@ -42,9 +35,9 @@ function CreatureNoteList({
         <div className="creature-note-list--label">{label}</div>
         {isConditionList ? renderCondition(firstNote) : renderNote(firstNote, 1)}
       </div>
-      {otherNotes.map((note, i) => (
-        isConditionList ? renderCondition(note) : renderNote(note, i + 2)
-      ))}
+      {otherNotes.map((note, i) =>
+        isConditionList ? renderCondition(note) : renderNote(note, i + 2),
+      )}
     </>
   );
 }

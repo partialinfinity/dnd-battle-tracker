@@ -95,7 +95,10 @@ export default [
     rules: {
       ...vitest.configs.recommended.rules,
       // Most assertions live in page-object methods named assert*.
-      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', '*.assert*', '**.assert*'] }],
+      'vitest/expect-expect': [
+        'error',
+        { assertFunctionNames: ['expect', '*.assert*', '**.assert*'] },
+      ],
     },
   },
   {

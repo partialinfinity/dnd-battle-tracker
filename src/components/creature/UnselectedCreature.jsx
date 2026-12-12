@@ -2,12 +2,7 @@ import { useEffect, useRef } from 'react';
 import UncheckedIcon from '../icons/UncheckedIcon';
 import InitiativeIcon from '../icons/InitiativeIcon';
 
-export default function UnselectedCreature({
-  creature,
-  active,
-  creatureManagement,
-  focused,
-}) {
+export default function UnselectedCreature({ creature, active, creatureManagement, focused }) {
   const ref = useRef(null);
   const { id, selected, alive } = creature;
   const { toggleSelect } = creatureManagement;
@@ -36,9 +31,7 @@ export default function UnselectedCreature({
       ref={ref}
     >
       <UncheckedIcon />
-      <h2 className="creature-name creature-header">
-        {creature.name}
-      </h2>
+      <h2 className="creature-name creature-header">{creature.name}</h2>
       {active && <InitiativeIcon className="creature-expander-icon" title="Active creature" />}
     </div>
   );

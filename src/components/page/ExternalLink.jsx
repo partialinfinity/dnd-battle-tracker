@@ -1,7 +1,4 @@
-
-function ExternalLink({
-  url, children, className, title, ariaLabel, anchorRef, onClick,
-}) {
+function ExternalLink({ url, children, className, title, ariaLabel, anchorRef, onClick }) {
   return (
     <a
       title={title}

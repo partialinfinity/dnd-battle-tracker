@@ -1,11 +1,7 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
 import CrossIcon from '../../../icons/CrossIcon';
 
-export default function MaxHitPointsTool({
-  name,
-  id,
-  addArmorClassToCreature,
-}) {
+export default function MaxHitPointsTool({ name, id, addArmorClassToCreature }) {
   return (
     <CreatureToolbarInput
       integer

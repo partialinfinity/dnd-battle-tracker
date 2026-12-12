@@ -23,7 +23,9 @@ export default function Initiative({
       handleChange={handleChange}
       submitHandler={toggleRollEachInitiative}
       rightControls={{
-        rightTitle: rollEachInitiative ? 'Roll initiative as group' : 'Roll initiative per creature',
+        rightTitle: rollEachInitiative
+          ? 'Roll initiative as group'
+          : 'Roll initiative per creature',
         RightSubmitIcon: rollEachInitiative ? <RollEachIcon /> : <RollGroupIcon />,
       }}
       inputId="create-creature-form-initiative"

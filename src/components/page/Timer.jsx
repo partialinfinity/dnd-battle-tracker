@@ -1,4 +1,3 @@
-
 function getTime(startTime, endTime) {
   if (endTime) {
     return endTime - startTime;
@@ -21,13 +20,7 @@ function getRound(startRound, endRound) {
   return startRound;
 }
 
-function Timer({
-  startRound,
-  endRound,
-  startTime,
-  endTime,
-  className,
-}) {
+function Timer({ startRound, endRound, startTime, endTime, className }) {
   const time = getTime(startTime, endTime);
   const round = getRound(startRound, endRound);
   const showRound = round !== undefined;

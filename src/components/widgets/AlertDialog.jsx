@@ -4,12 +4,7 @@ import isHotkey from 'is-hotkey';
 import ConfirmIcon from '../icons/ConfirmIcon';
 import CrossIcon from '../icons/CrossIcon';
 
-export default function AlertDialog({
-  show,
-  message,
-  onNo,
-  onYes,
-}) {
+export default function AlertDialog({ show, message, onNo, onYes }) {
   const noRef = useRef(null);
   const yesRef = useRef(null);
   const dialogRef = useRef(null);
@@ -63,19 +58,31 @@ export default function AlertDialog({
         id="alertdialog"
         ref={dialogRef}
       >
-        <h2 id="dialog_label" className="alert-dialog--header">Confirmation</h2>
+        <h2 id="dialog_label" className="alert-dialog--header">
+          Confirmation
+        </h2>
         <div id="dialog_desc">
-          <p>
-            {message}
-          </p>
+          <p>{message}</p>
         </div>
         <div className="alert-dialog--buttons">
           <div tabIndex={0} onFocus={focusTrapLeft} />
-          <button type="button" onClick={clickNo} className="alert-dialog--button" id="alertdialog-no" ref={noRef}>
+          <button
+            type="button"
+            onClick={clickNo}
+            className="alert-dialog--button"
+            id="alertdialog-no"
+            ref={noRef}
+          >
             <CrossIcon rotate />
             No
           </button>
-          <button type="button" onClick={onYes} className="alert-dialog--button" id="alertdialog-yes" ref={yesRef}>
+          <button
+            type="button"
+            onClick={onYes}
+            className="alert-dialog--button"
+            id="alertdialog-yes"
+            ref={yesRef}
+          >
             <ConfirmIcon />
             Yes
           </button>

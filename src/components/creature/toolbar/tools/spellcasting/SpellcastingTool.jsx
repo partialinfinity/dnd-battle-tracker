@@ -84,6 +84,12 @@ export default function SpellcastingTool({
   const labelledBy = `${toolMenuId}-spellcasting`;
   const id = `${toolMenuId}-spellcasting-tabs`;
   return (
-    <TabList labelledBy={labelledBy} tabs={tabs} panels={panels} id={id} customClasses="spellcasting-container" />
+    <TabList
+      labelledBy={labelledBy}
+      tabs={tabs}
+      panels={panels}
+      id={id}
+      customClasses="spellcasting-container"
+    />
   );
 }

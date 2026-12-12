@@ -1,11 +1,4 @@
- 
-import {
-  screen,
-  findByText,
-  fireEvent,
-  waitFor,
-  getAllByRole,
-} from '@testing-library/react';
+import { screen, findByText, fireEvent, waitFor, getAllByRole } from '@testing-library/react';
 
 function findSrdSearch() {
   return screen.findByRole('combobox', { name: 'create creature form. Name (required)' });
@@ -26,12 +19,16 @@ export default class CreateCreatureForm {
   }
 
   async submitName() {
-    const nameField = await screen.findByRole('combobox', { name: 'create creature form. Name (required)' });
+    const nameField = await screen.findByRole('combobox', {
+      name: 'create creature form. Name (required)',
+    });
     return this.user.type(nameField, '{enter}');
   }
 
   async submitInitiative() {
-    const initiativeField = await screen.findByRole('textbox', { name: 'create creature form. Initiative (optional)' });
+    const initiativeField = await screen.findByRole('textbox', {
+      name: 'create creature form. Initiative (optional)',
+    });
     return this.user.type(initiativeField, '{enter}');
   }
 
@@ -41,12 +38,16 @@ export default class CreateCreatureForm {
   }
 
   async submitAc() {
-    const acField = await screen.findByRole('spinbutton', { name: 'create creature form. AC (optional)' });
+    const acField = await screen.findByRole('spinbutton', {
+      name: 'create creature form. AC (optional)',
+    });
     return this.user.type(acField, '{enter}');
   }
 
   async submitQuantity() {
-    const quantityField = await screen.findByRole('textbox', { name: 'create creature form. Quantity (required)' });
+    const quantityField = await screen.findByRole('textbox', {
+      name: 'create creature form. Quantity (required)',
+    });
     return this.user.type(quantityField, '{enter}');
   }
 
@@ -56,7 +57,9 @@ export default class CreateCreatureForm {
   }
 
   async enterInitiative(initiative) {
-    const initiativeField = await screen.findByRole('textbox', { name: 'create creature form. Initiative (optional)' });
+    const initiativeField = await screen.findByRole('textbox', {
+      name: 'create creature form. Initiative (optional)',
+    });
     return this.user.type(initiativeField, initiative);
   }
 
@@ -66,7 +69,9 @@ export default class CreateCreatureForm {
   }
 
   async enterAc(ac) {
-    const acField = await screen.findByRole('spinbutton', { name: 'create creature form. AC (optional)' });
+    const acField = await screen.findByRole('spinbutton', {
+      name: 'create creature form. AC (optional)',
+    });
     return this.user.type(acField, ac);
   }
 
@@ -81,13 +86,17 @@ export default class CreateCreatureForm {
     const srdSearch = await findSrdSearch();
     const creatures = screen.queryByRole('listbox', { name: 'Creature search results' });
     const creatureNodes = creatures.childNodes;
-    const creatureIndex = Array.from(creatureNodes)
-      .findIndex((node) => node.textContent === nameText);
+    const creatureIndex = Array.from(creatureNodes).findIndex(
+      (node) => node.textContent === nameText,
+    );
     const navigationSteps = Array.from({ length: creatureIndex + 1 });
-    const promises = navigationSteps.map(() => new Promise((resolve) => {
-      const keyDown = fireEvent.keyDown(srdSearch, { key: 'arrowdown', keyCode: 40 });
-      resolve(keyDown);
-    }));
+    const promises = navigationSteps.map(
+      () =>
+        new Promise((resolve) => {
+          const keyDown = fireEvent.keyDown(srdSearch, { key: 'arrowdown', keyCode: 40 });
+          resolve(keyDown);
+        }),
+    );
     return Promise.all(promises);
   }
 
@@ -145,7 +154,9 @@ export default class CreateCreatureForm {
   }
 
   async setRollInitiativePerCreature() {
-    const initiativeRollButton = await screen.findByRole('button', { name: 'Roll initiative per creature' });
+    const initiativeRollButton = await screen.findByRole('button', {
+      name: 'Roll initiative per creature',
+    });
     return this.user.click(initiativeRollButton);
   }
 
@@ -155,7 +166,9 @@ export default class CreateCreatureForm {
   }
 
   async setRollInitiativeAsGroup() {
-    const initiativeRollButton = await screen.findByRole('button', { name: 'Roll initiative as group' });
+    const initiativeRollButton = await screen.findByRole('button', {
+      name: 'Roll initiative as group',
+    });
     return this.user.click(initiativeRollButton);
   }
 

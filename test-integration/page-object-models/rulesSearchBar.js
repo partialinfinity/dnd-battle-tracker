@@ -1,9 +1,4 @@
- 
-import {
-  screen,
-  getByRole,
-  getByLabelText,
-} from '@testing-library/react';
+import { screen, getByRole, getByLabelText } from '@testing-library/react';
 
 export default class RulesSearchBar {
   constructor(user) {

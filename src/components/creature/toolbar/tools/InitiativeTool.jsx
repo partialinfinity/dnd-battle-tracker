@@ -1,12 +1,7 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
 import CrossIcon from '../../../icons/CrossIcon';
 
-export default function InitiativeTool({
-  active,
-  name,
-  id,
-  addInitiativeToCreature,
-}) {
+export default function InitiativeTool({ active, name, id, addInitiativeToCreature }) {
   return (
     <CreatureToolbarInput
       customClasses="creature-toolbar--last"
