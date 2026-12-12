@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import App from './components/app/App';
 import featureFlags from './featureFlags';
 import { setupPrototypeTheme } from './prototype-theme/PrototypeTheme';
-import { PrototypeSwitcher } from './prototype-sharing/PrototypeSharing';
+import { PrototypeSwitcher, setupPrototypeActive } from './prototype-active/PrototypeActive';
 
 function getUrlParameter(name: string) {
   const cleanName = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
@@ -32,6 +32,7 @@ function render() {
   const rootElement = document.getElementById('root')!;
   const root = createRoot(rootElement);
   setupPrototypeTheme();
+  setupPrototypeActive();
   root.render(
     <>
       <App />

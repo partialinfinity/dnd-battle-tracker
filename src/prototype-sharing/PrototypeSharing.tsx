@@ -75,10 +75,9 @@ const subscribe = (l: () => void) => {
 };
 const useStub = () => useSyncExternalStore(subscribe, () => stub);
 
-const readVariant = (): Variant => {
-  const v = new URLSearchParams(window.location.search).get('variant');
-  return (VARIANTS as readonly string[]).includes(v ?? '') ? (v as Variant) : 'a';
-};
+// PROTOTYPE (active-creature): placement A was chosen; ?variant= now picks an
+// Active Creature treatment.
+const readVariant = (): Variant => 'a';
 let variant = readVariant();
 const useVariant = () => useSyncExternalStore(subscribe, () => variant);
 const setVariant = (v: Variant) => {
@@ -410,11 +409,7 @@ function VariantA() {
             {info.text}
           </button>
           {info.action && (
-            <button
-              type="button"
-              className="psa--noticebar-more"
-              onClick={info.action.onClick}
-            >
+            <button type="button" className="psa--noticebar-more" onClick={info.action.onClick}>
               {info.action.label}
             </button>
           )}
@@ -501,10 +496,7 @@ function VariantB() {
   }
 
   return (
-    <section
-      aria-label="Sharing"
-      className={`psb psb__${st.tone} ${roomy ? 'psb__roomy' : ''}`}
-    >
+    <section aria-label="Sharing" className={`psb psb__${st.tone} ${roomy ? 'psb__roomy' : ''}`}>
       <div className="psb--status">
         <Dot tone={st.tone} />
         <strong>{st.word}</strong>

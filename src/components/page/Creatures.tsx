@@ -2,6 +2,7 @@ import React, { useImperativeHandle, type ForwardedRef } from 'react';
 import CreatureWrapper, { type CreatureListProps } from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
 import type { Creature, DisplayedCreature } from '../../domain/types';
+import { NowBar, TurnMarker, turnPosition } from '../../prototype-active/PrototypeActive';
 
 /** What a creature list's ref gives: scrolling a Creature into view by its id. */
 export type CreaturesHandle = { scrollToCreature: (id: number | null) => void };
@@ -52,8 +53,24 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
 
   const selectedCreatures = (selectedCreatureCount ?? 0) > 0;
 
+  // PROTOTYPE (active-creature): where each Creature sits relative to the turn.
+  const activeIndex = creatures.findIndex(({ id }) => id === activeCreatureId);
+  const nextCreature =
+    activeIndex >= 0 && creatures.length > 1
+      ? creatures[(activeIndex + 1) % creatures.length]
+      : null;
+
   return (
     <div className="creature-list">
+      <NowBar
+        activeName={activeIndex >= 0 ? creatures[activeIndex].name : null}
+        nextName={nextCreature?.name ?? null}
+        round={round}
+        onJump={() => {
+          const element = activeCreatureId === null ? null : refs[activeCreatureId]?.current;
+          element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }}
+      />
       {creatures.map((creature, i) => {
         const { id, selected } = creature;
         const active = activeCreatureId === id;
@@ -73,8 +90,10 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
           );
         }
 
+        const position = turnPosition(i, activeIndex, creatures.length);
         return (
-          <div className="creature-scroll-effect" key={id} ref={refs[id]}>
+          <div className="creature-scroll-effect" key={id} ref={refs[id]} data-turn={position}>
+            <TurnMarker position={position} />
             <CreatureWrapper
               creature={creature}
               selectedCreatures={selectedCreatures}
