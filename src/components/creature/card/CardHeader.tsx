@@ -11,6 +11,7 @@ import ExternalLink from '../../page/ExternalLink';
 import { getRawName } from '../../../state/CreatureManager';
 import type { DisplayedCreature, Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
+import { ControlCardSlot } from '../../../prototype-control/PrototypeControl';
 
 const markerIcon = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
@@ -130,6 +131,7 @@ export default function CardHeader({
             {dmCreature.alias}
           </p>
         )}
+        {dmCreature && <ControlCardSlot creature={dmCreature} />}
       </div>
       <div className="card-header--chips">
         <StatChip

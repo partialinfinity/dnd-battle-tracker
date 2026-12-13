@@ -36,6 +36,11 @@ import {
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
+import {
+  ControlBelowToolbar,
+  ControlToolbarSlot,
+  useControlBridge,
+} from '../../prototype-control/PrototypeControl';
 
 function DungeonMasterApp({
   state,
@@ -164,6 +169,8 @@ function DungeonMasterApp({
 
   // The next turn closes the Share popover.
   const turnKey = `${round}:${activeCreatureId}`;
+  // PROTOTYPE (grant-control): the stub roster follows the Battle and the turn.
+  useControlBridge(state, setState, turnKey);
   const [shareTurn, setShareTurn] = useState(turnKey);
   if (shareTurn !== turnKey) {
     setShareTurn(turnKey);
@@ -177,17 +184,20 @@ function DungeonMasterApp({
   }, []);
 
   const shareControl = (__SHARING__ || __OFFLINE__) && (
-    <ShareControl
-      sharing={sharing}
-      notice={sharingControls.notice}
-      battleId={battleId}
-      battleKey={sharingControls.battleKey}
-      open={shareOpen}
-      justStarted={shareJustStarted && sharing !== 'notShared'}
-      onOpen={() => setShareOpen(true)}
-      onClose={closeShare}
-      onStarted={() => setShareJustStarted(true)}
-    />
+    <>
+      <ControlToolbarSlot />
+      <ShareControl
+        sharing={sharing}
+        notice={sharingControls.notice}
+        battleId={battleId}
+        battleKey={sharingControls.battleKey}
+        open={shareOpen}
+        justStarted={shareJustStarted && sharing !== 'notShared'}
+        onOpen={() => setShareOpen(true)}
+        onClose={closeShare}
+        onStarted={() => setShareJustStarted(true)}
+      />
+    </>
   );
 
   return (
@@ -216,6 +226,7 @@ function DungeonMasterApp({
             panelShown={shareOpen || shareJustStarted}
             onOpen={() => setShareOpen(true)}
           />
+          <ControlBelowToolbar />
           <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
           <Title />
           <InitiativeView

@@ -3,6 +3,7 @@ import App from './components/app/App';
 import featureFlags from './featureFlags';
 import { applyThemeSetting, getThemeSetting } from './theme/themeSetting';
 import './styles/index.css';
+import { PrototypeSwitcher } from './prototype-control/PrototypeControl';
 
 function getUrlParameter(name: string) {
   const cleanName = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
@@ -33,7 +34,12 @@ function render() {
   setFeatureFlags();
   const rootElement = document.getElementById('root')!;
   const root = createRoot(rootElement);
-  root.render(<App />);
+  root.render(
+    <>
+      <App />
+      <PrototypeSwitcher />
+    </>,
+  );
 }
 
 render();

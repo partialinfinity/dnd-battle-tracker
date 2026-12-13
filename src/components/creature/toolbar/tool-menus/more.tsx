@@ -4,6 +4,7 @@ import ShowToPlayersTool from '../tools/ShowToPlayersTool';
 import ShowHitPointsTool from '../tools/ShowHitPointsTool';
 import CreatureRemover from '../tools/CreatureRemover';
 import AliasTool from '../tools/AliasTool';
+import { ControlMoreSlot } from '../../../../prototype-control/PrototypeControl';
 
 /** More (⋯): the Alias, Lock, Shown to or Hidden from Players, HP shown or hidden, Remove. */
 export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuProps) {
@@ -45,6 +46,7 @@ export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuP
           disabled={active || selected}
         />
       </div>
+      <ControlMoreSlot creature={creature} />
     </div>
   );
 }

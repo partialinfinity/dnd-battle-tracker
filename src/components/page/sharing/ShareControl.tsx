@@ -26,6 +26,7 @@ import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
 import usePresence from './usePresence';
+import { ControlShareSlot } from '../../../prototype-control/PrototypeControl';
 
 const POPOVER_EXIT = 150;
 
@@ -285,6 +286,7 @@ export default function ShareControl({
                 </div>
               </>
             )}
+            <ControlShareSlot />
           </Sheet>
         </>
       )}
