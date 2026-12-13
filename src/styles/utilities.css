@@ -41,7 +41,8 @@
     *::before,
     *::after {
       scroll-behavior: auto !important;
-      transition-property: color, background-color, border-color, outline-color, opacity !important;
+      transition-property:
+        color, background-color, border-color, outline-color, opacity, --card-base !important;
     }
 
     .loading-spinner {
@@ -50,7 +51,8 @@
 
     /* Anything that enters with an animation fades in instead. */
     .rules-search-bar__entrance-animation,
-    .creature-toolbar--entrance {
+    .creature-toolbar--entrance,
+    .turn-banner {
       animation: motion-fade var(--duration-fast) linear both;
     }
 

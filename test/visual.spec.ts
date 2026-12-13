@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { test, expect } from './external-requests';
-import visualBattle from './fixtures/visualBattle';
+import visualBattle, { midRoundBattle } from './fixtures/visualBattle';
 
 // The redesign's screenshot and axe states, each in the light and the dark
 // theme. Every state loads the same fixed battle, with animations off and the
@@ -32,17 +32,17 @@ async function open(
   page: Page,
   url: string,
   colorScheme: (typeof themes)[number],
-  { keepBattle = false } = {},
+  { keepBattle = false, battle = visualBattle } = {},
 ) {
   await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
   if (!keepBattle) {
-    await page.addInitScript((battle) => {
-      window.localStorage.setItem('battle', battle);
-    }, JSON.stringify(visualBattle));
+    await page.addInitScript((saved) => {
+      window.localStorage.setItem('battle', saved);
+    }, JSON.stringify(battle));
   }
   await page.goto(url);
   await expect(page.getByRole('heading', { name: 'D&D Battle Tracker' })).toBeVisible();
-  await expect(page.locator('[data-creature-id]')).toHaveCount(visualBattle.creatures.length);
+  await expect(page.locator('[data-creature-id]')).toHaveCount(battle.creatures.length);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -73,6 +73,15 @@ async function expectScreenshot(page: Page, name: string) {
 
 for (const theme of themes) {
   test.describe(`${theme} theme`, () => {
+    test('(2) a battle mid-round', async ({ page }) => {
+      await open(page, '', theme, { battle: midRoundBattle });
+      await expect(page.getByRole('region', { name: 'active creature Goblin #1' })).toBeVisible();
+      await expect(page.locator('.turn-banner')).toBeVisible();
+
+      await expectScreenshot(page, `mid-round-${theme}.png`);
+      await expectAccessible(page);
+    });
+
     // A fixed Battle ID, Suspended so that nothing connects: the screenshot
     // is the same on every run.
     test('(3) the Share popover open', async ({ page }) => {

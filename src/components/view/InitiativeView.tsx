@@ -3,6 +3,7 @@ import { addCreature } from '../../state/CreatureListManager';
 import CreateCreatureForm from '../page/create-creature-form/CreateCreatureForm';
 import Creatures, { type CreaturesHandle } from '../page/Creatures';
 import type { Creature } from '../../domain/types';
+import type { TurnPosition } from '../../state/turnPositions';
 import type { CreatureManagement, UpdateBattle } from '../app/creatureManagement';
 import Welcome from '../page/Welcome';
 
@@ -11,6 +12,7 @@ export default function InitiativeView({
   creaturesRef,
   creatures,
   activeCreatureId,
+  turnPositions,
   errorCreatureId,
   focusedCreature,
   round,
@@ -22,6 +24,7 @@ export default function InitiativeView({
   creaturesRef: React.Ref<CreaturesHandle>;
   creatures: Creature[];
   activeCreatureId: number | null;
+  turnPositions: Record<number, TurnPosition>;
   errorCreatureId: number | null;
   focusedCreature?: number | null;
   round: number;
@@ -39,6 +42,7 @@ export default function InitiativeView({
             ref={creaturesRef}
             creatures={creatures}
             activeCreatureId={activeCreatureId}
+            turnPositions={turnPositions}
             errorCreatureId={errorCreatureId}
             focusedCreature={focusedCreature}
             round={round}

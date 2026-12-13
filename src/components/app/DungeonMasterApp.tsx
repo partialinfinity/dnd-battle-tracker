@@ -9,6 +9,7 @@ import RulesSearchBar from '../page/RulesSearchBar';
 import { resetBattle } from '../../state/BattleManager';
 import useDungeonMasterSharing from '../../sharing/useDungeonMasterSharing';
 import { nextInitiative, getInitiative } from '../../state/InitiativeManager';
+import { getTurnPositions } from '../../state/turnPositions';
 import { getCreatureList, unselectAll } from '../../state/CreatureListManager';
 import getSecondsElapsed from '../../state/TimeManager';
 import { save, load } from '../../state/SaveManager';
@@ -184,6 +185,7 @@ function DungeonMasterApp({
             creaturesRef={creaturesRef}
             creatures={creatures}
             activeCreatureId={activeCreatureId}
+            turnPositions={getTurnPositions(state)}
             errorCreatureId={errorCreatureId}
             focusedCreature={focusedCreature}
             round={round}

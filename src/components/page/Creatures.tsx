@@ -1,6 +1,8 @@
-import React, { useImperativeHandle, type ForwardedRef } from 'react';
+import React, { useImperativeHandle, useLayoutEffect, useRef, type ForwardedRef } from 'react';
+import { Play } from 'lucide-react';
 import CreatureWrapper, { type CreatureListProps } from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
+import { getTurnPositionsByOrder, type TurnPosition } from '../../state/turnPositions';
 import type { Creature, DisplayedCreature } from '../../domain/types';
 
 /** What a creature list's ref gives: scrolling a Creature into view by its id. */
@@ -9,6 +11,8 @@ export type CreaturesHandle = { scrollToCreature: (id: number | null) => void };
 type CreaturesProps = {
   creatures: DisplayedCreature[];
   activeCreatureId: number | null;
+  /** Each Creature's place in the round; a Player Session goes by list order. */
+  turnPositions?: Record<number, TurnPosition>;
   errorCreatureId?: number | null;
   focusedCreature?: number | null;
   round: number;
@@ -16,10 +20,42 @@ type CreaturesProps = {
   selectedCreatureCount?: number;
 } & CreatureListProps;
 
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The rail's dot for one Creature, and Up next under the next one's. */
+function TurnRail({ position }: { position: TurnPosition }) {
+  return (
+    <div className={`turn-rail turn-rail__${position}`} aria-hidden="true">
+      <span className="turn-rail--dot" />
+      {position === 'next' && (
+        <span className="turn-rail--label">
+          Up
+          <br />
+          next
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The band fused to the top of the Active Creature's card. */
+function TurnBanner() {
+  return (
+    <div className="turn-banner" aria-hidden="true">
+      <Play size={16} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+      <span className="turn-banner--now">Now</span>
+      <span className="turn-banner--sub">their turn</span>
+    </div>
+  );
+}
+
 function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHandle>) {
   const {
     creatures,
     activeCreatureId,
+    turnPositions,
     errorCreatureId,
     focusedCreature,
     round,
@@ -33,6 +69,14 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     },
     {},
   );
+  const listRef = useRef<HTMLDivElement>(null);
+  const markerRef = useRef<HTMLSpanElement>(null);
+  const positions =
+    turnPositions ??
+    getTurnPositionsByOrder(
+      creatures.map(({ id }) => id),
+      activeCreatureId,
+    );
 
   useImperativeHandle(
     forwardedRef,
@@ -41,7 +85,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
         const element = value === null ? null : refs[value]?.current;
         if (element) {
           element.scrollIntoView({
-            behavior: 'smooth',
+            behavior: prefersReducedMotion() ? 'auto' : 'smooth',
             block: 'center',
           });
         }
@@ -50,31 +94,81 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     [refs],
   );
 
+  // The active marker sits level with the Active Creature's banner. When the
+  // turn moves on it travels there; under reduced motion it jumps and fades in.
+  const turnKey = `${round}:${activeCreatureId}`;
+  const placedTurn = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const marker = markerRef.current;
+    const list = listRef.current;
+    if (!marker || !list) {
+      placedTurn.current = null;
+      return undefined;
+    }
+    const place = (instant: boolean) => {
+      const banner = list.querySelector<HTMLElement>('.turn-banner');
+      // An unselected Active Creature, while some are selected, has no banner.
+      marker.hidden = !banner;
+      if (!banner) return;
+      const bannerBox = banner.getBoundingClientRect();
+      const y = bannerBox.top + bannerBox.height / 2 - list.getBoundingClientRect().top;
+      if (instant) marker.style.transition = 'none';
+      marker.style.transform = `translateY(${y}px)`;
+      if (instant) {
+        // Commit the jump before the transition comes back.
+        void marker.offsetHeight;
+        marker.style.transition = '';
+      }
+    };
+    const firstPlacement = placedTurn.current === null;
+    const turnChanged = placedTurn.current !== turnKey;
+    const reduced = prefersReducedMotion();
+    place(firstPlacement || reduced);
+    if (turnChanged && !firstPlacement && reduced) {
+      marker.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
+    }
+    placedTurn.current = turnKey;
+
+    if (typeof ResizeObserver !== 'function') return undefined;
+    const observer = new ResizeObserver(() => place(prefersReducedMotion()));
+    observer.observe(list);
+    return () => observer.disconnect();
+  });
+
   const selectedCreatures = (selectedCreatureCount ?? 0) > 0;
+  const hasActive = activeCreatureId !== null && positions[activeCreatureId] === 'active';
+
+  const listClass = selectedCreatures ? 'creature-list creature-list__selecting' : 'creature-list';
 
   return (
-    <div className="creature-list">
+    <div className={listClass} ref={listRef}>
+      {hasActive && <span className="turn-rail--marker" ref={markerRef} aria-hidden="true" />}
       {creatures.map((creature, i) => {
         const { id, selected } = creature;
         const active = activeCreatureId === id;
         const hasError = errorCreatureId === id;
         const focused = focusedCreature === i;
+        const position = positions[id] ?? 'todo';
 
         // A Player Session never has selected Creatures.
         if (selectedCreatures && !selected && !props.playerSession) {
           return (
-            <UnselectedCreature
-              key={id}
-              creature={creature as Creature}
-              active={active}
-              creatureManagement={props.creatureManagement}
-              focused={focused}
-            />
+            <div className="creature-scroll-effect" key={id} ref={refs[id]} data-turn={position}>
+              <TurnRail position={position} />
+              <UnselectedCreature
+                creature={creature as Creature}
+                active={active}
+                creatureManagement={props.creatureManagement}
+                focused={focused}
+              />
+            </div>
           );
         }
 
         return (
-          <div className="creature-scroll-effect" key={id} ref={refs[id]}>
+          <div className="creature-scroll-effect" key={id} ref={refs[id]} data-turn={position}>
+            <TurnRail position={position} />
+            {position === 'active' && <TurnBanner key={`${round}:${id}`} />}
             <CreatureWrapper
               creature={creature}
               selectedCreatures={selectedCreatures}
