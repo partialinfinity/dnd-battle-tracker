@@ -199,7 +199,7 @@
   }
 
   .player-main__stale {
-    --accent: var(--text-muted);
+    --accent: color-mix(in oklab, var(--text-muted) 60%, var(--text));
     --accent-soft: var(--surface-2);
     --danger: var(--text-muted);
     --ok: var(--text-muted);

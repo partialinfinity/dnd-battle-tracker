@@ -203,6 +203,16 @@ for (const theme of themes) {
       await page.locator('#share-popover').getByRole('button', { name: 'Suspend' }).click();
       await expect(player.getByRole('banner')).toContainText('Paused');
       await expect(player.locator('main')).toHaveClass(/player-main__stale/);
+      // Let the colours finish crossfading to grey.
+      await player.waitForTimeout(100);
+      await player.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) => animation instanceof CSSTransition)
+            .map(({ finished }) => finished),
+        ),
+      );
 
       await expectScreenshot(player, `player-suspended-${theme}.png`, BATTLE_ID);
       await expectAccessible(player);
