@@ -44,7 +44,7 @@ export default function PlayersControl({ roster }: { roster: Roster }) {
         onClick={() => (open ? close(false) : setOpen(true))}
       >
         <Users {...iconProps} />
-        <span className="players--word">Players</span>
+        <span className="players--word">Players</span>{' '}
         <span className="players--count">{roster.length}</span>
       </button>
       {mounted && (
