@@ -1,14 +1,13 @@
 import CreatureNoteList from './CreatureNoteList';
 import CreatureStatus from './CreatureStatus';
-import Spellcasting from './Spellcasting';
 import RollResult from '../dice/RollResult';
 import type { DisplayedCreature } from '../../domain/types';
 
 /**
  * What an expanded card (and the Active Creature's) shows under its HP bar:
  * the Creature's status, its initiative with the roll, its conditions with how long
- * they've lasted, its notes and its spellcasting. HP, AC and Init are on the
- * card already.
+ * they've lasted and its notes. HP, AC, Init and spellcasting are on the card
+ * already.
  */
 export default function ExpandedCreature({
   creature,
@@ -19,17 +18,7 @@ export default function ExpandedCreature({
   round: number;
   secondsElapsed: number;
 }) {
-  const {
-    initiative,
-    initiativeRoll,
-    id,
-    conditions,
-    notes,
-    shared,
-    totalSpellSlots,
-    usedSpellSlots,
-    spells,
-  } = creature;
+  const { initiative, initiativeRoll, id, conditions, notes, shared } = creature;
   const showInitiative = initiative !== undefined && initiative !== null;
 
   return (
@@ -55,12 +44,6 @@ export default function ExpandedCreature({
         noteList={notes}
         round={round}
         secondsElapsed={secondsElapsed}
-      />
-      <Spellcasting
-        totalSpellSlots={totalSpellSlots}
-        usedSpellSlots={usedSpellSlots}
-        spells={spells}
-        id={id}
       />
     </div>
   );

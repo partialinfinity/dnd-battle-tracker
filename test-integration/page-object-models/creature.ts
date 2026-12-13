@@ -1,11 +1,5 @@
 import type { UserEvent } from '@testing-library/user-event';
-import {
-  screen,
-  findByRole,
-  queryByRole,
-  getAllByText,
-  queryAllByText,
-} from '@testing-library/react';
+import { screen, findByRole, getAllByText, queryAllByText } from '@testing-library/react';
 
 export default class Creature {
   user: UserEvent;
@@ -37,20 +31,6 @@ export default class Creature {
       (element) => !element.closest('.creature-toolbar-wrapper'),
     );
     expect(onCard).toEqual([]);
-  }
-
-  async assertNoSpellMeters(name: string) {
-    const creature = await screen.findByRole('region', { name: `${name} expanded` });
-    const meter = queryByRole(creature, 'meter', { name: /.* Level/ });
-    expect(meter).toBeNull();
-  }
-
-  async assertSpellMeters(name: string, label: string, max: string | number, now: string | number) {
-    const creature = await screen.findByRole('region', { name: `${name} expanded` });
-    const meter = await findByRole(creature, 'meter', { name: label });
-    expect(meter).toHaveAttribute('aria-valuemin', '0');
-    expect(meter).toHaveAttribute('aria-valuemax', max);
-    expect(meter).toHaveAttribute('aria-valuenow', now);
   }
 
   async assertFocused(name: string) {
