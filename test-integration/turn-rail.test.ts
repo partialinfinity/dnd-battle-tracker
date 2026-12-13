@@ -30,7 +30,7 @@ describe('Initiative rail', () => {
     await dmApp.createCreatureForm.addCreature('goblin', '15');
     await dmApp.createCreatureForm.addCreature('owlbear', '10');
     await dmApp.battleToolbar.startBattle();
-    await dmApp.creatureToolbar.selectTool('owlbear', 'Kill');
+    await dmApp.creatureToolbar.downOrStabilize('owlbear', 'Down');
     await dmApp.assertTurnPositions([
       ['goblin', 'active'],
       ['owlbear', 'next'],

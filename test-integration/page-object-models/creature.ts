@@ -1,5 +1,11 @@
 import type { UserEvent } from '@testing-library/user-event';
-import { screen, findByRole, queryByRole, getAllByText, queryByText } from '@testing-library/react';
+import {
+  screen,
+  findByRole,
+  queryByRole,
+  getAllByText,
+  queryAllByText,
+} from '@testing-library/react';
 
 export default class Creature {
   user: UserEvent;
@@ -24,9 +30,13 @@ export default class Creature {
     expect(screenText.length).toBeGreaterThan(0);
   }
 
+  // The card's own text: its toolbar has labels (Spellcasting) of its own.
   async assertExpandedTextNotVisible(name: string, text: string) {
     const creature = await screen.findByRole('region', { name: `${name} expanded` });
-    expect(queryByText(creature, text)).toBeNull();
+    const onCard = queryAllByText(creature, text).filter(
+      (element) => !element.closest('.creature-toolbar-wrapper'),
+    );
+    expect(onCard).toEqual([]);
   }
 
   async assertNoSpellMeters(name: string) {

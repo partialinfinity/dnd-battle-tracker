@@ -1,26 +1,26 @@
-import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
-import { Heart } from 'lucide-react';
+import { HeartCrack, HeartPulse } from 'lucide-react';
+import type { ToolMenuProps } from '../toolbar';
 import { iconProps } from '../../../glyphs/iconProps';
-import HealthPointsTool from '../tools/HealthPointsTool';
 import MaxHitPointsTool from '../tools/MaxHitPointsTool';
 import TemporaryHitPointsTool from '../tools/TemporaryHitPointsTool';
+import CreatureHitPointsSharer from '../tools/CreatureHitPointsSharer';
 
+/**
+ * The HP menu, from the ▾ on the HP field: Temp HP, Max HP, Down or
+ * Stabilize, and whether Players see the hit points.
+ */
 export function HpToolMenu({ creature, creatureManagement }: ToolMenuProps) {
-  const { healthPoints, maxHealthPoints, temporaryHealthPoints, id, name } = creature;
-  const { damageCreature, healCreature, addHitPointsToCreature, addTemporaryHealthToCreature } =
-    creatureManagement;
+  const { healthPoints, id, name, alive } = creature;
+  const {
+    addHitPointsToCreature,
+    addTemporaryHealthToCreature,
+    killCreature,
+    stabilizeCreature,
+    shareCreatureHitPoints,
+    unshareCreatureHitPoints,
+  } = creatureManagement;
   return (
     <div className="creature-toolbar--grid creature-toolbar--entrance">
-      <HealthPointsTool
-        name={name}
-        id={id}
-        healthPoints={healthPoints}
-        maxHealthPoints={maxHealthPoints}
-        temporaryHealthPoints={temporaryHealthPoints}
-        damageCreature={damageCreature}
-        healCreature={healCreature}
-        showIfNoHp
-      />
       <TemporaryHitPointsTool
         name={name}
         id={id}
@@ -28,42 +28,22 @@ export function HpToolMenu({ creature, creatureManagement }: ToolMenuProps) {
         addTemporaryHealthToCreature={addTemporaryHealthToCreature}
       />
       <MaxHitPointsTool name={name} id={id} addHitPointsToCreature={addHitPointsToCreature} />
+      <div className="creature-tool-menu--buttons">
+        <button
+          type="button"
+          className="creature-toolbar-button"
+          aria-pressed={!alive}
+          onClick={() => (alive ? killCreature(id) : stabilizeCreature(id))}
+        >
+          {alive ? <HeartCrack {...iconProps} /> : <HeartPulse {...iconProps} />}
+          {alive ? 'Down' : 'Stabilize'}
+        </button>
+        <CreatureHitPointsSharer
+          creature={creature}
+          shareCreatureHitPoints={shareCreatureHitPoints}
+          unshareCreatureHitPoints={unshareCreatureHitPoints}
+        />
+      </div>
     </div>
-  );
-}
-
-export function HpButton({
-  creature,
-  onFocus,
-  onClick,
-  tabIndex,
-  buttonRef,
-  focused,
-  toolMenuId,
-  toolMenuExpanded,
-}: ToolButtonProps) {
-  const { selected } = creature;
-  const ariaDisabled = selected ? 'true' : 'false';
-  const toolbarClass = 'creature-toolbar';
-  const buttonClass = `${toolbarClass}-button`;
-  const textButtonClass = `${buttonClass} ${buttonClass}__text`;
-  const smallButtonClass = `${buttonClass}__small`;
-  const focusedButtonClass = focused ? `${buttonClass}__focused` : '';
-  return (
-    <button
-      className={`${textButtonClass} ${smallButtonClass} ${focusedButtonClass}`}
-      type="button"
-      ref={buttonRef}
-      onFocus={onFocus}
-      onClick={() => !selected && onClick()}
-      tabIndex={tabIndex}
-      aria-haspopup="true"
-      aria-controls={toolMenuId}
-      aria-expanded={toolMenuExpanded}
-      aria-disabled={ariaDisabled}
-    >
-      <Heart {...iconProps} />
-      HP
-    </button>
   );
 }

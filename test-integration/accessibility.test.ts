@@ -5,7 +5,7 @@ describe('Accessibility relationships', () => {
   it('gives every icon-only button a tooltip and an accessible name', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'More');
 
     const iconOnly = Array.from(document.querySelectorAll('button')).filter(
       (button) => !button.textContent?.trim(),
@@ -36,10 +36,10 @@ describe('Accessibility relationships', () => {
     await dmApp.createCreatureForm.addCreature('goblin');
 
     const toolbar = await screen.findByRole('toolbar', { name: 'goblin toolbar' });
-    const selectCheckbox = await screen.findByRole('checkbox', { name: 'Select' });
     const conditionsButton = await screen.findByRole('button', { name: 'Conditions' });
+    const notesButton = await screen.findByRole('button', { name: 'Notes' });
 
-    expect(selectCheckbox.id).not.toBe(conditionsButton.id);
+    expect(notesButton.id).not.toBe(conditionsButton.id);
 
     await dmApp.creatureToolbar.selectTool('goblin', 'Conditions');
 

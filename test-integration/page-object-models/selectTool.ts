@@ -1,27 +1,26 @@
 import type { UserEvent } from '@testing-library/user-event';
-import { screen, findByRole } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 
+/** The select checkbox in a Creature card's header. */
 export default class SelectTool {
   user: UserEvent;
   constructor(user: UserEvent) {
     this.user = user;
   }
 
-  findToolbar(name: string) {
-    return screen.findByRole('toolbar', { name: `${name} toolbar` });
+  findCheckbox(name: string) {
+    return screen.findByRole('checkbox', { name: `Select ${name}` });
   }
 
   async assertPressed(name: string) {
-    const toolbar = await this.findToolbar(name);
-    const selectTool = await findByRole(toolbar, 'checkbox', { name: 'Select' });
-    expect(selectTool).toBeVisible();
-    expect(selectTool).toBeChecked();
+    const checkbox = await this.findCheckbox(name);
+    expect(checkbox).toBeVisible();
+    expect(checkbox).toBeChecked();
   }
 
   async assertNotPressed(name: string) {
-    const toolbar = await this.findToolbar(name);
-    const selectTool = await findByRole(toolbar, 'checkbox', { name: 'Select' });
-    expect(selectTool).toBeVisible();
-    expect(selectTool).not.toBeChecked();
+    const checkbox = await this.findCheckbox(name);
+    expect(checkbox).toBeVisible();
+    expect(checkbox).not.toBeChecked();
   }
 }

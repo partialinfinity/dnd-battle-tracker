@@ -116,3 +116,22 @@ describe('Condition tool', () => {
     await dmApp.conditionsTool.assertConditionInactive('goblin', 'Blinded');
   });
 });
+
+describe('Condition chips on the card', () => {
+  it('shows a condition as a chip', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Conditions');
+    await dmApp.conditionsTool.selectCondition('goblin', 'Blinded');
+    await dmApp.conditionsTool.assertConditionChip('goblin', 'Blinded');
+  });
+
+  it('removes a condition with its ×', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Conditions');
+    await dmApp.conditionsTool.selectCondition('goblin', 'Blinded');
+    await dmApp.conditionsTool.removeConditionChip('goblin', 'Blinded');
+    await dmApp.conditionsTool.assertNoConditionChip('goblin', 'Blinded');
+  });
+});

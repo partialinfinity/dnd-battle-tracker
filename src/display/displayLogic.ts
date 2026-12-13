@@ -21,33 +21,6 @@ export function getDamageLevel(hp: number, maxHp: number) {
   return { level: 'fine', display: 'Fine' };
 }
 
-export function getHitPointsBar(
-  hitPoints: number | null | undefined,
-  maxHitPoints: number,
-  alive: boolean,
-  showHitPoints: boolean,
-) {
-  if (!alive) {
-    return [0, 0];
-  }
-
-  if (hitPoints === undefined || hitPoints === null) {
-    return [100, 100];
-  }
-
-  if (hitPoints <= 0 || maxHitPoints <= 0) {
-    return [0, 0];
-  }
-
-  if (!showHitPoints || hitPoints >= maxHitPoints) {
-    return [100, 100];
-  }
-
-  const hitPointsPercentage = Math.ceil((hitPoints / maxHitPoints) * 100);
-  const rightPercentage = hitPointsPercentage < 85 ? hitPointsPercentage + 15 : 100;
-  return [hitPointsPercentage, rightPercentage];
-}
-
 export function shouldShowHitPoints(
   hitPoints: number | null | undefined,
   hitPointsShared: boolean,

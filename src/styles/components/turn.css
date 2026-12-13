@@ -229,6 +229,7 @@
     );
     --hp-fill: var(--card-base);
     --hp-empty: var(--shade);
+    background-color: var(--card-base);
     transition: --card-base var(--duration-slow) linear;
   }
 
@@ -256,9 +257,11 @@
     --hp-empty: color-mix(in oklab, var(--card-base), var(--danger) 21%);
   }
 
+  /* Out of the fight, the whole card is shaded. */
   .creature-wrapper[data-health='stable'],
   .creature-wrapper[data-health='down'] {
     --hp-empty: var(--out-shade);
+    background-color: var(--out-shade);
   }
 
   /* Stabilized: a dashed edge. The turn border wins on the Active Creature. */
@@ -268,13 +271,11 @@
 
   /* Down: a hatch, a flat card and a muted, struck-through name. */
   .creature-wrapper[data-health='down'] {
-    background-image:
-      repeating-linear-gradient(
-        -45deg,
-        transparent 0 10px,
-        color-mix(in oklab, var(--text) 8%, transparent) 10px 12px
-      ),
-      linear-gradient(var(--hp-empty) 0 0) !important;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0 10px,
+      color-mix(in oklab, var(--text) 8%, transparent) 10px 12px
+    );
   }
 
   .creature-wrapper[data-health='down']:not(.creature-wrapper__active) {

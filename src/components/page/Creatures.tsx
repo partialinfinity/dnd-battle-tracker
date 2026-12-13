@@ -1,4 +1,11 @@
-import React, { useImperativeHandle, useLayoutEffect, useRef, type ForwardedRef } from 'react';
+import React, {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ForwardedRef,
+} from 'react';
 import { Play } from 'lucide-react';
 import CreatureWrapper, { type CreatureListProps } from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
@@ -19,6 +26,15 @@ type CreaturesProps = {
   secondsElapsed: number;
   selectedCreatureCount?: number;
 } & CreatureListProps;
+
+// Keyboard focus, not the focus a mouse press gives.
+function isKeyboardFocus(element: Element) {
+  try {
+    return element.matches(':focus-visible');
+  } catch {
+    return false;
+  }
+}
 
 const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' &&
@@ -70,6 +86,16 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     {},
   );
   const listRef = useRef<HTMLDivElement>(null);
+  // The card last clicked or reached by keyboard shows its toolbar. It changes
+  // on click, never on mousedown: folding the old card's toolbar mid-press
+  // would move the card under the pointer and lose the click.
+  const [currentId, setCurrentId] = useState<number | null>(null);
+  const cardEvents = (id: number) => ({
+    onClick: () => setCurrentId(id),
+    onFocus: (e: FocusEvent) => {
+      if (isKeyboardFocus(e.target)) setCurrentId(id);
+    },
+  });
   const markerRef = useRef<HTMLSpanElement>(null);
   const positions =
     turnPositions ??
@@ -166,7 +192,14 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
         }
 
         return (
-          <div className="creature-scroll-effect" key={id} ref={refs[id]} data-turn={position}>
+          // The row only notes which card the Dungeon Master is working on.
+          <div
+            className="creature-scroll-effect"
+            key={id}
+            ref={refs[id]}
+            data-turn={position}
+            {...(props.playerSession ? {} : cardEvents(id))}
+          >
             <TurnRail position={position} />
             {position === 'active' && <TurnBanner key={`${round}:${id}`} />}
             <CreatureWrapper
@@ -176,6 +209,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
               active={active}
               hasError={hasError}
               focused={focused || hasError}
+              current={currentId === id}
               round={round}
               secondsElapsed={secondsElapsed}
               {...(props.playerSession

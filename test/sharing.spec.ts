@@ -66,13 +66,23 @@ async function shownLink(page: Page) {
   await openShare(page);
   return sharePopover(page).getByRole('link');
 }
+// A card shows its toolbar once clicked: click the empty end of its header.
+async function focusCard(page: Page, name: string) {
+  const header = page
+    .locator('[data-creature-id]', { hasText: name })
+    .locator('.card-header--name');
+  const box = (await header.boundingBox())!;
+  await header.click({ position: { x: box.width - 4, y: box.height / 2 } });
+}
+
 async function creatureMenu(page: Page, name: string, button: string) {
+  await focusCard(page, name);
   const toolbar = page.locator(`role=toolbar[name="${name} toolbar"]`);
-  await toolbar.locator('role=button[name="Creature Menu"]').click();
+  await toolbar.locator('role=button[name="More"]').click();
   await page
     .locator(`role=menu[name="${name} tool menu"] >> role=button[name="${button}"]`)
     .click();
-  await toolbar.locator('role=button[name="Creature Menu"]').click();
+  await toolbar.locator('role=button[name="More"]').click();
 }
 
 function creature(page: Page, name: string) {
