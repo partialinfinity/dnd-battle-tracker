@@ -1,24 +1,9 @@
-import type { ReactNode } from 'react';
 import ExternalLink from './ExternalLink';
-import { formatBattleId } from '../../sharing/battleId';
 
-type TitleProps = {
-  battleId?: string;
-  playerSession?: boolean;
-  error?: boolean;
-};
-
-// The one place that decides the subtitle, or that there is none. The
-// Dungeon Master's sharing lives in the toolbar's Share button instead.
-function subTitle({ battleId, playerSession, error }: TitleProps): ReactNode {
-  if (error) return 'Something went wrong!';
-  if (!__SHARING__) return null;
-  if (playerSession) return battleId ? `Player Session ${formatBattleId(battleId)}` : null;
-  return null;
-}
-
-export default function Title(props: TitleProps) {
-  const subtitle = subTitle(props);
+// The Dungeon Master's page title. A Player Session's title sits in its
+// toolbar (player/PlayerToolbar), and sharing lives in the Share button.
+export default function Title({ error }: { error?: boolean }) {
+  const subtitle = error ? 'Something went wrong!' : null;
   const titleClasses = `main-title ${subtitle ? 'main-title__short' : ''}`;
 
   return (
