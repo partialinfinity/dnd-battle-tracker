@@ -28,9 +28,10 @@
   "workers_dev": true,
   "preview_urls": true,
   // Workers Logs and traces, kept for querying in the dashboard, with
-  // automatic issue detection. Query strings are kept unredacted.
+  // automatic issue detection (Issues). Query strings are kept unredacted.
+  // The top-level "enabled" is shorthand for logs.enabled, so it agrees.
   "observability": {
-    "enabled": false,
+    "enabled": true,
     "head_sampling_rate": 1,
     "redact_query_string": false,
     "logs": {
@@ -44,7 +45,7 @@
       "head_sampling_rate": 1,
       "persist": true,
     },
-    "issue_detection": {
+    "issues": {
       "enabled": true,
     },
   },
