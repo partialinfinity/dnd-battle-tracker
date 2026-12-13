@@ -6,10 +6,10 @@ import {
   killCreature,
   lockCreature,
   removeNoteFromCreature,
-  shareCreature,
+  showCreature,
   stabilizeCreature,
   unlockCreature,
-  unshareCreature,
+  hideCreature,
 } from './CreatureManager';
 import { removeCreature } from './CreatureListManager';
 import { formatCreatureCount } from '../display/creatureCount';
@@ -100,7 +100,7 @@ export function selectionSummary(creatureList: Creature[]) {
     locked: selected.filter(({ locked }) => locked).length,
     allDown: all(({ alive }) => !alive),
     allLocked: all(({ locked }) => locked),
-    allHidden: all(({ shared }) => !shared),
+    allHidden: all(({ shownToPlayers }) => !shownToPlayers),
   };
 }
 
@@ -121,7 +121,7 @@ export function setSelectedLocked(state: Battle, locked: boolean): Battle {
 }
 
 export function setSelectedHidden(state: Battle, hidden: boolean): Battle {
-  return withSelection(state, hidden ? unshareCreature : shareCreature);
+  return withSelection(state, hidden ? hideCreature : showCreature);
 }
 
 /** Removes the selection; locked Creatures stay, still selected. */

@@ -18,12 +18,12 @@ export default function ExpandedCreature({
   round: number;
   secondsElapsed: number;
 }) {
-  const { initiative, initiativeRoll, id, conditions, notes, shared } = creature;
+  const { initiative, initiativeRoll, id, conditions, notes, shownToPlayers } = creature;
   const showInitiative = initiative !== undefined && initiative !== null;
 
   return (
     <div className="expanded-creature">
-      <CreatureStatus creature={creature} shared={shared} />
+      <CreatureStatus creature={creature} shownToPlayers={shownToPlayers} />
       {showInitiative && (
         <div className="expanded-creature--stat">
           <b>Initiative</b> {initiative}

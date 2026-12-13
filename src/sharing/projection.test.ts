@@ -17,8 +17,8 @@ function creature(id: number, name: string, overrides: Record<string, unknown> =
     conditions: [{ text: 'Prone', appliedAtRound: 1, appliedAtSeconds: 0 }],
     notes: [{ text: 'Shouts', appliedAtRound: 1, appliedAtSeconds: 0, id: 0 }],
     locked: false,
-    shared: true,
-    hitPointsShared: true,
+    shownToPlayers: true,
+    hitPointsShownToPlayers: true,
     statBlock: 'https://www.dndbeyond.com/monsters/goblin',
     totalSpellSlots: { 1: 2 },
     usedSpellSlots: { 1: 1 },
@@ -45,7 +45,7 @@ describe('Shared Battle projection', () => {
 
   it('drops Creatures that are not shared', () => {
     const shared = projectSharedBattle(
-      battle([creature(0, 'Wellby'), creature(1, 'Ambusher', { shared: false })]),
+      battle([creature(0, 'Wellby'), creature(1, 'Ambusher', { shownToPlayers: false })]),
     );
     expect(shared.creatures.map(({ name }) => name)).toEqual(['Wellby']);
     expect(JSON.stringify(shared)).not.toContain('Ambusher');
@@ -61,8 +61,8 @@ describe('Shared Battle projection', () => {
       alive: true,
       conditions: [{ text: 'Prone', appliedAtRound: 1, appliedAtSeconds: 0 }],
       notes: [{ text: 'Shouts', appliedAtRound: 1, appliedAtSeconds: 0, id: 0 }],
-      shared: true,
-      hitPointsShared: true,
+      shownToPlayers: true,
+      hitPointsShownToPlayers: true,
       healthPoints: 7,
       maxHealthPoints: 10,
       temporaryHealthPoints: 2,
@@ -71,12 +71,12 @@ describe('Shared Battle projection', () => {
 
   it('leaves out hit points that are not shared', () => {
     const [shared] = projectSharedBattle(
-      battle([creature(0, 'Goblin', { hitPointsShared: false })]),
+      battle([creature(0, 'Goblin', { hitPointsShownToPlayers: false })]),
     ).creatures;
     expect(shared).not.toHaveProperty('healthPoints');
     expect(shared).not.toHaveProperty('maxHealthPoints');
     expect(shared).not.toHaveProperty('temporaryHealthPoints');
-    expect(shared.hitPointsShared).toBe(false);
+    expect(shared.hitPointsShownToPlayers).toBe(false);
   });
 
   it('has no active Creature before the Battle starts', () => {
@@ -89,7 +89,7 @@ describe('Shared Battle projection', () => {
     const creatures = [
       creature(0, 'Wellby'),
       creature(1, 'Goblin'),
-      creature(2, 'Ambusher', { shared: false }),
+      creature(2, 'Ambusher', { shownToPlayers: false }),
       creature(3, 'Ogre'),
     ];
     const shared = projectSharedBattle(battle(creatures, 3, 2));
@@ -99,7 +99,7 @@ describe('Shared Battle projection', () => {
 
   it('wraps back to the previous round to find the last visible Creature', () => {
     const creatures = [
-      creature(0, 'Ambusher', { shared: false }),
+      creature(0, 'Ambusher', { shownToPlayers: false }),
       creature(1, 'Wellby'),
       creature(2, 'Ogre'),
     ];
@@ -110,8 +110,8 @@ describe('Shared Battle projection', () => {
 
   it('shows no turn yet while hidden Creatures open the first round', () => {
     const creatures = [
-      creature(0, 'Ambusher', { shared: false }),
-      creature(1, 'Lurker', { shared: false }),
+      creature(0, 'Ambusher', { shownToPlayers: false }),
+      creature(1, 'Lurker', { shownToPlayers: false }),
       creature(2, 'Wellby'),
     ];
     const shared = projectSharedBattle(battle(creatures, 1, 1));
@@ -121,8 +121,8 @@ describe('Shared Battle projection', () => {
 
   it('shows no turn when every Creature is hidden', () => {
     const creatures = [
-      creature(0, 'Ambusher', { shared: false }),
-      creature(1, 'Lurker', { shared: false }),
+      creature(0, 'Ambusher', { shownToPlayers: false }),
+      creature(1, 'Lurker', { shownToPlayers: false }),
     ];
     const shared = projectSharedBattle(battle(creatures, 4, 1));
     expect(shared.creatures).toEqual([]);

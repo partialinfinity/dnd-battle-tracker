@@ -225,7 +225,7 @@ test('A Player sees the Alias, never the name behind it', async ({ page, newCont
 });
 
 test(
-  'Hit points reach the Player only when shared',
+  'Hit points reach the Player only when shown to Players',
   { tag: '@phone' },
   async ({ page, newContext }) => {
     await openDungeonMaster(page);

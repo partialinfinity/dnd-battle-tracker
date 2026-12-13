@@ -25,8 +25,8 @@ export default class Creature {
   conditions: Condition[];
   notes: Note[];
   locked: boolean;
-  shared: boolean;
-  hitPointsShared: boolean;
+  shownToPlayers: boolean;
+  hitPointsShownToPlayers: boolean;
   statBlock?: string | null;
   totalSpellSlots?: SpellSlots | null;
   usedSpellSlots?: SpellSlots | null;
@@ -50,8 +50,8 @@ export default class Creature {
       conditions,
       notes,
       locked,
-      shared,
-      hitPointsShared,
+      shownToPlayers,
+      hitPointsShownToPlayers,
       statBlock,
       totalSpellSlots,
       usedSpellSlots,
@@ -75,8 +75,8 @@ export default class Creature {
     this.conditions = conditions;
     this.notes = notes;
     this.locked = locked;
-    this.shared = shared;
-    this.hitPointsShared = hitPointsShared;
+    this.shownToPlayers = shownToPlayers;
+    this.hitPointsShownToPlayers = hitPointsShownToPlayers;
     this.statBlock = statBlock;
     this.totalSpellSlots = totalSpellSlots;
     this.usedSpellSlots = usedSpellSlots;
@@ -112,31 +112,31 @@ export default class Creature {
     });
   }
 
-  share() {
+  show() {
     return new Creature({
       ...this.data,
-      shared: true,
+      shownToPlayers: true,
     });
   }
 
-  unshare() {
+  hide() {
     return new Creature({
       ...this.data,
-      shared: false,
+      shownToPlayers: false,
     });
   }
 
-  shareHitPoints() {
+  showHitPoints() {
     return new Creature({
       ...this.data,
-      hitPointsShared: true,
+      hitPointsShownToPlayers: true,
     });
   }
 
-  unshareHitPoints() {
+  hideHitPoints() {
     return new Creature({
       ...this.data,
-      hitPointsShared: false,
+      hitPointsShownToPlayers: false,
     });
   }
 
@@ -177,8 +177,8 @@ export default class Creature {
       conditions: this.conditions,
       notes: this.notes,
       locked: this.locked,
-      shared: this.shared,
-      hitPointsShared: this.hitPointsShared,
+      shownToPlayers: this.shownToPlayers,
+      hitPointsShownToPlayers: this.hitPointsShownToPlayers,
       statBlock: this.statBlock,
       totalSpellSlots: this.totalSpellSlots,
       usedSpellSlots: this.usedSpellSlots,

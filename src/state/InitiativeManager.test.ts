@@ -17,7 +17,7 @@ const droop = partialCreature({
   alive: true,
   conditions: [],
   notes: [],
-  shared: true,
+  shownToPlayers: true,
 });
 
 describe('nextInitiative', () => {
@@ -34,13 +34,13 @@ describe('nextInitiative', () => {
     expect(nextInitiative(defaultState)).toEqual(expected);
   });
 
-  it('does not advance the shared active creature or shared round on the first round if the first creature is not shared', () => {
+  it('does not advance the shared active creature or shared round on the first round if the first creature is hidden from Players', () => {
     const state: Battle = {
       ...defaultState,
       creatures: [
         {
           ...defaultState.creatures[0],
-          shared: false,
+          shownToPlayers: false,
         },
         defaultState.creatures[1],
         defaultState.creatures[2],
@@ -273,7 +273,7 @@ describe('getInitiative', () => {
     expect(getInitiative(state)).toEqual([1, 'Goblin #2', 2]);
   });
 
-  it('gets the round and the name and id of the currently active creature if it is not shared', () => {
+  it('gets the round and the name and id of the currently active creature if it is hidden from Players', () => {
     const state: Battle = {
       ...defaultState,
       activeCreature: 1,

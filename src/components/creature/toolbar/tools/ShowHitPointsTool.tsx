@@ -3,24 +3,24 @@ import { iconProps } from '../../../glyphs/iconProps';
 import type { Creature } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
-function CreatureHitPointsSharer({
+function ShowHitPointsTool({
   creature,
-  shareCreatureHitPoints,
-  unshareCreatureHitPoints,
+  showCreatureHitPoints,
+  hideCreatureHitPoints,
 }: { creature: Creature } & Pick<
   CreatureManagement,
-  'shareCreatureHitPoints' | 'unshareCreatureHitPoints'
+  'showCreatureHitPoints' | 'hideCreatureHitPoints'
 >) {
-  const { hitPointsShared, name, id } = creature;
-  const text = hitPointsShared ? 'HP shown to Players' : 'HP hidden from Players';
-  const buttonAriaLabel = `${name} HP ${hitPointsShared ? 'shown to' : 'hidden from'} Players`;
-  const ariaPressed = hitPointsShared ? 'true' : 'false';
+  const { hitPointsShownToPlayers, name, id } = creature;
+  const text = hitPointsShownToPlayers ? 'HP shown to Players' : 'HP hidden from Players';
+  const buttonAriaLabel = `${name} HP ${hitPointsShownToPlayers ? 'shown to' : 'hidden from'} Players`;
+  const ariaPressed = hitPointsShownToPlayers ? 'true' : 'false';
   const toolbarClass = 'creature-toolbar';
   const buttonClass = `${toolbarClass}-button`;
   const textButtonClass = `${buttonClass} ${buttonClass}__text`;
   const onClick = () => {
-    if (hitPointsShared) unshareCreatureHitPoints(id);
-    else shareCreatureHitPoints(id);
+    if (hitPointsShownToPlayers) hideCreatureHitPoints(id);
+    else showCreatureHitPoints(id);
   };
 
   return (
@@ -31,10 +31,10 @@ function CreatureHitPointsSharer({
       onClick={onClick}
       type="button"
     >
-      {hitPointsShared ? <Eye {...iconProps} /> : <EyeOff {...iconProps} />}
+      {hitPointsShownToPlayers ? <Eye {...iconProps} /> : <EyeOff {...iconProps} />}
       {text}
     </button>
   );
 }
 
-export default CreatureHitPointsSharer;
+export default ShowHitPointsTool;

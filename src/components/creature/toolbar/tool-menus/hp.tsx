@@ -3,7 +3,7 @@ import type { ToolMenuProps } from '../toolbar';
 import { iconProps } from '../../../glyphs/iconProps';
 import MaxHitPointsTool from '../tools/MaxHitPointsTool';
 import TemporaryHitPointsTool from '../tools/TemporaryHitPointsTool';
-import CreatureHitPointsSharer from '../tools/CreatureHitPointsSharer';
+import ShowHitPointsTool from '../tools/ShowHitPointsTool';
 
 /**
  * The HP menu, from the ▾ on the HP field: Temp HP, Max HP, Down or
@@ -16,8 +16,8 @@ export function HpToolMenu({ creature, creatureManagement }: ToolMenuProps) {
     addTemporaryHealthToCreature,
     killCreature,
     stabilizeCreature,
-    shareCreatureHitPoints,
-    unshareCreatureHitPoints,
+    showCreatureHitPoints,
+    hideCreatureHitPoints,
   } = creatureManagement;
   return (
     <div className="creature-toolbar--grid creature-toolbar--entrance">
@@ -38,10 +38,10 @@ export function HpToolMenu({ creature, creatureManagement }: ToolMenuProps) {
           {alive ? <HeartCrack {...iconProps} /> : <HeartPulse {...iconProps} />}
           {alive ? 'Down' : 'Stabilize'}
         </button>
-        <CreatureHitPointsSharer
+        <ShowHitPointsTool
           creature={creature}
-          shareCreatureHitPoints={shareCreatureHitPoints}
-          unshareCreatureHitPoints={unshareCreatureHitPoints}
+          showCreatureHitPoints={showCreatureHitPoints}
+          hideCreatureHitPoints={hideCreatureHitPoints}
         />
       </div>
     </div>

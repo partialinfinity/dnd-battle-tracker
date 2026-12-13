@@ -3,25 +3,25 @@ import { iconProps } from '../../../glyphs/iconProps';
 import type { Creature } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
-function CreatureSharer({
+function ShowToPlayersTool({
   creature,
-  shareCreature,
-  unshareCreature,
+  showCreature,
+  hideCreature,
   active,
 }: { creature: Creature; active: boolean } & Pick<
   CreatureManagement,
-  'shareCreature' | 'unshareCreature'
+  'showCreature' | 'hideCreature'
 >) {
-  const { shared, name, id } = creature;
-  const disabled = active && shared;
+  const { shownToPlayers, name, id } = creature;
+  const disabled = active && shownToPlayers;
 
-  const text = shared ? 'Shown to Players' : 'Hidden from Players';
-  const buttonAriaLabel = `${name} ${shared ? 'shown to' : 'hidden from'} Players`;
-  const ariaPressed = shared ? 'true' : 'false';
+  const text = shownToPlayers ? 'Shown to Players' : 'Hidden from Players';
+  const buttonAriaLabel = `${name} ${shownToPlayers ? 'shown to' : 'hidden from'} Players`;
+  const ariaPressed = shownToPlayers ? 'true' : 'false';
   const ariaDisabled = disabled ? 'true' : 'false';
   const onClick = () => {
     if (disabled) return null;
-    return shared ? unshareCreature(id) : shareCreature(id);
+    return shownToPlayers ? hideCreature(id) : showCreature(id);
   };
   const toolbarClass = 'creature-toolbar';
   const buttonClass = `${toolbarClass}-button`;
@@ -37,10 +37,10 @@ function CreatureSharer({
       onClick={onClick}
       type="button"
     >
-      {shared ? <Eye {...iconProps} /> : <EyeOff {...iconProps} />}
+      {shownToPlayers ? <Eye {...iconProps} /> : <EyeOff {...iconProps} />}
       {text}
     </button>
   );
 }
 
-export default CreatureSharer;
+export default ShowToPlayersTool;
