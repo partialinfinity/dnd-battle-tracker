@@ -1,0 +1,192 @@
+/*
+ * The selection bar (#86): under the battle toolbar while anything is
+ * selected. It opens its height (grid rows 0fr → 1fr) in 200ms, pushing the
+ * page down, and closes in 150ms; under reduced motion it fades
+ * (utilities.css). On a phone Down, Lock, Hide and Remove fold into ⋯.
+ */
+
+@layer components {
+  .selection-bar-wrapper {
+    position: sticky;
+    /* The battle toolbar's height; the page's padding under it is 3px more. */
+    top: 65px;
+    margin-top: -3px;
+    /* Full width in the page's centred column. */
+    align-self: stretch;
+    z-index: 2;
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 150ms ease-in;
+  }
+
+  .selection-bar-wrapper[data-open='true'] {
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 200ms ease-out;
+  }
+
+  .selection-bar-clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* An open popover must not be cut off by the clip. */
+  .selection-bar-wrapper[data-open='true'] .selection-bar-clip:has([aria-expanded='true']) {
+    overflow: visible;
+  }
+
+  .selection-bar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border-strong);
+    background-color: var(--accent-soft);
+    color: var(--text);
+    box-shadow: var(--shadow-1);
+  }
+
+  .selection-bar--count {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .selection-bar .hp-field {
+    background-color: var(--surface);
+  }
+
+  .selection-bar--menu {
+    position: relative;
+    display: flex;
+  }
+
+  .selection-bar--button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: auto;
+    min-height: 40px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .selection-bar--button[aria-expanded='true'] {
+    outline: 2px solid var(--accent);
+  }
+
+  .selection-bar--remove {
+    background-color: var(--danger);
+    color: var(--danger-contrast);
+  }
+
+  .selection-bar--remove[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .selection-bar--remove-note {
+    font-weight: 400;
+  }
+
+  .selection-bar--actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* ⋯ appears only on a phone. */
+  .selection-bar--more {
+    display: none;
+  }
+
+  .selection-bar--clear {
+    margin-left: auto;
+    padding: 0 var(--space-2);
+  }
+
+  .selection-bar--popover,
+  .selection-bar--actions[data-open='true'] {
+    z-index: 3;
+  }
+
+  .selection-bar--popover {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    width: min(28rem, 90vw);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-2);
+  }
+
+  @media only screen and (max-width: 620px) {
+    .selection-bar {
+      padding: var(--space-2);
+      gap: var(--space-2);
+    }
+
+    /* The count and the HP field share the first row. */
+    .selection-bar .hp-field {
+      flex: 1 1 10rem;
+      width: auto;
+      margin: 0;
+    }
+
+    .selection-bar--conditions {
+      padding: 0 var(--space-2);
+    }
+
+    .selection-bar--conditions .selection-bar--label {
+      display: none;
+    }
+
+    /* The menus open across the bar, not from their buttons. */
+    .selection-bar--menu {
+      position: static;
+    }
+
+    .selection-bar--more {
+      display: inline-flex;
+      padding: 0 var(--space-2);
+    }
+
+    .selection-bar--actions {
+      display: none;
+      position: absolute;
+      top: calc(100% + var(--space-1));
+      right: var(--space-2);
+      flex-direction: column;
+      align-items: stretch;
+      min-width: 13rem;
+      padding: var(--space-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--surface);
+      box-shadow: var(--shadow-2);
+    }
+
+    .selection-bar--actions[data-open='true'] {
+      display: flex;
+    }
+
+    .selection-bar--popover {
+      left: var(--space-2);
+      right: var(--space-2);
+      width: auto;
+    }
+  }
+
+  /* The battle toolbar stops being sticky here (battle-toolbar.css). */
+  @media only screen and (max-width: 600px) and (orientation: landscape) {
+    .selection-bar-wrapper {
+      top: 0;
+    }
+  }
+}

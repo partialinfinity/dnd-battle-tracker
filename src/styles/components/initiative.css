@@ -1,0 +1,148 @@
+/*
+ * Round 0's initiative entry (#85): the strip above the list, each card's Init
+ * field with its dashed "missing" state, and TIE with ↑/↓ on tied cards.
+ */
+
+@layer components {
+  .initiative-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    margin: var(--space-4) 0 var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+  }
+
+  .initiative-strip p {
+    margin: 0;
+  }
+
+  .initiative-strip--count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .initiative-strip--hint {
+    flex: 1 1 16em;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .initiative-strip--roll {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: auto;
+    min-height: 40px;
+    margin-left: auto;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    font-weight: 600;
+  }
+
+  .initiative-strip--roll[aria-disabled='true'] {
+    background-color: var(--surface-2);
+    color: var(--text);
+    cursor: not-allowed;
+  }
+
+  .initiative-field {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 4px 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+    white-space: nowrap;
+  }
+
+  .initiative-field:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .initiative-field__missing {
+    border: 2px dashed var(--accent);
+    background-color: var(--accent-soft);
+  }
+
+  .initiative-field--label {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  .initiative-field--input {
+    width: 3.6em;
+    padding: 2px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .initiative-field--input::placeholder {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .initiative-field--input:focus-visible {
+    outline: none;
+  }
+
+  .initiative-field--input[aria-invalid='true'] {
+    color: var(--danger);
+  }
+
+  .initiative-field--badge {
+    position: absolute;
+    top: -0.9em;
+    right: 6px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .tie-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .tie-controls--label {
+    margin-right: 2px;
+    color: var(--accent);
+    font-size: var(--font-size-xs);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+
+  .tie-controls--button {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+    color: var(--text);
+  }
+
+  .tie-controls--button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}

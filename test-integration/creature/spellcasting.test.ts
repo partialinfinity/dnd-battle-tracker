@@ -1,236 +1,94 @@
 import DmApp from '../page-object-models/dmApp';
+import defaultState from '../../test/fixtures/battle';
+import packageInfo from '../../package.json';
 
-describe('Spellcasting', () => {
-  it('does not show the spellcasting section if the creature has no spells or slots', async () => {
+async function caster() {
+  const dmApp = new DmApp();
+  await dmApp.createCreatureForm.addCreature('goblin');
+  await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
+  return dmApp;
+}
+
+describe('Spell pips on the card', () => {
+  it('shows none for a Creature without spellcasting', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextNotVisible('goblin', 'Spellcasting');
+    dmApp.spellcastingTool.assertNoPips('goblin');
   });
 
-  it('does not show spell meters if the creature has no spells or slots', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertNoSpellMeters('goblin');
-  });
-});
-
-describe('Spellcasting - spell slots', () => {
-  it('does not show the spellcasting section if the creature has total spell slots all with values of 0', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '1st', '0');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '2nd', '0');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextNotVisible('goblin', 'Spellcasting');
+  it('shows none once every level is set back to no slots', async () => {
+    const dmApp = await caster();
+    await dmApp.spellcastingTool.setSlots('goblin', '1st', 1);
+    await dmApp.spellcastingTool.step('goblin', '1st-level slots', 'Fewer');
+    dmApp.spellcastingTool.assertNoPips('goblin');
   });
 
-  it('does not show spell meters if the creature has total spell slots all with values of 0', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '1st', '0');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '2nd', '0');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertNoSpellMeters('goblin');
+  it("shows a level's slots, all available", async () => {
+    const dmApp = await caster();
+    await dmApp.spellcastingTool.setSlots('goblin', '1st', 4);
+    await dmApp.spellcastingTool.assertPips('goblin', '1st-level slot', 4, 0);
   });
 
-  it('shows the spellcasting section if the creature has used spell slots', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.setUsedSpellSlotValue('goblin', '1st', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextVisible('goblin', 'Spellcasting');
+  it('uses a slot with one tap, and restores it with another', async () => {
+    const dmApp = await caster();
+    await dmApp.spellcastingTool.setSlots('goblin', '2nd', 3);
+    await dmApp.spellcastingTool.tapPip('goblin', '2nd-level slot 1 of 3, available');
+    await dmApp.spellcastingTool.assertPips('goblin', '2nd-level slot', 2, 1);
+    await dmApp.spellcastingTool.tapPip('goblin', '2nd-level slot 3 of 3, spent');
+    await dmApp.spellcastingTool.assertPips('goblin', '2nd-level slot', 3, 0);
   });
 
-  it('shows the spellcasting section if the creature has total spell slots', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '1st', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextVisible('goblin', 'Spellcasting');
+  it('uses and restores a per-day spell', async () => {
+    const dmApp = await caster();
+    await dmApp.spellcastingTool.addSpell('goblin', 'Fireball');
+    await dmApp.spellcastingTool.setSpellUses('goblin', 'Fireball', 2);
+    await dmApp.spellcastingTool.assertPips('goblin', 'Fireball use', 2, 0);
+    await dmApp.spellcastingTool.tapPip('goblin', 'Fireball use 1 of 2, available');
+    await dmApp.spellcastingTool.assertPips('goblin', 'Fireball use', 1, 1);
+    await dmApp.spellcastingTool.tapPip('goblin', 'Fireball use 2 of 2, spent');
+    await dmApp.spellcastingTool.assertPips('goblin', 'Fireball use', 2, 0);
   });
 
-  it('shows a full spell meter per level if the creature has used spell slots', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.setUsedSpellSlotValue('goblin', '1st', '1');
-    await dmApp.spellcastingTool.setUsedSpellSlotValue('goblin', '2nd', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertSpellMeters('goblin', '1st Level', '1', '1');
-    await dmApp.creature.assertSpellMeters('goblin', '2nd Level', '1', '1');
+  it('spends fewer slots when the total drops below those used', async () => {
+    const dmApp = await caster();
+    await dmApp.spellcastingTool.setSlots('goblin', '1st', 2);
+    await dmApp.spellcastingTool.tapPip('goblin', '1st-level slot 1 of 2, available');
+    await dmApp.spellcastingTool.tapPip('goblin', '1st-level slot 1 of 2, available');
+    await dmApp.spellcastingTool.step('goblin', '1st-level slots', 'Fewer');
+    await dmApp.spellcastingTool.assertPips('goblin', '1st-level slot', 0, 1);
   });
 
-  it('shows an empty spell meter per level if the creature has total spell slots', async () => {
+  it("shows an SRD monster's slots as soon as it is added", async () => {
     const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '1st', '1');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '2nd', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertSpellMeters('goblin', '1st Level', '1', '0');
-    await dmApp.creature.assertSpellMeters('goblin', '2nd Level', '1', '0');
+    await dmApp.createCreatureForm.addSrdCreature('Mage');
+    await dmApp.spellcastingTool.assertPips('Mage', '1st-level slot', 4, 0);
+    await dmApp.spellcastingTool.assertPips('Mage', '5th-level slot', 1, 0);
   });
 
-  it('shows a spell meter per level if the creature has both used and total spell slots per level', async () => {
+  it("loads a battle saved with today's spellcasting unchanged", async () => {
+    globalThis.localStorage.setItem(
+      'battle',
+      JSON.stringify({
+        ...defaultState,
+        battleTrackerVersion: packageInfo.version,
+        creatures: [
+          {
+            ...defaultState.creatures[0],
+            totalSpellSlots: { '1st': 3, '3rd': 2 },
+            usedSpellSlots: { '1st': 1, '3rd': 2 },
+            spells: {
+              fireball: { label: 'Fireball', total: 2, used: 1 },
+              light: { label: 'Light' },
+            },
+          },
+        ],
+      }),
+    );
     const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '1st', '2');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '2nd', '2');
-
-    await dmApp.spellcastingTool.openUsedSpellSlots('goblin');
-    await dmApp.spellcastingTool.setUsedSpellSlotValue('goblin', '1st', '1');
-    await dmApp.spellcastingTool.setUsedSpellSlotValue('goblin', '2nd', '1');
-
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertSpellMeters('goblin', '1st Level', '2', '1');
-    await dmApp.creature.assertSpellMeters('goblin', '2nd Level', '2', '1');
-  });
-
-  it('shows a spell meter per level if the creature has some levels with only total spell slots', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-
-    await dmApp.spellcastingTool.openTotalSpellSlots('goblin');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '1st', '2');
-    await dmApp.spellcastingTool.setTotalSpellSlotValue('goblin', '2nd', '2');
-
-    await dmApp.spellcastingTool.openUsedSpellSlots('goblin');
-    await dmApp.spellcastingTool.setUsedSpellSlotValue('goblin', '1st', '1');
-
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertSpellMeters('goblin', '1st Level', '2', '1');
-    await dmApp.creature.assertSpellMeters('goblin', '2nd Level', '2', '0');
-  });
-});
-
-describe('Spellcasting - spells', () => {
-  it('does not show the spellcasting section if the creature has total spells all with values of 0', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openTotalSpells('goblin');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'cure wounds', '0');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'cure wounds', '0');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextNotVisible('goblin', 'Spellcasting');
-  });
-
-  it('does not show spell meters if the creature has total spells all with values of 0', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openTotalSpells('goblin');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'cure wounds', '0');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'cure wounds', '0');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertNoSpellMeters('goblin');
-  });
-
-  it('shows the spellcasting section if the creature has used spells', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openUsedSpells('goblin');
-    await dmApp.spellcastingTool.addUsedSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.setUsedSpellValue('goblin', 'cure wounds', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextVisible('goblin', 'Spellcasting');
-  });
-
-  it('shows the spellcasting section if the creature has total spell slots', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openTotalSpells('goblin');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'cure wounds', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextVisible('goblin', 'Spellcasting');
-  });
-
-  it('shows a full spell meter for each spell if the creature has used spells', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openUsedSpells('goblin');
-    await dmApp.spellcastingTool.addUsedSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.addUsedSpell('goblin', 'inflict wounds');
-    await dmApp.spellcastingTool.setUsedSpellValue('goblin', 'cure wounds', '1');
-    await dmApp.spellcastingTool.setUsedSpellValue('goblin', 'inflict wounds', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertSpellMeters('goblin', 'cure wounds', '1', '1');
-    await dmApp.creature.assertSpellMeters('goblin', 'inflict wounds', '1', '1');
-  });
-
-  it('shows an empty spell meter for each spell if the creature has total spells', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-    await dmApp.spellcastingTool.openTotalSpells('goblin');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'inflict wounds');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'cure wounds', '1');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'inflict wounds', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertSpellMeters('goblin', 'cure wounds', '1', '0');
-    await dmApp.creature.assertSpellMeters('goblin', 'inflict wounds', '1', '0');
-  });
-
-  it('shows a spell meter for each spell if the creature has both used and total spells', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-
-    await dmApp.spellcastingTool.openTotalSpells('goblin');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'inflict wounds');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'cure wounds', '2');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'inflict wounds', '2');
-
-    await dmApp.spellcastingTool.openUsedSpells('goblin');
-    await dmApp.spellcastingTool.addUsedSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.addUsedSpell('goblin', 'inflict wounds');
-    await dmApp.spellcastingTool.setUsedSpellValue('goblin', 'cure wounds', '1');
-    await dmApp.spellcastingTool.setUsedSpellValue('goblin', 'inflict wounds', '1');
-
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertSpellMeters('goblin', 'cure wounds', '2', '1');
-    await dmApp.creature.assertSpellMeters('goblin', 'inflict wounds', '2', '1');
-  });
-
-  it('shows a spell meter for each spell if the creature has some spells with only a total', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
-
-    await dmApp.spellcastingTool.openTotalSpells('goblin');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.addTotalSpell('goblin', 'inflict wounds');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'cure wounds', '2');
-    await dmApp.spellcastingTool.setTotalSpellValue('goblin', 'inflict wounds', '2');
-
-    await dmApp.spellcastingTool.openUsedSpells('goblin');
-    await dmApp.spellcastingTool.addUsedSpell('goblin', 'cure wounds');
-    await dmApp.spellcastingTool.setUsedSpellValue('goblin', 'cure wounds', '1');
-
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertSpellMeters('goblin', 'cure wounds', '2', '1');
-    await dmApp.creature.assertSpellMeters('goblin', 'inflict wounds', '2', '0');
+    const { name } = defaultState.creatures[0];
+    await dmApp.spellcastingTool.assertPips(name, '1st-level slot', 2, 1);
+    await dmApp.spellcastingTool.assertPips(name, '3rd-level slot', 0, 2);
+    await dmApp.spellcastingTool.assertPips(name, 'Fireball use', 1, 1);
+    globalThis.localStorage.removeItem('battle');
   });
 });

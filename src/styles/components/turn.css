@@ -1,0 +1,300 @@
+/*
+ * The Active Creature (#65, treatment E): a banner fused to the top of its
+ * card, a quiet initiative rail in a gutter left of the list, and card
+ * backgrounds that keep the turn (brightness) apart from health (the HP bar's
+ * lost part). Every cue has a part that isn't colour: a word, a shape, a
+ * dashed edge, a hatch or a struck-through name.
+ */
+
+/* Registered so the lit and shaded card backgrounds crossfade. */
+@property --card-base {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@layer components {
+  .creature-list {
+    --rail-w: 40px;
+    --rail-done: color-mix(in oklab, var(--accent) 55%, var(--border-strong));
+    position: relative;
+    box-sizing: border-box;
+    padding-left: var(--rail-w);
+  }
+
+  @media only screen and (max-width: 620px) {
+    .creature-list {
+      --rail-w: 30px;
+    }
+  }
+
+  /* Where each row's dot sits: level with its name, or with its banner. */
+  .creature-scroll-effect {
+    /* Holds its card's top margin, so the rail runs on without a gap. */
+    display: flow-root;
+    --row-top: var(--card-gap);
+    --dot-y: calc(var(--row-top) + 30px);
+    position: relative;
+  }
+
+  .creature-scroll-effect:first-of-type {
+    --row-top: 0px;
+  }
+
+  .creature-list__selecting .creature-scroll-effect {
+    --row-top: var(--space-5);
+  }
+
+  .creature-scroll-effect:has(> .unselected-creature) {
+    --dot-y: calc(var(--space-5) + 24px);
+  }
+
+  .creature-scroll-effect[data-turn='active'] {
+    --dot-y: calc(var(--row-top) + 15px);
+  }
+
+  /* ---------- The rail ---------- */
+
+  .turn-rail {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--rail-w));
+    width: var(--rail-w);
+    pointer-events: none;
+  }
+
+  /* The line, from the first Creature's dot to the last's. */
+  .turn-rail::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    transform: translateX(-50%);
+    background: var(--text-muted);
+  }
+
+  .creature-scroll-effect:first-of-type .turn-rail::before {
+    top: var(--dot-y);
+  }
+
+  .creature-scroll-effect:last-child .turn-rail::before {
+    bottom: auto;
+    height: var(--dot-y);
+  }
+
+  .creature-scroll-effect:first-of-type:last-child .turn-rail::before {
+    display: none;
+  }
+
+  /* The part of the round already played, drawn in down to the Active Creature. */
+  .turn-rail__done::before {
+    width: 3px;
+    background: var(--rail-done);
+  }
+
+  .turn-rail__active::before {
+    width: 3px;
+    background:
+      linear-gradient(var(--rail-done) 0 0) top / 3px var(--dot-y) no-repeat,
+      linear-gradient(var(--text-muted) 0 0) center / 2px 100% no-repeat;
+  }
+
+  .creature-scroll-effect:first-of-type .turn-rail__active::before {
+    background: linear-gradient(var(--text-muted) 0 0) center / 2px 100% no-repeat;
+  }
+
+  .turn-rail--dot {
+    position: absolute;
+    top: var(--dot-y);
+    left: 50%;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--text-muted);
+    border-radius: 50%;
+    background: var(--bg);
+    transform: translate(-50%, -50%);
+  }
+
+  .turn-rail__done .turn-rail--dot {
+    width: 8px;
+    height: 8px;
+    border: none;
+    background: var(--rail-done);
+  }
+
+  .turn-rail__next .turn-rail--dot {
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--accent);
+  }
+
+  /* The travelling marker stands in for the Active Creature's dot. */
+  .turn-rail__active .turn-rail--dot {
+    visibility: hidden;
+  }
+
+  .turn-rail--label {
+    position: absolute;
+    top: calc(var(--dot-y) + 12px);
+    left: 0;
+    right: 0;
+    padding: 2px 0;
+    background: var(--bg);
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .turn-rail--marker {
+    position: absolute;
+    z-index: 1;
+    top: -9px;
+    left: calc(var(--rail-w) / 2 - 9px);
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--bg);
+    pointer-events: none;
+    transition: transform var(--duration-slow) var(--ease-enter);
+  }
+
+  /* The tick that joins the marker to the banner. */
+  .turn-rail--marker::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: calc(var(--rail-w) / 2 - 9px);
+    height: 3px;
+    transform: translateY(-50%);
+    background: var(--accent);
+  }
+
+  /* ---------- The banner ---------- */
+
+  .turn-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--row-top);
+    padding: 6px var(--space-4);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 18px;
+    animation: turn-banner-in var(--duration-slow) var(--ease-enter);
+  }
+
+  .turn-banner--now {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .turn-banner--sub {
+    font-weight: 400;
+    opacity: 0.85;
+  }
+
+  @keyframes turn-banner-in {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+
+  /* ---------- Cards ---------- */
+
+  .creature-wrapper {
+    --card-base: var(--card);
+    /* Shading always goes darker: toward the text colour by day, toward black
+       at night (the text colour would lighten it). */
+    --shade: light-dark(
+      color-mix(in oklab, var(--card-base), var(--text) 8%),
+      color-mix(in oklab, var(--card-base), var(--night) 30%)
+    );
+    --out-shade: light-dark(
+      color-mix(in oklab, var(--card-base), var(--text) 10%),
+      color-mix(in oklab, var(--card-base), var(--night) 45%)
+    );
+    --hp-fill: var(--card-base);
+    --hp-empty: var(--shade);
+    background-color: var(--card-base);
+    transition: --card-base var(--duration-slow) linear;
+  }
+
+  /* The Active Creature's card is lit, with the turn border. */
+  .creature-wrapper__active {
+    --card-base: var(--card-lit);
+    margin-top: 0;
+    border: 3px solid var(--accent);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: var(--shadow-3);
+  }
+
+  /* Its name stays in the text colour, though it can't be collapsed. */
+  .creature-wrapper__active .creature-name[aria-disabled='true'] {
+    opacity: 1;
+    color: var(--text);
+  }
+
+  .creature-wrapper[data-health='injured'] {
+    --hp-empty: color-mix(in oklab, var(--card-base), var(--danger) 11%);
+  }
+
+  .creature-wrapper[data-health='critical'] {
+    --hp-empty: color-mix(in oklab, var(--card-base), var(--danger) 21%);
+  }
+
+  /* Out of the fight, the whole card is shaded. */
+  .creature-wrapper[data-health='stable'],
+  .creature-wrapper[data-health='down'] {
+    --hp-empty: var(--out-shade);
+    background-color: var(--out-shade);
+  }
+
+  /* Stabilized: a dashed edge. The turn border wins on the Active Creature. */
+  .creature-wrapper[data-health='stable']:not(.creature-wrapper__active) {
+    border: 2px dashed var(--border-strong);
+  }
+
+  /* Down: a hatch, a flat card and a muted, struck-through name. */
+  .creature-wrapper[data-health='down'] {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0 10px,
+      color-mix(in oklab, var(--text) 8%, transparent) 10px 12px
+    );
+  }
+
+  .creature-wrapper[data-health='down']:not(.creature-wrapper__active) {
+    box-shadow: none;
+  }
+
+  .creature-wrapper[data-health='down'] .creature-name {
+    color: var(--text-muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--text-muted);
+  }
+
+  @media only screen and (max-width: 825px) {
+    .turn-banner {
+      border-radius: 0;
+    }
+
+    .creature-wrapper__active {
+      border-radius: 0;
+    }
+  }
+}

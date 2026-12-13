@@ -1,10 +1,40 @@
 import type { UserEvent } from '@testing-library/user-event';
-import { screen, getByRole, queryByRole, findByRole } from '@testing-library/react';
+import { screen, findByRole } from '@testing-library/react';
 
 export default class MenuTool {
   user: UserEvent;
   constructor(user: UserEvent) {
     this.user = user;
+  }
+
+  /** The More menu holds these buttons, in order. */
+  async assertMoreItems(name: string, items: string[]) {
+    const toolMenu = await screen.findByRole('menu', { name: `${name} tool menu` });
+    const buttons = Array.from(toolMenu.querySelectorAll('button')).map(
+      (button) => button.getAttribute('aria-label') ?? button.getAttribute('title'),
+    );
+    expect(buttons).toEqual(items);
+  }
+
+  async findAliasField(name: string) {
+    const toolMenu = await screen.findByRole('menu', { name: `${name} tool menu` });
+    return findByRole(toolMenu, 'textbox', { name: `Alias for ${name}, what Players see` });
+  }
+
+  /** Types an Alias in place of the one there and sets it with Enter. */
+  async setAlias(name: string, alias: string) {
+    const field = await this.findAliasField(name);
+    await this.user.clear(field);
+    await this.user.type(field, `${alias}{Enter}`);
+  }
+
+  async clearAlias(name: string) {
+    const toolMenu = await screen.findByRole('menu', { name: `${name} tool menu` });
+    return this.user.click(await findByRole(toolMenu, 'button', { name: 'Clear alias' }));
+  }
+
+  async assertAliasField(name: string, alias: string) {
+    expect(await this.findAliasField(name)).toHaveValue(alias);
   }
 
   async lockCreature(name: string) {
@@ -58,35 +88,28 @@ export default class MenuTool {
     return this.user.click(removeTool);
   }
 
+  // The stat-block link, or the D&D Beyond search, is on the card's header.
   async assertCreatureStatBlockLink(name: string) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
-
-    const link = getByRole(toolMenu, 'link', { name: 'Stat Block' });
+    const link = screen.getByRole('link', { name: `${name} stat block` });
     expect(link).toBeVisible();
     const expectedHref = `https://www.dndbeyond.com/monsters/${name.toLowerCase()}`;
     return expect(link).toHaveAttribute('href', expectedHref);
   }
 
   async assertCreatureSearchLink(name: string) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
-
-    const link = getByRole(toolMenu, 'link', { name: `Search ${name} on D&D Beyond` });
+    const link = screen.getByRole('link', { name: `Search ${name} on D&D Beyond` });
     expect(link).toBeVisible();
     const expectedHref = `https://www.dndbeyond.com/monsters?filter-search=${name}&sort=cr`;
     return expect(link).toHaveAttribute('href', expectedHref);
   }
 
   async assertNoCreatureSearchLink(name: string) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
-
-    const link = queryByRole(toolMenu, 'link', { name: `Search ${name} on D&D Beyond` });
+    const link = screen.queryByRole('link', { name: `Search ${name} on D&D Beyond` });
     expect(link).toBeNull();
   }
 
   async assertNoCreatureStatBlockLink(name: string) {
-    const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
-
-    const link = queryByRole(toolMenu, 'link', { name: 'Stat Block' });
+    const link = screen.queryByRole('link', { name: `${name} stat block` });
     expect(link).toBeNull();
   }
 

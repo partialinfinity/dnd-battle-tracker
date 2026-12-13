@@ -2,13 +2,14 @@ import type { UserEvent } from '@testing-library/user-event';
 import {
   render,
   screen,
-  getByText,
   getAllByText,
   getByRole,
+  getAllByRole,
   findByRole,
   findAllByRole,
   queryAllByRole,
   queryByRole,
+  waitFor,
   type RenderResult,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -38,7 +39,10 @@ export default class DndBattleTracker {
   static async assertCreatureList(expectedCreatureNames: string[]) {
     const main = await screen.findByRole('main');
     const creatures = await findAllByRole(main, 'region');
-    const creatureNames = creatures.map((creature) => getByRole(creature, 'heading').textContent);
+    // The card's own heading: a confirmation dialog inside it has one too.
+    const creatureNames = creatures.map(
+      (creature) => getAllByRole(creature, 'heading')[0].textContent,
+    );
     return expect(creatureNames).toEqual(expectedCreatureNames);
   }
 
@@ -47,7 +51,10 @@ export default class DndBattleTracker {
     const checkboxes = await findAllByRole(main, 'checkbox');
     // Unselected creatures are checkboxes holding the creature's name; the Select tool is not.
     const creatures = checkboxes.filter((checkbox) => queryByRole(checkbox, 'heading'));
-    const creatureNames = creatures.map((creature) => getByRole(creature, 'heading').textContent);
+    // The card's own heading: a confirmation dialog inside it has one too.
+    const creatureNames = creatures.map(
+      (creature) => getAllByRole(creature, 'heading')[0].textContent,
+    );
     return expect(creatureNames).toEqual(expectedCreatureNames);
   }
 
@@ -72,18 +79,23 @@ export default class DndBattleTracker {
     const creature = await screen.findByRole('region', { name });
 
     if (hp) {
-      const hpValue = getByText(creature, `HP ${hp}`);
-      expect(hpValue).toBeVisible();
+      // The HP bar: "10 of 10 hit points", or a Player's "Hit points: Injured".
+      const hpBar = getByRole(creature, 'img', {
+        name: (accessibleName) =>
+          accessibleName.startsWith(`${hp} of `) || accessibleName === `Hit points: ${hp}`,
+      });
+      expect(hpBar).toBeVisible();
     }
 
     if (ac) {
-      const acValue = getByText(creature, `AC ${ac}`);
-      expect(acValue).toBeVisible();
+      const acChip = getByRole(creature, 'button', { name: `AC ${ac}` });
+      expect(acChip).toBeVisible();
     }
 
     if (note) {
-      const noteValue = getByText(creature, note);
-      expect(noteValue).toBeVisible();
+      // A condition shows as a chip, and in the list of an expanded card.
+      const noteValues = getAllByText(creature, note);
+      expect(noteValues[0]).toBeVisible();
     }
 
     return expect(creature).toBeVisible();
@@ -114,11 +126,25 @@ export default class DndBattleTracker {
     const creature = await screen.findByRole('region', { name: `active creature ${name}` });
     const button = await findByRole(creature, 'button', { name: `expand ${name}` });
     expect(button).toHaveFocus();
-    const screenText = getAllByText(
-      creature,
-      (_, element) => element?.textContent === 'Initiative',
-    );
-    return expect(screenText.length).toBeGreaterThan(0);
+    // Its initiative can't change during its turn.
+    const initChip = getByRole(creature, 'button', { name: /^Init / });
+    return expect(initChip).toHaveAttribute('aria-disabled', 'true');
+  }
+
+  /** Each Creature's name and its place in the round, as the rail shows it. */
+  async assertTurnPositions(expected: [string, string][]) {
+    await waitFor(() => {
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('.creature-scroll-effect'));
+      const actual = rows.map((row) => [
+        // The name's own text, without the Active Creature icon's title.
+        Array.from(row.querySelector('.creature-name')?.childNodes ?? [])
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent)
+          .join(''),
+        row.dataset.turn,
+      ]);
+      expect(actual).toEqual(expected);
+    });
   }
 
   async assertCreatureInactive(name: string) {

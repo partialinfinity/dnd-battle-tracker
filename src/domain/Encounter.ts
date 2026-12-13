@@ -44,4 +44,30 @@ export default class Encounter {
     const turn = initiativeOrder.getFirst()!.id;
     return new Encounter(initiativeOrder, this.round + 1, turn, [turn]);
   }
+
+  /**
+   * Steps back to the Creature that had the turn before: within the round,
+   * then to the last Creature of the round before, then to the battle not
+   * started. Only the turn moves: nothing about the Creatures changes.
+   * Creatures removed from the battle are skipped.
+   */
+  previousTurn(): Encounter {
+    if (this.round === 0) return this;
+
+    const initiativeOrder = this.creatures.getInitiativeOrder();
+    const present = (id: number) => initiativeOrder.get(id) !== null;
+    const turns = this.turns.filter(present);
+    // The Active Creature's own entry comes off, unless it has been removed.
+    const earlier = turns.at(-1) === this.turn ? turns.slice(0, -1) : turns;
+    const previous = earlier.at(-1);
+    if (previous !== undefined)
+      return new Encounter(initiativeOrder, this.round, previous, earlier);
+
+    if (this.round === 1 || initiativeOrder.count() === 0)
+      return new Encounter(initiativeOrder, 0, null, []);
+
+    // The round before: every Creature has had its turn, the last one now.
+    const roundBefore = initiativeOrder.list.map(({ id }) => id);
+    return new Encounter(initiativeOrder, this.round - 1, roundBefore.at(-1)!, roundBefore);
+  }
 }

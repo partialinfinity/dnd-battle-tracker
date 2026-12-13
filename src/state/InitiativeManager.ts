@@ -1,7 +1,6 @@
 import Creatures from '../domain/creatures';
 import Encounter from '../domain/Encounter';
-import { addInitiativeError } from './ErrorManager';
-import type MissingInitiativeError from '../domain/MissingInitiativeError';
+import MissingInitiativeError from '../domain/MissingInitiativeError';
 import type CreatureModel from '../domain/creature';
 import type { Battle, Creature } from '../domain/types';
 
@@ -81,9 +80,45 @@ export function nextInitiative(state: Battle): Battle {
       turns,
     };
   } catch (e) {
-    const { name, id } = (e as MissingInitiativeError).creature;
-    return addInitiativeError(state, name, id);
+    // The Battle Toolbar focuses the first Creature missing initiative instead.
+    if (e instanceof MissingInitiativeError) return state;
+    throw e;
   }
+}
+
+/**
+ * Steps back to the previous Creature's turn, for a Next turn pressed by
+ * mistake. Only the Active Creature and the round move; from the first turn
+ * of round 1 the battle goes back to not started.
+ */
+export function previousInitiative(state: Battle): Battle {
+  const encounter = new Encounter(
+    new Creatures(state.creatures),
+    state.round,
+    state.turn ?? null,
+    state.turns ?? [],
+  );
+  const previous = encounter.previousTurn();
+  if (previous === encounter) return state;
+
+  const { creatures, round, turn, turns } = previous;
+  const activeCreature = creatures.get(turn);
+  const activeCreatureIndex = creatures.getIndex(turn);
+  const announcement = activeCreature
+    ? `back to ${activeCreature.name}'s go`
+    : 'battle not started';
+
+  return {
+    ...state,
+    creatures: creatures.serialize(),
+    round,
+    activeCreature: activeCreatureIndex,
+    focusedCreature: activeCreatureIndex ?? undefined,
+    ariaAnnouncements: state.ariaAnnouncements.concat(announcement),
+    errors: [],
+    turn,
+    turns,
+  };
 }
 
 export function getInitiative(state: Battle): [number, string, number | null] {

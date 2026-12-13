@@ -21,8 +21,8 @@ import {
   addSpell,
   addSpellTotalUses,
   addSpellUses,
-  addTieBreakerToCreature,
   toggleSelect,
+  setAlias,
   lockCreature,
   unlockCreature,
   unshareCreature,
@@ -575,12 +575,27 @@ describe('getRawName', () => {
 });
 
 describe('createCreature', () => {
+  test("it keeps a monster's Dexterity modifier for rolling initiative later", () => {
+    const creature = (dexterity: number) =>
+      createCreature(1, {
+        name: 'Goblin',
+        initiative: { result: null },
+        healthPoints: null,
+        stats: { dexterity },
+      });
+    expect(creature(14).initiativeModifier).toBe(2);
+    expect(creature(10).initiativeModifier).toBe(0);
+    expect(creature(7).initiativeModifier).toBe(-2);
+  });
+
   test('it creates a new creature given a name', () => {
     const expectedCreature = {
       name: 'name',
       initiative: null,
       initiativeRoll: { result: null },
       initiativeTieBreaker: null,
+      initiativeModifier: null,
+      alias: null,
       healthPoints: null,
       maxHealthPoints: null,
       armorClass: null,
@@ -613,6 +628,8 @@ describe('createCreature', () => {
       initiative: 13,
       initiativeRoll: { result: 13 },
       initiativeTieBreaker: null,
+      initiativeModifier: null,
+      alias: null,
       healthPoints: 10,
       armorClass: 20,
       maxHealthPoints: 10,
@@ -646,6 +663,8 @@ describe('createCreature', () => {
       initiative: 13,
       initiativeRoll: { result: 13 },
       initiativeTieBreaker: null,
+      initiativeModifier: null,
+      alias: null,
       healthPoints: 10,
       maxHealthPoints: 10,
       armorClass: 20,
@@ -1700,82 +1719,6 @@ describe('addInitiativeToCreature', () => {
     };
 
     const result = addInitiativeToCreature(state, 0, 10);
-    expect(result).toEqual(state);
-  });
-});
-
-describe('addTieBreakerToCreature', () => {
-  it('adds a tie breaker to a creature that does not already have it', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        {
-          ...defaultState.creatures[0],
-          initiativeTieBreaker: undefined,
-        },
-        defaultState.creatures[1],
-        defaultState.creatures[2],
-      ],
-    };
-    const result = addTieBreakerToCreature(state, 0, 1);
-    const expectedState: Battle = {
-      ...defaultState,
-      creatures: [
-        {
-          ...defaultState.creatures[0],
-          initiativeTieBreaker: 1,
-        },
-        defaultState.creatures[1],
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ["Wellby's initiative tie breaker is 1"],
-    };
-
-    expect(result).toEqual(expectedState);
-  });
-
-  it("adds a tie breaker to a creature who's tie breaker is currently null", () => {
-    const expectedState: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          initiativeTieBreaker: 1,
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ["Goblin #1's initiative tie breaker is 1"],
-    };
-
-    const result = addTieBreakerToCreature(defaultState, 1, 1);
-    expect(result).toEqual(expectedState);
-  });
-
-  it("modifies a creature's tie breaker", () => {
-    const result = addTieBreakerToCreature(defaultState, 1, 2);
-    const expectedState: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          initiativeTieBreaker: 2,
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ["Goblin #1's initiative tie breaker is 2"],
-    };
-    expect(result).toEqual(expectedState);
-  });
-
-  it('does nothing to a creature if it is active', () => {
-    const state: Battle = {
-      ...defaultState,
-      activeCreature: 0,
-    };
-
-    const result = addTieBreakerToCreature(state, 0, 1);
     expect(result).toEqual(state);
   });
 });
@@ -2844,5 +2787,42 @@ describe('addSpellUses', () => {
     };
     const result = addSpellUses(state, 1, 'speakwithanimals', -1);
     expect(result).toEqual(state);
+  });
+});
+
+describe('Alias', () => {
+  it('numbers an Alias like the name when created with a number', () => {
+    const creature = createCreature(1, {
+      name: 'Ghost',
+      alias: 'Glowing shape',
+      number: 2,
+      initiative: { result: null },
+      healthPoints: null,
+    });
+    expect(creature.name).toBe('Ghost #2');
+    expect(creature.alias).toBe('Glowing shape #2');
+  });
+
+  it('has no Alias unless one is given', () => {
+    const creature = createCreature(1, {
+      name: 'Ghost',
+      alias: '  ',
+      initiative: { result: null },
+      healthPoints: null,
+    });
+    expect(creature.alias).toBeNull();
+  });
+
+  it('sets an Alias, trimmed', () => {
+    const result = setAlias(defaultState, 1, '  Glowing shape ');
+    expect(result.creatures[1].alias).toBe('Glowing shape');
+    expect(result.ariaAnnouncements).toEqual(["Goblin #1's alias is Glowing shape"]);
+  });
+
+  it('clears an Alias set to nothing', () => {
+    const aliased = setAlias(defaultState, 1, 'Glowing shape');
+    const result = setAlias(aliased, 1, '');
+    expect(result.creatures[1].alias).toBeNull();
+    expect(result.ariaAnnouncements).toContain("Goblin #1's alias is cleared");
   });
 });

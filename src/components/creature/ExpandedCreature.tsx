@@ -1,61 +1,35 @@
 import CreatureNoteList from './CreatureNoteList';
 import CreatureStatus from './CreatureStatus';
-import Spellcasting from './Spellcasting';
 import RollResult from '../dice/RollResult';
-import type { ReactNode } from 'react';
 import type { DisplayedCreature } from '../../domain/types';
 
+/**
+ * What an expanded card (and the Active Creature's) shows under its HP bar:
+ * the Creature's status, its initiative with the roll, its conditions with how long
+ * they've lasted and its notes. HP, AC, Init and spellcasting are on the card
+ * already.
+ */
 export default function ExpandedCreature({
   creature,
   round,
   secondsElapsed,
-  healthPoints,
-  showHealth,
 }: {
   creature: DisplayedCreature;
   round: number;
   secondsElapsed: number;
-  healthPoints: ReactNode;
-  showHealth: boolean;
 }) {
-  const {
-    initiative,
-    initiativeRoll,
-    initiativeTieBreaker,
-    id,
-    conditions,
-    notes,
-    shared,
-    armorClass,
-    totalSpellSlots,
-    usedSpellSlots,
-    spells,
-  } = creature;
+  const { initiative, initiativeRoll, id, conditions, notes, shared } = creature;
   const showInitiative = initiative !== undefined && initiative !== null;
-  const showAc = armorClass !== null && armorClass !== undefined;
 
   return (
     <div className="expanded-creature">
-      <div className="avoid-break">
-        <CreatureStatus creature={creature} shared={shared} />
-        <div className="expanded-creature--separator" />
-        {showHealth && healthPoints}
-        {showAc && (
-          <div className="expanded-creature--stat">
-            <b>Armor Class</b> {armorClass}
-          </div>
-        )}
-        {showInitiative && (
-          <div className="expanded-creature--stat">
-            <b>Initiative</b> {initiative}
-            <RollResult roll={initiativeRoll} />
-            {initiativeTieBreaker && <> (Tie {initiativeTieBreaker})</>}
-          </div>
-        )}
-        {(showHealth || showAc || showInitiative) && (
-          <div className="expanded-creature--separator" />
-        )}
-      </div>
+      <CreatureStatus creature={creature} shared={shared} />
+      {showInitiative && (
+        <div className="expanded-creature--stat">
+          <b>Initiative</b> {initiative}
+          <RollResult roll={initiativeRoll} />
+        </div>
+      )}
       <CreatureNoteList
         creatureId={id}
         label="Conditions"
@@ -70,12 +44,6 @@ export default function ExpandedCreature({
         noteList={notes}
         round={round}
         secondsElapsed={secondsElapsed}
-      />
-      <Spellcasting
-        totalSpellSlots={totalSpellSlots}
-        usedSpellSlots={usedSpellSlots}
-        spells={spells}
-        id={id}
       />
     </div>
   );

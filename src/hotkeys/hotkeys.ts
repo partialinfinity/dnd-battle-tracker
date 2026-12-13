@@ -1,5 +1,6 @@
 export const hotkeys = {
   nextInitiative: 'mod+shift+.',
+  previousInitiative: 'mod+shift+,',
   rulesSearchBar: 'mod+shift+f',
   createCreature: 'alt+shift+k',
   battlebar: 'alt+shift+l',
@@ -18,11 +19,12 @@ const battlebar = 'Move focus to battle toolbar';
 
 export const hotkeyDescriptions = {
   nextInitiative: 'Advance to the next creature in the initiative order',
+  previousInitiative: 'Step back to the previous creature in the initiative order',
   rulesSearchBar,
   createCreature: 'Move focus to create creature form',
   battlebar,
-  healCreature: 'Heal a creature whilst using the Damage/Heal tool',
-  damageCreature: 'Damage a creature whilst using the Damage/Heal tool',
+  healCreature: "Heal a creature by the amount in its toolbar's HP field",
+  damageCreature: "Damage a creature by the amount in its toolbar's HP field",
   dropdownNavDown: 'Navigate down through a dropdown menu',
   dropdownNavUp: 'Navigate up through a dropdown menu',
   dropdownNavOpen: 'Open a dropdown menu',

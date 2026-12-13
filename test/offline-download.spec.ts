@@ -12,7 +12,9 @@ test('The Offline Download opens from disk and a Creature can be added', async (
   await page.goto(offlineDownload);
   await expect(page.locator('role=heading[name="D&D Battle Tracker"]')).toBeVisible();
 
-  await page.fill('text=Creature Name', 'goblin');
+  await page
+    .getByRole('combobox', { name: 'create creature form. Name (required)' })
+    .fill('goblin');
   await page.locator('role=button[name="Add creature"]').click();
 
   await expect(page.locator('role=button', { hasText: /^goblin$/ })).toBeVisible();
@@ -21,10 +23,13 @@ test('The Offline Download opens from disk and a Creature can be added', async (
 test('The Offline Download offers no sharing and points to the hosted app', async ({ page }) => {
   await page.goto(offlineDownload);
   await page.locator('role=button[name="Battle Menu"]').click();
-
   await expect(page.locator('role=menuitem[name="Save battle"]')).toBeVisible();
-  await expect(page.locator('role=menuitem[name="Share battle"]')).toHaveCount(0);
-  await expect(
-    page.locator('role=menuitem', { hasText: /^Sharing is available at / }),
-  ).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /sharing/i })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Share: Sharing Off in the Offline Download' }).click();
+  const popover = page.getByRole('dialog', { name: 'Share with Players' });
+  await expect(popover).toContainText("The Offline Download can't share a Battle");
+  await expect(popover.getByRole('link')).toHaveAttribute('href', /^https:\/\//);
+  await expect(popover.getByRole('button', { name: 'Start sharing' })).toHaveCount(0);
 });

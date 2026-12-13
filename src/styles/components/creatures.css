@@ -51,19 +51,6 @@
     margin-top: 0;
   }
 
-  /* A placeholder for the Active Creature until stage 6: an accent ring. */
-  .creature-wrapper__active {
-    border-color: var(--accent);
-  }
-
-  .creature-wrapper__active .creature-name {
-    color: var(--accent);
-  }
-
-  .creature-wrapper__error {
-    border-color: var(--danger);
-  }
-
   /* Ensure the creature boxes take up 100% of the screen width for smaller screens. */
   @media only screen and (max-width: 825px) {
     .creature-list {
@@ -273,5 +260,23 @@
   .health-points--injured {
     font-variant-numeric: tabular-nums;
     font-weight: 700;
+  }
+
+  /* A new Creature's card grows in; under reduced motion it fades. */
+  .creature-scroll-effect__new > .creature-wrapper {
+    animation: card-grow-in var(--duration-slow) var(--ease-enter) both;
+  }
+
+  @keyframes card-grow-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .creature-scroll-effect__new > .creature-wrapper {
+      animation: motion-fade var(--duration-fast) linear both;
+    }
   }
 }

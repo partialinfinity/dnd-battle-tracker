@@ -35,6 +35,8 @@ export type ComboboxListProps<Item extends ComboboxItem> = {
   error?: string;
   customClasses?: string;
   spellCheck?: boolean;
+  placeholder?: string;
+  decoration?: ReactNode;
   required?: boolean;
   validate?: (value: string | number | undefined) => unknown;
   resetOnSubmit?: boolean;
@@ -63,6 +65,8 @@ export default function ComboboxList<Item extends ComboboxItem>({
   error,
   customClasses,
   spellCheck,
+  placeholder,
+  decoration,
   required,
   validate,
   resetOnSubmit = true,
@@ -203,6 +207,8 @@ export default function ComboboxList<Item extends ComboboxItem>({
         error={error}
         validate={validate}
         spellCheck={spellCheck}
+        placeholder={placeholder}
+        decoration={decoration}
       />
       <ul
         className={dropdownClassName}

@@ -34,9 +34,13 @@ export type Spells = Record<string, Spell>;
 
 export type Creature = {
   name: string;
+  /** The name Players see in place of the name, if any. */
+  alias?: string | null;
   initiative?: number | null;
   initiativeRoll?: DiceRoll | null;
   initiativeTieBreaker?: number | null;
+  /** Added to a d20 when Roll the rest rolls this Creature's initiative. */
+  initiativeModifier?: number | null;
   healthPoints?: number | null;
   maxHealthPoints?: number | null;
   armorClass?: number | null;

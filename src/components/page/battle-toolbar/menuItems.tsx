@@ -1,10 +1,11 @@
 import React, { type ReactNode, type RefObject } from 'react';
 import {
   BookOpenText,
-  CircleStop,
   Download,
-  Pause,
-  Radio,
+  Info,
+  Monitor,
+  Moon,
+  Sun,
   SunMoon,
   Trash,
   Upload,
@@ -13,9 +14,12 @@ import { iconProps } from '../../glyphs/iconProps';
 import { themeSettingLabel, type ThemeSetting } from '../../../theme/themeSetting';
 import { isSaveLoadSupported } from '../../../state/SaveManager';
 import type { BattleManagement } from '../../app/BattleManagerContext';
-import type { SharingState } from '../../../domain/types';
 
-/** An item of the battle menu; confirm asks with message before onClick. */
+/**
+ * An item of the battle menu; confirm asks with message before onClick. A
+ * choice is a menuitemradio, checked when it is the current one; heading puts
+ * a label for its group above it.
+ */
 export type MenuItem = {
   icon: ReactNode;
   label: string;
@@ -23,6 +27,8 @@ export type MenuItem = {
   onClick: () => void;
   confirm?: boolean;
   message?: ReactNode;
+  checked?: boolean;
+  heading?: { icon: ReactNode; label: string };
 };
 
 const searchRules = (onClick: () => void, rulesSearchOpen: boolean): MenuItem => ({
@@ -32,75 +38,30 @@ const searchRules = (onClick: () => void, rulesSearchOpen: boolean): MenuItem =>
   onClick,
 });
 
-// The Offline Download can't share: point the Dungeon Master to the hosted
-// app instead. The hosted app, without sharing, says nothing.
-const sharingElsewhereItems = (): MenuItem[] => {
-  if (!__OFFLINE__) return [];
-  const { host } = new URL(__HOSTED_URL__);
-  return [
-    {
-      icon: <Radio {...iconProps} />,
-      label: `Sharing is available at ${host}`,
-      ref: React.createRef(),
-      onClick: () => window.open(__HOSTED_URL__, '_blank', 'noopener,noreferrer'),
-    },
-  ];
+const themeIcons: Record<ThemeSetting, ReactNode> = {
+  system: <Monitor {...iconProps} />,
+  light: <Sun {...iconProps} />,
+  dark: <Moon {...iconProps} />,
 };
 
-const shareItem = (
-  label: string,
-  onClick: () => void,
-  icon: ReactNode,
-  extra: Pick<MenuItem, 'confirm' | 'message'> = {},
-): MenuItem => ({
-  icon,
-  label,
-  ref: React.createRef(),
-  onClick,
-  ...extra,
-});
-
-const stopSharingItem = (battleManager: BattleManagement) =>
-  shareItem('Stop sharing', battleManager.stopSharing, <CircleStop {...iconProps} />, {
-    confirm: true,
-    message: (
-      <>
-        Are you sure you want to stop sharing the battle?
-        <br />
-        Its link will stop working for good. Sharing again gives a new link.
-      </>
-    ),
-  });
-
-// Start Sharing when the Battle is not shared, Suspend or Resume while it is.
-const sharingItems = (battleManager: BattleManagement, sharing: SharingState) => {
-  if (sharing === 'sharing') {
-    return [
-      shareItem('Suspend sharing', battleManager.suspendSharing, <Pause {...iconProps} />),
-      stopSharingItem(battleManager),
-    ];
-  }
-  if (sharing === 'suspended') {
-    return [
-      shareItem('Resume sharing', battleManager.resumeSharing, <Radio {...iconProps} />),
-      stopSharingItem(battleManager),
-    ];
-  }
-  return [shareItem('Start sharing', battleManager.startSharing, <Radio {...iconProps} />)];
-};
+// System, Light and Dark, under a Theme heading; the current one is checked.
+const themeItems = (theme: { setting: ThemeSetting; set: (setting: ThemeSetting) => void }) =>
+  (['system', 'light', 'dark'] as const).map((setting, i): MenuItem => ({
+    icon: themeIcons[setting],
+    label: `${themeSettingLabel(setting)} theme`,
+    ref: React.createRef(),
+    onClick: () => theme.set(setting),
+    checked: theme.setting === setting,
+    heading: i === 0 ? { icon: <SunMoon {...iconProps} />, label: 'Theme' } : undefined,
+  }));
 
 export const dmItems = (
   battleManager: BattleManagement,
-  sharing: SharingState,
   rulesSearchOpen: boolean,
   toggleRulesSearch: () => void,
   selectFile: () => void,
-  theme: { setting: ThemeSetting; cycle: () => void },
+  theme: { setting: ThemeSetting; set: (setting: ThemeSetting) => void },
 ): MenuItem[] => {
-  const shareItems = __SHARING__ ? sharingItems(battleManager, sharing) : sharingElsewhereItems();
-
-  const menuItems1 = [searchRules(toggleRulesSearch, rulesSearchOpen), ...shareItems];
-
   const saveLoadItems: MenuItem[] = isSaveLoadSupported()
     ? [
         {
@@ -118,35 +79,50 @@ export const dmItems = (
       ]
     : [];
 
-  // Cycles System, Light and Dark; its label shows the current setting.
-  const themeItem: MenuItem = {
-    icon: <SunMoon {...iconProps} />,
-    label: `Theme: ${themeSettingLabel(theme.setting)}`,
+  const resetItem: MenuItem = {
+    icon: <Trash {...iconProps} />,
+    label: 'Reset battle',
     ref: React.createRef(),
-    onClick: theme.cycle,
+    onClick: battleManager.resetBattle,
+    confirm: true,
+    message: (
+      <>
+        Are you sure you want to reset the battle?
+        <br />
+        This will remove all unlocked creatures and reset all initiative rolls.
+      </>
+    ),
   };
 
-  const menuItems2: MenuItem[] = [
-    themeItem,
-    {
-      icon: <Trash {...iconProps} />,
-      label: 'Reset battle',
-      ref: React.createRef(),
-      onClick: battleManager.resetBattle,
-      confirm: true,
-      message: (
-        <>
-          Are you sure you want to reset the battle?
-          <br />
-          This will remove all unlocked creatures and reset all initiative rolls.
-        </>
-      ),
-    },
+  return [
+    searchRules(toggleRulesSearch, rulesSearchOpen),
+    ...saveLoadItems,
+    resetItem,
+    ...themeItems(theme),
   ];
-
-  return [...menuItems1, ...saveLoadItems, ...menuItems2];
 };
 
-export const playerItems = (rulesSearchOpen: boolean, toggleRulesSearch: () => void) => [
+// About opens the footer's Info and brings it into view.
+const openAbout = () => {
+  const button = document.querySelector<HTMLButtonElement>('button[aria-controls="info"]');
+  if (!button) return;
+  if (button.getAttribute('aria-expanded') !== 'true') button.click();
+  button.scrollIntoView({ block: 'center' });
+  button.focus();
+};
+
+/** A Player's menu: the rules, About, and the theme. No Dungeon Master tools. */
+export const playerItems = (
+  rulesSearchOpen: boolean,
+  toggleRulesSearch: () => void,
+  theme: { setting: ThemeSetting; set: (setting: ThemeSetting) => void },
+): MenuItem[] => [
   searchRules(toggleRulesSearch, rulesSearchOpen),
+  {
+    icon: <Info {...iconProps} />,
+    label: 'About D&D Battle Tracker',
+    ref: React.createRef(),
+    onClick: openAbout,
+  },
+  ...themeItems(theme),
 ];

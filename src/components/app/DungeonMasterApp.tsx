@@ -1,22 +1,38 @@
+import { flushSync } from 'react-dom';
 import { useEffect, useEffectEvent, useCallback, useRef, useMemo, useState } from 'react';
 import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
+import ShareControl from '../page/sharing/ShareControl';
+import SharingNoticeBar from '../page/sharing/SharingNoticeBar';
 import AriaAnnouncements from '../page/AriaAnnouncements';
 import RulesSearchBar from '../page/RulesSearchBar';
 import { resetBattle } from '../../state/BattleManager';
 import useDungeonMasterSharing from '../../sharing/useDungeonMasterSharing';
-import { nextInitiative, getInitiative } from '../../state/InitiativeManager';
+import { nextInitiative, previousInitiative, getInitiative } from '../../state/InitiativeManager';
+import { missingInitiative, rollRemainingInitiative } from '../../state/InitiativeEntry';
+import { focusInitiative, focusStartButton } from '../page/initiativeFocus';
+import { getTurnPositions } from '../../state/turnPositions';
 import { getCreatureList, unselectAll } from '../../state/CreatureListManager';
 import getSecondsElapsed from '../../state/TimeManager';
 import { save, load } from '../../state/SaveManager';
 import Errors from '../error/Errors';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import BattleManagerContext from './BattleManagerContext';
-import { findCreatureWithError, battleHasErrors, dismissErrors } from '../../state/ErrorManager';
+import { battleHasErrors, dismissErrors } from '../../state/ErrorManager';
 import { getSpellList, SpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
 import InitiativeView from '../view/InitiativeView';
+import SelectionBar, { type SelectionManagement } from '../page/SelectionBar';
+import {
+  damageSelected,
+  healSelected,
+  removeSelected,
+  setSelectedDown,
+  setSelectedHidden,
+  setSelectedLocked,
+  toggleConditionOnSelected,
+} from '../../state/SelectionManager';
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
@@ -31,6 +47,10 @@ function DungeonMasterApp({
   // Searching spells finds none until the SRD's spell list has loaded.
   const [spellList, setSpellList] = useState(() => new SpellList([]));
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
+  // The Share popover: opened by the Dungeon Master, or by itself once sharing
+  // starts. Either way it closes on the next turn.
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareJustStarted, setShareJustStarted] = useState(false);
   const creaturesRef = useRef<CreaturesHandle>(null);
 
   const toggleRulesSearch = () => {
@@ -45,9 +65,39 @@ function DungeonMasterApp({
     [setState],
   );
 
+  // Start (or Next) sends focus to the first Creature missing initiative, if any.
+  const missing = missingInitiative(state.creatures);
+  const onNext = () => {
+    if (missing.length > 0) focusInitiative(missing[0].id);
+    else updateBattle(nextInitiative)();
+  };
+
+  const onPrevious = updateBattle(previousInitiative);
+
+  const selection: SelectionManagement = {
+    damage: updateBattle(damageSelected),
+    heal: updateBattle(healSelected),
+    toggleCondition: updateBattle(toggleConditionOnSelected),
+    setDown: updateBattle(setSelectedDown),
+    setLocked: updateBattle(setSelectedLocked),
+    setHidden: updateBattle(setSelectedHidden),
+    remove: updateBattle(removeSelected),
+    unselectAll: updateBattle(unselectAll),
+  };
+
+  const rollTheRest = () => {
+    flushSync(() => updateBattle(rollRemainingInitiative)());
+    focusStartButton();
+  };
+
   const hotKeyHandler = (e: KeyboardEvent) => {
     if (isHotkey(hotkeys.nextInitiative, e)) {
-      updateBattle(nextInitiative)();
+      onNext();
+    }
+
+    if (isHotkey(hotkeys.previousInitiative, e)) {
+      e.preventDefault();
+      onPrevious();
     }
 
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
@@ -57,7 +107,6 @@ function DungeonMasterApp({
   };
 
   const errors = battleHasErrors(state);
-  const errorCreatureId = findCreatureWithError(state);
 
   const [round, activeCreatureName, activeCreatureId] = getInitiative(state);
   const [creatures, creatureCount] = getCreatureList(state);
@@ -113,11 +162,32 @@ function DungeonMasterApp({
     }
   }, [activeCreatureId]);
 
-  useEffect(() => {
-    if (errorCreatureId !== null && errorCreatureId >= 0 && creaturesRef.current) {
-      creaturesRef.current.scrollToCreature(errorCreatureId);
-    }
-  }, [errorCreatureId]);
+  // The next turn closes the Share popover.
+  const turnKey = `${round}:${activeCreatureId}`;
+  const [shareTurn, setShareTurn] = useState(turnKey);
+  if (shareTurn !== turnKey) {
+    setShareTurn(turnKey);
+    setShareOpen(false);
+    setShareJustStarted(false);
+  }
+
+  const closeShare = useCallback(() => {
+    setShareOpen(false);
+    setShareJustStarted(false);
+  }, []);
+
+  const shareControl = (__SHARING__ || __OFFLINE__) && (
+    <ShareControl
+      sharing={sharing}
+      notice={sharingControls.notice}
+      battleId={battleId}
+      open={shareOpen}
+      justStarted={shareJustStarted && sharing !== 'notShared'}
+      onOpen={() => setShareOpen(true)}
+      onClose={closeShare}
+      onStarted={() => setShareJustStarted(true)}
+    />
+  );
 
   return (
     <SrdContext.Provider value={srd}>
@@ -127,30 +197,38 @@ function DungeonMasterApp({
           round={round}
           secondsElapsed={secondsElapsed}
           creatureCount={creatureCount}
-          nextInitiative={updateBattle(nextInitiative)}
-          sharing={sharing}
+          nextInitiative={onNext}
+          previousInitiative={onPrevious}
+          missingInitiative={missing.length}
+          shareControl={shareControl}
           rulesSearchOpen={rulesSearchOpened}
           toggleRulesSearch={toggleRulesSearch}
           onScrollActiveInitiative={onScrollActiveInitiative}
-          selectedCreatureCount={selectedCreatureCount}
-          unselectAll={updateBattle(unselectAll)}
         />
         {errors && <Errors errors={state.errors} dismissErrors={updateBattle(dismissErrors)} />}
         <AriaAnnouncements announcements={ariaAnnouncements} />
         <div className="main-footer-wrapper">
+          <SelectionBar creatures={state.creatures} selection={selection} />
+          <SharingNoticeBar
+            sharing={sharing}
+            notice={sharingControls.notice}
+            panelShown={shareOpen || shareJustStarted}
+            onOpen={() => setShareOpen(true)}
+          />
           <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
-          <Title battleId={battleId} sharing={sharing} sharingNotice={sharingControls.notice} />
+          <Title />
           <InitiativeView
             updateBattle={updateBattle}
             creaturesRef={creaturesRef}
             creatures={creatures}
             activeCreatureId={activeCreatureId}
-            errorCreatureId={errorCreatureId}
+            turnPositions={getTurnPositions(state)}
             focusedCreature={focusedCreature}
             round={round}
             secondsElapsed={secondsElapsed}
             creatureManagement={creatureManagement}
             selectedCreatureCount={selectedCreatureCount}
+            rollTheRest={rollTheRest}
           />
         </div>
       </BattleManagerContext.Provider>

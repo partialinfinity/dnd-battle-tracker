@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import ComboboxList from '../../form/ComboboxList';
+import DragonHeadIcon from '../../glyphs/DragonHeadIcon';
 import { getMonsters, type ApiReference } from '../../../client/dnd5eapi';
 
 export type MonsterOption = ApiReference & { text: string; id: string };
@@ -42,14 +43,16 @@ export default function Name({
       id="create-creature-form-name"
       dropdownId="create-creature-form-name-dropdown"
       dropdownLabel="Select creature"
-      label="Creature Name"
+      label="Name"
+      placeholder="Name, or search SRD monsters"
+      decoration={<DragonHeadIcon size={18} />}
       listAriaLabel="Creature search results"
       inputAriaLabel="create creature form. Name (required)"
       inputAriaLabelItemSelected="create creature form. Name (required)"
       onItemSubmit={onSelectMonster}
       inputRef={inputRef}
       error={error}
-      customClasses="create-creature-form--item__text"
+      customClasses="create-creature-form--field create-creature-form--field__name"
       spellCheck={false}
       required
     />

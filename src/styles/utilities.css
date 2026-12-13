@@ -12,6 +12,16 @@
     overflow: hidden;
   }
 
+  /* Read by screen readers, not shown. */
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .avoid-break {
     -webkit-column-break-inside: avoid;
     page-break-inside: avoid;
@@ -41,7 +51,8 @@
     *::before,
     *::after {
       scroll-behavior: auto !important;
-      transition-property: color, background-color, border-color, outline-color, opacity !important;
+      transition-property:
+        color, background-color, border-color, outline-color, opacity, --card-base !important;
     }
 
     .loading-spinner {
@@ -50,13 +61,29 @@
 
     /* Anything that enters with an animation fades in instead. */
     .rules-search-bar__entrance-animation,
-    .creature-toolbar--entrance {
+    .creature-toolbar--entrance,
+    .turn-banner,
+    .hp-field--message {
       animation: motion-fade var(--duration-fast) linear both;
     }
 
     button:active:not([aria-disabled='true']),
     .button:active:not([aria-disabled='true']) {
       transform: none;
+    }
+
+    /* The selection bar fades in and out at its full height. */
+    .selection-bar-wrapper {
+      opacity: 0;
+      transition: opacity var(--duration-fast) linear;
+    }
+
+    .selection-bar-wrapper:has(.selection-bar) {
+      grid-template-rows: 1fr;
+    }
+
+    .selection-bar-wrapper[data-open='true'] {
+      opacity: 1;
     }
   }
 

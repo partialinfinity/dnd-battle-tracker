@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import isHotkey from 'is-hotkey';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { iconProps } from '../../glyphs/iconProps';
+import Switch from '../../form/Switch';
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import getMonster from '../../../domain/monster';
 import Name, { type MonsterOption } from './Name';
@@ -11,6 +14,7 @@ import HitPoints from './HitPoints';
 import Quantity from './Quantity';
 import Submit from './Submit';
 import ArmorClass from './ArmorClass';
+import Alias from './Alias';
 
 type FormState = {
   name: string;
@@ -18,16 +22,32 @@ type FormState = {
   healthPoints: string | number;
   armorClass: string | number;
   quantity: string | number;
+  alias: string;
   rollEachInitiative: boolean;
   rollEachHp: boolean;
+  moreOptions: boolean;
   dexterityModifier: number;
   stats: MonsterStats | null;
 };
 
+/** More than one Creature, or a dice roll for how many. */
+const manyCreatures = (quantity: string) => quantity.includes('d') || parseInt(quantity, 10) > 1;
+
+/**
+ * The create-creature row: Name · Init · HP · AC · ×Qty · Add, then More options
+ * (the roll-each switches and Alias) and a dice hint. `onFold` adds an × that
+ * folds it away; `layout` lays it out as a row or as a phone's sheet.
+ */
 function CreateCreatureForm({
   createCreature: propsCreateCreature,
+  onFold,
+  focusName = false,
+  layout = 'row',
 }: {
   createCreature: (creature: NewCreature) => void;
+  onFold?: () => void;
+  focusName?: boolean;
+  layout?: 'row' | 'sheet';
 }) {
   const initialState: FormState = {
     name: '',
@@ -35,8 +55,10 @@ function CreateCreatureForm({
     healthPoints: '',
     armorClass: '',
     quantity: 1,
+    alias: '',
     rollEachInitiative: false,
     rollEachHp: false,
+    moreOptions: false,
     dexterityModifier: 0,
     stats: null,
   };
@@ -55,12 +77,22 @@ function CreateCreatureForm({
   };
 
   useEffect(() => {
+    if (focusName) nameInput.current?.focus();
+  }, [focusName]);
+
+  useEffect(() => {
     window.addEventListener('keydown', hotKeyHandler);
     return () => window.removeEventListener('keydown', hotKeyHandler);
   }, []);
 
+  // The fields clear; the switches and More options stay as they were.
   const resetForm = () => {
-    setState(initialState);
+    setState(({ rollEachInitiative, rollEachHp, moreOptions }) => ({
+      ...initialState,
+      rollEachInitiative,
+      rollEachHp,
+      moreOptions,
+    }));
     nameInput.current?.focus();
   };
 
@@ -70,6 +102,10 @@ function CreateCreatureForm({
       const newState = { ...prevState };
       // Each field's name is the FormState key it holds.
       (newState as Record<string, unknown>)[event.target.name] = event.target.value;
+      // More options opens by itself for more than one Creature.
+      if (event.target.name === 'quantity' && manyCreatures(event.target.value)) {
+        newState.moreOptions = true;
+      }
       return newState;
     });
   };
@@ -99,10 +135,11 @@ function CreateCreatureForm({
   };
 
   const createCreature = () => {
-    const { name, armorClass, rollEachHp, rollEachInitiative, stats } = state;
+    const { name, alias, armorClass, rollEachHp, rollEachInitiative, stats } = state;
 
     const creature: NewCreature = {
       name,
+      alias,
       healthPoints: rollFieldForResult(hpInput, rollEachHp),
       armorClass,
       initiative: rollField(initiativeInput, rollEachInitiative),
@@ -155,8 +192,17 @@ function CreateCreatureForm({
     }));
   };
 
-  const { name, initiative, healthPoints, armorClass, quantity, rollEachInitiative, rollEachHp } =
-    state;
+  const {
+    name,
+    initiative,
+    healthPoints,
+    armorClass,
+    quantity,
+    alias,
+    rollEachInitiative,
+    rollEachHp,
+    moreOptions,
+  } = state;
 
   const formOnSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,44 +218,85 @@ function CreateCreatureForm({
 
   return (
     <form
-      className={`create-creature-form ${modifiedModifier}`}
+      className={`create-creature-form create-creature-form__${layout} ${modifiedModifier}`}
+      aria-label="Add Creature"
       onSubmit={formOnSubmit}
       onChange={formOnChange}
     >
-      <Name
-        name={name}
-        setName={setName}
-        onSelectMonster={onSelectMonster}
-        inputRef={nameInput}
-        error="Required"
-      />
-      <Initiative
-        initiative={initiative}
-        handleChange={handleChange}
-        rollEachInitiative={rollEachInitiative}
-        toggleRollEachInitiative={toggleRollEachInitiative}
-        inputRef={initiativeInput}
-        error="Number / dice notation"
-      />
-      <HitPoints
-        hp={healthPoints}
-        setHp={setHp}
-        creatureStats={state.stats}
-        inputRef={hpInput}
-        error="Number greater than 0 / dice notation"
-        rollEachHp={rollEachHp}
-        toggleRollEachHp={toggleRollEachHp}
-      />
-      <ArmorClass ac={armorClass} handleChange={handleChange} error="Number greater than 0" />
-      <Quantity
-        quantity={quantity}
-        handleChange={handleChange}
-        error="Required. Number between 1 and 50 / dice notation"
-        inputRef={quantityInput}
-      />
-      <Submit />
+      <div className="create-creature-form--row">
+        <Name
+          name={name}
+          setName={setName}
+          onSelectMonster={onSelectMonster}
+          inputRef={nameInput}
+          error="Required"
+        />
+        <Initiative
+          initiative={initiative}
+          handleChange={handleChange}
+          inputRef={initiativeInput}
+          error="Number / dice notation"
+        />
+        <HitPoints
+          hp={healthPoints}
+          setHp={setHp}
+          creatureStats={state.stats}
+          inputRef={hpInput}
+          error="Number greater than 0 / dice notation"
+        />
+        <ArmorClass ac={armorClass} handleChange={handleChange} error="Number greater than 0" />
+        <Quantity
+          quantity={quantity}
+          handleChange={handleChange}
+          error="Required. Number between 1 and 50 / dice notation"
+          inputRef={quantityInput}
+        />
+        <Submit />
+        {onFold && (
+          <button
+            type="button"
+            className="create-creature-form--fold"
+            aria-label="Close Add Creature"
+            title="Close"
+            onClick={onFold}
+          >
+            <X {...iconProps} />
+          </button>
+        )}
+      </div>
+      <div className="create-creature-form--foot">
+        <button
+          type="button"
+          className="create-creature-form--disclose"
+          aria-expanded={moreOptions}
+          aria-controls="create-creature-form-more"
+          onClick={() => setState((prev) => ({ ...prev, moreOptions: !prev.moreOptions }))}
+        >
+          {moreOptions ? (
+            <ChevronUp {...iconProps} size={16} />
+          ) : (
+            <ChevronDown {...iconProps} size={16} />
+          )}
+          More options
+        </button>
+        <span className="create-creature-form--hint">
+          Dice work: <code>1d20+2</code> · <code>2d8+4</code>
+        </span>
+      </div>
+      <div
+        className="create-creature-form--more"
+        id="create-creature-form-more"
+        hidden={!moreOptions}
+      >
+        <Switch
+          label="Roll initiative for each"
+          checked={rollEachInitiative}
+          onChange={toggleRollEachInitiative}
+        />
+        <Switch label="Roll HP for each" checked={rollEachHp} onChange={toggleRollEachHp} />
+        <Alias alias={alias} handleChange={handleChange} />
+      </div>
     </form>
   );
 }
-
 export default CreateCreatureForm;

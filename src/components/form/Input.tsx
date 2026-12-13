@@ -40,6 +40,9 @@ export type InputProps = {
   handleChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
   formHandler?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   inputId: string;
+  placeholder?: string;
+  /** A small icon inside the field, before the text. */
+  decoration?: ReactNode;
   onClick?: () => void;
   onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
   spellCheck?: boolean;
@@ -85,6 +88,8 @@ function Input({
   handleChange,
   formHandler,
   inputId,
+  placeholder,
+  decoration,
   onClick,
   onBlur,
   spellCheck = true,
@@ -115,7 +120,8 @@ function Input({
   const inputClassLeftModifier = LeftSubmitIcon ? 'input__button-left' : '';
   const inputClassLeftDisabled = leftDisabled ? 'input__button-left-disabled' : '';
   const inputClassRightDisabled = rightDisabled ? 'input__button-right-disabled' : '';
-  const inputClasses = `input ${inputClassDisabled} ${inputClassLeftModifier} ${inputClassLeftDisabled} ${inputClassRightModifier} ${inputClassRightDisabled} ${inputSpinnerClass}`;
+  const inputClassDecorated = decoration ? 'input__decorated' : '';
+  const inputClasses = `input ${inputClassDecorated} ${inputClassDisabled} ${inputClassLeftModifier} ${inputClassLeftDisabled} ${inputClassRightModifier} ${inputClassRightDisabled} ${inputSpinnerClass}`;
 
   const leftSubmit = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -168,8 +174,14 @@ function Input({
             {LeftSubmitIcon}
           </button>
         )}
+        {decoration && (
+          <span className="input--decoration" aria-hidden="true">
+            {decoration}
+          </span>
+        )}
         <input
           id={inputId}
+          placeholder={placeholder}
           required={required}
           className={inputClasses}
           ref={inputRef}

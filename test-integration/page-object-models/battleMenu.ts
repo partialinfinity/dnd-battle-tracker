@@ -2,6 +2,10 @@ import type { UserEvent } from '@testing-library/user-event';
 import { screen, findByRole, findAllByRole, fireEvent, queryByRole } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+// The theme choices are radio items: System theme, Light theme, Dark theme.
+const roleOf = (name: string | RegExp) =>
+  typeof name === 'string' && name.endsWith(' theme') ? 'menuitemradio' : 'menuitem';
+
 export default class BattleMenu {
   user: UserEvent;
   constructor(user: UserEvent) {
@@ -45,13 +49,13 @@ export default class BattleMenu {
 
   async selectMenuItem(name: string) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
-    const item = await findByRole(menu, 'menuitem', { name });
+    const item = await findByRole(menu, roleOf(name), { name });
     return this.user.click(item);
   }
 
   async selectMenuItemByKeyboard(name: string) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
-    const item = await findByRole(menu, 'menuitem', { name });
+    const item = await findByRole(menu, roleOf(name), { name });
     return fireEvent.keyDown(item, { key: 'Enter', code: 'Enter', keyCode: 13 });
   }
 
@@ -77,14 +81,21 @@ export default class BattleMenu {
 
   async assertMenuItem(name: string) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
-    const item = await findByRole(menu, 'menuitem', { name });
+    const item = await findByRole(menu, roleOf(name), { name });
     return expect(item).toBeVisible();
   }
 
   async assertMenuItemNotVisible(name: string | RegExp) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
-    const item = queryByRole(menu, 'menuitem', { name });
+    const item = queryByRole(menu, roleOf(name), { name });
     return expect(item).toBeNull();
+  }
+
+  async assertThemeChecked(name: string) {
+    const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
+    const choices = await findAllByRole(menu, 'menuitemradio');
+    const checked = choices.filter((choice) => choice.getAttribute('aria-checked') === 'true');
+    expect(checked.map((choice) => choice.textContent)).toEqual([name]);
   }
 
   async assertMenuItemsLength(length: number) {
@@ -95,7 +106,7 @@ export default class BattleMenu {
 
   async assertMenuItemFocused(name: string) {
     const menu = await screen.findByRole('menu', { name: 'Battle Menu' });
-    const item = await findByRole(menu, 'menuitem', { name });
+    const item = await findByRole(menu, roleOf(name), { name });
     return expect(item).toHaveFocus();
   }
 

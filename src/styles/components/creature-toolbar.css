@@ -1,33 +1,136 @@
 @layer components {
+  /* The creature toolbar: a row at the bottom of the card, under a hairline.
+     It shows only on the Active Creature and on the card last clicked or
+     reached by keyboard. */
   .creature-toolbar-wrapper {
-    padding: 9px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background-color: var(--surface);
+    margin-top: var(--space-3);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
   }
 
-  .creature-toolbar-wrapper__focused {
-    border-color: var(--accent);
-    box-shadow: var(--shadow-2);
-  }
-
-  @media only screen and (max-width: 825px) {
+  .creature-wrapper:not(.creature-wrapper__active, .creature-wrapper__current)
     .creature-toolbar-wrapper {
-      border-radius: 0;
-    }
-
-    .creature-toolbar-wrapper__focused {
-      border-left: none;
-      border-right: none;
-    }
+    display: none;
   }
 
   .creature-toolbar {
-    grid-gap: 10px;
-    grid-row-gap: 10px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, 18px);
-    grid-auto-rows: 1fr;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) 6px;
+  }
+
+  .creature-toolbar-button {
+    position: relative;
+    width: auto;
+    height: 40px;
+    min-height: 40px;
+    gap: 6px;
+    padding: 0 var(--space-3);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .creature-toolbar-button__icon {
+    width: 40px;
+    padding: 0;
+  }
+
+  .creature-toolbar-button[aria-expanded='true'] {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Notes has text: a dot on its icon. */
+  .creature-toolbar-button--badge {
+    position: absolute;
+    top: 7px;
+    left: 24px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* The HP field: heart · − · amount · + · ▾, one pill. */
+  .hp-field {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    margin-right: var(--space-2);
+    padding: 0 2px 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+  }
+
+  .hp-field:focus-within {
+    border-color: var(--accent);
+  }
+
+  .hp-field--glyph {
+    margin-right: 2px;
+    color: var(--danger);
+  }
+
+  .hp-field .creature-toolbar-button__icon {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+
+  .hp-field--input {
+    width: 4.6em;
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .hp-field--input:focus-visible {
+    outline: none;
+  }
+
+  /* What the last change did: it rises, stays, then fades. */
+  .hp-field--status {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 12px;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .hp-field--message {
+    display: inline-block;
+    animation:
+      hp-message-in var(--duration-base) var(--ease-enter),
+      hp-message-out var(--duration-exit) var(--ease-exit) 2500ms forwards;
+  }
+
+  @keyframes hp-message-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes hp-message-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* The open tool menu, under the toolbar. */
+  .creature-tool-menu {
+    margin-top: var(--space-4);
   }
 
   @keyframes creature-toolmenu-fadein {
@@ -46,108 +149,63 @@
   }
 
   .creature-toolbar--grid {
-    grid-gap: 22px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, 15px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3) var(--space-5);
   }
 
-  .creature-toolbar--grid__buttons-only {
-    grid-gap: 10px;
-    grid-row-gap: 10px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, 18px);
-    grid-auto-rows: 1fr;
+  .creature-tool-menu--buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
   }
 
-  .creature-toolbar-button {
-    grid-column: span 2;
-    font-weight: normal;
+  /* The buttons inside the HP and More menus: icon and text, side by side. */
+  .creature-tool-menu .creature-toolbar-button,
+  .creature-tool-menu .creature-toolbar-button__text {
+    display: inline-flex;
+    flex-direction: row;
+    width: auto;
+    height: 40px;
+    min-height: 40px;
+    gap: 6px;
+    padding: 0 var(--space-3);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
   }
 
-  @media only screen and (min-width: 1175px) {
-    .creature-toolbar-wrapper__focused .creature-toolbar-button__focused {
-      background-color: var(--accent-soft);
-      color: var(--accent);
-    }
-  }
-
-  .creature-toolbar-button__text:hover,
-  .creature-toolbar-button__focused.creature-toolbar-button__text,
-  .creature-toolbar-button__text:focus {
-    padding: 4px 10px;
+  .creature-tool-menu [aria-pressed='true'] {
+    background-color: var(--accent-soft);
     color: var(--accent);
   }
 
-  .creature-toolbar-button__text {
-    width: auto;
-    grid-column: span 4;
-    display: flex;
-    padding: 5px 0;
-    flex-direction: column;
-    height: auto;
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-muted);
-    text-align: center;
-  }
+  /* A phone: the HP field takes a full row; the other tools sit below it,
+     labels under their icons. */
+  @media only screen and (max-width: 620px) {
+    .creature-toolbar {
+      justify-content: space-between;
+    }
 
-  .creature-toolbar-button__large {
-    grid-column: span 5;
-  }
+    .hp-field {
+      flex: 1 1 100%;
+      margin: 0 0 var(--space-4);
+      justify-content: space-between;
+    }
 
-  .creature-toolbar-button__medium,
-  .creature-toolbar-button__small {
-    grid-column: span 3;
-  }
+    .hp-field--input {
+      flex: 1;
+    }
 
-  .creature-toolbar-separator {
-    margin-bottom: 25px;
-    margin-top: 10px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  @media only screen and (max-width: 1175px) {
-    .creature-toolbar-button__small {
-      grid-column: span 2;
+    .creature-toolbar > .creature-toolbar-button:not(.creature-toolbar-button__icon) {
+      flex-direction: column;
+      gap: 1px;
+      height: 50px;
+      padding: 0 var(--space-2);
+      font-size: 0.68rem;
     }
   }
-
-  /* Labelled controls: the icon, its text under it. */
-  .creature-toolbar-button__text {
-    align-items: center;
-    gap: 2px;
-  }
-
-  .creature-toolbar-button__text svg {
-    flex: none;
-  }
-
-  /* On a phone the text under each icon gets small. */
-  @media only screen and (max-width: 825px) {
-    .creature-toolbar-button__text {
-      font-size: 11px;
-    }
-  }
-
-  /* Select: a plain checkbox in the accent colour, its label under it. */
-  .creature-toolbar-select {
-    cursor: pointer;
-  }
-
-  .creature-toolbar-checkbox {
-    width: 18px;
-    height: 18px;
-    margin: 1px;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-
-  .creature-toolbar-checkbox:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-offset);
-  }
-
   .conditions {
     column-count: 3;
     list-style: none;

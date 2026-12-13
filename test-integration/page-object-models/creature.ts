@@ -1,5 +1,5 @@
 import type { UserEvent } from '@testing-library/user-event';
-import { screen, findByRole, queryByRole, getAllByText, queryByText } from '@testing-library/react';
+import { screen, findByRole, getAllByText, queryAllByText } from '@testing-library/react';
 
 export default class Creature {
   user: UserEvent;
@@ -24,23 +24,24 @@ export default class Creature {
     expect(screenText.length).toBeGreaterThan(0);
   }
 
+  // The card's own text: its toolbar has labels (Spellcasting) of its own.
   async assertExpandedTextNotVisible(name: string, text: string) {
     const creature = await screen.findByRole('region', { name: `${name} expanded` });
-    expect(queryByText(creature, text)).toBeNull();
+    const onCard = queryAllByText(creature, text).filter(
+      (element) => !element.closest('.creature-toolbar-wrapper'),
+    );
+    expect(onCard).toEqual([]);
   }
 
-  async assertNoSpellMeters(name: string) {
-    const creature = await screen.findByRole('region', { name: `${name} expanded` });
-    const meter = queryByRole(creature, 'meter', { name: /.* Level/ });
-    expect(meter).toBeNull();
-  }
-
-  async assertSpellMeters(name: string, label: string, max: string | number, now: string | number) {
-    const creature = await screen.findByRole('region', { name: `${name} expanded` });
-    const meter = await findByRole(creature, 'meter', { name: label });
-    expect(meter).toHaveAttribute('aria-valuemin', '0');
-    expect(meter).toHaveAttribute('aria-valuemax', max);
-    expect(meter).toHaveAttribute('aria-valuenow', now);
+  /** The Alias under the name, as the Dungeon Master sees it; null for none. */
+  async assertAlias(name: string, alias: string | null) {
+    const creature = await screen.findByRole('region', { name });
+    const shown = queryAllByText(
+      creature,
+      (_, element) =>
+        element?.tagName === 'P' && !!element.textContent?.startsWith('Alias, what Players see: '),
+    ).map((element) => element.textContent);
+    expect(shown).toEqual(alias === null ? [] : [`Alias, what Players see: ${alias}`]);
   }
 
   async assertFocused(name: string) {

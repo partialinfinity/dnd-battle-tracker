@@ -47,7 +47,6 @@ describe('Initiative display - DM', () => {
   test("shows a creature's initiative when added from the initiative tool", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
     await dmApp.initiativeTool.setCreatureInitiative('goblin', '1');
     await dmApp.creature.expand('goblin');
     await dmApp.creature.assertExpandedTextVisible('goblin', 'Initiative 1');
@@ -56,7 +55,6 @@ describe('Initiative display - DM', () => {
   test("shows a creature's initiative if it is 0 when added from the initiative tool", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
     await dmApp.initiativeTool.setCreatureInitiative('goblin', '0');
     await dmApp.creature.expand('goblin');
     await dmApp.creature.assertExpandedTextVisible('goblin', 'Initiative 0');
@@ -65,48 +63,22 @@ describe('Initiative display - DM', () => {
   test("shows a locked creature's new initiative after the battle has been reset", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '1d20+2');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'More');
     await dmApp.menuTool.lockCreature('goblin');
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Reset battle');
     await dmApp.alert.clickYes();
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
     await dmApp.initiativeTool.setCreatureInitiative('goblin', '1');
     await dmApp.creature.expand('goblin');
     await dmApp.creature.assertExpandedTextVisible('goblin', 'Initiative 1');
   });
 
-  test('does not show tie breaker if the creature does not have a tie breaker', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextNotVisible('goblin', 'Tie');
-  });
-
-  test('does not show tie breaker if the creature does not have initiative', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
-    await dmApp.initiativeTool.setTieBreaker('goblin', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextNotVisible('goblin', 'Tie');
-  });
-
-  test("shows a creature's tie breaker alongside initiative", async () => {
+  test('shows no tie breaker number, even when tied', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '1');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
-    await dmApp.initiativeTool.setTieBreaker('goblin', '1');
+    await dmApp.createCreatureForm.addCreature('ogre', '1');
+    await dmApp.initiativeTool.moveInTie('ogre', 'up');
     await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextVisible('goblin', 'Initiative 1 (Tie 1)');
-  });
-
-  test("shows a creature's tie breaker alongside rolled initiative", async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin', '1d20+2');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
-    await dmApp.initiativeTool.setTieBreaker('goblin', '1');
-    await dmApp.creature.expand('goblin');
-    await dmApp.creature.assertExpandedTextVisible('goblin', 'Initiative 22 ([20] + 2) (Tie 1)');
+    await dmApp.creature.assertExpandedTextNotVisible('goblin', 'Tie');
   });
 });

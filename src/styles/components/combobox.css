@@ -65,6 +65,10 @@
     min-height: auto;
   }
 
+  .combobox-dropdown-expander svg {
+    margin-left: var(--space-1);
+  }
+
   .combobox-dropdown-expander:hover,
   .combobox-dropdown-expander:focus {
     color: var(--accent);

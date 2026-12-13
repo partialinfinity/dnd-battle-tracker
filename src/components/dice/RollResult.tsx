@@ -1,6 +1,8 @@
 import type { DiceTerm, DiceRoll } from '../../domain/types';
 
 function Terms({ terms }: { terms: DiceTerm[] }) {
+  // No terms (a roll saved without them), or a plain number: nothing to show.
+  if (terms.length === 0) return null;
   if (terms.length === 1 && terms.findIndex(({ type }) => type === 'dice') === -1) return null;
 
   return (

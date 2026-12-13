@@ -1,10 +1,57 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import getToolbar from './toolbar';
-import useNavigableList from '../../widgets/useNavigableList';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Activity, ChevronDown, Ellipsis, NotebookPen, WandSparkles } from 'lucide-react';
 import useAutoClosable from '../../widgets/useAutoClosable';
+import { iconProps } from '../../glyphs/iconProps';
+import HitPointsField from './HitPointsField';
+import { HpToolMenu } from './tool-menus/hp';
+import { ConditionsToolMenu } from './tool-menus/conditions';
+import { NotesToolMenu } from './tool-menus/notes';
+import { SpellcastingToolMenu } from './tool-menus/spellcasting';
+import { MoreToolMenu } from './tool-menus/more';
+import type { ToolMenuProps } from './toolbar';
 import type { Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
 
+type Menu = 'hp' | 'conditions' | 'notes' | 'spellcasting' | 'more';
+
+const MENUS: Record<Menu, (props: ToolMenuProps) => ReactNode> = {
+  hp: HpToolMenu,
+  conditions: ConditionsToolMenu,
+  notes: NotesToolMenu,
+  spellcasting: SpellcastingToolMenu,
+  more: MoreToolMenu,
+};
+
+/** The toolbar's controls in order: the roving tabindex moves between them. */
+const TOOLS = [
+  'damage',
+  'hp',
+  'heal',
+  'hp-menu',
+  'conditions',
+  'notes',
+  'spellcasting',
+  'more',
+] as const;
+type Tool = (typeof TOOLS)[number];
+const toolIndex = (tool: Tool) => TOOLS.indexOf(tool);
+
+/** Tabbing into the toolbar lands in the HP field. */
+const FIRST_TABBABLE = toolIndex('hp');
+
+type NavigationKey = 'arrowleft' | 'arrowright' | 'home' | 'end';
+
+function navigationKey(e: KeyboardEvent): NavigationKey | null {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return null;
+  const key = e.key.toLowerCase();
+  return ['arrowleft', 'arrowright', 'home', 'end'].includes(key) ? (key as NavigationKey) : null;
+}
+
+/**
+ * The creature toolbar, at the bottom of the card: the HP field (− · amount ·
+ * + · the HP menu) · Conditions · Notes · Spellcasting · More. Arrow keys,
+ * Home and End move between its controls; one menu at a time opens under it.
+ */
 export default function CreatureToolbar({
   creature,
   creatureManagement,
@@ -14,103 +61,164 @@ export default function CreatureToolbar({
   creatureManagement: CreatureManagement;
   active: boolean;
 }) {
+  const { id, name, selected, healthPoints, maxHealthPoints, temporaryHealthPoints, notes } =
+    creature;
   const [focused, setFocused] = useState(false);
-  const [selectedButton, setSelectedButton] = useState<number | null>(null);
+  const [openMenu, setOpenMenu] = useState<Menu | null>(null);
+  const [tabbable, setTabbable] = useState(FIRST_TABBABLE);
   const toolbarRef = useRef<HTMLDivElement>(null);
-  const { id, name } = creature;
-
-  const buttons = useMemo(() => getToolbar(), []);
-
-  const [focusedButton, setFocusedButton] = useNavigableList({
-    items: buttons,
-    parentRef: toolbarRef,
-    horizontal: true,
-  });
 
   const wrapperId = `toolbar-wrapper-${id}`;
+  const toolMenuId = `${id}-tool-menu`;
 
-  const toggleSelectedButton = (i: number) => {
-    if (selectedButton === i) {
-      setSelectedButton(null);
-    } else {
-      setSelectedButton(i);
-    }
-  };
+  const tools = () =>
+    Array.from(toolbarRef.current?.querySelectorAll<HTMLElement>('[data-tool]') ?? []);
+  const focusTool = (i: number) => tools()[i]?.focus();
 
-  const focusButton = (i: number | null) => {
-    if (i !== null) buttons[i].ref.current?.focus();
-  };
-
-  const closeToolMenu = () => setSelectedButton(null);
-
-  const onAutoClose = () => {
-    setFocused(false);
-    closeToolMenu();
-  };
-
-  const onEscapeToClose = (e: KeyboardEvent) => {
-    const targetIsNotesTool =
-      (e.target as Element).getAttribute('id') === `combobox-notes-wrapper-${id}`;
-    if (!targetIsNotesTool) {
-      setSelectedButton(null);
-      focusButton(focusedButton);
-    }
-  };
-
-  useEffect(() => {
-    if (focusedButton !== null) buttons[focusedButton].ref.current?.focus();
-  }, [buttons, focusedButton]);
+  const closeMenu = () => setOpenMenu(null);
+  const toggleMenu = (menu: Menu) => setOpenMenu((open) => (open === menu ? null : menu));
 
   useAutoClosable({
     closable: focused,
     wrapperId,
-    onClickToClose: onAutoClose,
-    onTabToClose: onAutoClose,
-    onEscapeToClose,
+    onClickToClose: () => {
+      setFocused(false);
+      closeMenu();
+    },
+    onTabToClose: () => {
+      setFocused(false);
+      closeMenu();
+    },
+    onEscapeToClose: (e) => {
+      const target = e.target as Element;
+      const inNotesCombobox = target.getAttribute('id') === `combobox-notes-wrapper-${id}`;
+      if (!inNotesCombobox) {
+        closeMenu();
+        focusTool(tabbable);
+      }
+    },
   });
 
-  const ToolMenu = selectedButton === null ? undefined : buttons[selectedButton]?.ToolMenu;
+  const onToolbarKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const key = navigationKey(e);
+    if (!key) return;
+    const focused = document.activeElement as HTMLElement | null;
+    // In the HP field, with something typed, the keys move the caret.
+    if (focused instanceof HTMLInputElement && focused.value) return;
+    const all = tools();
+    const current = focused ? all.indexOf(focused) : -1;
+    if (current < 0) return;
+    const last = all.length - 1;
+    const next = {
+      home: 0,
+      end: last,
+      arrowleft: current === 0 ? last : current - 1,
+      arrowright: current === last ? 0 : current + 1,
+    }[key];
+    e.preventDefault();
+    all[next]?.focus();
+  };
 
-  const toolbarWrapperClass = 'creature-toolbar-wrapper';
-  const toolbarWrapperClasses = focused
-    ? `${toolbarWrapperClass} ${toolbarWrapperClass}__focused`
-    : toolbarWrapperClass;
-  const toolbarClass = 'creature-toolbar';
+  const toolProps = (tool: Tool) => ({
+    'data-tool': tool,
+    tabIndex: toolIndex(tool) === tabbable ? 0 : -1,
+    onFocus: () => setTabbable(toolIndex(tool)),
+  });
 
-  const tabIndex = focusedButton === null ? 0 : focusedButton;
-  const toolMenuExpanded = !!ToolMenu;
-  const toolMenuDisplay = toolMenuExpanded ? 'block' : 'none';
-  const toolMenuId = `${id}-tool-menu`;
+  const disabled = selected ? 'true' : 'false';
+
+  const menuButton = (
+    menu: Menu,
+    tool: Tool,
+    label: string,
+    icon: ReactNode,
+    { showLabel = true, badge }: { showLabel?: boolean; badge?: ReactNode } = {},
+  ) => (
+    <button
+      type="button"
+      className={`creature-toolbar-button${showLabel ? '' : ' creature-toolbar-button__icon'}`}
+      {...toolProps(tool)}
+      id={`${toolMenuId}-${menu}`}
+      aria-label={showLabel ? undefined : label}
+      title={showLabel ? undefined : label}
+      aria-haspopup="true"
+      aria-controls={toolMenuId}
+      aria-expanded={openMenu === menu}
+      // A selected Creature is changed with the others selected. The HP menu's
+      // Down and Stabilize, and More, act on all of them.
+      aria-disabled={menu === 'more' || menu === 'hp' ? undefined : disabled}
+      onClick={() => {
+        if (selected && menu !== 'more' && menu !== 'hp') return;
+        toggleMenu(menu);
+      }}
+    >
+      {icon}
+      {showLabel && <span className="creature-toolbar-button--label">{label}</span>}
+      {badge}
+    </button>
+  );
+
+  const ToolMenu = openMenu ? MENUS[openMenu] : null;
 
   return (
-    <div className={toolbarWrapperClasses} onFocus={() => setFocused(true)} id={wrapperId}>
-      <div role="toolbar" aria-label={`${name} toolbar`} className={toolbarClass} ref={toolbarRef}>
-        {buttons.map((button, i) => {
-          const { Button, ref, key } = button;
-          return (
-            <Button
-              key={key(id)}
-              creature={creature}
-              active={active}
-              buttonRef={ref}
-              focused={selectedButton === i}
-              onFocus={() => setFocusedButton(i)}
-              onClick={() => toggleSelectedButton(i)}
-              tabIndex={i === tabIndex ? 0 : -1}
-              toolMenuId={toolMenuId}
-              toolMenuExpanded={selectedButton === i && toolMenuExpanded}
-              creatureManagement={creatureManagement}
-              closeToolMenu={closeToolMenu}
-            />
-          );
+    <div
+      className={`creature-toolbar-wrapper${focused ? ' creature-toolbar-wrapper__focused' : ''}`}
+      id={wrapperId}
+      onFocus={() => setFocused(true)}
+    >
+      <div
+        role="toolbar"
+        aria-label={`${name} toolbar`}
+        className="creature-toolbar"
+        ref={toolbarRef}
+        onKeyDown={onToolbarKeyDown}
+      >
+        <HitPointsField
+          name={name}
+          disabled={selected}
+          controlProps={(control) => toolProps(control)}
+          refuse={(change) => {
+            if (healthPoints === null || healthPoints === undefined) {
+              return 'Set Max HP in the HP menu first';
+            }
+            if (change === 'damage' && healthPoints <= 0 && !temporaryHealthPoints) {
+              return `${name} has no hit points left`;
+            }
+            if (change === 'heal' && healthPoints >= (maxHealthPoints ?? 0)) {
+              return `${name} is at full hit points`;
+            }
+            return null;
+          }}
+          apply={(change, amount) => {
+            if (change === 'damage') creatureManagement.damageCreature(id, amount);
+            else creatureManagement.healCreature(id, amount);
+          }}
+        >
+          {menuButton('hp', 'hp-menu', 'Hit point options', <ChevronDown {...iconProps} />, {
+            showLabel: false,
+          })}
+        </HitPointsField>
+        {menuButton('conditions', 'conditions', 'Conditions', <Activity {...iconProps} />)}
+        {menuButton('notes', 'notes', 'Notes', <NotebookPen {...iconProps} />, {
+          badge:
+            notes.length > 0 ? (
+              <span className="creature-toolbar-button--badge" title="Has notes" />
+            ) : undefined,
         })}
+        {menuButton(
+          'spellcasting',
+          'spellcasting',
+          'Spellcasting',
+          <WandSparkles {...iconProps} />,
+        )}
+        {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}
       </div>
-      {toolMenuExpanded && <div className="creature-toolbar-separator" />}
       <div
         role="menu"
         aria-label={`${name} tool menu`}
-        style={{ display: toolMenuDisplay }}
+        style={{ display: ToolMenu ? 'block' : 'none' }}
         id={toolMenuId}
+        className="creature-tool-menu"
       >
         {ToolMenu && (
           <ToolMenu
