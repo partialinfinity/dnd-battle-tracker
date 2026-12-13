@@ -1,12 +1,10 @@
 # [D&D Battle Tracker](https://dnd-battle-tracker.partial.workers.dev/)
 
-> This repository is a fork of [Paul-Ladyman/dnd-battle-tracker](https://github.com/Paul-Ladyman/dnd-battle-tracker), the original D&D Battle Tracker created by [Paul Ladyman](https://github.com/Paul-Ladyman). All credit for the application, its design and its features goes to him. This fork hosts the app on Cloudflare and modernises its tooling.
+> This repository is a fork of [Paul-Ladyman/dnd-battle-tracker](https://github.com/Paul-Ladyman/dnd-battle-tracker), the original D&D Battle Tracker created by [Paul Ladyman](https://github.com/Paul-Ladyman). All credit for the original application, its design and its features goes to him. This fork is maintained by partialinfinity. It hosts the app on Cloudflare, rebuilt sharing, and is giving the app a modern redesign.
 
 D&D Battle Tracker is an initiative and combat tracker tool for Dungeons & Dragons 5th Edition (D&D 5e). Track the initiative and status of all creatures involved in combat with this D&D combat tracker!
 
-[![Support the original author on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20the%20original%20author-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/R5R12KANF)
-
-Feature ideas and general feedback for the original author are welcome on [Ko-fi](https://ko-fi.com/paulbod). Bugs in this fork can be reported through its [GitHub issues](https://github.com/partialinfinity/dnd-battle-tracker/issues/new).
+Bug reports, feature ideas and general feedback are welcome through this fork's [GitHub issues](https://github.com/partialinfinity/dnd-battle-tracker/issues/new).
 
 ## Use
 
@@ -73,7 +71,7 @@ The D&D Battle Tracker simply aims to automate the process of tracking combat us
 * Allowing creatures to be killed/made unconscious and making it obvious to the DM that this has happened.
 * Creatures can be added to or removed from the list at any time, even after combat has started.
 * Save and load battles in case they continue into another session.
-* Share your battle with your players so they can see the initiative order and follow along. Requires internet access. Sharing used the original author's AWS services, so it doesn't work on this fork yet: it is being rebuilt on Cloudflare.
+* Share your battle with your players so they can see the initiative order and follow along. Requires internet access. Sharing runs through a relay on Cloudflare that stores nothing about the battle.
 
 ## License and Credits
 

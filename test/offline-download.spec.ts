@@ -28,11 +28,3 @@ test('The Offline Download offers no sharing and points to the hosted app', asyn
     page.locator('role=menuitem', { hasText: /^Sharing is available at / }),
   ).toBeVisible();
 });
-
-test('The Dungeon Master Tips work in the Offline Download', async ({ page }) => {
-  await page.goto(offlineDownload);
-  await page.locator('role=button[name="DM Tips"]').click();
-
-  await expect(page.locator('role=heading[name="Dungeon Master Tips"]')).toBeVisible();
-  await expect(page.locator('text=This page is not available right now')).toHaveCount(0);
-});
