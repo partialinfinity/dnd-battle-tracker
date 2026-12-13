@@ -1,4 +1,5 @@
 import { resetCreature } from './CreatureManager';
+import { clearControl, pruneControllers } from './ControlManager';
 import packageJson from '../../package.json';
 import type { Battle } from '../domain/types';
 import type { Secret } from '../sharing/secret';
@@ -31,20 +32,24 @@ export function resetBattle(state: Battle): Battle {
     battleId,
     battleSecret,
     sharing,
+    controllers,
   } = state;
   const lockedCreatures = creatures.filter((creature) => creature.locked);
   const creatureIdCount = lockedCreatures.length;
   const resetLockedCreatures = lockedCreatures.map((creature, id) => resetCreature(id, creature));
   const ariaAnnouncements = currentAriaAnnouncements.concat(['battle reset']);
-  return {
+  // Locked Creatures keep their Controllers; the rest go, and with them any
+  // Player who Controls nothing now.
+  return pruneControllers({
     ...newBattleState(),
     battleId,
     battleSecret,
     sharing,
+    controllers,
     creatureIdCount,
     creatures: resetLockedCreatures,
     ariaAnnouncements,
-  };
+  });
 }
 
 function announce(state: Battle, announcement: string) {
@@ -80,7 +85,7 @@ export function resumeSharing(state: Battle): Battle {
 
 export function stopSharing(state: Battle): Battle {
   return {
-    ...state,
+    ...clearControl(state),
     battleId: undefined,
     battleSecret: undefined,
     sharing: 'notShared',

@@ -10,9 +10,18 @@ import type { BattleKeyText } from './battleKey';
 import type { BattleId } from './battleId';
 import { inOrder } from './inOrder';
 import { sealHello } from './playerMessages';
+import { playerIdOf } from './playerIdentity';
+import type { PlayerId } from './playerIdentity';
+import { deriveViewKey, openView } from './controllerViews';
 import type { PlayerHello } from './playerMessages';
 import { RELAY_PARTY, RELAY_PREFIX, RELAY_PROTOCOL } from './protocol';
-import type { DungeonMasterMessage, RelayToPlayerMessage, SharedBattle } from './protocol';
+import type {
+  ControllerParts,
+  ControllerView,
+  DungeonMasterMessage,
+  RelayToPlayerMessage,
+  SharedBattle,
+} from './protocol';
 
 export type PlayerStatus =
   | 'connecting'
@@ -23,7 +32,14 @@ export type PlayerStatus =
   /** A message the Battle Key can't open: a wrong key, or tampering. */
   | 'unreadable';
 
-export type PlayerSessionState = { status: PlayerStatus; battle: SharedBattle | null };
+export type PlayerSessionState = {
+  status: PlayerStatus;
+  battle: SharedBattle | null;
+  /** What the Player sees of the Creatures they Control, or null if none. */
+  view: ControllerView | null;
+  /** They hold Control, but no part has opened yet: the Dungeon Master awaits their hello. */
+  viewAwaited: boolean;
+};
 
 export type PlayerOptions = {
   host: string;
@@ -55,7 +71,21 @@ export function connectPlayer({
   hello,
   onChange,
 }: PlayerOptions): PlayerSession {
-  let state: PlayerSessionState = { status: 'connecting', battle: null };
+  let state: PlayerSessionState = {
+    status: 'connecting',
+    battle: null,
+    view: null,
+    viewAwaited: false,
+  };
+  // Who this Player is, to find and open their own part.
+  let me: Promise<{ playerId: PlayerId; viewKey: CryptoKey }> | undefined;
+  const myself = () => {
+    me ??= (async () => {
+      const { playerKey } = hello();
+      return { playerId: await playerIdOf(playerKey), viewKey: await deriveViewKey(playerKey) };
+    })();
+    return me;
+  };
   let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
   // The Dungeon Master was away or Suspended, so hasn't heard the hello since
   // they came back: their first Battle after that brings it.
@@ -130,12 +160,26 @@ export function connectPlayer({
     return JSON.parse(text) as DungeonMasterMessage;
   }
 
-  function handle(message: DungeonMasterMessage | RelayToPlayerMessage | null) {
+  // A missing entry means Control has ended; null, or a part that doesn't
+  // open, keeps the last view (ADR 0004).
+  async function viewIn(
+    controllers: ControllerParts | undefined,
+  ): Promise<Pick<PlayerSessionState, 'view' | 'viewAwaited'>> {
+    const { playerId, viewKey } = await myself();
+    if (!controllers || !Object.hasOwn(controllers, playerId)) {
+      return { view: null, viewAwaited: false };
+    }
+    const part = controllers[playerId];
+    const view = (part ? await openView(viewKey, part) : null) ?? state.view;
+    return { view, viewAwaited: view === null };
+  }
+
+  async function handle(message: DungeonMasterMessage | RelayToPlayerMessage | null) {
     switch (message?.type) {
       case 'battle':
         if (helloDue) sayHello();
         helloDue = false;
-        update({ status: 'live', battle: message.battle });
+        update({ status: 'live', battle: message.battle, ...(await viewIn(message.controllers)) });
         break;
       case 'suspended':
         helloDue = true;
@@ -149,7 +193,8 @@ export function connectPlayer({
       case 'stopped':
         clearTimeout(giveUpTimer);
         socket.close();
-        update({ status: 'stopped' });
+        // Control ends with sharing: the part, hidden Creatures and all, goes too.
+        update({ status: 'stopped', view: null, viewAwaited: false });
         break;
       default:
     }

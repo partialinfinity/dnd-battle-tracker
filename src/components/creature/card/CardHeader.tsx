@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Drama, EyeOff, Lock, ScrollText, Shield } from 'lucide-react';
 import CreatureHeader from '../CreatureHeader';
 import StatChip from './StatChip';
+import ControllerPill from './ControllerPill';
 import InitiativeField from './InitiativeField';
 import TieControls, { type TiePosition } from './TieControls';
 import { initiativeFieldId } from '../../page/initiativeFocus';
@@ -41,7 +42,8 @@ function StatBlockLink({ name, statBlock }: { name: string; statBlock?: string |
 
 /**
  * The card's header row: select checkbox · name, with Hidden from Players and
- * Locked markers · stat-block link · AC and Init chips, edited in place.
+ * Locked markers · stat-block link · Controller pill, while shared · AC and
+ * Init chips, edited in place.
  */
 export default function CardHeader({
   creature,
@@ -123,6 +125,7 @@ export default function CardHeader({
           </span>
         )}
         {dmCreature && <StatBlockLink name={name} statBlock={dmCreature.statBlock} />}
+        {dmCreature && <ControllerPill creature={dmCreature} />}
         {dmCreature?.alias && (
           <p className="card-alias">
             <Drama {...markerIcon} size={14} />

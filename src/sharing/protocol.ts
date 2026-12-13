@@ -3,6 +3,10 @@
 // and the relay forwards it without keeping it.
 
 import type { BattleId } from './battleId';
+import type { SpellSlots, Spells } from '../domain/types';
+
+/** A Player ID: the Player key's SHA-256, in base64url. */
+export type PlayerId = string;
 
 type Condition = { text: string; appliedAtRound: number; appliedAtSeconds: number };
 type Note = Condition & { id: number };
@@ -33,11 +37,51 @@ export type SharedBattle = {
 };
 
 /**
+ * A Creature as its Controller sees it: whole, hidden or not, with its hit
+ * points either way. Its name is the Alias when it has one, never the name
+ * behind it.
+ */
+export type ControlledCreature = {
+  id: number;
+  name: string;
+  initiative?: number | null;
+  initiativeTieBreaker?: number | null;
+  healthPoints?: number | null;
+  maxHealthPoints?: number | null;
+  temporaryHealthPoints?: number | null;
+  armorClass?: number | null;
+  alive: boolean;
+  conditions: Condition[];
+  notes: Note[];
+  totalSpellSlots?: SpellSlots | null;
+  usedSpellSlots?: SpellSlots | null;
+  spells?: Spells;
+  shownToPlayers: boolean;
+  hitPointsShownToPlayers: boolean;
+};
+
+/** What one Controller sees beyond the Shared Battle (ADR 0004). */
+export type ControllerView = {
+  creatures: ControlledCreature[];
+  /** The real turn, while one of their Creatures Hidden from Players has it. */
+  turn?: { round: number; activeCreatureId: number };
+};
+
+/**
+ * Each Controller's part, by Player ID: their ControllerView sealed under a
+ * key derived from their Player key (controllerViews.ts), in base64url. Null
+ * while their Player key isn't known.
+ */
+export type ControllerParts = Record<PlayerId, string | null>;
+
+/**
  * Dungeon Master to Players, through the relay. Sent as a binary frame sealed
  * with the Battle Key (battleKey.ts): the relay forwards the bytes it can't read.
  */
 export type DungeonMasterMessage =
-  { type: 'battle'; battle: SharedBattle } | { type: 'suspended' } | { type: 'stopped' };
+  | { type: 'battle'; battle: SharedBattle; controllers?: ControllerParts }
+  | { type: 'suspended' }
+  | { type: 'stopped' };
 
 /** Relay to Dungeon Master, as JSON text. It holds nothing about the Battle. */
 export type RelayToDungeonMasterMessage =

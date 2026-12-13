@@ -1,4 +1,4 @@
-import { MAX_ROSTER_PLAYERS, heardFrom, playerLabels } from './roster';
+import { MAX_ROSTER_PLAYERS, heardFrom, playerLabels, rosterView } from './roster';
 import type { Roster } from './roster';
 
 const hello = (playerId: string, displayName = '') => ({ playerId, displayName });
@@ -27,9 +27,41 @@ describe('The roster', () => {
     expect(roster[49].playerId).toBe(`p${MAX_ROSTER_PLAYERS}`);
   });
 
+  it('never drops a Controller to keep within 50, nor counts them', () => {
+    const controllers = new Set(['c0', 'c1']);
+    let roster: Roster = [hello('c0'), hello('c1')];
+    for (let i = 0; i <= MAX_ROSTER_PLAYERS; i += 1) {
+      roster = heardFrom(roster, hello(`p${i}`), (id) => controllers.has(id));
+    }
+    expect(roster).toHaveLength(52);
+    expect(roster.slice(0, 3).map(({ playerId }) => playerId)).toEqual(['c0', 'c1', 'p1']);
+  });
+
   it('is unchanged by a hello that changes nothing', () => {
     const roster: Roster = [hello('a', 'Alice')];
     expect(heardFrom(roster, hello('a', 'Alice'))).toBe(roster);
+  });
+});
+
+describe('The roster the Dungeon Master sees', () => {
+  const saved = (displayName: string) => ({ displayName, highWaterMark: 0 });
+
+  it('puts Controllers first, then the rest, each in order of first hello', () => {
+    const heard = [hello('a', 'Ann'), hello('b', 'Bea'), hello('c', 'Cy')];
+    const view = rosterView(heard, { c: saved('Cy'), a: saved('Ann') });
+    expect(view.map(({ playerId, controller }) => [playerId, controller])).toEqual([
+      ['a', true],
+      ['c', true],
+      ['b', false],
+    ]);
+  });
+
+  it('keeps saved Controllers not heard from since reload, marked so, by their saved name', () => {
+    const view = rosterView([hello('b', 'Bea')], { z: saved('Zed') });
+    expect(view).toEqual([
+      { playerId: 'z', displayName: 'Zed', controller: true, heard: false },
+      { playerId: 'b', displayName: 'Bea', controller: false, heard: true },
+    ]);
   });
 });
 

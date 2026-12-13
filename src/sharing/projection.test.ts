@@ -1,4 +1,4 @@
-import { projectSharedBattle } from './projection';
+import { projectControllerViews, projectSharedBattle } from './projection';
 
 type TestCreature = Parameters<typeof projectSharedBattle>[0]['creatures'][number];
 
@@ -20,9 +20,9 @@ function creature(id: number, name: string, overrides: Record<string, unknown> =
     shownToPlayers: true,
     hitPointsShownToPlayers: true,
     statBlock: 'https://www.dndbeyond.com/monsters/goblin',
-    totalSpellSlots: { 1: 2 },
-    usedSpellSlots: { 1: 1 },
-    spells: { 'magic missile': { total: 1, used: 0 } },
+    totalSpellSlots: { '1st': 2 },
+    usedSpellSlots: { '1st': 1 },
+    spells: { magicmissile: { label: 'Magic Missile', total: 1, used: 0 } },
     selected: true,
     ...overrides,
   } as TestCreature;
@@ -152,5 +152,81 @@ describe('Alias', () => {
   it('sends the name when the Alias is empty', () => {
     const shared = projectSharedBattle(battle([creature(0, 'Ghost', { alias: null })]));
     expect(shared.creatures[0].name).toBe('Ghost');
+  });
+});
+
+describe("A Controller's view", () => {
+  const controlled = (id: number, name: string, overrides: Record<string, unknown> = {}) =>
+    creature(id, name, { controllerId: 'alice-id', ...overrides });
+
+  it('holds each Creature the Player Controls whole, and no one else', () => {
+    const views = projectControllerViews(
+      battle([
+        controlled(0, 'Owl'),
+        creature(1, 'Goblin'),
+        controlled(2, 'Wolf', { controllerId: 'bob-id' }),
+      ]),
+    );
+    expect(Object.keys(views)).toEqual(['alice-id', 'bob-id']);
+    expect(views['alice-id'].creatures).toEqual([
+      {
+        id: 0,
+        name: 'Owl',
+        initiative: 20,
+        initiativeTieBreaker: null,
+        healthPoints: 7,
+        maxHealthPoints: 10,
+        temporaryHealthPoints: 2,
+        armorClass: 15,
+        alive: true,
+        conditions: [{ text: 'Prone', appliedAtRound: 1, appliedAtSeconds: 0 }],
+        notes: [{ text: 'Shouts', appliedAtRound: 1, appliedAtSeconds: 0, id: 0 }],
+        totalSpellSlots: { '1st': 2 },
+        usedSpellSlots: { '1st': 1 },
+        spells: { magicmissile: { label: 'Magic Missile', total: 1, used: 0 } },
+        shownToPlayers: true,
+        hitPointsShownToPlayers: true,
+      },
+    ]);
+  });
+
+  it('includes hidden Creatures, and hit points not Shown to Players', () => {
+    const views = projectControllerViews(
+      battle([controlled(0, 'Owl', { shownToPlayers: false, hitPointsShownToPlayers: false })]),
+    );
+    expect(views['alice-id'].creatures[0]).toEqual(
+      expect.objectContaining({
+        shownToPlayers: false,
+        hitPointsShownToPlayers: false,
+        healthPoints: 7,
+        temporaryHealthPoints: 2,
+      }),
+    );
+  });
+
+  it('names a Creature by its Alias, never the name behind it', () => {
+    const views = projectControllerViews(battle([controlled(0, 'Ghost', { alias: 'Shape' })]));
+    expect(views['alice-id'].creatures[0].name).toBe('Shape');
+    expect(JSON.stringify(views)).not.toContain('Ghost');
+  });
+
+  it('carries the real turn while one of their hidden Creatures has it', () => {
+    const creatures = [creature(0, 'Wellby'), controlled(1, 'Owl', { shownToPlayers: false })];
+    expect(projectControllerViews(battle(creatures, 2, 1))['alice-id'].turn).toEqual({
+      round: 2,
+      activeCreatureId: 1,
+    });
+  });
+
+  it('carries no turn otherwise', () => {
+    const creatures = [controlled(0, 'Wolf'), controlled(1, 'Owl', { shownToPlayers: false })];
+    expect(projectControllerViews(battle(creatures, 2, 0))['alice-id']).not.toHaveProperty('turn');
+    expect(projectControllerViews(battle(creatures, 0, null))['alice-id']).not.toHaveProperty(
+      'turn',
+    );
+  });
+
+  it('is absent for a Battle no one Controls any of', () => {
+    expect(projectControllerViews(battle([creature(0, 'Goblin')]))).toEqual({});
   });
 });

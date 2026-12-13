@@ -11,7 +11,9 @@ import { deriveBattleKey, sealMessage } from './battleKey';
 import { inOrder } from './inOrder';
 import { openPlayerFrame } from './playerMessages';
 import type { OpenedPlayerFrame } from './playerMessages';
-import { projectSharedBattle } from './projection';
+import { projectControllerViews, projectSharedBattle } from './projection';
+import { deriveViewKey, sealView } from './controllerViews';
+import type { PlayerId } from './playerIdentity';
 import type { Battle } from './projection';
 import {
   LIMITS,
@@ -20,7 +22,18 @@ import {
   RELAY_PREFIX,
   RELAY_PROTOCOL,
 } from './protocol';
-import type { DungeonMasterMessage, RelayToDungeonMasterMessage, SharedBattle } from './protocol';
+import type {
+  ControllerParts,
+  ControllerView,
+  DungeonMasterMessage,
+  RelayToDungeonMasterMessage,
+  SharedBattle,
+} from './protocol';
+
+/** A message waiting to be sealed: a battle still holds each Controller's view in the clear. */
+type Outgoing =
+  | { type: 'battle'; battle: SharedBattle; views: Record<PlayerId, ControllerView> }
+  | Exclude<DungeonMasterMessage, { type: 'battle' }>;
 
 export type DungeonMasterStatus =
   | 'connecting'
@@ -71,9 +84,9 @@ export function connectDungeonMaster({
   onStatus,
   onPlayerFrame = () => {},
 }: DungeonMasterOptions): DungeonMasterConnection {
-  let latest: SharedBattle | null = null;
+  let latest: Outgoing | null = null;
   let latestJson = '';
-  let pending: DungeonMasterMessage | null = null;
+  let pending: Outgoing | null = null;
   let lastSentAt = -Infinity;
   // A message is being sealed or waiting its turn: newer ones wait in pending.
   let onItsWay = false;
@@ -86,6 +99,9 @@ export function connectDungeonMaster({
   const sending = inOrder();
   // Players' frames are handled in the order they arrived.
   const hearing = inOrder();
+  // Each Controller's view key, from their Player key, learned from their
+  // hello: held in memory only, never saved (ADR 0004).
+  const viewKeys = new Map<PlayerId, { playerKey: string; viewKey: Promise<CryptoKey> }>();
 
   const socket = new PartySocket({
     host,
@@ -110,9 +126,9 @@ export function connectDungeonMaster({
   // it, and no sooner than the rate allows after the last one went. Sealing
   // takes longer for some messages than others, so the rate counts from each
   // send. The size limit is the relay's, so it is the ciphertext's.
-  async function sendNow(message: DungeonMasterMessage): Promise<void> {
+  async function sendNow(message: Outgoing): Promise<void> {
     onItsWay = true;
-    const sealed = key.then((battleKey) => sealMessage(battleKey, JSON.stringify(message)));
+    const sealed = seal(message);
     await sending(async () => {
       const bytes = await sealed;
       if (bytes.byteLength > LIMITS.maxMessageBytes) {
@@ -129,6 +145,27 @@ export function connectDungeonMaster({
     if (!closed && !sendTimer) flush();
   }
 
+  // Every part is sealed afresh with each battle message: null for a
+  // Controller whose Player key isn't known yet.
+  async function sealParts(views: Record<PlayerId, ControllerView>): Promise<ControllerParts> {
+    const parts = await Promise.all(
+      Object.entries(views).map(async ([playerId, view]) => {
+        const known = viewKeys.get(playerId);
+        return [playerId, known ? await sealView(await known.viewKey, view) : null] as const;
+      }),
+    );
+    return Object.fromEntries(parts);
+  }
+
+  async function seal(message: Outgoing): Promise<Uint8Array<ArrayBuffer>> {
+    const battleKey = await key;
+    const sent: DungeonMasterMessage =
+      message.type === 'battle'
+        ? { type: 'battle', battle: message.battle, controllers: await sealParts(message.views) }
+        : message;
+    return sealMessage(battleKey, JSON.stringify(sent));
+  }
+
   function flush() {
     sendTimer = undefined;
     if (!pending || onItsWay || !isOpen()) return;
@@ -142,7 +179,7 @@ export function connectDungeonMaster({
   }
 
   // The newest message replaces any not yet sent: every update is whole.
-  function queue(message: DungeonMasterMessage) {
+  function queue(message: Outgoing) {
     pending = message;
     if (!sendTimer) flush();
   }
@@ -175,7 +212,7 @@ export function connectDungeonMaster({
   });
 
   function hearRelay(message: RelayToDungeonMasterMessage) {
-    if (message.type === 'snapshot-request' && latest) queue({ type: 'battle', battle: latest });
+    if (message.type === 'snapshot-request' && latest) queue(latest);
     if (message.type === 'moved') {
       close();
       onStatus('moved');
@@ -185,7 +222,16 @@ export function connectDungeonMaster({
   // A Player's frame that doesn't open is dropped without a word.
   async function hearPlayer(bytes: Uint8Array) {
     const frame = await openPlayerFrame(await key, bytes);
-    if (frame && !closed) onPlayerFrame(frame);
+    if (!frame || closed) return;
+    if (frame.type === 'hello') learnKey(frame);
+    onPlayerFrame(frame);
+  }
+
+  // A Controller's part goes out sealed as soon as their key is known.
+  function learnKey({ playerId, playerKey }: OpenedPlayerFrame) {
+    if (viewKeys.get(playerId)?.playerKey === playerKey) return;
+    viewKeys.set(playerId, { playerKey, viewKey: deriveViewKey(playerKey) });
+    if (latest?.type === 'battle' && Object.hasOwn(latest.views, playerId)) queue(latest);
   }
 
   // Text is the relay's; binary, a Player's (ADR 0004).
@@ -206,7 +252,7 @@ export function connectDungeonMaster({
   }
 
   // Send one last message as soon as the rate allows, then disconnect.
-  async function finish(message: DungeonMasterMessage) {
+  async function finish(message: Outgoing) {
     if (closed) return;
     pending = null;
     clearTimeout(sendTimer);
@@ -220,11 +266,12 @@ export function connectDungeonMaster({
     publish(battle) {
       if (closed) return;
       const shared = projectSharedBattle({ ...battle, battleId });
-      const json = JSON.stringify(shared);
+      const views = projectControllerViews(battle);
+      const json = JSON.stringify([shared, views]);
       if (json === latestJson) return;
-      latest = shared;
+      latest = { type: 'battle', battle: shared, views };
       latestJson = json;
-      queue({ type: 'battle', battle: shared });
+      queue(latest);
     },
     suspend: () => finish({ type: 'suspended' }),
     stop: () => finish({ type: 'stopped' }),

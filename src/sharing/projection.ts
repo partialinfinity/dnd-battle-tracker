@@ -1,14 +1,18 @@
-// The Shared Battle a Battle is published as. It runs on the Dungeon Master's
-// device, so hidden Creatures and Dungeon Master-only fields never leave it.
+// The Shared Battle a Battle is published as, and each Controller's view. It
+// runs on the Dungeon Master's device, so hidden Creatures leave it only for
+// their own Controller, and Dungeon Master-only fields never leave it.
 
+import type { PlayerId } from './playerIdentity';
 import type { BattleId } from './battleId';
-import type { SharedBattle, SharedCreature } from './protocol';
+import type { ControlledCreature, ControllerView, SharedBattle, SharedCreature } from './protocol';
 
 // An Alias is what Players see in place of the name: the name stays here.
-type Creature = Omit<SharedCreature, 'shownToPlayers'> & {
-  shownToPlayers?: boolean;
-  alias?: string | null;
-};
+type Creature = Omit<SharedCreature, 'shownToPlayers'> &
+  Pick<ControlledCreature, 'armorClass' | 'totalSpellSlots' | 'usedSpellSlots' | 'spells'> & {
+    shownToPlayers?: boolean;
+    alias?: string | null;
+    controllerId?: string | null;
+  };
 
 export type Battle = {
   battleId?: BattleId;
@@ -79,4 +83,63 @@ export function projectSharedBattle(battle: Battle): SharedBattle {
     creatures: battle.creatures.filter(({ shownToPlayers }) => shownToPlayers).map(projectCreature),
     activeCreatureId,
   };
+}
+
+// Listed field by field, so nothing the Dungeon Master alone sees (the name
+// behind an Alias, the stat block, initiative rolls, Locked, selection) can
+// slip into a part.
+function controlledCreature(creature: Creature): ControlledCreature {
+  const {
+    id,
+    name,
+    alias,
+    initiative,
+    initiativeTieBreaker,
+    healthPoints,
+    maxHealthPoints,
+    temporaryHealthPoints,
+    armorClass,
+    alive,
+    conditions,
+    notes,
+    totalSpellSlots,
+    usedSpellSlots,
+    spells,
+    shownToPlayers,
+    hitPointsShownToPlayers,
+  } = creature;
+  return {
+    id,
+    name: alias || name,
+    initiative,
+    initiativeTieBreaker,
+    healthPoints,
+    maxHealthPoints,
+    temporaryHealthPoints,
+    armorClass,
+    alive,
+    conditions,
+    notes,
+    totalSpellSlots,
+    usedSpellSlots,
+    spells,
+    shownToPlayers: !!shownToPlayers,
+    hitPointsShownToPlayers,
+  };
+}
+
+/** Each Controller's view, by Player ID: only Players who Control a Creature. */
+export function projectControllerViews(battle: Battle): Record<PlayerId, ControllerView> {
+  const { creatures, round, activeCreature } = battle;
+  const views: Record<PlayerId, ControllerView> = {};
+  for (const creature of creatures) {
+    if (!creature.controllerId) continue;
+    views[creature.controllerId] ??= { creatures: [] };
+    views[creature.controllerId].creatures.push(controlledCreature(creature));
+  }
+  const active = round > 0 && activeCreature != null ? creatures[activeCreature] : undefined;
+  if (active?.controllerId && !active.shownToPlayers) {
+    views[active.controllerId].turn = { round, activeCreatureId: active.id };
+  }
+  return views;
 }

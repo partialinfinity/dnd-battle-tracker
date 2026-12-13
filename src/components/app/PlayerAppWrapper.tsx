@@ -15,6 +15,8 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
   const [session, setSession] = useState<PlayerSessionState>({
     status: 'connecting',
     battle: null,
+    view: null,
+    viewAwaited: false,
   });
   const connection = useRef<PlayerSession | null>(null);
   const join = link.kind === 'join' ? link : null;
@@ -60,6 +62,8 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
       link={join && shareLink(window.location.href, join.battleId, join.battleKey).href}
       status={link.kind === 'join' ? session.status : link.kind}
       battle={session.battle}
+      view={session.view}
+      viewAwaited={session.viewAwaited}
       onRetry={join ? () => connection.current?.retry() : null}
       player={identity && { displayName: identity.displayName, onChooseName: chooseDisplayName }}
     />

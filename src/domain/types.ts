@@ -59,6 +59,18 @@ export type Creature = {
   usedSpellSlots?: SpellSlots | null;
   spells?: Spells;
   selected?: boolean;
+  /** The Player ID of the Player who Controls it, if any (ADR 0004). */
+  controllerId?: string | null;
+};
+
+/**
+ * A Player who Controls at least one Creature, as the Battle saves them. Their
+ * Player key is never saved: it comes back in their next hello (ADR 0004).
+ */
+export type SavedController = {
+  displayName: string;
+  /** The highest counter heard from them: anything at or below it is a replay. */
+  highWaterMark: number;
 };
 
 /** A Condition as the creature list shows it: a Player's has no link or id. */
@@ -97,6 +109,8 @@ export type Battle = {
   battleId?: string;
   battleSecret?: Secret;
   sharing: SharingState;
+  /** Saved Controllers by Player ID: only Players who Control a Creature. */
+  controllers?: Record<string, SavedController>;
   battleTrackerVersion: string;
   loaded?: boolean;
   autoSaveError?: boolean;

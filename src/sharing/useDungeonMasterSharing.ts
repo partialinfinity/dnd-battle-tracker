@@ -10,8 +10,10 @@ import type { DungeonMasterConnection, DungeonMasterStatus } from './dungeonMast
 import { startSharing, suspendSharing, resumeSharing, stopSharing } from '../state/BattleManager';
 import { addError } from '../state/ErrorManager';
 import { relayAddress } from './relayAddress';
-import { heardFrom } from './roster';
+import { heardFrom, rosterView } from './roster';
 import type { Roster } from './roster';
+import type { PlayerId } from './playerIdentity';
+import { grantControl, rememberHello, revokeControl } from '../state/ControlManager';
 import type { OpenedPlayerFrame } from './playerMessages';
 import type { Battle } from '../domain/types';
 
@@ -37,6 +39,8 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
   const [roster, setRoster] = useState<Roster>([]);
   const session = useRef<DungeonMasterConnection | null>(null);
   const latest = useRef(battle);
+  // The counter in each Player's latest hello, in memory, to start a Controller's mark.
+  const counters = useRef(new Map<PlayerId, number>());
   const { battleId, battleSecret, sharing } = battle;
   const [derivedKey, setDerivedKey] = useState<{ secret: string; key: BattleKeyText } | null>(null);
   // The share link's Battle Key, for this secret only: null until derived.
@@ -78,7 +82,11 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
             if (next === 'moved') setBattle(suspendSharing);
           },
           onPlayerFrame: (frame: OpenedPlayerFrame) => {
-            setRoster((prev) => heardFrom(prev, frame));
+            counters.current.set(frame.playerId, frame.counter);
+            const isController = (playerId: string) =>
+              Object.hasOwn(latest.current.controllers ?? {}, playerId);
+            setRoster((prev) => heardFrom(prev, frame, isController));
+            setBattle((prev) => rememberHello(prev, frame));
           },
         });
         session.current = current;
@@ -152,11 +160,36 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     setNotice(null);
     // A new Battle ID means new Player identities.
     setRoster([]);
+    counters.current.clear();
     setBattle(stopSharing);
   }, [setBattle]);
 
+  const { controllers } = battle;
+  const players = useMemo(() => rosterView(roster, controllers), [roster, controllers]);
+
+  const grant = useCallback(
+    (creatureId: number, playerId: string) => {
+      const player = players.find((entry) => entry.playerId === playerId);
+      if (!player) return;
+      const { displayName } = player;
+      setBattle((prev) =>
+        grantControl(prev, creatureId, {
+          playerId,
+          displayName,
+          highWaterMark: counters.current.get(playerId) ?? 0,
+        }),
+      );
+    },
+    [players, setBattle],
+  );
+
+  const revoke = useCallback(
+    (creatureId: number) => setBattle((prev) => revokeControl(prev, creatureId)),
+    [setBattle],
+  );
+
   return useMemo(
-    () => ({ notice, battleKey, roster, start, suspend, resume, stop }),
-    [notice, battleKey, roster, start, suspend, resume, stop],
+    () => ({ notice, battleKey, players, grant, revoke, start, suspend, resume, stop }),
+    [notice, battleKey, players, grant, revoke, start, suspend, resume, stop],
   );
 }

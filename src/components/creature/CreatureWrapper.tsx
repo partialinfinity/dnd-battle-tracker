@@ -1,4 +1,4 @@
-import { Component } from 'react';
+import { Component, type ReactNode } from 'react';
 import CollapsedCreature from './CollapsedCreature';
 import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
@@ -36,6 +36,8 @@ type Props = {
   current?: boolean;
   tie?: TiePosition | null;
   onInitiativeEntered?: () => void;
+  /** Across the top of the card: a Controller's Yours ribbon. */
+  ribbon?: ReactNode;
 } & CreatureListProps;
 
 type State = { expanded: boolean };
@@ -144,6 +146,7 @@ class CreatureWrapper extends Component<Props, State> {
       current,
       tie,
       onInitiativeEntered,
+      ribbon,
     } = this.props;
 
     const {
@@ -194,6 +197,7 @@ class CreatureWrapper extends Component<Props, State> {
         data-creature-id={id}
         data-health={health}
       >
+        {ribbon}
         <CardHeader
           creature={creature}
           active={active}

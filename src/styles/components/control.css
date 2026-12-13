@@ -1,6 +1,7 @@
 /*
- * Control (ADR 0004): the Players button and panel beside Share, the
- * Player's Join dialog and name pill.
+ * Control (ADR 0004): the Players button and panel beside Share, a card's
+ * Controller pill and its picker, the Player's Join dialog and name pill, and
+ * a Controller's own card: its ribbon, and the notice when Control changes.
  */
 
 @layer components {
@@ -93,6 +94,217 @@
     gap: var(--space-2);
   }
 
+  /* ---------- Controllers in the Players panel ---------- */
+  .players--head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .players--name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .players--meta {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .players--link {
+    width: auto;
+    margin-left: auto;
+    padding: 0 var(--space-1);
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  .players--chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .players--chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 0 0 var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+    font-size: var(--font-size-sm);
+  }
+
+  .players--revoke {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+  }
+
+  .players--checklist {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .players--check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+  }
+
+  .players--check input {
+    width: auto;
+  }
+
+  /* ---------- A card's Controller pill ---------- */
+  .controller-pill {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+  }
+
+  .controller-pill--button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: auto;
+    min-height: 28px;
+    padding: 0 var(--space-2);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .controller-pill--button__held {
+    border-style: solid;
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .controller-pill--name {
+    overflow: hidden;
+    max-width: 12ch;
+    text-overflow: ellipsis;
+  }
+
+  /* The card with an open picker sits above the cards after it. */
+  .creature-scroll-effect:has(.controller-pill--popover) {
+    z-index: 2;
+  }
+
+  .controller-pill--popover {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    z-index: 5;
+    width: max-content;
+    min-width: 220px;
+    max-width: min(320px, 90vw);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-2);
+  }
+
+  .controller-pill--heading {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+  }
+
+  .controller-pill--option {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 32px;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: none;
+    text-align: left;
+  }
+
+  .controller-pill--option[aria-checked='true'] {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+
+  .controller-pill--option-name {
+    font-weight: 600;
+  }
+
+  .controller-pill--option-status {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /* ---------- A Controller's own card ---------- */
+  .control-ribbon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    /* Edge to edge across the top of the card. */
+    margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--space-2);
+    padding: 3px var(--pad);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+  }
+
+  .control-ribbon--yours,
+  .control-ribbon--tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .control-ribbon--tag {
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .control-notice {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 var(--space-3);
+    font-weight: 600;
+    text-align: center;
+  }
+
   @media only screen and (max-width: 620px) {
     .players--word {
       display: none;
@@ -104,11 +316,16 @@
     }
 
     .name-pill--button {
+      flex: none;
+      justify-content: center;
+      min-width: 40px;
       padding: 0 var(--space-2);
     }
 
-    .name-pill--name {
-      max-width: 8ch;
+    /* The header has no room for a name on a phone: the icon stands for it. */
+    .name-pill--name,
+    .name-pill--name + svg {
+      display: none;
     }
 
     .join-dialog {
