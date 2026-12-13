@@ -1,5 +1,4 @@
 import ComboboxList from '../../form/ComboboxList';
-import Switch from '../../form/Switch';
 import Rollable, { type RollableHandle } from '../../form/Rollable';
 import type { MonsterStats } from '../../../client/dnd5eapi';
 
@@ -19,37 +18,32 @@ export default function HitPoints({
   creatureStats,
   inputRef,
   error,
-  rollEachHp,
-  toggleRollEachHp,
 }: {
   hp: string | number;
   setHp: (hp: string | number) => void;
   creatureStats: MonsterStats | null;
   inputRef: React.Ref<RollableHandle>;
   error: string;
-  rollEachHp: boolean;
-  toggleRollEachHp: () => void;
 }) {
   return (
-    <div className="create-creature-form--item__number create-creature-form--rollable">
-      <Rollable
-        value={hp}
-        setValue={setHp}
-        Component={ComboboxList}
-        ref={inputRef}
-        min="1"
-        error={error}
-        list={getHpOptions(creatureStats)}
-        id="create-creature-form-hp"
-        dropdownId="create-creature-form-hp-dropdown"
-        dropdownLabel="Select HP option"
-        label="HP (optional)"
-        listAriaLabel="Creature HP options"
-        inputAriaLabel="create creature form. Hit points (optional)"
-        inputAriaLabelItemSelected="create creature form. Hit points (optional)"
-        resetOnSubmit={false}
-      />
-      <Switch label="Roll HP for each" checked={rollEachHp} onChange={toggleRollEachHp} />
-    </div>
+    <Rollable
+      value={hp}
+      setValue={setHp}
+      Component={ComboboxList}
+      ref={inputRef}
+      min="1"
+      error={error}
+      list={getHpOptions(creatureStats)}
+      id="create-creature-form-hp"
+      dropdownId="create-creature-form-hp-dropdown"
+      dropdownLabel="Select HP option"
+      label="HP"
+      placeholder="2d6"
+      customClasses="create-creature-form--field create-creature-form--field__dice"
+      listAriaLabel="Creature HP options"
+      inputAriaLabel="create creature form. HP (optional)"
+      inputAriaLabelItemSelected="create creature form. HP (optional)"
+      resetOnSubmit={false}
+    />
   );
 }

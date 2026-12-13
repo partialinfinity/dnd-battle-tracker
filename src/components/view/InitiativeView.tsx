@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import Footer from '../page/footer/Footer';
 import { addCreature } from '../../state/CreatureListManager';
-import CreateCreatureForm from '../page/create-creature-form/CreateCreatureForm';
+import AddCreature from '../page/create-creature-form/AddCreature';
 import Creatures, { type CreaturesHandle } from '../page/Creatures';
 import type { Creature } from '../../domain/types';
 import type { TurnPosition } from '../../state/turnPositions';
@@ -34,10 +35,12 @@ export default function InitiativeView({
   selectedCreatureCount: number;
   rollTheRest: () => void;
 }) {
+  // Cards there when the page loads are shown at once; new ones grow in.
+  const [shownAtLoad] = useState(() => new Set(creatures.map(({ id }) => id)));
   return (
     <>
       <main className="main">
-        <CreateCreatureForm createCreature={updateBattle(addCreature)} />
+        <AddCreature round={round} createCreature={updateBattle(addCreature)} />
         {creatures.length === 0 && <Welcome />}
         {creatures.length > 0 && round === 0 && (
           <InitiativeStrip
@@ -63,6 +66,7 @@ export default function InitiativeView({
             secondsElapsed={secondsElapsed}
             creatureManagement={creatureManagement}
             selectedCreatureCount={selectedCreatureCount}
+            shownAtLoad={shownAtLoad}
           />
         )}
       </main>

@@ -1,0 +1,85 @@
+/*
+ * A phone's bottom sheet (widgets/Sheet): it rises over a scrim in 280ms and
+ * drops in 150ms. The Share popover and the Add Creature sheet use it. Wider
+ * than a phone, the sheet is whatever its own class makes it.
+ */
+
+@layer components {
+  .sheet-scrim {
+    display: none;
+  }
+
+  @media only screen and (max-width: 620px) {
+    .sheet-scrim {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      background-color: var(--scrim);
+      animation: motion-fade var(--duration-slow) var(--ease-enter) both;
+    }
+
+    .sheet-scrim__leaving {
+      animation: sheet-fade-out var(--duration-exit) var(--ease-exit) both;
+    }
+
+    .sheet {
+      box-sizing: border-box;
+      position: fixed;
+      top: auto;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 5;
+      width: 100%;
+      max-width: none;
+      max-height: calc(100dvh - var(--space-5));
+      overflow-y: auto;
+      padding: var(--space-4);
+      padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0;
+      background-color: var(--surface);
+      box-shadow: var(--shadow-2);
+      color: var(--text);
+      text-align: left;
+      animation: sheet-rise var(--duration-slow) var(--ease-enter) both;
+    }
+
+    .sheet.sheet__leaving {
+      animation: sheet-drop var(--duration-exit) var(--ease-exit) both;
+    }
+  }
+
+  @keyframes sheet-rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes sheet-drop {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes sheet-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Reduced motion: the sheet and scrim fade over 120ms. */
+  @media (prefers-reduced-motion: reduce) {
+    .sheet,
+    .sheet-scrim {
+      animation: motion-fade var(--duration-fast) linear both;
+    }
+
+    .sheet.sheet__leaving,
+    .sheet-scrim.sheet-scrim__leaving {
+      animation: sheet-fade-out var(--duration-fast) linear both;
+    }
+  }
+}

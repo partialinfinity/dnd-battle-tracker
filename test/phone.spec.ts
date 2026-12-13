@@ -5,10 +5,15 @@ import { test, expect } from './external-requests';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
+// On a phone, + Add Creature opens the create form in a bottom sheet.
 async function addCreature(page: Page, name: string, initiative: number) {
-  await page.getByRole('textbox', { name: /Initiative \(optional\)/ }).fill(String(initiative));
-  await page.getByRole('combobox', { name: /Name/ }).fill(name);
-  await page.getByRole('button', { name: 'Add creature' }).click();
+  await page.getByRole('button', { name: 'Add Creature' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add Creature' });
+  await sheet.getByRole('textbox', { name: /Initiative \(optional\)/ }).fill(String(initiative));
+  await sheet.getByRole('combobox', { name: /Name/ }).fill(name);
+  await sheet.getByRole('button', { name: 'Add creature', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Close Add Creature' }).click();
+  await expect(sheet).toBeHidden();
   await expect(page.locator('[data-creature-id]', { hasText: name })).toBeVisible();
 }
 
@@ -116,3 +121,33 @@ test(
     await expect(bar.getByRole('button', { name: 'Unlock' })).toBeVisible();
   },
 );
+
+test('+ Add Creature opens a bottom sheet on a phone', { tag: '@phone' }, async ({ page }) => {
+  await page.goto('');
+  // Even in round 0, a phone has the button rather than the row.
+  await expect(page.getByRole('form', { name: 'Add Creature' })).toHaveCount(0);
+  const button = page.getByRole('button', { name: 'Add Creature' });
+  await button.click();
+
+  const sheet = page.getByRole('dialog', { name: 'Add Creature' });
+  await expect(sheet).toBeVisible();
+  const name = sheet.getByRole('combobox', { name: /Name/ });
+  await expect(name).toBeFocused();
+  // Name across the top, then Init / HP and AC / Qty in two columns.
+  const init = (await sheet.getByRole('textbox', { name: /Initiative/ }).boundingBox())!;
+  const hp = (await sheet.getByRole('combobox', { name: /HP/ }).boundingBox())!;
+  const nameBox = (await name.boundingBox())!;
+  expect(init.y).toBeGreaterThan(nameBox.y + nameBox.height);
+  expect(Math.abs(init.y - hp.y)).toBeLessThan(2);
+  expect(hp.x).toBeGreaterThan(init.x + init.width);
+
+  await name.fill('Goblin');
+  await sheet.getByRole('button', { name: 'Add creature', exact: true }).click();
+  await expect(page.locator('[data-creature-id]', { hasText: 'Goblin' })).toBeVisible();
+  await expect(name).toHaveValue('');
+  await expect(name).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(button).toBeFocused();
+});
