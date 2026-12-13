@@ -15,6 +15,7 @@
     "start": "vite",
     "prototype:icons": "vite --open /?icons",
     "prototype:player": "vite --open \"/?player&variant=a&device=phone&status=live\"",
+    "prototype:motion": "vite --open \"/?motion&variant=b&device=laptop\"",
     "prototype:cards": "vite --open \"/?cards&variant=a&preset=round\"",
     "build": "vite build",
     "build:offline": "vite build --mode offline",

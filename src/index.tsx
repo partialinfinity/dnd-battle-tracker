@@ -6,6 +6,7 @@ import { PrototypeSwitcher, setupPrototypeActive } from './prototype-active/Prot
 import PrototypeIcons, { isPrototypeIcons } from './prototype-icons/PrototypeIcons';
 import PrototypeCards, { isPrototypeCards } from './prototype-cards/PrototypeCards';
 import PrototypePlayer, { isPrototypePlayer } from './prototype-player/PrototypePlayer';
+import PrototypeMotion, { isPrototypeMotion } from './prototype-motion/PrototypeMotion';
 
 function getUrlParameter(name: string) {
   const cleanName = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
@@ -34,6 +35,10 @@ function render() {
   setFeatureFlags();
   const rootElement = document.getElementById('root')!;
   const root = createRoot(rootElement);
+  if (isPrototypeMotion()) {
+    root.render(<PrototypeMotion />);
+    return;
+  }
   if (isPrototypePlayer()) {
     root.render(<PrototypePlayer />);
     return;
