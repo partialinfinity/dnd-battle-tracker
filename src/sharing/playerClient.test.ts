@@ -1,10 +1,11 @@
 import { connectPlayer } from './playerClient';
+import { derivePlayerKeys } from './playerKeys';
 import { deriveBattleKey, deriveBattleKeyText, sealMessage } from './battleKey';
 import { generateSecret } from './secret';
-import { openPlayerFrame } from './playerMessages';
+import { openIntent, openPlayerFrame } from './playerMessages';
 import type { PlayerHello } from './playerMessages';
 import { generatePlayerKey, playerIdOf } from './playerIdentity';
-import { deriveViewKey, sealView } from './controllerViews';
+import { sealView } from './controllerViews';
 import type { ControllerView } from './protocol';
 
 const { FakeSocket, sockets } = vi.hoisted(() => {
@@ -42,7 +43,7 @@ vi.mock('partysocket', () => ({ PartySocket: FakeSocket }));
 const secret = generateSecret();
 const playerKey = generatePlayerKey();
 
-async function join(hello: () => PlayerHello) {
+async function join(hello: () => PlayerHello, takeNextCounter = vi.fn(() => 1)) {
   const battleKey = await deriveBattleKeyText(secret);
   const onChange = vi.fn();
   const session = connectPlayer({
@@ -51,6 +52,7 @@ async function join(hello: () => PlayerHello) {
     battleId: 'B'.repeat(52),
     battleKey,
     hello,
+    takeNextCounter,
     onChange,
   });
   return { socket: sockets[sockets.length - 1], session, onChange };
@@ -59,7 +61,7 @@ async function join(hello: () => PlayerHello) {
 async function hellosSent(socket: InstanceType<typeof FakeSocket>) {
   const key = await deriveBattleKey(secret);
   const opened = await Promise.all(socket.sent.map((bytes) => openPlayerFrame(key, bytes)));
-  return opened.map((frame) => frame?.displayName);
+  return opened.flatMap((frame) => (frame?.type === 'hello' ? [frame.displayName] : []));
 }
 
 async function fromDungeonMaster(socket: InstanceType<typeof FakeSocket>, message: unknown) {
@@ -157,7 +159,7 @@ describe("A Controller's part", () => {
 
   it("opens with the Player's own key", async () => {
     const { socket, onChange } = await join(hello);
-    const part = await sealView(await deriveViewKey(playerKey), owl);
+    const part = await sealView((await derivePlayerKeys(playerKey)).viewKey, owl);
     await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: part }));
     await vi.waitFor(async () => expect(await lastView(onChange)).toEqual(owl));
   });
@@ -165,7 +167,7 @@ describe("A Controller's part", () => {
   it('keeps the last part on screen while the entry is null', async () => {
     const { socket, onChange } = await join(hello);
     const me = await playerIdOf(playerKey);
-    const part = await sealView(await deriveViewKey(playerKey), owl);
+    const part = await sealView((await derivePlayerKeys(playerKey)).viewKey, owl);
     await fromDungeonMaster(socket, await battleWith({ [me]: part }));
     await fromDungeonMaster(socket, await battleWith({ [me]: null }));
     await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
@@ -186,7 +188,7 @@ describe("A Controller's part", () => {
 
   it('falls back to the Shared Battle once the entry is gone', async () => {
     const { socket, onChange } = await join(hello);
-    const part = await sealView(await deriveViewKey(playerKey), owl);
+    const part = await sealView((await derivePlayerKeys(playerKey)).viewKey, owl);
     await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: part }));
     await fromDungeonMaster(socket, await battleWith({ someoneElse: null }));
     await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
@@ -195,7 +197,7 @@ describe("A Controller's part", () => {
 
   it('is gone once the Dungeon Master stops sharing, hidden Creatures and all', async () => {
     const { socket, onChange } = await join(hello);
-    const part = await sealView(await deriveViewKey(playerKey), owl);
+    const part = await sealView((await derivePlayerKeys(playerKey)).viewKey, owl);
     await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: part }));
     await fromDungeonMaster(socket, { type: 'stopped' });
     await vi.waitFor(() =>
@@ -206,8 +208,69 @@ describe("A Controller's part", () => {
 
   it("is never another Player's", async () => {
     const { socket, onChange } = await join(hello);
-    const theirs = await sealView(await deriveViewKey(generatePlayerKey()), owl);
+    const theirs = await sealView((await derivePlayerKeys(generatePlayerKey())).viewKey, owl);
     await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: theirs }));
     expect(await lastView(onChange)).toBeNull();
+  });
+});
+
+describe("A Controller's intent", () => {
+  const hello = () => ({ playerKey, counter: 0, displayName: 'Alice' });
+  const damage = { op: 'damage', creatureId: 4, amount: 7 } as const;
+
+  async function intentsSent(socket: InstanceType<typeof FakeSocket>) {
+    const key = await deriveBattleKey(secret);
+    const intentKey = (await derivePlayerKeys(playerKey)).intentKey;
+    const frames = await Promise.all(socket.sent.map((bytes) => openPlayerFrame(key, bytes)));
+    const inner = frames.flatMap((frame) => (frame?.type === 'intent' ? [frame] : []));
+    return Promise.all(
+      inner.map(async ({ playerId, inner: sealed }) => ({
+        playerId,
+        ...(await openIntent(intentKey, sealed)),
+      })),
+    );
+  }
+
+  async function live() {
+    const takeNextCounter = vi.fn(() => 7);
+    const joined = await join(hello, takeNextCounter);
+    joined.socket.open();
+    await fromDungeonMaster(joined.socket, battle);
+    await vi.waitFor(() =>
+      expect(joined.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'live' })),
+    );
+    return { ...joined, takeNextCounter };
+  }
+
+  it('goes to the Dungeon Master sealed twice, with a counter taken for it', async () => {
+    const { socket, session, takeNextCounter } = await live();
+    expect(session.sendIntent(damage)).toBe(true);
+    await vi.waitFor(async () =>
+      expect(await intentsSent(socket)).toEqual([
+        { playerId: await playerIdOf(playerKey), counter: 7, intent: damage },
+      ]),
+    );
+    expect(takeNextCounter).toHaveBeenCalledTimes(1);
+  });
+
+  it('is neither sent nor kept while the Dungeon Master is away, and spends no counter', async () => {
+    const { socket, session, takeNextCounter, onChange } = await live();
+    fromRelay(socket, { type: 'dungeon-master-away' });
+    await vi.waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'waiting' })),
+    );
+    expect(session.sendIntent(damage)).toBe(false);
+    await fromDungeonMaster(socket, battle);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await intentsSent(socket)).toEqual([]);
+    expect(takeNextCounter).not.toHaveBeenCalled();
+  });
+
+  it('is not sent before the battle has arrived', async () => {
+    const takeNextCounter = vi.fn(() => 1);
+    const { socket, session } = await join(hello, takeNextCounter);
+    socket.open();
+    expect(session.sendIntent(damage)).toBe(false);
+    expect(takeNextCounter).not.toHaveBeenCalled();
   });
 });

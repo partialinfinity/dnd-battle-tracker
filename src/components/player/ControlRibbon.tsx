@@ -1,12 +1,23 @@
-import { EyeOff, Gamepad2 } from 'lucide-react';
+import { EyeOff, Gamepad2, Pause, Send } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import type { DisplayedCreature } from '../../domain/types';
 
 /**
- * The ribbon on a Creature the Player Controls: Yours, and what other Players
- * can't see of it.
+ * The ribbon on a Creature the Player Controls: Yours, what other Players
+ * can't see of it, and what is on its way to the Dungeon Master, or that
+ * nothing can be while they're away.
  */
-export default function ControlRibbon({ creature }: { creature: DisplayedCreature }) {
+export default function ControlRibbon({
+  creature,
+  pending,
+  away = false,
+}: {
+  creature: DisplayedCreature;
+  /** What was sent and not yet seen applied: "HP". */
+  pending?: string;
+  /** The Dungeon Master is away or Suspended. */
+  away?: boolean;
+}) {
   const { shownToPlayers, hitPointsShownToPlayers } = creature;
   return (
     <div className="control-ribbon">
@@ -24,6 +35,18 @@ export default function ControlRibbon({ creature }: { creature: DisplayedCreatur
         <span className="control-ribbon--tag">
           <EyeOff {...iconProps} size={12} />
           HP hidden from others
+        </span>
+      )}
+      {pending && !away && (
+        <span className="control-ribbon--status">
+          <Send {...iconProps} size={12} />
+          Sending {pending}…
+        </span>
+      )}
+      {away && (
+        <span className="control-ribbon--status control-ribbon--status__away">
+          <Pause {...iconProps} size={12} />
+          Paused: the Dungeon Master is away
         </span>
       )}
     </div>

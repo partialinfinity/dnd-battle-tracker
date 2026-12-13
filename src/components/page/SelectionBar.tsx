@@ -116,9 +116,11 @@ export default function SelectionBar({
               refuse={() =>
                 withHitPoints.length === 0 ? 'None of the selected Creatures have HP' : null
               }
-              apply={(change, amount) =>
-                change === 'damage' ? selection.damage(amount) : selection.heal(amount)
-              }
+              apply={(change, amount) => {
+                if (change === 'damage') selection.damage(amount);
+                else selection.heal(amount);
+                return true;
+              }}
             />
             <div className="selection-bar--menu">
               <button

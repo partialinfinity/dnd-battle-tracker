@@ -18,6 +18,7 @@ import type {
   SpellSlots,
 } from '../../domain/types';
 import type { CreatureManagement } from '../app/creatureManagement';
+import { noEdits, type ControllerMode } from '../player/controllerMode';
 
 /** A Player Session shows the creature list without the Dungeon Master's tools. */
 export type CreatureListProps =
@@ -38,6 +39,8 @@ type Props = {
   onInitiativeEntered?: () => void;
   /** Across the top of the card: a Controller's Yours ribbon. */
   ribbon?: ReactNode;
+  /** In a Player Session, a Creature the Player Controls: its toolbar sends intents. */
+  controller?: ControllerMode;
 } & CreatureListProps;
 
 type State = { expanded: boolean };
@@ -110,7 +113,7 @@ class CreatureWrapper extends Component<Props, State> {
    * is updated.
    */
   shouldComponentUpdate(nextProps: Props, nextState: State) {
-    const { creature, active, focused, round, current, tie } = this.props;
+    const { creature, active, focused, round, current, tie, controller } = this.props;
 
     const { expanded } = this.state;
 
@@ -121,6 +124,8 @@ class CreatureWrapper extends Component<Props, State> {
       nextProps.current !== current ||
       nextState.expanded !== expanded ||
       nextProps.round !== round ||
+      // A Controller's away or pending marks, on the ribbon and the toolbar.
+      nextProps.controller !== controller ||
       nextProps.tie?.first !== tie?.first ||
       nextProps.tie?.last !== tie?.last ||
       !nextProps.tie !== !tie;
@@ -147,6 +152,7 @@ class CreatureWrapper extends Component<Props, State> {
       tie,
       onInitiativeEntered,
       ribbon,
+      controller,
     } = this.props;
 
     const {
@@ -171,6 +177,7 @@ class CreatureWrapper extends Component<Props, State> {
       current && 'creature-wrapper__current',
       selectedCreatures && 'creature-wrapper__selected-creatures',
       first && 'creature-wrapper__first',
+      controller?.away && 'creature-wrapper__away',
     ].filter(Boolean);
     const classes = ['creature-wrapper', ...modifiers].join(' ');
     const creatureAriaLabel = getCreatureAriaLabel(creature, active, expanded);
@@ -246,6 +253,15 @@ class CreatureWrapper extends Component<Props, State> {
             creature={creature as Creature}
             creatureManagement={creatureManagement}
             active={active}
+          />
+        )}
+        {playerSession && controller && (
+          <CreatureToolbar
+            // A Controller's own Creature, as their part carries it.
+            creature={creature as Creature}
+            creatureManagement={noEdits}
+            active={active}
+            controller={controller}
           />
         )}
       </section>

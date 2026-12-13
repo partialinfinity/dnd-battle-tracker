@@ -14,7 +14,8 @@ import { heardFrom, rosterView } from './roster';
 import type { Roster } from './roster';
 import type { PlayerId } from './playerIdentity';
 import { grantControl, rememberHello, revokeControl } from '../state/ControlManager';
-import type { OpenedPlayerFrame } from './playerMessages';
+import { receiveControllerIntent } from '../state/ControllerIntents';
+import type { OpenedHello } from './playerMessages';
 import type { Battle } from '../domain/types';
 
 export type { SharingState } from '../domain/types';
@@ -81,13 +82,16 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
             // A newer tab took over: never resume on its own.
             if (next === 'moved') setBattle(suspendSharing);
           },
-          onPlayerFrame: (frame: OpenedPlayerFrame) => {
+          onHello: (frame: OpenedHello) => {
             counters.current.set(frame.playerId, frame.counter);
             const isController = (playerId: string) =>
               Object.hasOwn(latest.current.controllers ?? {}, playerId);
             setRoster((prev) => heardFrom(prev, frame, isController));
             setBattle((prev) => rememberHello(prev, frame));
           },
+          // Applied one at a time, as they arrive (ADR 0004).
+          onIntent: (playerId, opened) =>
+            setBattle((prev) => receiveControllerIntent(prev, playerId, opened)),
         });
         session.current = current;
         current.publish(latest.current);

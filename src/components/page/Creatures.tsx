@@ -9,6 +9,7 @@ import React, {
 import { Play } from 'lucide-react';
 import PlayerCard from '../player/PlayerCard';
 import ControlRibbon from '../player/ControlRibbon';
+import type { ControllerMode } from '../player/controllerMode';
 import CreatureWrapper, { type CreatureListProps } from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
 import { getTurnPositionsByOrder, type TurnPosition } from '../../state/turnPositions';
@@ -32,6 +33,8 @@ type CreaturesProps = {
   shownAtLoad?: Set<number>;
   /** In a Player Session, the Creatures the Player Controls: each shows its full card. */
   controlled?: Set<number>;
+  /** How those cards act. */
+  controllerMode?: ControllerMode;
 } & CreatureListProps;
 
 // Keyboard focus, not the focus a mouse press gives.
@@ -85,6 +88,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     selectedCreatureCount,
     shownAtLoad,
     controlled,
+    controllerMode,
   } = props;
   const rowClass = (id: number) =>
     shownAtLoad && !shownAtLoad.has(id)
@@ -228,7 +232,16 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
               <CreatureWrapper
                 // A Controller sees their own Creature's numbers.
                 creature={{ ...creature, hitPointsShownToPlayers: true }}
-                ribbon={<ControlRibbon creature={creature} />}
+                ribbon={
+                  <ControlRibbon
+                    creature={creature}
+                    pending={controllerMode?.pending.get(id)}
+                    away={controllerMode?.away}
+                  />
+                }
+                controller={controllerMode}
+                // Their tools are always out, as on the Dungeon Master's current card.
+                current
                 selectedCreatures={false}
                 first={i === 0}
                 active={active}
