@@ -37,7 +37,11 @@
     "logs": {
       "enabled": true,
       "head_sampling_rate": 1,
-      "invocation_logs": true,
+      // Off: invocation logs record request headers, and the Dungeon Master
+      // proves the Battle's secret in Sec-WebSocket-Protocol, which
+      // Cloudflare doesn't redact. Turning these on would store secrets in
+      // the logs. A potential security issue worth revisiting: see #109.
+      "invocation_logs": false,
       "persist": true,
     },
     "traces": {
