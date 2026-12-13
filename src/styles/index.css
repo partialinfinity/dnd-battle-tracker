@@ -17,6 +17,7 @@
 @import './components/creatures.css';
 @import './components/card.css';
 @import './components/initiative.css';
+@import './components/selection-bar.css';
 @import './components/turn.css';
 @import './components/footer.css';
 @import './components/errors.css';

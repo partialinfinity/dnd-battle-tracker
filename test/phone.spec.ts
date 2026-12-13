@@ -90,3 +90,29 @@ test('Sharing opens as a bottom sheet on a phone', { tag: '@phone' }, async ({ p
   await page.mouse.click(viewport.width / 2, 40);
   await expect(sheet).toHaveCount(0);
 });
+
+test(
+  'The selection bar folds Down, Lock, Hide and Remove into ⋯ on a phone',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await page.goto('');
+    await addCreature(page, 'Goblin', 10);
+    await page.getByRole('checkbox', { name: 'Select Goblin' }).check();
+    const bar = page.getByRole('toolbar', { name: 'Selected Creatures' });
+    await expect(bar).toContainText('1 selected');
+
+    // Conditions is icon-only; the four actions wait behind ⋯.
+    await expect(bar.getByRole('button', { name: 'Conditions' })).toHaveText('', {
+      useInnerText: true,
+    });
+    await expect(bar.getByRole('button', { name: 'Down' })).toBeHidden();
+    const more = bar.getByRole('button', { name: 'More for the selection' });
+    await more.click();
+    for (const name of ['Down', 'Lock', 'Hide from Players', /^Remove/]) {
+      await expect(bar.getByRole('button', { name })).toBeVisible();
+    }
+    await bar.getByRole('button', { name: 'Lock' }).click();
+    await more.click();
+    await expect(bar.getByRole('button', { name: 'Unlock' })).toBeVisible();
+  },
+);

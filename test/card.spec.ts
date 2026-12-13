@@ -78,3 +78,26 @@ test('The card header wraps on a phone', { tag: '@phone' }, async ({ page }) => 
   const chips = await card.locator('.card-header--chips').boundingBox();
   expect(chips!.y).toBeGreaterThanOrEqual(name!.y + name!.height - 1);
 });
+
+test('The selection bar opens under the battle toolbar, pushing the page down', async ({
+  page,
+}) => {
+  await page.goto('');
+  await addCreature(page, 'Wellby', 20);
+  const card = page.locator('[data-creature-id]', { hasText: 'Wellby' });
+  const before = (await card.boundingBox())!.y;
+  await page.getByRole('checkbox', { name: 'Select Wellby' }).check();
+
+  const bar = page.getByRole('toolbar', { name: 'Selected Creatures' });
+  await expect(bar).toContainText('1 selected');
+  const header = (await page.getByRole('banner').boundingBox())!;
+  const barBox = (await bar.boundingBox())!;
+  expect(Math.abs(barBox.y - (header.y + header.height))).toBeLessThanOrEqual(2);
+  await expect.poll(async () => (await card.boundingBox())!.y).toBeGreaterThan(before + 20);
+  // Round and Turn stay.
+  await expect(page.getByRole('banner').getByRole('region', { name: 'round' })).toBeVisible();
+
+  await bar.getByRole('button', { name: 'Unselect all' }).click();
+  await expect(bar).toBeHidden();
+  await expect.poll(async () => (await card.boundingBox())!.y).toBeLessThan(before + 2);
+});

@@ -71,6 +71,20 @@
     .button:active:not([aria-disabled='true']) {
       transform: none;
     }
+
+    /* The selection bar fades in and out at its full height. */
+    .selection-bar-wrapper {
+      opacity: 0;
+      transition: opacity var(--duration-fast) linear;
+    }
+
+    .selection-bar-wrapper:has(.selection-bar) {
+      grid-template-rows: 1fr;
+    }
+
+    .selection-bar-wrapper[data-open='true'] {
+      opacity: 1;
+    }
   }
 
   @keyframes motion-fade {

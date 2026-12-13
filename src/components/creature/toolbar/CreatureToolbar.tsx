@@ -1,21 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import {
-  Activity,
-  ChevronDown,
-  Ellipsis,
-  Heart,
-  Minus,
-  NotebookPen,
-  Plus,
-  WandSparkles,
-} from 'lucide-react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Activity, ChevronDown, Ellipsis, NotebookPen, WandSparkles } from 'lucide-react';
 import useAutoClosable from '../../widgets/useAutoClosable';
 import { iconProps } from '../../glyphs/iconProps';
-import {
-  readHitPointsEntry,
-  hitPointsMessage,
-  type HitPointsEntry,
-} from '../../../display/hitPointsEntry';
+import HitPointsField from './HitPointsField';
 import { HpToolMenu } from './tool-menus/hp';
 import { ConditionsToolMenu } from './tool-menus/conditions';
 import { NotesToolMenu } from './tool-menus/notes';
@@ -52,9 +39,6 @@ const toolIndex = (tool: Tool) => TOOLS.indexOf(tool);
 /** Tabbing into the toolbar lands in the HP field. */
 const FIRST_TABBABLE = toolIndex('hp');
 
-/** How long the HP field's status line stays. */
-export const HP_MESSAGE_FOR = 3000;
-
 type NavigationKey = 'arrowleft' | 'arrowright' | 'home' | 'end';
 
 function navigationKey(e: KeyboardEvent): NavigationKey | null {
@@ -82,18 +66,10 @@ export default function CreatureToolbar({
   const [focused, setFocused] = useState(false);
   const [openMenu, setOpenMenu] = useState<Menu | null>(null);
   const [tabbable, setTabbable] = useState(FIRST_TABBABLE);
-  const [hpText, setHpText] = useState('');
-  const [hpMessage, setHpMessage] = useState<{ text: string; key: number } | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   const wrapperId = `toolbar-wrapper-${id}`;
   const toolMenuId = `${id}-tool-menu`;
-
-  useEffect(() => {
-    if (!hpMessage) return undefined;
-    const timeout = setTimeout(() => setHpMessage(null), HP_MESSAGE_FOR);
-    return () => clearTimeout(timeout);
-  }, [hpMessage]);
 
   const tools = () =>
     Array.from(toolbarRef.current?.querySelectorAll<HTMLElement>('[data-tool]') ?? []);
@@ -122,34 +98,6 @@ export default function CreatureToolbar({
       }
     },
   });
-
-  const say = (text: string) =>
-    setHpMessage((previous) => ({ text, key: (previous?.key ?? 0) + 1 }));
-
-  const changeHitPoints = (change: 'damage' | 'heal') => {
-    if (selected) return;
-    const entry: HitPointsEntry | null = readHitPointsEntry(hpText);
-    if (!entry) {
-      say('Type a number or dice, like 2d6+3');
-      return;
-    }
-    if (healthPoints === null || healthPoints === undefined) {
-      say('Set Max HP in the HP menu first');
-      return;
-    }
-    if (change === 'damage' && healthPoints <= 0 && !temporaryHealthPoints) {
-      say(`${name} has no hit points left`);
-      return;
-    }
-    if (change === 'heal' && healthPoints >= (maxHealthPoints ?? 0)) {
-      say(`${name} is at full hit points`);
-      return;
-    }
-    if (change === 'damage') creatureManagement.damageCreature(id, entry.amount);
-    else creatureManagement.healCreature(id, entry.amount);
-    say(hitPointsMessage(change, entry));
-    setHpText('');
-  };
 
   const onToolbarKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const key = navigationKey(e);
@@ -225,59 +173,31 @@ export default function CreatureToolbar({
         ref={toolbarRef}
         onKeyDown={onToolbarKeyDown}
       >
-        <div className="hp-field" role="group" aria-label={`${name} hit points`}>
-          <Heart {...iconProps} size={18} className="hp-field--glyph" />
-          <button
-            type="button"
-            className="creature-toolbar-button creature-toolbar-button__icon hp-field--button"
-            {...toolProps('damage')}
-            aria-label={`Damage ${name}`}
-            title="Damage (Enter)"
-            aria-disabled={disabled}
-            onClick={() => changeHitPoints('damage')}
-          >
-            <Minus {...iconProps} />
-          </button>
-          <input
-            className="hp-field--input"
-            {...toolProps('hp')}
-            aria-label={`Damage or heal ${name}: amount or dice`}
-            aria-disabled={disabled}
-            readOnly={selected}
-            placeholder="HP ±"
-            value={hpText}
-            size={5}
-            autoComplete="off"
-            onChange={(e) => setHpText(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter damages, Shift+Enter heals (hotkeys.damageCreature, healCreature).
-              if (e.key !== 'Enter' || e.altKey || e.ctrlKey || e.metaKey) return;
-              e.preventDefault();
-              changeHitPoints(e.shiftKey ? 'heal' : 'damage');
-            }}
-          />
-          <button
-            type="button"
-            className="creature-toolbar-button creature-toolbar-button__icon hp-field--button"
-            {...toolProps('heal')}
-            aria-label={`Heal ${name}`}
-            title="Heal (Shift+Enter)"
-            aria-disabled={disabled}
-            onClick={() => changeHitPoints('heal')}
-          >
-            <Plus {...iconProps} />
-          </button>
+        <HitPointsField
+          name={name}
+          disabled={selected}
+          controlProps={(control) => toolProps(control)}
+          refuse={(change) => {
+            if (healthPoints === null || healthPoints === undefined) {
+              return 'Set Max HP in the HP menu first';
+            }
+            if (change === 'damage' && healthPoints <= 0 && !temporaryHealthPoints) {
+              return `${name} has no hit points left`;
+            }
+            if (change === 'heal' && healthPoints >= (maxHealthPoints ?? 0)) {
+              return `${name} is at full hit points`;
+            }
+            return null;
+          }}
+          apply={(change, amount) => {
+            if (change === 'damage') creatureManagement.damageCreature(id, amount);
+            else creatureManagement.healCreature(id, amount);
+          }}
+        >
           {menuButton('hp', 'hp-menu', 'Hit point options', <ChevronDown {...iconProps} />, {
             showLabel: false,
           })}
-          <span className="hp-field--status" role="status">
-            {hpMessage && (
-              <span key={hpMessage.key} className="hp-field--message">
-                {hpMessage.text}
-              </span>
-            )}
-          </span>
-        </div>
+        </HitPointsField>
         {menuButton('conditions', 'conditions', 'Conditions', <Activity {...iconProps} />)}
         {menuButton('notes', 'notes', 'Notes', <NotebookPen {...iconProps} />, {
           badge:
