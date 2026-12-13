@@ -51,15 +51,6 @@
     margin-top: 0;
   }
 
-  /* A placeholder for the Active Creature until stage 6: an accent ring. */
-  .creature-wrapper__active {
-    border-color: var(--accent);
-  }
-
-  .creature-wrapper__active .creature-name {
-    color: var(--accent);
-  }
-
   .creature-wrapper__error {
     border-color: var(--danger);
   }

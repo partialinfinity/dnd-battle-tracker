@@ -69,3 +69,46 @@ const visualBattle: Battle = {
 };
 
 export default visualBattle;
+
+// The same battle in round 2: Wellby has gone and Goblin #1 has the turn,
+// with a stabilized Creature and a down one further on.
+export const midRoundBattle: Battle = {
+  ...visualBattle,
+  creatures: [
+    ...visualBattle.creatures.slice(0, 2),
+    creature({
+      id: 2,
+      name: 'Goblin #2',
+      initiative: 9,
+      initiativeRoll: { result: 9 },
+      healthPoints: 0,
+      maxHealthPoints: 7,
+      armorClass: 15,
+      conditions: [
+        {
+          text: 'Unconscious',
+          appliedAtRound: 1,
+          appliedAtSeconds: 6,
+          url: 'https://www.dndbeyond.com/sources/basic-rules/appendix-a-conditions#Unconscious',
+          id: 'unconscious',
+        },
+      ],
+    }),
+    creature({
+      id: 3,
+      name: 'Bugbear',
+      initiative: 6,
+      initiativeRoll: { result: 6 },
+      healthPoints: 0,
+      maxHealthPoints: 27,
+      armorClass: 16,
+      alive: false,
+    }),
+  ],
+  creatureIdCount: 4,
+  activeCreature: 1,
+  focusedCreature: 1,
+  round: 2,
+  turn: 1,
+  turns: [0, 1],
+};

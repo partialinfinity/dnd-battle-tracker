@@ -9,6 +9,7 @@ import {
   findAllByRole,
   queryAllByRole,
   queryByRole,
+  waitFor,
   type RenderResult,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -119,6 +120,22 @@ export default class DndBattleTracker {
       (_, element) => element?.textContent === 'Initiative',
     );
     return expect(screenText.length).toBeGreaterThan(0);
+  }
+
+  /** Each Creature's name and its place in the round, as the rail shows it. */
+  async assertTurnPositions(expected: [string, string][]) {
+    await waitFor(() => {
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('.creature-scroll-effect'));
+      const actual = rows.map((row) => [
+        // The name's own text, without the Active Creature icon's title.
+        Array.from(row.querySelector('.creature-name')?.childNodes ?? [])
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent)
+          .join(''),
+        row.dataset.turn,
+      ]);
+      expect(actual).toEqual(expected);
+    });
   }
 
   async assertCreatureInactive(name: string) {

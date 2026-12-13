@@ -5,6 +5,7 @@ import CreatureToolbar from './toolbar/CreatureToolbar';
 import HealthPoints from './HealthPoints';
 import CreatureHeader from './CreatureHeader';
 import { getHitPointsBar, shouldShowHitPoints } from '../../display/displayLogic';
+import { healthState } from '../../display/health';
 import type {
   Creature,
   DisplayedCondition,
@@ -176,6 +177,14 @@ class CreatureWrapper extends Component<Props, State> {
       !!playerSession,
     );
 
+    const health = healthState({
+      alive,
+      hp: creatureHealthPoints,
+      maxHp: maxHealthPoints,
+      showHitPoints,
+      conditions: creatureConditions,
+    });
+
     const multiColumn = isMultiColumn(
       creatureConditions,
       notes,
@@ -197,6 +206,7 @@ class CreatureWrapper extends Component<Props, State> {
           className={classes}
           aria-label={creatureAriaLabel}
           data-creature-id={id}
+          data-health={health}
           style={{
             backgroundImage: `linear-gradient(to right, var(--hp-fill) ${leftPercentage}%, var(--hp-empty) ${rightPercentage}%)`,
           }}

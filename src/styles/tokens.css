@@ -56,6 +56,9 @@
     --shadow-2:
       0 2px 4px light-dark(rgb(60 40 20 / 0.06), rgb(0 0 0 / 0.3)),
       0 10px 28px light-dark(rgb(60 40 20 / 0.12), rgb(0 0 0 / 0.55));
+    --shadow-3:
+      0 4px 8px light-dark(rgb(60 35 20 / 0.12), rgb(0 0 0 / 0.5)),
+      0 18px 40px light-dark(rgb(60 35 20 / 0.22), rgb(0 0 0 / 0.65));
     --focus-ring: 2px solid var(--accent);
     --focus-offset: 2px;
 
