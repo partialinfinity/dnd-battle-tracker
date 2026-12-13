@@ -1,0 +1,414 @@
+@layer components {
+  /* The toolbar's Share button, its popover (a bottom sheet on a phone) and
+     the notice bar under the toolbar. */
+
+  .share {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .share--button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .share--button__warn {
+    color: var(--danger);
+    border-color: color-mix(in oklab, var(--danger) 45%, transparent);
+  }
+
+  .share--desktop {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .share--phone {
+    display: none;
+  }
+
+  .share-dot {
+    flex: none;
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--ok);
+  }
+
+  .share-dot__live {
+    animation: share-pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes share-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--ok) 55%, transparent);
+    }
+    50% {
+      box-shadow: 0 0 0 5px color-mix(in oklab, var(--ok) 0%, transparent);
+    }
+  }
+
+  .share-spinner {
+    animation: share-spin 900ms linear infinite;
+  }
+
+  @keyframes share-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* The popover, anchored under the button. */
+  .share-popover {
+    box-sizing: border-box;
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    right: 0;
+    z-index: 5;
+    width: 380px;
+    max-width: calc(100vw - 2 * var(--space-3));
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-2);
+    color: var(--text);
+    text-align: left;
+    transform-origin: top right;
+    animation: share-grow var(--duration-base) var(--ease-enter) both;
+  }
+
+  .share-popover__leaving {
+    animation: share-shrink var(--duration-exit) var(--ease-exit) both;
+  }
+
+  @keyframes share-grow {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+
+  @keyframes share-shrink {
+    to {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+
+  .share-backdrop {
+    display: none;
+  }
+
+  .share-popover--close {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+
+  .share-popover--heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 var(--space-5) var(--space-2) 0;
+    font-size: 1.15rem;
+  }
+
+  .share-popover--text {
+    margin: 0 0 var(--space-3);
+    color: var(--text-muted);
+  }
+
+  .share-popover--notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--danger);
+    border-radius: var(--radius-sm);
+    background-color: color-mix(in oklab, var(--danger) 8%, var(--surface));
+  }
+
+  .share-popover--notice__quiet {
+    border-left-color: var(--border-strong);
+    background-color: var(--surface-2);
+  }
+
+  .share-popover--notice svg {
+    margin-top: 2px;
+  }
+
+  .share-popover--actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  .share-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-4);
+    font-weight: 600;
+  }
+
+  .share-button__outline {
+    border: 1px solid var(--border-strong);
+  }
+
+  .share-button__danger {
+    color: var(--danger);
+  }
+
+  .share-button__danger:hover {
+    background-color: color-mix(in oklab, var(--danger) 10%, transparent);
+    color: var(--danger);
+  }
+
+  /* The link, cut off with an ellipsis; Copy link copies it whole. */
+  .share-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+  }
+
+  .share-link--url {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Copy link crossfades to "Link copied" in place. */
+  .share-copy {
+    display: inline-grid;
+    flex: none;
+  }
+
+  .share-copy--face {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    transition: opacity var(--duration-base) var(--ease-enter);
+  }
+
+  .share-copy--face[data-shown='false'] {
+    opacity: 0;
+  }
+
+  /* The notice bar: it opens its height, pushing the page down. */
+  .sharing-notice {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--duration-exit) var(--ease-exit);
+  }
+
+  .sharing-notice__open {
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--duration-base) var(--ease-enter);
+  }
+
+  .sharing-notice--inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sharing-notice--bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: fit-content;
+    max-width: min(560px, calc(100% - 2 * var(--space-3)));
+    margin: var(--space-2) var(--space-3) 0 auto;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--danger);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-1);
+    color: var(--danger);
+  }
+
+  .sharing-notice--text {
+    flex: 1;
+    width: auto;
+    height: auto;
+    padding: 0;
+    color: var(--text);
+    font-weight: 400;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .sharing-notice--text:hover {
+    background-color: transparent;
+    color: var(--text);
+    text-decoration: underline;
+  }
+
+  .sharing-notice--action {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: auto;
+    padding: 0 var(--space-3);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* A phone: the stat-style button, a bottom sheet and a full-width bar. */
+  @media only screen and (max-width: 620px) {
+    .share--button {
+      flex-direction: column;
+      gap: 0;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 0 var(--space-2);
+      border: none;
+      font-size: var(--font-size-sm);
+    }
+
+    .share--desktop {
+      display: none;
+    }
+
+    .share--phone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .share--phone-label {
+      color: var(--text-muted);
+    }
+
+    .share--phone-value {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: 1rem;
+    }
+
+    .share-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      background-color: var(--scrim);
+      animation: motion-fade var(--duration-slow) var(--ease-enter) both;
+    }
+
+    .share-backdrop__leaving {
+      animation: share-fade-out var(--duration-exit) var(--ease-exit) both;
+    }
+
+    .share-popover {
+      position: fixed;
+      top: auto;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      max-width: none;
+      padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+      border-radius: var(--radius) var(--radius) 0 0;
+      animation: share-rise var(--duration-slow) var(--ease-enter) both;
+    }
+
+    .share-popover__leaving {
+      animation: share-drop var(--duration-exit) var(--ease-exit) both;
+    }
+
+    .share-popover--actions {
+      flex-direction: column;
+    }
+
+    .share-popover--actions .share-button,
+    .share-link .share-copy {
+      min-height: 48px;
+    }
+
+    .share-popover--actions .share-button {
+      width: 100%;
+    }
+
+    .sharing-notice--bar {
+      width: auto;
+      max-width: none;
+      margin: 0;
+      border-radius: 0;
+      border-right: none;
+    }
+  }
+
+  @keyframes share-rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes share-drop {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes share-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Reduced motion: everything fades over 120ms, and the Live dot is still. */
+  @media (prefers-reduced-motion: reduce) {
+    .share-popover,
+    .share-backdrop {
+      animation: motion-fade var(--duration-fast) linear both;
+    }
+
+    .share-popover__leaving,
+    .share-backdrop__leaving {
+      animation: share-fade-out var(--duration-fast) linear both;
+    }
+
+    .share-dot__live,
+    .share-spinner {
+      animation: none;
+    }
+
+    .sharing-notice,
+    .sharing-notice__open {
+      transition: opacity var(--duration-fast) linear;
+    }
+
+    .sharing-notice {
+      opacity: 0;
+    }
+
+    .sharing-notice__open {
+      opacity: 1;
+    }
+  }
+}

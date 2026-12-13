@@ -21,11 +21,25 @@ const offlineDownload = pathToFileURL(
 
 const themes = ['light', 'dark'] as const;
 
-async function open(page: Page, url: string, colorScheme: (typeof themes)[number]) {
+// The Battle a Share popover state shows, being shared but Suspended.
+const sharedBattle = {
+  battleId: 'QS2WP9G5QWVB',
+  battleSecret: '000102030405060708090a0b0c0d0e0f',
+  sharing: 'suspended',
+};
+
+async function open(
+  page: Page,
+  url: string,
+  colorScheme: (typeof themes)[number],
+  { keepBattle = false } = {},
+) {
   await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-  await page.addInitScript((battle) => {
-    window.localStorage.setItem('battle', battle);
-  }, JSON.stringify(visualBattle));
+  if (!keepBattle) {
+    await page.addInitScript((battle) => {
+      window.localStorage.setItem('battle', battle);
+    }, JSON.stringify(visualBattle));
+  }
   await page.goto(url);
   await expect(page.getByRole('heading', { name: 'D&D Battle Tracker' })).toBeVisible();
   await expect(page.locator('[data-creature-id]')).toHaveCount(visualBattle.creatures.length);
@@ -59,6 +73,25 @@ async function expectScreenshot(page: Page, name: string) {
 
 for (const theme of themes) {
   test.describe(`${theme} theme`, () => {
+    // A fixed Battle ID, Suspended so that nothing connects: the screenshot
+    // is the same on every run.
+    test('(3) the Share popover open', async ({ page }) => {
+      await page.addInitScript(
+        (battle) => {
+          window.localStorage.setItem('battle', battle);
+        },
+        JSON.stringify({ ...visualBattle, ...sharedBattle }),
+      );
+      await open(page, '', theme, { keepBattle: true });
+      await page.getByRole('button', { name: 'Sharing: Suspended' }).click();
+      await expect(
+        page.getByRole('dialog', { name: 'Player Session QS2W-P9G5-QWVB' }),
+      ).toBeVisible();
+
+      await expectScreenshot(page, `share-popover-${theme}.png`);
+      await expectAccessible(page);
+    });
+
     test('(4) a dialog open', async ({ page }) => {
       await open(page, '', theme);
       await page.getByRole('button', { name: 'Battle Menu' }).click();

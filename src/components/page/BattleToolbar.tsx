@@ -1,9 +1,8 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import Timer from './Timer';
 import { ArrowRight, Swords, X } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import BattleMenu from './battle-toolbar/BattleMenu';
-import type { SharingState } from '../../domain/types';
 
 type BattleToolbarProps = {
   initiative: string;
@@ -17,14 +16,15 @@ type BattleToolbarProps = {
   | {
       playerSession: true;
       nextInitiative?: undefined;
-      sharing?: undefined;
+      shareControl?: undefined;
       selectedCreatureCount?: undefined;
       unselectAll?: undefined;
     }
   | {
       playerSession?: false;
       nextInitiative: () => void;
-      sharing: SharingState;
+      /** The Share button, where the app shares at all. */
+      shareControl?: ReactNode;
       selectedCreatureCount: number;
       unselectAll: () => void;
     }
@@ -37,7 +37,7 @@ function BattleToolbar({
   creatureCount,
   nextInitiative,
   playerSession,
-  sharing,
+  shareControl,
   rulesSearchOpen,
   toggleRulesSearch,
   onScrollActiveInitiative,
@@ -52,6 +52,8 @@ function BattleToolbar({
   const creaturesAdded = creatureCount > 0;
   const buttonClasses = creaturesAdded ? buttonClass : `${buttonClass} button__disabled`;
   const nextButtonTitle = round0 ? 'Start battle' : 'Next turn';
+  // A phone has room for one short word.
+  const nextButtonShort = round0 ? 'Start' : 'Next';
   const nextButtonIcon = round0 ? <Swords {...iconProps} /> : <ArrowRight {...iconProps} />;
   const currentTurnDefaultClasses = 'battle-toolbar--stat-value battle-toolbar--stat-value__button';
   const currentTurnClasses = round0
@@ -70,10 +72,15 @@ function BattleToolbar({
     <header className="battle-toolbar">
       <BattleMenu
         playerSession={playerSession}
-        sharing={sharing}
         rulesSearchOpen={rulesSearchOpen}
         toggleRulesSearch={toggleRulesSearch}
       />
+      {!selectedCreatures && (
+        <section aria-label="round" className="battle-toolbar--stat">
+          Round:
+          <div className="battle-toolbar--stat-value">{round}</div>
+        </section>
+      )}
       {!selectedCreatures && (
         <section aria-label="turn" className="battle-toolbar--stat">
           Turn:
@@ -99,12 +106,6 @@ function BattleToolbar({
         </section>
       )}
       {!selectedCreatures && (
-        <section aria-label="round" className="battle-toolbar--stat battle-toolbar--stat__extra1">
-          Round:
-          <div className="battle-toolbar--stat-value">{round}</div>
-        </section>
-      )}
-      {!selectedCreatures && (
         <section
           aria-label="time elapsed"
           className="battle-toolbar--stat battle-toolbar--stat__extra2"
@@ -122,9 +123,11 @@ function BattleToolbar({
           <div className="battle-toolbar--stat-value">{selectedCreatureCount}</div>
         </section>
       )}
+      {!selectedCreatures && shareControl}
       {!playerSession && !selectedCreatures && (
         <button
           title={nextButtonTitle}
+          aria-label={nextButtonTitle}
           className={`${buttonClasses} battle-toolbar--button__primary`}
           onClick={nextOnClick}
           ref={nextButton}
@@ -133,6 +136,9 @@ function BattleToolbar({
         >
           {nextButtonIcon}
           <span className="battle-toolbar--button-text">{nextButtonTitle}</span>
+          <span className="battle-toolbar--button-text__short" aria-hidden="true">
+            {nextButtonShort}
+          </span>
         </button>
       )}
       {selectedCreatures && (

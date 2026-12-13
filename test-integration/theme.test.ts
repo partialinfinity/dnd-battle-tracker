@@ -10,24 +10,25 @@ describe('Theme setting', () => {
   it('follows the system by default', async () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.assertMenuItem('Theme: System');
+    await dmApp.battleMenu.assertThemeChecked('System theme');
     expect(colorScheme()).toBe('light dark');
   });
 
-  it('cycles System, Light and Dark, saving each on this device', async () => {
+  it('offers System, Light and Dark, saving the choice on this device', async () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Theme: System');
-    expect(window.localStorage.getItem('theme')).toBe('light');
-    expect(colorScheme()).toBe('light');
-
-    await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Theme: Light');
+    await dmApp.battleMenu.selectMenuItem('Dark theme');
     expect(window.localStorage.getItem('theme')).toBe('dark');
     expect(colorScheme()).toBe('dark');
 
     await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Theme: Dark');
+    await dmApp.battleMenu.assertThemeChecked('Dark theme');
+    await dmApp.battleMenu.selectMenuItem('Light theme');
+    expect(window.localStorage.getItem('theme')).toBe('light');
+    expect(colorScheme()).toBe('light');
+
+    await dmApp.battleMenu.toggle();
+    await dmApp.battleMenu.selectMenuItem('System theme');
     expect(window.localStorage.getItem('theme')).toBe('system');
     expect(colorScheme()).toBe('light dark');
   });
@@ -36,7 +37,7 @@ describe('Theme setting', () => {
     window.localStorage.setItem('theme', 'dark');
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.assertMenuItem('Theme: Dark');
+    await dmApp.battleMenu.assertThemeChecked('Dark theme');
     expect(colorScheme()).toBe('dark');
   });
 
@@ -44,7 +45,7 @@ describe('Theme setting', () => {
     window.localStorage.setItem('theme', 'sepia');
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.assertMenuItem('Theme: System');
+    await dmApp.battleMenu.assertThemeChecked('System theme');
     expect(colorScheme()).toBe('light dark');
   });
 });

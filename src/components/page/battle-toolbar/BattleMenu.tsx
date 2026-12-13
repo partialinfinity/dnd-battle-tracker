@@ -1,12 +1,11 @@
-import { useRef, useState, useContext, useEffect } from 'react';
+import { Fragment, useRef, useState, useContext, useEffect } from 'react';
 import isHotkey from 'is-hotkey';
-import { Menu } from 'lucide-react';
+import { Check, Menu } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import useNavigableList from '../../widgets/useNavigableList';
 import useAutoClosable from '../../widgets/useAutoClosable';
 import BattleManagerContext from '../../app/BattleManagerContext';
 import { playerItems, dmItems } from './menuItems';
-import type { SharingState } from '../../../domain/types';
 import type { ReactNode } from 'react';
 
 type Confirmation = { onNo: () => void; onYes: () => void; message: ReactNode };
@@ -16,12 +15,10 @@ import { useThemeSetting } from '../../../theme/themeSetting';
 
 export default function BattleMenu({
   playerSession,
-  sharing,
   rulesSearchOpen,
   toggleRulesSearch,
 }: {
   playerSession?: boolean;
-  sharing?: SharingState;
   rulesSearchOpen: boolean;
   toggleRulesSearch: () => void;
 }) {
@@ -33,13 +30,13 @@ export default function BattleMenu({
   // The hidden file input, held in state so the Load item can open it.
   const [fileSelector, setFileSelector] = useState<HTMLInputElement | null>(null);
   const selectFile = () => fileSelector?.click();
-  const [themeSetting, cycleThemeSetting] = useThemeSetting();
-  // The Dungeon Master app provides the battle manager and the sharing state.
+  const [themeSetting, setThemeSetting] = useThemeSetting();
+  // The Dungeon Master app provides the battle manager.
   const items = playerSession
     ? playerItems(rulesSearchOpen, toggleRulesSearch)
-    : dmItems(battleManager!, sharing!, rulesSearchOpen, toggleRulesSearch, selectFile, {
+    : dmItems(battleManager!, rulesSearchOpen, toggleRulesSearch, selectFile, {
         setting: themeSetting,
-        cycle: cycleThemeSetting,
+        set: setThemeSetting,
       });
 
   const [_, setFocusedItem] = useNavigableList({
@@ -108,6 +105,21 @@ export default function BattleMenu({
     });
   };
 
+  // What every item does, whether a plain item or a choice.
+  const itemProps = (
+    i: number,
+    onClick: () => void,
+    confirm: boolean | undefined,
+    message: ReactNode,
+  ) => ({
+    className: 'battle-menu--item',
+    tabIndex: -1,
+    onFocus: () => setFocusedItem(i),
+    onClick: () => clickHandler(onClick, confirm, message, i),
+    onKeyDown: ({ code }: React.KeyboardEvent) =>
+      code === 'Enter' && clickHandler(onClick, confirm, message, i),
+  });
+
   const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files![0];
     battleManager!.loadBattle(file);
@@ -136,20 +148,32 @@ export default function BattleMenu({
         style={{ display: menuDisplay }}
         className="battle-menu"
       >
-        {items.map(({ icon, label, ref, onClick, confirm, message }, i) => (
-          <li
-            ref={ref}
-            key={label}
-            role="menuitem"
-            className="battle-menu--item"
-            tabIndex={-1}
-            onFocus={() => setFocusedItem(i)}
-            onClick={() => clickHandler(onClick, confirm, message, i)}
-            onKeyDown={({ code }) => code === 'Enter' && clickHandler(onClick, confirm, message, i)}
-          >
-            {icon}
-            {label}
-          </li>
+        {items.map(({ icon, label, ref, onClick, confirm, message, checked, heading }, i) => (
+          <Fragment key={label}>
+            {heading && (
+              <li role="separator" aria-label={heading.label} className="battle-menu--heading">
+                {heading.icon}
+                {heading.label}
+              </li>
+            )}
+            {checked === undefined ? (
+              <li role="menuitem" ref={ref} {...itemProps(i, onClick, confirm, message)}>
+                {icon}
+                {label}
+              </li>
+            ) : (
+              <li
+                role="menuitemradio"
+                aria-checked={checked}
+                ref={ref}
+                {...itemProps(i, onClick, confirm, message)}
+              >
+                {icon}
+                {label}
+                {checked && <Check {...iconProps} size={16} className="battle-menu--check" />}
+              </li>
+            )}
+          </Fragment>
         ))}
       </ul>
       <input

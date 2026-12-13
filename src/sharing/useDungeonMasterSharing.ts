@@ -85,11 +85,12 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
   }, [setBattle]);
 
   const start = useCallback(async () => {
-    if (!(await ensureClientLoads())) return;
+    if (!(await ensureClientLoads())) return false;
     const secret = generateSecret();
     const identity = { battleId: await deriveBattleId(secret), battleSecret: secret };
     setNotice(null);
     setBattle((prev) => startSharing(prev, identity));
+    return true;
   }, [ensureClientLoads, setBattle]);
 
   const resume = useCallback(async () => {

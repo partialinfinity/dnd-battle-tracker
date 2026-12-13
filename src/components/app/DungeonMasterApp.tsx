@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useCallback, useRef, useMemo, useState } fro
 import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
+import ShareControl from '../page/sharing/ShareControl';
+import SharingNoticeBar from '../page/sharing/SharingNoticeBar';
 import AriaAnnouncements from '../page/AriaAnnouncements';
 import RulesSearchBar from '../page/RulesSearchBar';
 import { resetBattle } from '../../state/BattleManager';
@@ -31,6 +33,10 @@ function DungeonMasterApp({
   // Searching spells finds none until the SRD's spell list has loaded.
   const [spellList, setSpellList] = useState(() => new SpellList([]));
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
+  // The Share popover: opened by the Dungeon Master, or by itself once sharing
+  // starts. Either way it closes on the next turn.
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareJustStarted, setShareJustStarted] = useState(false);
   const creaturesRef = useRef<CreaturesHandle>(null);
 
   const toggleRulesSearch = () => {
@@ -113,6 +119,33 @@ function DungeonMasterApp({
     }
   }, [activeCreatureId]);
 
+  // The next turn closes the Share popover.
+  const turnKey = `${round}:${activeCreatureId}`;
+  const [shareTurn, setShareTurn] = useState(turnKey);
+  if (shareTurn !== turnKey) {
+    setShareTurn(turnKey);
+    setShareOpen(false);
+    setShareJustStarted(false);
+  }
+
+  const closeShare = useCallback(() => {
+    setShareOpen(false);
+    setShareJustStarted(false);
+  }, []);
+
+  const shareControl = (__SHARING__ || __OFFLINE__) && (
+    <ShareControl
+      sharing={sharing}
+      notice={sharingControls.notice}
+      battleId={battleId}
+      open={shareOpen}
+      justStarted={shareJustStarted && sharing !== 'notShared'}
+      onOpen={() => setShareOpen(true)}
+      onClose={closeShare}
+      onStarted={() => setShareJustStarted(true)}
+    />
+  );
+
   useEffect(() => {
     if (errorCreatureId !== null && errorCreatureId >= 0 && creaturesRef.current) {
       creaturesRef.current.scrollToCreature(errorCreatureId);
@@ -128,7 +161,7 @@ function DungeonMasterApp({
           secondsElapsed={secondsElapsed}
           creatureCount={creatureCount}
           nextInitiative={updateBattle(nextInitiative)}
-          sharing={sharing}
+          shareControl={shareControl}
           rulesSearchOpen={rulesSearchOpened}
           toggleRulesSearch={toggleRulesSearch}
           onScrollActiveInitiative={onScrollActiveInitiative}
@@ -138,8 +171,14 @@ function DungeonMasterApp({
         {errors && <Errors errors={state.errors} dismissErrors={updateBattle(dismissErrors)} />}
         <AriaAnnouncements announcements={ariaAnnouncements} />
         <div className="main-footer-wrapper">
+          <SharingNoticeBar
+            sharing={sharing}
+            notice={sharingControls.notice}
+            panelShown={shareOpen || shareJustStarted}
+            onOpen={() => setShareOpen(true)}
+          />
           <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
-          <Title battleId={battleId} sharing={sharing} sharingNotice={sharingControls.notice} />
+          <Title />
           <InitiativeView
             updateBattle={updateBattle}
             creaturesRef={creaturesRef}
