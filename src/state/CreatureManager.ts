@@ -10,6 +10,8 @@ import type { Battle, Creature, DiceRoll, Note, Spells, SpellSlots } from '../do
 /** What the create creature form gives for one Creature. */
 export type CreatureStats = {
   name: string;
+  /** What Players see in place of the name. */
+  alias?: string | null;
   number?: number;
   initiative: DiceRoll;
   healthPoints: number | null;
@@ -51,6 +53,19 @@ function updateCreature(
   const ariaAnnouncements = state.ariaAnnouncements.concat(ariaAnnouncement);
 
   return { ...state, creatures: newCreatures, ariaAnnouncements };
+}
+
+/** Sets what Players see in place of the name; nothing clears it. */
+export function setAlias(state: Battle, creatureId: number, alias: string): Battle {
+  const creature = findCreature(state.creatures, creatureId);
+  const trimmed = alias.trim() || null;
+  const said = trimmed ?? 'cleared';
+  return updateCreature(
+    state,
+    creatureId,
+    { alias: trimmed },
+    `${creature.name}'s alias is ${said}`,
+  );
 }
 
 export function toggleSelect(state: Battle, creatureId: number): Battle {
@@ -225,15 +240,18 @@ function initiativeModifierFrom(stats: MonsterStats | null | undefined) {
 
 export function createCreature(
   creatureId: number,
-  { name, number, initiative, healthPoints, armorClass, stats }: CreatureStats,
+  { name, alias, number, initiative, healthPoints, armorClass, stats }: CreatureStats,
 ): Creature {
-  const groupedName = number ? `${name} #${number}` : name;
+  const numbered = (text: string) => (number ? `${text} #${number}` : text);
+  const groupedName = numbered(name);
+  const trimmedAlias = alias?.trim();
   const index = stats?.index;
   const statBlock = index ? monsterUrlFrom5eApiIndex(index) : null;
   const hp = healthPoints === null || healthPoints > 0 ? healthPoints : 1;
 
   return {
     name: groupedName,
+    alias: trimmedAlias ? numbered(trimmedAlias) : null,
     // The form only creates a Creature from a valid roll.
     initiative: initiative.result as number | null,
     initiativeRoll: initiative,

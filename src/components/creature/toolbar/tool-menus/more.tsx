@@ -3,10 +3,11 @@ import CreatureLocker from '../tools/CreatureLocker';
 import CreatureSharer from '../tools/CreatureSharer';
 import CreatureHitPointsSharer from '../tools/CreatureHitPointsSharer';
 import CreatureRemover from '../tools/CreatureRemover';
+import AliasTool from '../tools/AliasTool';
 
-/** More (⋯): Lock, Shown to or Hidden from Players, HP shown or hidden, Remove. */
+/** More (⋯): the Alias, Lock, Shown to or Hidden from Players, HP shown or hidden, Remove. */
 export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuProps) {
-  const { selected } = creature;
+  const { selected, id, name, alias } = creature;
   const {
     lockCreature,
     unlockCreature,
@@ -15,10 +16,12 @@ export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuP
     shareCreatureHitPoints,
     unshareCreatureHitPoints,
     removeCreature,
+    setAlias,
   } = creatureManagement;
 
   return (
     <div className="creature-toolbar--grid creature-toolbar--entrance">
+      <AliasTool key={alias ?? ''} id={id} name={name} alias={alias} setAlias={setAlias} />
       <div className="creature-tool-menu--buttons">
         <CreatureLocker
           creature={creature}

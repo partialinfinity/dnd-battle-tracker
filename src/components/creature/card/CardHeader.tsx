@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { EyeOff, Lock, ScrollText, Shield } from 'lucide-react';
+import { Drama, EyeOff, Lock, ScrollText, Shield } from 'lucide-react';
 import CreatureHeader from '../CreatureHeader';
 import StatChip from './StatChip';
 import InitiativeField from './InitiativeField';
@@ -124,6 +124,13 @@ export default function CardHeader({
           </span>
         )}
         {dmCreature && <StatBlockLink name={name} statBlock={dmCreature.statBlock} />}
+        {dmCreature?.alias && (
+          <p className="card-alias">
+            <Drama {...markerIcon} size={14} />
+            <span className="visually-hidden">Alias, what Players see: </span>
+            {dmCreature.alias}
+          </p>
+        )}
       </div>
       <div className="card-header--chips">
         <StatChip

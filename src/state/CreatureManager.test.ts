@@ -22,6 +22,7 @@ import {
   addSpellTotalUses,
   addSpellUses,
   toggleSelect,
+  setAlias,
   lockCreature,
   unlockCreature,
   unshareCreature,
@@ -594,6 +595,7 @@ describe('createCreature', () => {
       initiativeRoll: { result: null },
       initiativeTieBreaker: null,
       initiativeModifier: null,
+      alias: null,
       healthPoints: null,
       maxHealthPoints: null,
       armorClass: null,
@@ -627,6 +629,7 @@ describe('createCreature', () => {
       initiativeRoll: { result: 13 },
       initiativeTieBreaker: null,
       initiativeModifier: null,
+      alias: null,
       healthPoints: 10,
       armorClass: 20,
       maxHealthPoints: 10,
@@ -661,6 +664,7 @@ describe('createCreature', () => {
       initiativeRoll: { result: 13 },
       initiativeTieBreaker: null,
       initiativeModifier: null,
+      alias: null,
       healthPoints: 10,
       maxHealthPoints: 10,
       armorClass: 20,
@@ -2783,5 +2787,42 @@ describe('addSpellUses', () => {
     };
     const result = addSpellUses(state, 1, 'speakwithanimals', -1);
     expect(result).toEqual(state);
+  });
+});
+
+describe('Alias', () => {
+  it('numbers an Alias like the name when created with a number', () => {
+    const creature = createCreature(1, {
+      name: 'Ghost',
+      alias: 'Glowing shape',
+      number: 2,
+      initiative: { result: null },
+      healthPoints: null,
+    });
+    expect(creature.name).toBe('Ghost #2');
+    expect(creature.alias).toBe('Glowing shape #2');
+  });
+
+  it('has no Alias unless one is given', () => {
+    const creature = createCreature(1, {
+      name: 'Ghost',
+      alias: '  ',
+      initiative: { result: null },
+      healthPoints: null,
+    });
+    expect(creature.alias).toBeNull();
+  });
+
+  it('sets an Alias, trimmed', () => {
+    const result = setAlias(defaultState, 1, '  Glowing shape ');
+    expect(result.creatures[1].alias).toBe('Glowing shape');
+    expect(result.ariaAnnouncements).toEqual(["Goblin #1's alias is Glowing shape"]);
+  });
+
+  it('clears an Alias set to nothing', () => {
+    const aliased = setAlias(defaultState, 1, 'Glowing shape');
+    const result = setAlias(aliased, 1, '');
+    expect(result.creatures[1].alias).toBeNull();
+    expect(result.ariaAnnouncements).toContain("Goblin #1's alias is cleared");
   });
 });

@@ -384,3 +384,22 @@ describe('isSaveLoadSupported', () => {
     expect(isSaveLoadSupported()).toBe(false);
   });
 });
+
+describe('Alias in a save', () => {
+  it('keeps an Alias through a save and load', async () => {
+    const creatures = defaultState.creatures.map((creature, i) =>
+      i === 0 ? { ...creature, alias: 'Glowing shape' } : creature,
+    );
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify({ ...defaultState, creatures }));
+    const loaded = await autoLoad(defaultState);
+    expect(loaded.creatures[0].alias).toBe('Glowing shape');
+  });
+
+  it('loads an old save, from before Aliases, with none', async () => {
+    const creatures = defaultState.creatures.map(({ alias, ...creature }) => creature);
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify({ ...defaultState, creatures }));
+    const loaded = await autoLoad(defaultState);
+    expect(loaded.creatures.every(({ alias }) => !alias)).toBe(true);
+    expect(loaded.creatures).toHaveLength(defaultState.creatures.length);
+  });
+});
