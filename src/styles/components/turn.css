@@ -216,16 +216,16 @@
   /* ---------- Cards ---------- */
 
   .creature-wrapper {
-    --card-base: light-dark(#f1eadf, #1d1814);
+    --card-base: var(--card);
     /* Shading always goes darker: toward the text colour by day, toward black
        at night (the text colour would lighten it). */
     --shade: light-dark(
       color-mix(in oklab, var(--card-base), var(--text) 8%),
-      color-mix(in oklab, var(--card-base), #000 30%)
+      color-mix(in oklab, var(--card-base), var(--night) 30%)
     );
     --out-shade: light-dark(
       color-mix(in oklab, var(--card-base), var(--text) 10%),
-      color-mix(in oklab, var(--card-base), #000 45%)
+      color-mix(in oklab, var(--card-base), var(--night) 45%)
     );
     --hp-fill: var(--card-base);
     --hp-empty: var(--shade);
@@ -235,7 +235,7 @@
 
   /* The Active Creature's card is lit, with the turn border. */
   .creature-wrapper__active {
-    --card-base: light-dark(#fffdf9, #362b22);
+    --card-base: var(--card-lit);
     margin-top: 0;
     border: 3px solid var(--accent);
     border-top: none;

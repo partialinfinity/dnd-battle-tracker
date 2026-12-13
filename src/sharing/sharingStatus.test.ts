@@ -12,7 +12,7 @@ describe('sharingStatus', () => {
     expect(sharingStatus('notShared', null)).toEqual({
       word: 'Share',
       phoneWord: 'Off',
-      tone: 'off',
+      tone: 'idle',
       name: 'Share: Sharing Off',
     });
   });
@@ -30,7 +30,7 @@ describe('sharingStatus', () => {
   it('is Suspended while suspended', () => {
     expect(sharingStatus('suspended', null)).toMatchObject({
       word: 'Suspended',
-      tone: 'paused',
+      tone: 'waiting',
       name: 'Sharing: Suspended',
     });
   });
@@ -39,7 +39,7 @@ describe('sharingStatus', () => {
     expect(sharingStatus('suspended', 'moved')).toMatchObject({
       word: 'In another tab',
       phoneWord: 'Problem',
-      tone: 'warn',
+      tone: 'problem',
       name: 'Sharing Problem: In another tab',
     });
   });
@@ -50,7 +50,7 @@ describe('sharingStatus', () => {
       expect(sharingStatus('sharing', notice)).toMatchObject({
         word: 'Not reaching Players',
         phoneWord: 'Problem',
-        tone: 'warn',
+        tone: 'problem',
         name: 'Sharing Problem: Not reaching Players',
       });
     },

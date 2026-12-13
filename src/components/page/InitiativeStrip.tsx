@@ -1,4 +1,5 @@
 import D20Icon from '../glyphs/D20Icon';
+import { formatCreatureCount } from '../../display/creatureCount';
 
 // Above the list in round 0: how many Creatures have initiative, and a button
 // that rolls the rest.
@@ -29,7 +30,7 @@ export default function InitiativeStrip({
         title={
           nothingToRoll
             ? 'Only Creatures added from a monster have a modifier to roll with'
-            : `Roll initiative for ${rollable} Creature${rollable === 1 ? '' : 's'}`
+            : `Roll initiative for ${formatCreatureCount(rollable)}`
         }
         onClick={() => {
           if (!nothingToRoll) onRollRest();

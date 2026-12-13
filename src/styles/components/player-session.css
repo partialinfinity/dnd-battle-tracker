@@ -74,20 +74,20 @@
     animation: share-pulse 1.6s ease-in-out infinite;
   }
 
-  .session-pill__wait {
+  .session-pill__waiting {
     color: var(--wait);
   }
 
-  .session-pill__wait .session-pill--dot {
+  .session-pill__waiting .session-pill--dot {
     background-color: var(--wait);
   }
 
-  .session-pill__bad {
+  .session-pill__problem {
     border-color: color-mix(in oklab, var(--danger) 45%, transparent);
     color: var(--danger);
   }
 
-  .session-pill__bad .session-pill--dot {
+  .session-pill__problem .session-pill--dot {
     background-color: var(--danger);
   }
 
@@ -104,11 +104,11 @@
     color: var(--text);
   }
 
-  .player-notice__wait {
+  .player-notice__waiting {
     border-left-color: var(--wait);
   }
 
-  .player-notice__end {
+  .player-notice__idle {
     border-left-color: var(--text-muted);
   }
 
@@ -123,11 +123,11 @@
     margin: 0;
   }
 
-  .player-notice__wait svg {
+  .player-notice__waiting svg {
     color: var(--wait);
   }
 
-  .player-notice__bad svg {
+  .player-notice__problem svg {
     color: var(--danger);
   }
 
@@ -188,7 +188,7 @@
 
   /* ---------- The view ---------- */
   /*
-   * Paused or Ended: the last view, greyed out. The accent colours turn to
+   * Waiting or Ended: the last view, greyed out. The accent colours turn to
    * greys that keep their contrast, crossfading over 300ms. The rule has no
    * specificity, so an element with a transition of its own (the rail marker's
    * slide, the cards' crossfade) keeps it.

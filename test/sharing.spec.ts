@@ -254,7 +254,7 @@ test('Resume sends the finished scene in one step', async ({ page, newContext })
 
   await shareAction(page, 'Suspend');
   await expect(player.page.locator(`text=${WAITING}`)).toBeVisible();
-  await expect(sessionPill(player.page)).toHaveText('Session: Paused');
+  await expect(sessionPill(player.page)).toHaveText('Session: Waiting');
   // The last view stays, greyed out.
   await expect(player.page.locator('main')).toHaveClass(/player-main__stale/);
   await addCreature(page, 'Ogre', { initiative: 12 });

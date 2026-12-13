@@ -28,7 +28,7 @@ export default function PlayerNotice({
       <div className="sharing-notice--inner">
         {notice && (
           <div
-            role={tone === 'bad' ? 'alert' : 'status'}
+            role={tone === 'problem' ? 'alert' : 'status'}
             className={`sharing-notice--bar player-notice player-notice__${tone}`}
           >
             {icons[status]}

@@ -23,7 +23,7 @@ export default function ComboboxLabel(
         aria-controls={dropdownId}
         onClick={onClick}
       >
-        <Chevron size={16} strokeWidth={1.75} aria-hidden="true" style={{ marginLeft: '5px' }} />
+        <Chevron size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
     </>
   );

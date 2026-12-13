@@ -12,12 +12,11 @@ import {
   unshareCreature,
 } from './CreatureManager';
 import { removeCreature } from './CreatureListManager';
+import { formatCreatureCount } from '../display/creatureCount';
 
 // What the selection bar does to every selected Creature at once.
 
 const selection = (creatures: Creature[]) => creatures.filter(({ selected }) => selected);
-
-const creatures = (count: number) => `${count} Creature${count === 1 ? '' : 's'}`;
 
 // Runs a one-Creature update over each of these Creatures, counting those it
 // changed, and says what happened in one announcement instead of one each.
@@ -50,7 +49,7 @@ export function damageSelected(state: Battle, damage: number): Battle {
     state,
     selectedIds(state, hasHitPoints),
     (current, id) => damageCreature(current, id, damage),
-    (changed) => `damaged ${creatures(changed)} by ${damage}`,
+    (changed) => `damaged ${formatCreatureCount(changed)} by ${damage}`,
   );
 }
 
@@ -59,7 +58,7 @@ export function healSelected(state: Battle, health: number): Battle {
     state,
     selectedIds(state, hasHitPoints),
     (current, id) => healCreature(current, id, health),
-    (changed) => `healed ${creatures(changed)} by ${health}`,
+    (changed) => `healed ${formatCreatureCount(changed)} by ${health}`,
   );
 }
 
@@ -81,14 +80,14 @@ export function toggleConditionOnSelected(state: Battle, condition: string): Bat
       state,
       selectedIds(state),
       (current, id) => removeNoteFromCreature(current, id, { text: condition }, true),
-      (changed) => `${condition} condition removed from ${creatures(changed)}`,
+      (changed) => `${condition} condition removed from ${formatCreatureCount(changed)}`,
     );
   }
   return eachCreature(
     state,
     selectedIds(state, (creature) => !hasCondition(creature, condition)),
     (current, id) => addNoteToCreature(current, id, condition, true),
-    (changed) => `${condition} condition added to ${creatures(changed)}`,
+    (changed) => `${condition} condition added to ${formatCreatureCount(changed)}`,
   );
 }
 
@@ -133,6 +132,6 @@ export function removeSelected(state: Battle): Battle {
     state,
     selectedIds(state, (creature) => !creature.locked),
     removeCreature,
-    (changed) => `${creatures(changed)} removed from battle${stay}`,
+    (changed) => `${formatCreatureCount(changed)} removed from battle${stay}`,
   );
 }
