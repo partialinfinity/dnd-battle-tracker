@@ -1,5 +1,6 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
-import CrossIcon from '../../../icons/CrossIcon';
+import { Check } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
 export default function MaxHitPointsTool({
@@ -17,7 +18,7 @@ export default function MaxHitPointsTool({
       rightSubmit={(hitPoints) => addHitPointsToCreature(id, hitPoints as number)}
       rightControls={{
         rightTitle: 'Add/Edit Max HP',
-        RightSubmitIcon: <CrossIcon />,
+        RightSubmitIcon: <Check {...iconProps} />,
       }}
       inputId={`max-hp-${id}`}
     />

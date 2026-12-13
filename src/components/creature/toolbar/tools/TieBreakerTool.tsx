@@ -1,5 +1,6 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
-import CrossIcon from '../../../icons/CrossIcon';
+import { Check } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
 export default function TieBreakerTool({
@@ -22,7 +23,7 @@ export default function TieBreakerTool({
       rightControls={{
         rightTitle: 'Add Tie Breaker',
         rightEnabled: !active,
-        RightSubmitIcon: <CrossIcon />,
+        RightSubmitIcon: <Check {...iconProps} />,
       }}
       inputId={`tie-breaker-${id}`}
     />

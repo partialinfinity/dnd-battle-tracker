@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import AddNoteIcon from '../../../icons/AddNoteIcon';
-import CrossIcon from '../../../icons/CrossIcon';
-import RemoveIcon from '../../../icons/RemoveIcon';
+import { NotebookPen, Plus, Trash } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import ComboboxList from '../../../form/ComboboxList';
 import type { Note } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
@@ -49,16 +48,16 @@ export default function NotesTool({
   const inputAriaLabelItemSelected = `edit note for ${name}`;
   const rightControls = {
     rightTitle: 'Add Note',
-    RightSubmitIcon: <CrossIcon />,
+    RightSubmitIcon: <Plus {...iconProps} />,
   };
   const rightControlsItemSelected = {
     rightTitle: 'Edit Note',
-    RightSubmitIcon: <AddNoteIcon />,
+    RightSubmitIcon: <NotebookPen {...iconProps} />,
   };
   const leftControls = {};
   const leftControlsItemSelected = {
     leftTitle: 'Remove note',
-    LeftSubmitIcon: <RemoveIcon />,
+    LeftSubmitIcon: <Trash {...iconProps} />,
   };
 
   return (

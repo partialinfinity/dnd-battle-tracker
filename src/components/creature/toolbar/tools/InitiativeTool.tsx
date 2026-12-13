@@ -1,5 +1,6 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
-import CrossIcon from '../../../icons/CrossIcon';
+import { Check } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
 export default function InitiativeTool({
@@ -22,7 +23,7 @@ export default function InitiativeTool({
       rightControls={{
         rightTitle: 'Add Initiative',
         rightEnabled: !active,
-        RightSubmitIcon: <CrossIcon />,
+        RightSubmitIcon: <Check {...iconProps} />,
       }}
       inputId={`initiative-${id}`}
     />

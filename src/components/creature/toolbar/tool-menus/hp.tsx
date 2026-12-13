@@ -1,5 +1,6 @@
 import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
-import HpIcon from '../../../icons/AddHpIcon';
+import { Heart } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import HealthPointsTool from '../tools/HealthPointsTool';
 import MaxHitPointsTool from '../tools/MaxHitPointsTool';
 import TemporaryHitPointsTool from '../tools/TemporaryHitPointsTool';
@@ -61,7 +62,7 @@ export function HpButton({
       aria-expanded={toolMenuExpanded}
       aria-disabled={ariaDisabled}
     >
-      <HpIcon />
+      <Heart {...iconProps} />
       HP
     </button>
   );

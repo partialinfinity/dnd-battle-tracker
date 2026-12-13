@@ -1,5 +1,5 @@
 import Title from '../page/Title';
-import LoadingIcon from '../icons/LoadingIcon';
+import { LoaderCircle } from 'lucide-react';
 
 export default function Loading() {
   return (
@@ -8,7 +8,7 @@ export default function Loading() {
         <div className="battle-toolbar" />
         <Title />
         <div className="loading-spinner" data-testid="loading">
-          <LoadingIcon />
+          <LoaderCircle size={64} strokeWidth={1.75} aria-hidden="true" />
         </div>
       </main>
     </div>

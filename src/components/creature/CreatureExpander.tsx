@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
-import ExpandIcon from '../icons/ExpandIcon';
-import CollapseIcon from '../icons/CollapseIcon';
-import InitiativeIcon from '../icons/InitiativeIcon';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { iconProps } from '../glyphs/iconProps';
+import ActiveCreatureIcon from '../glyphs/ActiveCreatureIcon';
 
 function CreatureExpander({
   classes,
@@ -20,7 +20,7 @@ function CreatureExpander({
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const buttonTitle = expanded ? 'Collapse creature' : 'Expand creature';
-  const buttonIcon = expanded ? <CollapseIcon /> : <ExpandIcon />;
+  const buttonIcon = expanded ? <ChevronUp {...iconProps} /> : <ChevronDown {...iconProps} />;
   const buttonAriaLabel = expanded ? `collapse ${name}` : `expand ${name}`;
 
   const baseClass = 'creature-expander-button';
@@ -52,7 +52,7 @@ function CreatureExpander({
     >
       {name}
       {!active && <div className="creature-expander-icon">{buttonIcon}</div>}
-      {active && <InitiativeIcon className="creature-expander-icon" title="Active creature" />}
+      {active && <ActiveCreatureIcon className="creature-expander-icon" />}
     </button>
   );
 }

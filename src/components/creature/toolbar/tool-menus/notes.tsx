@@ -1,5 +1,6 @@
 import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
-import NotesIcon from '../../../icons/AddNoteIcon';
+import { NotebookPen } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import NotesTool from '../tools/NotesTool';
 
 export function NotesToolMenu({ creature, creatureManagement }: ToolMenuProps) {
@@ -49,7 +50,7 @@ export function NotesButton({
       aria-expanded={toolMenuExpanded}
       aria-disabled={ariaDisabled}
     >
-      <NotesIcon />
+      <NotebookPen {...iconProps} />
       Notes
     </button>
   );

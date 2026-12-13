@@ -1,5 +1,6 @@
 import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
-import SpellcastingIcon from '../../../icons/SpellcastingIcon';
+import { WandSparkles } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import SpellcastingTool from '../tools/spellcasting/SpellcastingTool';
 
 export function SpellcastingToolMenu({ creature, creatureManagement, toolMenuId }: ToolMenuProps) {
@@ -56,7 +57,7 @@ export function SpellcastingButton({
       aria-disabled={ariaDisabled}
       id={`${toolMenuId}-spellcasting`}
     >
-      <SpellcastingIcon />
+      <WandSparkles {...iconProps} />
       Spellcasting
     </button>
   );

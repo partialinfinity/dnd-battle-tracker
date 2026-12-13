@@ -9,9 +9,10 @@
     padding: 10px;
   }
 
-  .welcome svg {
-    margin: 0 5px;
-    top: 8px;
-    position: relative;
+  .welcome--start {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--accent);
   }
 }

@@ -1,5 +1,6 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
-import CrossIcon from '../../../icons/CrossIcon';
+import { Check } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
 export default function TemporaryHitPointsTool({
@@ -23,7 +24,7 @@ export default function TemporaryHitPointsTool({
       rightControls={{
         rightEnabled: healthPoints !== null,
         rightTitle: 'Add/Edit Temp HP',
-        RightSubmitIcon: <CrossIcon />,
+        RightSubmitIcon: <Check {...iconProps} />,
       }}
       inputId={`temp-hp-${id}`}
     />

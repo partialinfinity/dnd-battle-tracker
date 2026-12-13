@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import UncheckedIcon from '../icons/UncheckedIcon';
-import InitiativeIcon from '../icons/InitiativeIcon';
+import ActiveCreatureIcon from '../glyphs/ActiveCreatureIcon';
 import type { Creature } from '../../domain/types';
 import type { CreatureManagement } from '../app/creatureManagement';
 
@@ -42,9 +41,9 @@ export default function UnselectedCreature({
       onKeyDown={onKeyDown}
       ref={ref}
     >
-      <UncheckedIcon />
+      <span className="unselected-creature--checkbox" aria-hidden="true" />
       <h2 className="creature-name creature-header">{creature.name}</h2>
-      {active && <InitiativeIcon className="creature-expander-icon" title="Active creature" />}
+      {active && <ActiveCreatureIcon className="creature-expander-icon" />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import ExternalLink from '../../../page/ExternalLink';
-import StatBlockIcon from '../../../icons/StatBlockIcon';
+import { ScrollText } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 
 function StatBlockLink({ url }: { url: string }) {
   const toolbarClass = 'creature-toolbar';
@@ -8,7 +9,7 @@ function StatBlockLink({ url }: { url: string }) {
 
   return (
     <ExternalLink url={url} className={`button ${textButtonClass}`} ariaLabel="Stat Block">
-      <StatBlockIcon />
+      <ScrollText {...iconProps} />
       Stat Block
     </ExternalLink>
   );

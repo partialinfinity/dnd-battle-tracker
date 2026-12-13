@@ -1,6 +1,7 @@
 import { useRef, useState, useContext, useEffect } from 'react';
 import isHotkey from 'is-hotkey';
-import OptionsMenuIcon from '../../icons/OptionsMenuIcon';
+import { Menu } from 'lucide-react';
+import { iconProps } from '../../glyphs/iconProps';
 import useNavigableList from '../../widgets/useNavigableList';
 import useAutoClosable from '../../widgets/useAutoClosable';
 import BattleManagerContext from '../../app/BattleManagerContext';
@@ -126,7 +127,7 @@ export default function BattleMenu({
         className={buttonClasses}
         ref={buttonRef}
       >
-        <OptionsMenuIcon />
+        <Menu {...iconProps} />
       </button>
       <ul
         id="battle-menu"

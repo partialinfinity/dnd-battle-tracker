@@ -155,6 +155,24 @@ describe('Info', () => {
     expect(info).not.toHaveTextContent(/Ko-fi/i);
   });
 
+  test('credits the icons and their licences', async () => {
+    render(<DungeonMasterAppWrapper />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Info' }));
+    const info = await screen.findByTestId('info');
+
+    expect(info).toHaveTextContent('d20 by Delapouite and dragon head by Lorc');
+    const links: [string, string][] = [
+      ['Lucide', 'https://lucide.dev/'],
+      ['ISC license', 'https://lucide.dev/license'],
+      ['game-icons.net', 'https://game-icons.net/'],
+      ['CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'],
+    ];
+    links.forEach(([name, href]) => {
+      expect(getByRole(info, 'link', { name })).toHaveAttribute('href', href);
+    });
+  });
+
   test('displays only version details if build time is not set', async () => {
     render(<DungeonMasterAppWrapper />);
     const user = userEvent.setup();

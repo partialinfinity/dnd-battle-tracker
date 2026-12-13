@@ -17,8 +17,19 @@
     padding: 12px;
   }
 
-  .unselected-creature svg {
+  /* An unselected creature reads as an empty checkbox beside its name. */
+  .unselected-creature--checkbox {
+    flex: none;
+    width: 18px;
+    height: 18px;
     margin-right: 10px;
+    border: 2px solid var(--border-strong);
+    border-radius: 4px;
+    background-color: var(--surface);
+  }
+
+  .unselected-creature .creature-expander-icon {
+    margin-left: 10px;
   }
 
   /* Cards: borderless, on a soft shadow. The inline HP bar reads --hp-fill\n     and --hp-empty. */

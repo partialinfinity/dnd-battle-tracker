@@ -111,22 +111,41 @@
     .creature-toolbar-button__small {
       grid-column: span 2;
     }
+  }
 
-    .creature-toolbar-button__text svg {
-      display: none;
-    }
+  /* Labelled controls: the icon, its text under it. */
+  .creature-toolbar-button__text {
+    align-items: center;
+    gap: 2px;
+  }
 
-    .creature-toolbar-button__icon {
-      grid-column: span 2;
-    }
+  .creature-toolbar-button__text svg {
+    flex: none;
+  }
 
-    .creature-toolbar-button__icon svg {
-      display: block;
+  /* On a phone the text under each icon gets small. */
+  @media only screen and (max-width: 825px) {
+    .creature-toolbar-button__text {
+      font-size: 11px;
     }
+  }
 
-    .creature-toolbar-button__icon .creature-toolbar-button--text {
-      display: none;
-    }
+  /* Select: a plain checkbox in the accent colour, its label under it. */
+  .creature-toolbar-select {
+    cursor: pointer;
+  }
+
+  .creature-toolbar-checkbox {
+    width: 18px;
+    height: 18px;
+    margin: 1px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .creature-toolbar-checkbox:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 
   .conditions {

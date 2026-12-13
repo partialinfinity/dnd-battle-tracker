@@ -102,7 +102,7 @@ test('A hidden Creature never reaches the Player, even while it has the turn', a
   await addCreature(page, 'Wellby', { initiative: 20 });
   await addCreature(page, 'Ambusher', { initiative: 15 });
   await addCreature(page, 'Ogre', { initiative: 10 });
-  await creatureMenu(page, 'Ambusher', 'Unshare Ambusher');
+  await creatureMenu(page, 'Ambusher', 'Ambusher shown to Players');
   const player = await joinAsPlayer(newContext, await startSharing(page));
   await expect(creature(player.page, 'Ogre')).toBeVisible();
 
@@ -125,7 +125,7 @@ test('Hit points reach the Player only when shared', async ({ page, newContext }
   await openDungeonMaster(page);
   await addCreature(page, 'Wellby', { initiative: 20, hp: 30 });
   await addCreature(page, 'Goblin', { initiative: 10, hp: 7 });
-  await creatureMenu(page, 'Goblin', 'Unshare Goblin HP');
+  await creatureMenu(page, 'Goblin', 'Goblin HP shown to Players');
   const player = await joinAsPlayer(newContext, await startSharing(page));
 
   await expect(creature(player.page, 'Wellby').locator('text=Fine')).toBeVisible();

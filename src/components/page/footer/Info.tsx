@@ -45,6 +45,13 @@ export default function Info() {
           Report a bug or suggest a feature
         </ExternalLink>
       </p>
+      <p>
+        Icons: <ExternalLink url="https://lucide.dev/">Lucide</ExternalLink> (
+        <ExternalLink url="https://lucide.dev/license">ISC license</ExternalLink>); d20 by
+        Delapouite and dragon head by Lorc from{' '}
+        <ExternalLink url="https://game-icons.net/">game-icons.net</ExternalLink> (
+        <ExternalLink url="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</ExternalLink>).
+      </p>
       <p className="info--version">{getVersionInfo()}</p>
     </>
   );

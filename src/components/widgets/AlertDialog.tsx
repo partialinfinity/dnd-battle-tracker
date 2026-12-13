@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import ConfirmIcon from '../icons/ConfirmIcon';
-import CrossIcon from '../icons/CrossIcon';
+import { Check, X } from 'lucide-react';
+import { iconProps } from '../glyphs/iconProps';
 
 // A native <dialog> opened with showModal(): the page behind it is inert and
 // keeps focus inside it. Escape answers No. Closing returns focus to the
@@ -78,11 +78,11 @@ export default function AlertDialog({
           id="alertdialog-no"
           ref={noRef}
         >
-          <CrossIcon rotate />
+          <X {...iconProps} />
           No
         </button>
         <button type="button" onClick={onYes} className="alert-dialog--button" id="alertdialog-yes">
-          <ConfirmIcon />
+          <Check {...iconProps} />
           Yes
         </button>
       </div>

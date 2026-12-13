@@ -1,6 +1,5 @@
 import Input, { type InputProps } from '../../form/Input';
-import RollGroupIcon from '../../icons/RollGroupIcon';
-import RollEachIcon from '../../icons/RollEachIcon';
+import Switch from '../../form/Switch';
 import Rollable, { type RollableHandle } from '../../form/Rollable';
 
 export default function Initiative({
@@ -19,24 +18,23 @@ export default function Initiative({
   inputRef: React.Ref<RollableHandle>;
 }) {
   return (
-    <Rollable
-      Component={Input}
-      value={initiative}
-      customClasses="create-creature-form--item__number"
-      error={error}
-      ariaLabel="create creature form. Initiative (optional)"
-      label="Initiative (optional)"
-      name="initiative"
-      handleChange={handleChange}
-      submitHandler={toggleRollEachInitiative}
-      rightControls={{
-        rightTitle: rollEachInitiative
-          ? 'Roll initiative as group'
-          : 'Roll initiative per creature',
-        RightSubmitIcon: rollEachInitiative ? <RollEachIcon /> : <RollGroupIcon />,
-      }}
-      inputId="create-creature-form-initiative"
-      ref={inputRef}
-    />
+    <div className="create-creature-form--item__number create-creature-form--rollable">
+      <Rollable
+        Component={Input}
+        value={initiative}
+        error={error}
+        ariaLabel="create creature form. Initiative (optional)"
+        label="Initiative (optional)"
+        name="initiative"
+        handleChange={handleChange}
+        inputId="create-creature-form-initiative"
+        ref={inputRef}
+      />
+      <Switch
+        label="Roll initiative for each"
+        checked={rollEachInitiative}
+        onChange={toggleRollEachInitiative}
+      />
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
-import RemoveIcon from '../../../icons/RemoveIcon';
+import { Trash } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import AlertDialog from '../../../widgets/AlertDialog';
 import type { Creature } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
@@ -38,7 +39,7 @@ export default function CreatureRemover({
         type="button"
         ref={buttonRef}
       >
-        <RemoveIcon />
+        <Trash {...iconProps} />
         Remove
       </button>
       <AlertDialog

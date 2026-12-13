@@ -36,6 +36,69 @@
 
   .create-creature-form--submit {
     grid-column: span 2;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: auto;
+    white-space: nowrap;
+    padding: 0 var(--space-3);
+    font-weight: 600;
+  }
+
+  .create-creature-form--item__submit {
+    align-items: flex-start;
+  }
+
+  /* A number field with its Roll for each switch under it. */
+  .create-creature-form--rollable {
+    grid-column: span 5;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  /* Switch: a track and thumb, its text label beside it. */
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: auto;
+    height: auto;
+    min-height: 28px;
+    padding: 2px var(--space-1);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .switch--track {
+    flex: none;
+    position: relative;
+    width: 30px;
+    height: 18px;
+    border-radius: var(--radius-pill);
+    background-color: var(--border-strong);
+    transition: background-color var(--duration-fast) var(--ease-enter);
+  }
+
+  .switch--thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: var(--surface);
+    transition: transform var(--duration-fast) var(--ease-enter);
+  }
+
+  .switch[aria-checked='true'] .switch--track {
+    background-color: var(--accent);
+  }
+
+  .switch[aria-checked='true'] .switch--thumb {
+    transform: translateX(12px);
   }
 
   /*

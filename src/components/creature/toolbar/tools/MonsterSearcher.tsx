@@ -1,5 +1,5 @@
 import ExternalLink from '../../../page/ExternalLink';
-import MonsterSearchIcon from '../../../icons/MonsterSearchIcon';
+import DragonHeadIcon from '../../../glyphs/DragonHeadIcon';
 import { getRawName } from '../../../../state/CreatureManager';
 
 function MonsterSearcher({ search }: { search: string }) {
@@ -17,7 +17,7 @@ function MonsterSearcher({ search }: { search: string }) {
       ariaLabel={`Search ${rawSearch} on D&D Beyond`}
       title="D&D Beyond Monster Search"
     >
-      <MonsterSearchIcon />
+      <DragonHeadIcon />
       Search Stat Block
     </ExternalLink>
   );

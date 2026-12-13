@@ -28,13 +28,10 @@
     color: var(--text);
   }
 
-  /* Icons take the colour of their text until they are swapped (stage 4). */
-  .dnd-battle-tracker svg [fill]:not([fill='none']) {
-    fill: currentColor;
-  }
-
-  .dnd-battle-tracker svg [stroke]:not([stroke='none']) {
-    stroke: currentColor;
+  /* Icons sit on the text line and take its colour. */
+  .dnd-battle-tracker svg {
+    flex: none;
+    vertical-align: middle;
   }
 
   /* Buttons: one ghost style everywhere, tinted on hover, a ring on keyboard

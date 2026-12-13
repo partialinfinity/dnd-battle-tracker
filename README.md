@@ -84,30 +84,10 @@ The D&D Battle Tracker simply aims to automate the process of tracking combat us
 
 ### Icons
 
-* [Play button](https://game-icons.net/1x1/guard13007/play-button.html) icon by [Guard13007](https://guard13007.com/)
-* [Cancel](https://game-icons.net/1x1/sbed/cancel.html) icon by [sbed](https://opengameart.org/content/95-game-icons)
-* [Hearts](https://game-icons.net/1x1/skoll/hearts.html) icon by Skoll
-* Icons by [Delapouite](https://delapouite.com/):
-  * [Hamburger menu](https://game-icons.net/1x1/delapouite/hamburger-menu.html)
-  * [Save arrow](https://game-icons.net/1x1/delapouite/save-arrow.html)
-  * [Share](https://game-icons.net/1x1/delapouite/share.html)
-  * [Padlock open](https://game-icons.net/1x1/delapouite/padlock-open.html)
-  * [Contract](https://game-icons.net/1x1/delapouite/contract.html)
-  * [Expand](https://game-icons.net/1x1/delapouite/expand.html)
-  * [Trash can](https://game-icons.net/1x1/delapouite/trash-can.html)
-  * [Pencil](https://game-icons.net/1x1/delapouite/pencil.html)
-  * [Player time](https://game-icons.net/1x1/delapouite/player-time.html)
-  * [Next button](https://game-icons.net/1x1/delapouite/next-button.html)
-  * [ID Card](https://game-icons.net/1x1/delapouite/id-card.html)
-  * [Spell book](https://game-icons.net/1x1/delapouite/spell-book.html)
-* Icons by [Lorc](http://lorcblog.blogspot.com/):
-  * [Magnifying glass](https://game-icons.net/1x1/lorc/magnifying-glass.html)
-  * [Crossed swords](https://game-icons.net/1x1/lorc/crossed-swords.html)
-  * [Padlock](https://game-icons.net/1x1/lorc/padlock.html)
-  * [Skull crossed bones](https://game-icons.net/1x1/lorc/skull-crossed-bones.html)
-  * [Two shadows](https://game-icons.net/1x1/lorc/two-shadows.html)
-  * [Backup](https://game-icons.net/1x1/lorc/backup.html)
-  * [Cog](https://game-icons.net/1x1/lorc/cog.html)
+* [Lucide](https://lucide.dev/) icons, used under the terms of the [ISC license](https://lucide.dev/license).
+* Two icons from [game-icons.net](https://game-icons.net/), used under the terms of the [Creative Commons 3.0 BY license](https://creativecommons.org/licenses/by/3.0/):
+  * [Dice twenty faces twenty](https://game-icons.net/1x1/delapouite/dice-twenty-faces-twenty.html) by [Delapouite](https://delapouite.com/)
+  * [Dragon head](https://game-icons.net/1x1/lorc/dragon-head.html) by [Lorc](https://lorcblog.blogspot.com/)
 
 ### Fonts
 
@@ -220,4 +200,4 @@ To smoke test a deployed address by hand:
 
 - Dependabot keeps npm dependencies and GitHub Actions up to date monthly. Minor and patch npm updates are grouped into one pull request
 - Dependabot pull requests run the checks like any other, but get no preview
-- Branch protection on `main` requires the checks to pass before a pull request can be merged
+* Icons from [Lucide](https://lucide.dev/) under the terms of the [ISC license](https://lucide.dev/license), and from [game-icons.net](https://game-icons.net/) under the terms of the [Creative Commons 3.0 BY license](https://creativecommons.org/licenses/by/3.0/). See below for individual credits.
