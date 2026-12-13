@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './external-requests';
 import { midRoundBattle } from './fixtures/visualBattle';
+import { joinBattle } from './fixtures/player';
 
 // The turn hand-off: the rail's active marker travels to the new Active
 // Creature, level with its banner. Under reduced motion it jumps and fades in.
@@ -77,6 +78,7 @@ test("the Player's rail marker travels too", async ({ page, newContext }) => {
 
   const player = await (await newContext()).newPage();
   await player.goto(link);
+  await joinBattle(player);
   await expect(player.locator('.turn-banner')).toBeVisible();
   await expect.poll(() => markerOffset(player)).toBeLessThan(1);
 

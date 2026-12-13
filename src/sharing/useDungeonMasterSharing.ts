@@ -10,6 +10,9 @@ import type { DungeonMasterConnection, DungeonMasterStatus } from './dungeonMast
 import { startSharing, suspendSharing, resumeSharing, stopSharing } from '../state/BattleManager';
 import { addError } from '../state/ErrorManager';
 import { relayAddress } from './relayAddress';
+import { heardFrom } from './roster';
+import type { Roster } from './roster';
+import type { OpenedPlayerFrame } from './playerMessages';
 import type { Battle } from '../domain/types';
 
 export type { SharingState } from '../domain/types';
@@ -30,6 +33,8 @@ function withError(battle: Battle, error: string): Battle {
 
 export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBattle) {
   const [notice, setNotice] = useState<SharingNotice>(null);
+  // Everyone heard from since this page loaded: in memory only (ADR 0004).
+  const [roster, setRoster] = useState<Roster>([]);
   const session = useRef<DungeonMasterConnection | null>(null);
   const latest = useRef(battle);
   const { battleId, battleSecret, sharing } = battle;
@@ -71,6 +76,9 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
             setNotice(next);
             // A newer tab took over: never resume on its own.
             if (next === 'moved') setBattle(suspendSharing);
+          },
+          onPlayerFrame: (frame: OpenedPlayerFrame) => {
+            setRoster((prev) => heardFrom(prev, frame));
           },
         });
         session.current = current;
@@ -142,11 +150,13 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
       // Nothing more to do: the Battle ID is forgotten below.
     }
     setNotice(null);
+    // A new Battle ID means new Player identities.
+    setRoster([]);
     setBattle(stopSharing);
   }, [setBattle]);
 
   return useMemo(
-    () => ({ notice, battleKey, start, suspend, resume, stop }),
-    [notice, battleKey, start, suspend, resume, stop],
+    () => ({ notice, battleKey, roster, start, suspend, resume, stop }),
+    [notice, battleKey, roster, start, suspend, resume, stop],
   );
 }

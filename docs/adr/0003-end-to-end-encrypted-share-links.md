@@ -1,6 +1,8 @@
 # End-to-end encrypted share links
 
-Supersedes, in ADR 0001, the Battle ID's derivation, what the Dungeon Master shows the relay, and that the relay forwards the Shared Battle in plaintext. The rest of ADR 0001 stands: the relay stores nothing about a Shared Battle, and only the Dungeon Master publishes.
+_Partly superseded by ADR 0004_: Controllers now send sealed intents to the Dungeon Master, so "only the Dungeon Master publishes" is ADR 0004's to define, the case for no ML-DSA is extended there, and "revoking one Player" below is narrowed to their ability to read.
+
+Supersedes, in ADR 0001, the Battle ID's derivation, what the Dungeon Master shows the relay, and that the relay forwards the Shared Battle in plaintext. The rest of ADR 0001 stands: the relay stores nothing about a Shared Battle, and only the Dungeon Master publishes Shared Battles (as ADR 0004 now puts it).
 
 A share link is `?battle=<Battle ID>#key=<Battle Key>`. Only someone holding the whole link can read the Shared Battle. Every message from the Dungeon Master to Players is sealed with AES-256-GCM under the Battle Key, with a fresh random 96-bit IV, so the relay and Cloudflare forward bytes they can't read. The Battle Key travels in the fragment, which browsers never send to a server. The Battle ID stays in the query, because the relay routes on it.
 
@@ -35,7 +37,7 @@ The saved battle file keeps the secret, as before, so the link stays the same ac
 
 - AES-256 keeps about 128 bits of security against Grover's algorithm, the accepted post-quantum level. The same holds for the 256-bit preimage resistance of SHA-256 that protects the Battle ID against a forged proof (e).
 - The Battle Key travels inside the link, so there is no key exchange to protect: **no ML-KEM is needed**.
-- Only the Dungeon Master publishes. The relay authenticates them by the proof's hash, and Players by AES-GCM's tag, which only a holder of the Battle Key can produce: **no ML-DSA is needed**.
+- Only the Dungeon Master publishes (ADR 0004 extends this to Controllers' intents). The relay authenticates them by the proof's hash, and Players by AES-GCM's tag, which only a holder of the Battle Key can produce: **no ML-DSA is needed**.
 
 A missing post-quantum key exchange or signature scheme here is deliberate, not a gap.
 

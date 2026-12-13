@@ -7,12 +7,31 @@ A tool a Dungeon Master runs during combat to track initiative, hit points and c
 ### People
 
 **Dungeon Master**:
-The person running the battle; the only one who changes it.
+The person running the battle; the only one who changes the Battle as a whole.
 _Avoid_: DM (in prose), GM, host, owner
 
 **Player**:
-A person following a Shared Battle from their own device, read-only.
+A person following a Shared Battle from their own device, read-only, except for the Creatures they Control.
 _Avoid_: viewer, guest, client
+
+**Controller**:
+The Player holding Control of a Creature. A Player can Control many Creatures, and a Creature has at most one Controller. Granting its Control to another Player moves it.
+
+**Player identity**:
+Who a Player is to the Dungeon Master, generated for each Player device and Battle. Control is granted to it, so other link holders can't impersonate a Controller. It can't be moved to another device.
+
+**Display name**:
+An optional name a Player chooses to help the Dungeon Master pick them. It never authorises anything.
+_Avoid_: username, nickname, Alias (which names a Creature)
+
+### Control
+
+**Control**:
+The right to edit a Creature from a Player's own device. The Dungeon Master _grants Control_ of a Creature to a Player, and can _Revoke Control_.
+_Avoid_: co-control, assign, delegate
+
+**Release Control**:
+A Controller gives up Control of their own Creature. Only the Dungeon Master grants it again.
 
 ### The battle
 

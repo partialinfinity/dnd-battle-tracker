@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, type NewContext } from './external-requests';
 import { displayBattleId } from '../src/sharing/battleId';
 import { importBattleKey, openMessage } from '../src/sharing/battleKey';
+import { joinBattle } from './fixtures/player';
 
 // A Dungeon Master and a Player, each in their own browser context, sharing a
 // Battle through the local Worker's relay (wrangler dev).
@@ -139,6 +140,7 @@ async function joinAsPlayer(newContext: NewContext, link: string) {
     socket.on('framereceived', ({ payload }) => frames.push(payload));
   });
   await page.goto(link);
+  await joinBattle(page);
   return { page, context, frames };
 }
 
@@ -389,6 +391,7 @@ test('A Player who cannot reach the relay for an hour is offered Retry', async (
   const context = await newContext();
   const player = await context.newPage();
   await player.goto(link);
+  await joinBattle(player);
   await expect(player.locator(`text=${WAITING}`)).toBeVisible();
   // The service worker saves the Player view, so it opens again offline.
   await player.evaluate(() => navigator.serviceWorker.ready);

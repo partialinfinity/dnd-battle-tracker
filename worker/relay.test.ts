@@ -245,11 +245,73 @@ describe('the relay', () => {
     expect(await player.nextMessage()).toEqual({ type: 'dungeon-master-away' });
   });
 
-  it('closes a Player socket that sends anything', async () => {
+  it("forwards a Player's binary frame, unchanged, to the Dungeon Master only", async () => {
+    const { proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
+    const sender = await connect(battleId);
+    const other = await connect(battleId);
+    await dungeonMaster.nextMessage();
+    await dungeonMaster.nextMessage();
+
+    const frame = new Uint8Array([1, 2, 3, 4]);
+    sender.socket.send(frame);
+    expect(await dungeonMaster.nextMessage()).toEqual(frame);
+
+    // Messages arrive in order: once the Dungeon Master's next one is in, a
+    // forwarded frame would have reached the other Player too.
+    other.socket.send(new Uint8Array([9]));
+    expect(await dungeonMaster.nextMessage()).toEqual(new Uint8Array([9]));
+    expect(other.messages).toEqual([]);
+    expect(sender.messages).toEqual([]);
+  });
+
+  it('closes a Player socket that sends text', async () => {
     const { battleId } = await newBattle();
     const player = await connect(battleId);
+    await player.nextMessage();
     player.socket.send('hello');
+    expect((await player.closed).code).toBe(1003);
+  });
+
+  it('closes a Player socket that sends more than 16 KiB', async () => {
+    const { proof, battleId } = await newBattle();
+    await connect(battleId, { proof });
+    const player = await connect(battleId);
+    player.socket.send(new Uint8Array(LIMITS.maxPlayerMessageBytes + 1));
+    expect((await player.closed).code).toBe(1009);
+  });
+
+  it('lets a Player send 5 messages a second', async () => {
+    const { proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
+    const player = await connect(battleId);
+    await dungeonMaster.nextMessage();
+    for (let i = 0; i < 5; i += 1) player.socket.send(new Uint8Array([i]));
+    for (let i = 0; i < 5; i += 1) await dungeonMaster.nextMessage();
+    expect(player.socket.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it('closes a Player socket that sends more than 5 messages a second', async () => {
+    const { proof, battleId } = await newBattle();
+    await connect(battleId, { proof });
+    const player = await connect(battleId);
+    for (let i = 0; i < 6; i += 1) player.socket.send(new Uint8Array([i]));
     expect((await player.closed).code).toBe(1008);
+  });
+
+  it("drops a Player's frame while the Dungeon Master is away, and tells that Player", async () => {
+    const { battleId } = await newBattle();
+    const player = await connect(battleId);
+    const other = await connect(battleId);
+    expect(await player.nextMessage()).toEqual({ type: 'dungeon-master-away' });
+    expect(await other.nextMessage()).toEqual({ type: 'dungeon-master-away' });
+
+    player.socket.send(new Uint8Array([1]));
+    expect(await player.nextMessage()).toEqual({ type: 'dungeon-master-away' });
+    // Only that Player is told: the other hears nothing more.
+    other.socket.send(new Uint8Array([2]));
+    expect(await other.nextMessage()).toEqual({ type: 'dungeon-master-away' });
+    expect(player.messages).toHaveLength(2);
   });
 
   it('closes a Dungeon Master socket that sends more than 256 KiB of ciphertext', async () => {

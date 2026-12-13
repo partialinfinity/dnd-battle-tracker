@@ -1,13 +1,16 @@
-// A Player's side of sharing: a read-only connection to one Shared Battle,
-// holding the last Shared Battle received. It sends nothing. What the
-// Dungeon Master sends arrives sealed, and only the Battle Key from the share
-// link opens it (ADR 0003).
+// A Player's side of sharing: a connection to one Shared Battle, holding the
+// last Shared Battle received. What the Dungeon Master sends arrives sealed,
+// and only the Battle Key from the share link opens it (ADR 0003). The Player
+// sends the Dungeon Master, alone, a sealed hello saying who they are
+// (ADR 0004).
 
 import { PartySocket } from 'partysocket';
 import { importBattleKey, openMessage } from './battleKey';
 import type { BattleKeyText } from './battleKey';
 import type { BattleId } from './battleId';
 import { inOrder } from './inOrder';
+import { sealHello } from './playerMessages';
+import type { PlayerHello } from './playerMessages';
 import { RELAY_PARTY, RELAY_PREFIX, RELAY_PROTOCOL } from './protocol';
 import type { DungeonMasterMessage, RelayToPlayerMessage, SharedBattle } from './protocol';
 
@@ -28,12 +31,16 @@ export type PlayerOptions = {
   battleId: BattleId;
   /** The Battle Key, as the share link carries it. */
   battleKey: BattleKeyText;
+  /** The hello to send now: the Player's identity and display name as they are. */
+  hello: () => PlayerHello;
   onChange: (state: PlayerSessionState) => void;
 };
 
 export type PlayerSession = {
   /** Try again after giving up. */
   retry: () => void;
+  /** Introduce the Player again, after a new display name. */
+  sayHello: () => void;
   close: () => void;
 };
 
@@ -45,10 +52,14 @@ export function connectPlayer({
   protocol,
   battleId,
   battleKey,
+  hello,
   onChange,
 }: PlayerOptions): PlayerSession {
   let state: PlayerSessionState = { status: 'connecting', battle: null };
   let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
+  // The Dungeon Master was away or Suspended, so hasn't heard the hello since
+  // they came back: their first Battle after that brings it.
+  let helloDue = false;
   const key = importBattleKey(battleKey);
   const handling = inOrder();
 
@@ -82,9 +93,20 @@ export function connectPlayer({
     }, GIVE_UP_AFTER_MS);
   }
 
+  // Sent only while connected, and dropped by the relay with the Dungeon
+  // Master away: nothing queues.
+  async function sayHello() {
+    const sealingKey = await key;
+    if (!sealingKey) return;
+    const sealed = await sealHello(sealingKey, hello());
+    if (socket.readyState === WebSocket.OPEN) socket.send(sealed);
+  }
+
   socket.addEventListener('open', () => {
     clearTimeout(giveUpTimer);
     giveUpTimer = undefined;
+    helloDue = false;
+    sayHello();
   });
 
   socket.addEventListener('close', () => {
@@ -111,13 +133,17 @@ export function connectPlayer({
   function handle(message: DungeonMasterMessage | RelayToPlayerMessage | null) {
     switch (message?.type) {
       case 'battle':
+        if (helloDue) sayHello();
+        helloDue = false;
         update({ status: 'live', battle: message.battle });
         break;
       case 'suspended':
+        helloDue = true;
         update({ status: 'waiting' });
         break;
       // Only the relay's word: it doesn't make an unreadable Battle readable.
       case 'dungeon-master-away':
+        helloDue = true;
         if (state.status !== 'unreadable') update({ status: 'waiting' });
         break;
       case 'stopped':
@@ -140,6 +166,9 @@ export function connectPlayer({
       update({ status: 'connecting' });
       armGiveUp();
       socket.reconnect();
+    },
+    sayHello() {
+      sayHello();
     },
     close() {
       clearTimeout(giveUpTimer);

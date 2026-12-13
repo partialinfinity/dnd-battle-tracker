@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import BattleMenu from '../page/battle-toolbar/BattleMenu';
 import Timer from '../page/Timer';
 import CopyLink from '../page/sharing/CopyLink';
@@ -6,8 +7,8 @@ import { sessionStatus, type PlayerViewStatus } from '../../display/playerSessio
 
 /**
  * The Player Session's toolbar: the Dungeon Master's, with their controls
- * taken out. ☰ · the title · Round · Time (not on a phone) · Copy link · the
- * status pill. Whose turn it is lives in the Now line under it. Copy link
+ * taken out. ☰ · the title · Round · Time (not on a phone) · the Player's name
+ * pill · Copy link · the status pill. Whose turn it is lives in the Now line under it. Copy link
  * copies the Shared Battle's link, Battle Key and all, written as the Dungeon
  * Master's would be, so Players can pass it on; the key is never shown.
  */
@@ -20,6 +21,7 @@ export default function PlayerToolbar({
   showsBattle,
   rulesSearchOpen,
   toggleRulesSearch,
+  namePill,
 }: {
   battleId: string | null;
   link: string | null;
@@ -29,6 +31,8 @@ export default function PlayerToolbar({
   showsBattle: boolean;
   rulesSearchOpen: boolean;
   toggleRulesSearch: () => void;
+  /** The Player's display name, once they have joined. */
+  namePill?: ReactNode;
 }) {
   const { pill, tone } = sessionStatus(status);
   const started = showsBattle && round > 0;
@@ -59,6 +63,7 @@ export default function PlayerToolbar({
           <div className="battle-toolbar--stat-value">—</div>
         )}
       </section>
+      {namePill}
       {link && <CopyLink url={link} className="player-toolbar--copy" />}
       <span className={`session-pill session-pill__${tone}`}>
         <span className="session-pill--dot" aria-hidden="true" />

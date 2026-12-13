@@ -5,6 +5,7 @@
 
 import { deriveFromSecret } from './secret';
 import type { Secret } from './secret';
+import { fromBase64Url, is256BitKeyText, toBase64Url } from './base64url';
 
 /** The Battle Key as a share link carries it: 43 base64url characters, 256 bits. */
 export type BattleKeyText = string;
@@ -12,23 +13,9 @@ export type BattleKeyText = string;
 const KEY_INFO = 'dnd-battle-tracker shared-battle key v1';
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
-// 32 bytes in base64url, without padding.
-const KEY_TEXT_PATTERN = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-
-function toBase64Url(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
-
-function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
-}
 
 const importRaw = (bytes: Uint8Array<ArrayBuffer>) =>
   crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -53,7 +40,7 @@ export async function importBattleKey(text: string): Promise<CryptoKey | null> {
 
 /** Whether this text has the form of a Battle Key. */
 export function isBattleKeyText(text: string): text is BattleKeyText {
-  return KEY_TEXT_PATTERN.test(text);
+  return is256BitKeyText(text);
 }
 
 /** The text, sealed: a fresh IV, then its AES-256-GCM ciphertext and tag. */
