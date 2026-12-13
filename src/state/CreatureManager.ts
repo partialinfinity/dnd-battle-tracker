@@ -266,8 +266,8 @@ export function createCreature(
     conditions: [],
     notes: [],
     locked: false,
-    shared: true,
-    hitPointsShared: true,
+    shownToPlayers: true,
+    hitPointsShownToPlayers: true,
     statBlock,
     totalSpellSlots: getTotalSpellSlots(stats),
     usedSpellSlots: null,
@@ -442,55 +442,55 @@ export function unlockCreature(state: Battle, creatureId: number): Battle {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function shareCreature(state: Battle, creatureId: number): Battle {
+export function showCreature(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
-    (creature) => creature.share(),
+    (creature) => creature.show(),
   );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
-  const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'shared');
+  const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'shown to Players');
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function unshareCreature(state: Battle, creatureId: number): Battle {
+export function hideCreature(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
-    (creature) => creature.unshare(),
+    (creature) => creature.hide(),
   );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
-  const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'unshared');
+  const ariaAnnouncements = updateAnnouncements(state, creatureNames, 'hidden from Players');
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function shareCreatureHitPoints(state: Battle, creatureId: number): Battle {
+export function showCreatureHitPoints(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
-    (creature) => creature.shareHitPoints(),
+    (creature) => creature.showHitPoints(),
   );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
   const ariaAnnouncements = updateAnnouncements(
     state,
     creatureNames,
-    'hit points are shared',
+    'hit points are shown to Players',
     true,
   );
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-export function unshareCreatureHitPoints(state: Battle, creatureId: number): Battle {
+export function hideCreatureHitPoints(state: Battle, creatureId: number): Battle {
   const creatures = new Creatures(state.creatures).updateCreatureAndSelected(
     creatureId,
-    (creature) => creature.unshareHitPoints(),
+    (creature) => creature.hideHitPoints(),
   );
   const updatedCreatures = creatures.getAndSelected(creatureId);
   const creatureNames = updatedCreatures.map((creature) => creature.name);
   const ariaAnnouncements = updateAnnouncements(
     state,
     creatureNames,
-    'hit points are unshared',
+    'hit points are hidden from Players',
     true,
   );
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };

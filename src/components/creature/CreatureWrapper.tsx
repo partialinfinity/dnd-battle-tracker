@@ -148,7 +148,7 @@ class CreatureWrapper extends Component<Props, State> {
 
     const {
       id,
-      hitPointsShared,
+      hitPointsShownToPlayers,
       healthPoints,
       maxHealthPoints,
       temporaryHealthPoints,
@@ -172,7 +172,11 @@ class CreatureWrapper extends Component<Props, State> {
     const classes = ['creature-wrapper', ...modifiers].join(' ');
     const creatureAriaLabel = getCreatureAriaLabel(creature, active, expanded);
 
-    const showHitPoints = shouldShowHitPoints(healthPoints, hitPointsShared, !!playerSession);
+    const showHitPoints = shouldShowHitPoints(
+      healthPoints,
+      hitPointsShownToPlayers,
+      !!playerSession,
+    );
     const health = healthState({
       alive,
       hp: healthPoints,

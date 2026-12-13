@@ -13,7 +13,7 @@ const droop = partialCreature({
   alive: true,
   conditions: [],
   notes: [],
-  shared: true,
+  shownToPlayers: true,
 });
 
 describe('nextTurn', () => {

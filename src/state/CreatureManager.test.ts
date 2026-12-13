@@ -12,7 +12,7 @@ import {
   addArmorClassToCreature,
   addTemporaryHealthToCreature,
   addInitiativeToCreature,
-  shareCreature,
+  showCreature,
   resetCreature,
   getRawName,
   isCreatureStable,
@@ -25,9 +25,9 @@ import {
   setAlias,
   lockCreature,
   unlockCreature,
-  unshareCreature,
-  shareCreatureHitPoints,
-  unshareCreatureHitPoints,
+  hideCreature,
+  showCreatureHitPoints,
+  hideCreatureHitPoints,
   type CreatureStats,
 } from './CreatureManager';
 import { addCondition, removeCondition } from './ConditionsManager';
@@ -605,8 +605,8 @@ describe('createCreature', () => {
       conditions: [],
       notes: [],
       locked: false,
-      shared: true,
-      hitPointsShared: true,
+      shownToPlayers: true,
+      hitPointsShownToPlayers: true,
       statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
@@ -639,8 +639,8 @@ describe('createCreature', () => {
       conditions: [],
       notes: [],
       locked: false,
-      shared: true,
-      hitPointsShared: true,
+      shownToPlayers: true,
+      hitPointsShownToPlayers: true,
       statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
@@ -674,8 +674,8 @@ describe('createCreature', () => {
       conditions: [],
       notes: [],
       locked: false,
-      shared: true,
-      hitPointsShared: true,
+      shownToPlayers: true,
+      hitPointsShownToPlayers: true,
       statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
@@ -1775,13 +1775,13 @@ describe('unlockCreature', () => {
   });
 });
 
-describe('shareCreature', () => {
-  it('adds an aria announcement for a single creature when it is shared', () => {
-    const result = shareCreature(defaultState, 0);
-    expect(result.ariaAnnouncements).toContain('Wellby shared');
+describe('showCreature', () => {
+  it('adds an aria announcement for a single creature when it is shown to Players', () => {
+    const result = showCreature(defaultState, 0);
+    expect(result.ariaAnnouncements).toContain('Wellby shown to Players');
   });
 
-  it('adds an aria announcement for multiple selected creatures when one is shared', () => {
+  it('adds an aria announcement for multiple selected creatures when one is shown to Players', () => {
     const state: Battle = {
       ...defaultState,
       creatures: [
@@ -1796,18 +1796,18 @@ describe('shareCreature', () => {
         },
       ],
     };
-    const result = shareCreature(state, 0);
-    expect(result.ariaAnnouncements).toContain('Wellby and 2 others shared');
+    const result = showCreature(state, 0);
+    expect(result.ariaAnnouncements).toContain('Wellby and 2 others shown to Players');
   });
 });
 
-describe('unshareCreature', () => {
-  it('adds an aria announcement for a single creature when it is unshared', () => {
-    const result = unshareCreature(defaultState, 0);
-    expect(result.ariaAnnouncements).toContain('Wellby unshared');
+describe('hideCreature', () => {
+  it('adds an aria announcement for a single creature when it is hidden from Players', () => {
+    const result = hideCreature(defaultState, 0);
+    expect(result.ariaAnnouncements).toContain('Wellby hidden from Players');
   });
 
-  it('adds an aria announcement for multiple selected creatures when one is unshared', () => {
+  it('adds an aria announcement for multiple selected creatures when one is hidden from Players', () => {
     const state: Battle = {
       ...defaultState,
       creatures: [
@@ -1822,18 +1822,18 @@ describe('unshareCreature', () => {
         },
       ],
     };
-    const result = unshareCreature(state, 0);
-    expect(result.ariaAnnouncements).toContain('Wellby and 2 others unshared');
+    const result = hideCreature(state, 0);
+    expect(result.ariaAnnouncements).toContain('Wellby and 2 others hidden from Players');
   });
 });
 
-describe('shareCreatureHitPoints', () => {
-  it('adds an aria announcement for a single creature when its HP is shared', () => {
-    const result = shareCreatureHitPoints(defaultState, 0);
-    expect(result.ariaAnnouncements).toContain("Wellby's hit points are shared");
+describe('showCreatureHitPoints', () => {
+  it('adds an aria announcement for a single creature when its HP is shown to Players', () => {
+    const result = showCreatureHitPoints(defaultState, 0);
+    expect(result.ariaAnnouncements).toContain("Wellby's hit points are shown to Players");
   });
 
-  it("adds an aria announcement for multiple selected creatures when one's HP is shared", () => {
+  it("adds an aria announcement for multiple selected creatures when one's HP is shown to Players", () => {
     const state: Battle = {
       ...defaultState,
       creatures: [
@@ -1848,18 +1848,20 @@ describe('shareCreatureHitPoints', () => {
         },
       ],
     };
-    const result = shareCreatureHitPoints(state, 0);
-    expect(result.ariaAnnouncements).toContain("Wellby's and 2 others' hit points are shared");
+    const result = showCreatureHitPoints(state, 0);
+    expect(result.ariaAnnouncements).toContain(
+      "Wellby's and 2 others' hit points are shown to Players",
+    );
   });
 });
 
-describe('unshareCreatureHitPoints', () => {
-  it('adds an aria announcement for a single creature when its HP is unshared', () => {
-    const result = unshareCreatureHitPoints(defaultState, 0);
-    expect(result.ariaAnnouncements).toContain("Wellby's hit points are unshared");
+describe('hideCreatureHitPoints', () => {
+  it('adds an aria announcement for a single creature when its HP is hidden from Players', () => {
+    const result = hideCreatureHitPoints(defaultState, 0);
+    expect(result.ariaAnnouncements).toContain("Wellby's hit points are hidden from Players");
   });
 
-  it("adds an aria announcement for multiple selected creatures when one's HP is unshared", () => {
+  it("adds an aria announcement for multiple selected creatures when one's HP is hidden from Players", () => {
     const state: Battle = {
       ...defaultState,
       creatures: [
@@ -1874,8 +1876,10 @@ describe('unshareCreatureHitPoints', () => {
         },
       ],
     };
-    const result = unshareCreatureHitPoints(state, 0);
-    expect(result.ariaAnnouncements).toContain("Wellby's and 2 others' hit points are unshared");
+    const result = hideCreatureHitPoints(state, 0);
+    expect(result.ariaAnnouncements).toContain(
+      "Wellby's and 2 others' hit points are hidden from Players",
+    );
   });
 });
 

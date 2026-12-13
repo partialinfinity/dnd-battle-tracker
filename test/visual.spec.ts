@@ -95,7 +95,7 @@ async function joinPlayerSession(
   const context = await newContext({ ...device, colorScheme, reducedMotion: 'reduce' });
   const player = await context.newPage();
   await player.goto(link);
-  const shown = midRoundBattle.creatures.filter(({ shared }) => shared).length;
+  const shown = midRoundBattle.creatures.filter(({ shownToPlayers }) => shownToPlayers).length;
   await expect(player.locator('[data-creature-id]')).toHaveCount(shown);
   await player.evaluate(() => document.fonts.ready);
   return player;

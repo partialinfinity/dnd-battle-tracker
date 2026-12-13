@@ -1,7 +1,7 @@
 import type { ToolMenuProps } from '../toolbar';
 import CreatureLocker from '../tools/CreatureLocker';
-import CreatureSharer from '../tools/CreatureSharer';
-import CreatureHitPointsSharer from '../tools/CreatureHitPointsSharer';
+import ShowToPlayersTool from '../tools/ShowToPlayersTool';
+import ShowHitPointsTool from '../tools/ShowHitPointsTool';
 import CreatureRemover from '../tools/CreatureRemover';
 import AliasTool from '../tools/AliasTool';
 
@@ -11,10 +11,10 @@ export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuP
   const {
     lockCreature,
     unlockCreature,
-    shareCreature,
-    unshareCreature,
-    shareCreatureHitPoints,
-    unshareCreatureHitPoints,
+    showCreature,
+    hideCreature,
+    showCreatureHitPoints,
+    hideCreatureHitPoints,
     removeCreature,
     setAlias,
   } = creatureManagement;
@@ -28,16 +28,16 @@ export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuP
           lockCreature={lockCreature}
           unlockCreature={unlockCreature}
         />
-        <CreatureSharer
+        <ShowToPlayersTool
           creature={creature}
-          shareCreature={shareCreature}
-          unshareCreature={unshareCreature}
+          showCreature={showCreature}
+          hideCreature={hideCreature}
           active={active}
         />
-        <CreatureHitPointsSharer
+        <ShowHitPointsTool
           creature={creature}
-          shareCreatureHitPoints={shareCreatureHitPoints}
-          unshareCreatureHitPoints={unshareCreatureHitPoints}
+          showCreatureHitPoints={showCreatureHitPoints}
+          hideCreatureHitPoints={hideCreatureHitPoints}
         />
         <CreatureRemover
           creature={creature}

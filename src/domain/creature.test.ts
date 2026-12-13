@@ -248,98 +248,98 @@ describe('unlock', () => {
   });
 });
 
-describe('share', () => {
-  it('shares a creature that is unshared', () => {
+describe('show', () => {
+  it('shows a hidden creature to Players', () => {
     const creature = new Creature(defaultState.creatures[1]);
-    const newCreature = creature.share();
-    expect(newCreature.shared).toBe(true);
+    const newCreature = creature.show();
+    expect(newCreature.shownToPlayers).toBe(true);
   });
 
-  it('does nothing to a creature that is already shared', () => {
+  it('does nothing to a creature already shown to Players', () => {
     const creature = new Creature(defaultState.creatures[0]);
-    const newCreature = creature.share();
-    expect(newCreature.shared).toBe(true);
+    const newCreature = creature.show();
+    expect(newCreature.shownToPlayers).toBe(true);
   });
 
-  it('shares a creature that does not have a shared field', () => {
+  it('shows a creature that has no shownToPlayers field', () => {
     const state = partialCreature({
       ...defaultState.creatures[0],
-      shared: undefined,
+      shownToPlayers: undefined,
     });
     const creature = new Creature(state);
-    const newCreature = creature.share();
-    expect(newCreature.shared).toBe(true);
+    const newCreature = creature.show();
+    expect(newCreature.shownToPlayers).toBe(true);
   });
 });
 
-describe('unshare', () => {
-  it('unshare a creature that is shared', () => {
+describe('hide', () => {
+  it('hides a creature shown to Players', () => {
     const creature = new Creature(defaultState.creatures[0]);
-    const newCreature = creature.unshare();
-    expect(newCreature.shared).toBe(false);
+    const newCreature = creature.hide();
+    expect(newCreature.shownToPlayers).toBe(false);
   });
 
-  it('does nothing to a creature that is already unshared', () => {
+  it('does nothing to a creature already hidden from Players', () => {
     const creature = new Creature(defaultState.creatures[1]);
-    const newCreature = creature.unshare();
-    expect(newCreature.shared).toBe(false);
+    const newCreature = creature.hide();
+    expect(newCreature.shownToPlayers).toBe(false);
   });
 
-  it('unshares a creature that does not have a shared field', () => {
+  it('hides a creature that has no shownToPlayers field', () => {
     const state = partialCreature({
       ...defaultState.creatures[0],
-      shared: undefined,
+      shownToPlayers: undefined,
     });
     const creature = new Creature(state);
-    const newCreature = creature.unshare();
-    expect(newCreature.shared).toBe(false);
+    const newCreature = creature.hide();
+    expect(newCreature.shownToPlayers).toBe(false);
   });
 });
 
-describe('shareHitPoints', () => {
-  it("shares a creature's HP when it is unshared", () => {
+describe('showHitPoints', () => {
+  it("shows a creature's HP when it is hidden", () => {
     const creature = new Creature(defaultState.creatures[1]);
-    const newCreature = creature.shareHitPoints();
-    expect(newCreature.hitPointsShared).toBe(true);
+    const newCreature = creature.showHitPoints();
+    expect(newCreature.hitPointsShownToPlayers).toBe(true);
   });
 
-  it("does nothing to a creature who's HP is already shared", () => {
+  it('does nothing to a creature whose HP is already shown', () => {
     const creature = new Creature(defaultState.creatures[0]);
-    const newCreature = creature.shareHitPoints();
-    expect(newCreature.hitPointsShared).toBe(true);
+    const newCreature = creature.showHitPoints();
+    expect(newCreature.hitPointsShownToPlayers).toBe(true);
   });
 
-  it("shares a creature's HP when the creature does not have a HP shared field", () => {
+  it("shows a creature's HP when it has no hitPointsShownToPlayers field", () => {
     const state = partialCreature({
       ...defaultState.creatures[0],
-      hitPointsShared: undefined,
+      hitPointsShownToPlayers: undefined,
     });
     const creature = new Creature(state);
-    const newCreature = creature.shareHitPoints();
-    expect(newCreature.hitPointsShared).toBe(true);
+    const newCreature = creature.showHitPoints();
+    expect(newCreature.hitPointsShownToPlayers).toBe(true);
   });
 });
 
-describe('unshareHitPoints', () => {
-  it("unshares a creature's HP when it is shared", () => {
+describe('hideHitPoints', () => {
+  it("hides a creature's HP when it is shown", () => {
     const creature = new Creature(defaultState.creatures[0]);
-    const newCreature = creature.unshareHitPoints();
-    expect(newCreature.hitPointsShared).toBe(false);
+    const newCreature = creature.hideHitPoints();
+    expect(newCreature.hitPointsShownToPlayers).toBe(false);
   });
 
-  it("does nothing to a creature's HP when it is already unshared", () => {
+  it("does nothing to a creature's HP when it is already hidden", () => {
     const creature = new Creature(defaultState.creatures[1]);
-    const newCreature = creature.unshareHitPoints();
-    expect(newCreature.hitPointsShared).toBe(false);
+    const newCreature = creature.hideHitPoints();
+    expect(newCreature.hitPointsShownToPlayers).toBe(false);
   });
 
-  it("unshares a creature's HP when the creaturedoes not have a HP shared field", () => {
+  it("hides a creature's HP when it has no hitPointsShownToPlayers field", () => {
     const state = partialCreature({
       ...defaultState.creatures[0],
-      hitPointsShared: undefined,
+      hitPointsShownToPlayers: undefined,
     });
     const creature = new Creature(state);
-    const newCreature = creature.unshareHitPoints();
-    expect(newCreature.hitPointsShared).toBe(false);
+    const newCreature = creature.hideHitPoints();
+    expect(newCreature.hitPointsShownToPlayers).toBe(false);
   });
 });

@@ -34,7 +34,7 @@ function PlayerHealthBar({ hp, maxHp }: { hp: number; maxHp: number | null | und
  * A Creature as Players see it: the Dungeon Master's stacked card with every
  * control taken out. Its name (the Alias, where set) leads, then Down or
  * Unconscious, then a small initiative number at the right. Health shows only
- * when shared; conditions and notes are always in view.
+ * when shownToPlayers; conditions and notes are always in view.
  */
 export default function PlayerCard({
   creature,
@@ -47,10 +47,10 @@ export default function PlayerCard({
   next: boolean;
   first: boolean;
 }) {
-  const { id, name, initiative, alive, conditions, notes, hitPointsShared } = creature;
+  const { id, name, initiative, alive, conditions, notes, hitPointsShownToPlayers } = creature;
   const { healthPoints, maxHealthPoints } = creature;
   const state = stateWord(creature);
-  const showHealth = !!hitPointsShared && healthPoints != null;
+  const showHealth = !!hitPointsShownToPlayers && healthPoints != null;
   const health = healthState({
     alive,
     hp: healthPoints,

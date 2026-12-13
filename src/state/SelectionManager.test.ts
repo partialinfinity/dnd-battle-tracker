@@ -20,7 +20,7 @@ const creature = (id: number, name: string, fields: Partial<Creature> = {}) =>
     alive: true,
     conditions: [],
     notes: [],
-    shared: true,
+    shownToPlayers: true,
     locked: false,
     selected: true,
     temporaryHealthPoints: null,
@@ -116,8 +116,8 @@ describe('conditions on a selection', () => {
 describe('selectionSummary', () => {
   it('counts the selection and says which labels to flip', () => {
     const summary = selectionSummary([
-      creature(0, 'A', { alive: false, locked: true, shared: false }),
-      creature(1, 'B', { alive: false, locked: true, shared: false }),
+      creature(0, 'A', { alive: false, locked: true, shownToPlayers: false }),
+      creature(1, 'B', { alive: false, locked: true, shownToPlayers: false }),
       creature(2, 'C', { selected: false }),
     ]);
     expect(summary).toEqual({
@@ -169,8 +169,10 @@ describe('Down, Lock and Hide on a selection', () => {
   it('hides and shows the selection', () => {
     const state = battle([creature(0, 'A'), creature(1, 'B', { selected: false })]);
     const hidden = setSelectedHidden(state, true);
-    expect(names(hidden, ({ shared }) => !shared)).toEqual(['A']);
-    expect(names(setSelectedHidden(hidden, false), ({ shared }) => !shared)).toEqual([]);
+    expect(names(hidden, ({ shownToPlayers }) => !shownToPlayers)).toEqual(['A']);
+    expect(
+      names(setSelectedHidden(hidden, false), ({ shownToPlayers }) => !shownToPlayers),
+    ).toEqual([]);
   });
 
   it('changes nothing without a selection', () => {

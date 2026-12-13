@@ -50,8 +50,8 @@ export type Creature = {
   conditions: Condition[];
   notes: Note[];
   locked: boolean;
-  shared: boolean;
-  hitPointsShared: boolean;
+  shownToPlayers: boolean;
+  hitPointsShownToPlayers: boolean;
   statBlock?: string | null;
   totalSpellSlots?: SpellSlots | null;
   usedSpellSlots?: SpellSlots | null;
@@ -62,7 +62,8 @@ export type Creature = {
 /** A Condition as the creature list shows it: a Player's has no link or id. */
 export type DisplayedCondition = Omit<Condition, 'url' | 'id'> & { url?: string; id?: string };
 
-type DisplayedFields = 'id' | 'name' | 'alive' | 'shared' | 'hitPointsShared' | 'notes';
+type DisplayedFields =
+  'id' | 'name' | 'alive' | 'shownToPlayers' | 'hitPointsShownToPlayers' | 'notes';
 
 /**
  * A Creature as the creature list shows it: the Dungeon Master's Creature, or

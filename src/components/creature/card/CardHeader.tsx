@@ -110,7 +110,7 @@ export default function CardHeader({
           focused={focused}
           multiColumn={multiColumn}
         />
-        {dmCreature && !dmCreature.shared && (
+        {dmCreature && !dmCreature.shownToPlayers && (
           <span className="card-marker" title="Hidden from Players">
             <EyeOff {...markerIcon} />
             <span className="visually-hidden">Hidden from Players</span>

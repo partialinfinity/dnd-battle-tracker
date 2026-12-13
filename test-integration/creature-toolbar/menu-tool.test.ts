@@ -123,41 +123,41 @@ describe('Lock tool', () => {
 });
 
 describe('Share tool', () => {
-  it('is shared by default', async () => {
+  it('is shown to Players by default', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin');
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    return dmApp.menuTool.assertCreatureShared('Goblin');
+    return dmApp.menuTool.assertCreatureShown('Goblin');
   });
 
-  it('unshares a creature when clicked', async () => {
+  it('hides a creature from Players when clicked', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin');
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    await dmApp.menuTool.unshareCreature('Goblin');
-    return dmApp.menuTool.assertCreatureNotShared('Goblin');
+    await dmApp.menuTool.hideCreature('Goblin');
+    return dmApp.menuTool.assertCreatureHidden('Goblin');
   });
 
-  it('shares a creature when clicked again', async () => {
+  it('shows a creature to Players when clicked again', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin');
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    await dmApp.menuTool.unshareCreature('Goblin');
-    await dmApp.menuTool.shareCreature('Goblin');
-    return dmApp.menuTool.assertCreatureShared('Goblin');
+    await dmApp.menuTool.hideCreature('Goblin');
+    await dmApp.menuTool.showCreature('Goblin');
+    return dmApp.menuTool.assertCreatureShown('Goblin');
   });
 
-  it('unshares all selected creatures', async () => {
+  it('hides all selected creatures from Players', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'Select');
     await dmApp.creature.select('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    await dmApp.menuTool.unshareCreature('goblin 1');
-    await dmApp.menuTool.assertCreatureNotShared('goblin 1');
+    await dmApp.menuTool.hideCreature('goblin 1');
+    await dmApp.menuTool.assertCreatureHidden('goblin 1');
     await dmApp.creatureToolbar.selectTool('goblin 2', 'More');
-    return dmApp.menuTool.assertCreatureNotShared('goblin 2');
+    return dmApp.menuTool.assertCreatureHidden('goblin 2');
   });
 
   it('shares all selected creatures', async () => {
@@ -165,35 +165,35 @@ describe('Share tool', () => {
     await dmApp.createCreatureForm.addCreature('goblin 1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    await dmApp.menuTool.unshareCreature('goblin 1');
+    await dmApp.menuTool.hideCreature('goblin 1');
     await dmApp.creatureToolbar.selectTool('goblin 2', 'More');
-    await dmApp.menuTool.unshareCreature('goblin 2');
+    await dmApp.menuTool.hideCreature('goblin 2');
 
     await dmApp.creatureToolbar.selectTool('goblin 1', 'Select');
     await dmApp.creature.select('goblin 2');
 
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    await dmApp.menuTool.shareCreature('goblin 1');
-    await dmApp.menuTool.assertCreatureShared('goblin 1');
+    await dmApp.menuTool.showCreature('goblin 1');
+    await dmApp.menuTool.assertCreatureShown('goblin 1');
     await dmApp.creatureToolbar.selectTool('goblin 2', 'More');
-    return dmApp.menuTool.assertCreatureShared('goblin 2');
+    return dmApp.menuTool.assertCreatureShown('goblin 2');
   });
 
-  it('handles a mix of shared and unshared selected creatures', async () => {
+  it('handles a mix of shown and hidden selected creatures', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    await dmApp.menuTool.unshareCreature('goblin 1');
+    await dmApp.menuTool.hideCreature('goblin 1');
 
     await dmApp.creatureToolbar.selectTool('goblin 1', 'Select');
     await dmApp.creature.select('goblin 2');
 
     await dmApp.creatureToolbar.selectTool('goblin 2', 'More');
-    await dmApp.menuTool.unshareCreature('goblin 2');
-    await dmApp.menuTool.assertCreatureNotShared('goblin 2');
+    await dmApp.menuTool.hideCreature('goblin 2');
+    await dmApp.menuTool.assertCreatureHidden('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    return dmApp.menuTool.assertCreatureNotShared('goblin 1');
+    return dmApp.menuTool.assertCreatureHidden('goblin 1');
   });
 
   it("is disabled by default if it is the creature's turn", async () => {
@@ -201,7 +201,7 @@ describe('Share tool', () => {
     await dmApp.createCreatureForm.addCreature('Goblin', '1');
     await dmApp.battleToolbar.startBattle();
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    return dmApp.menuTool.assertCreatureShareDisabled('Goblin');
+    return dmApp.menuTool.assertShowToPlayersDisabled('Goblin');
   });
 
   it('does nothing if clicked whilst disabled', async () => {
@@ -209,68 +209,68 @@ describe('Share tool', () => {
     await dmApp.createCreatureForm.addCreature('Goblin', '1');
     await dmApp.battleToolbar.startBattle();
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    await dmApp.menuTool.unshareCreature('Goblin');
-    return dmApp.menuTool.assertCreatureShared('Goblin');
+    await dmApp.menuTool.hideCreature('Goblin');
+    return dmApp.menuTool.assertCreatureShown('Goblin');
   });
 
-  it("is enabled if it is the creature's turn but the creature is already unshared", async () => {
+  it("is enabled if it is the creature's turn but the creature is already hidden from Players", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin', '1');
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    await dmApp.menuTool.unshareCreature('Goblin');
+    await dmApp.menuTool.hideCreature('Goblin');
     await dmApp.battleToolbar.startBattle();
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    return dmApp.menuTool.assertCreatureShareEnabled('Goblin');
+    return dmApp.menuTool.assertShowToPlayersEnabled('Goblin');
   });
 
-  it('shares a creature during its turn', async () => {
+  it('shows a creature to Players during its turn', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin', '1');
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    await dmApp.menuTool.unshareCreature('Goblin');
+    await dmApp.menuTool.hideCreature('Goblin');
     await dmApp.battleToolbar.startBattle();
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    await dmApp.menuTool.shareCreature('Goblin');
-    return dmApp.menuTool.assertCreatureShared('Goblin');
+    await dmApp.menuTool.showCreature('Goblin');
+    return dmApp.menuTool.assertCreatureShown('Goblin');
   });
 });
 
 describe('Share HP tool', () => {
-  it('is shared by default', async () => {
+  it('is shown to Players by default', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin');
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    return dmApp.menuTool.assertHPShared('Goblin');
+    return dmApp.menuTool.assertHPShown('Goblin');
   });
 
-  it("unshares a creature's HP when clicked", async () => {
+  it("hides a creature's HP from Players when clicked", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin');
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    await dmApp.menuTool.unshareHP('Goblin');
-    return dmApp.menuTool.assertHPNotShared('Goblin');
+    await dmApp.menuTool.hideHP('Goblin');
+    return dmApp.menuTool.assertHPHidden('Goblin');
   });
 
-  it("shares a creature's HP when clicked again", async () => {
+  it("shows a creature's HP to Players when clicked again", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin');
     await dmApp.creatureToolbar.selectTool('Goblin', 'More');
-    await dmApp.menuTool.unshareHP('Goblin');
-    await dmApp.menuTool.shareHP('Goblin');
-    return dmApp.menuTool.assertHPShared('Goblin');
+    await dmApp.menuTool.hideHP('Goblin');
+    await dmApp.menuTool.showHP('Goblin');
+    return dmApp.menuTool.assertHPShown('Goblin');
   });
 
-  it("unshares all selected creatures' HP", async () => {
+  it("hides all selected creatures' HP from Players", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'Select');
     await dmApp.creature.select('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    await dmApp.menuTool.unshareHP('goblin 1');
-    await dmApp.menuTool.assertHPNotShared('goblin 1');
+    await dmApp.menuTool.hideHP('goblin 1');
+    await dmApp.menuTool.assertHPHidden('goblin 1');
     await dmApp.creatureToolbar.selectTool('goblin 2', 'More');
-    return dmApp.menuTool.assertHPNotShared('goblin 2');
+    return dmApp.menuTool.assertHPHidden('goblin 2');
   });
 
   it("shares all selected creatures' HP", async () => {
@@ -278,35 +278,35 @@ describe('Share HP tool', () => {
     await dmApp.createCreatureForm.addCreature('goblin 1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    await dmApp.menuTool.unshareHP('goblin 1');
+    await dmApp.menuTool.hideHP('goblin 1');
     await dmApp.creatureToolbar.selectTool('goblin 2', 'More');
-    await dmApp.menuTool.unshareHP('goblin 2');
+    await dmApp.menuTool.hideHP('goblin 2');
 
     await dmApp.creatureToolbar.selectTool('goblin 1', 'Select');
     await dmApp.creature.select('goblin 2');
 
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    await dmApp.menuTool.shareHP('goblin 1');
-    await dmApp.menuTool.assertHPShared('goblin 1');
+    await dmApp.menuTool.showHP('goblin 1');
+    await dmApp.menuTool.assertHPShown('goblin 1');
     await dmApp.creatureToolbar.selectTool('goblin 2', 'More');
-    return dmApp.menuTool.assertHPShared('goblin 2');
+    return dmApp.menuTool.assertHPShown('goblin 2');
   });
 
-  it('handles a mix of creatures with shared and unshared HP', async () => {
+  it('handles a mix of creatures with shown and hidden HP', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    await dmApp.menuTool.unshareHP('goblin 1');
+    await dmApp.menuTool.hideHP('goblin 1');
 
     await dmApp.creatureToolbar.selectTool('goblin 1', 'Select');
     await dmApp.creature.select('goblin 2');
 
     await dmApp.creatureToolbar.selectTool('goblin 2', 'More');
-    await dmApp.menuTool.unshareHP('goblin 2');
-    await dmApp.menuTool.assertHPNotShared('goblin 2');
+    await dmApp.menuTool.hideHP('goblin 2');
+    await dmApp.menuTool.assertHPHidden('goblin 2');
     await dmApp.creatureToolbar.selectTool('goblin 1', 'More');
-    return dmApp.menuTool.assertHPNotShared('goblin 1');
+    return dmApp.menuTool.assertHPHidden('goblin 1');
   });
 });
 

@@ -7,7 +7,7 @@ import type { BattleId } from './battleId';
 type Condition = { text: string; appliedAtRound: number; appliedAtSeconds: number };
 type Note = Condition & { id: number };
 
-/** A Creature as a Player sees it. Hit points are present only when shared. */
+/** A Creature as a Player sees it. Hit points are present only when shown to Players. */
 export type SharedCreature = {
   id: number;
   name: string;
@@ -16,8 +16,8 @@ export type SharedCreature = {
   alive: boolean;
   conditions: Condition[];
   notes: Note[];
-  shared: true;
-  hitPointsShared: boolean;
+  shownToPlayers: true;
+  hitPointsShownToPlayers: boolean;
   healthPoints?: number | null;
   maxHealthPoints?: number | null;
   temporaryHealthPoints?: number | null;

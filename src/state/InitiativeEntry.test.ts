@@ -13,7 +13,15 @@ import {
 vi.mock('../util/random', () => ({ default: vi.fn() }));
 
 const creature = (id: number, name: string, fields: Partial<Creature> = {}) =>
-  partialCreature({ id, name, alive: true, conditions: [], notes: [], shared: true, ...fields });
+  partialCreature({
+    id,
+    name,
+    alive: true,
+    conditions: [],
+    notes: [],
+    shownToPlayers: true,
+    ...fields,
+  });
 
 function battle(creatures: Creature[], fields: Partial<Battle> = {}): Battle {
   return { ...defaultState, creatures, ariaAnnouncements: [], ...fields };
