@@ -34,7 +34,7 @@ describe('healthState', () => {
     );
   });
 
-  it('never tells a viewer without the hit points how wounded a Creature is', () => {
+  it('never tells a Player without the hit points how wounded a Creature is', () => {
     expect(
       healthState({ alive: true, hp: 1, maxHp: 10, showHitPoints: false, conditions: [] }),
     ).toBe('unknown');

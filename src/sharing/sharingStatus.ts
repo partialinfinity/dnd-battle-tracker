@@ -3,6 +3,7 @@
 
 import type { SharingState } from '../domain/types';
 import type { SharingNotice } from './useDungeonMasterSharing';
+import type { StatusTone } from '../display/statusTone';
 
 export const MOVED_MESSAGE = 'Sharing moved to another tab. Resume here to take it back.';
 export const REFUSED_MESSAGE =
@@ -13,14 +14,12 @@ export const UNREACHABLE_MESSAGE =
   "Sharing isn't reaching your Players: the sharing server can't be reached. Retrying…";
 export const SUSPENDED_MESSAGE = 'Sharing is Suspended: Players keep the last view they saw.';
 
-export type SharingTone = 'off' | 'live' | 'paused' | 'warn';
-
 export type SharingStatus = {
   /** The button's text on a desktop or tablet. */
   word: string;
   /** The button's value on a phone, under the label "Sharing". */
   phoneWord: string;
-  tone: SharingTone;
+  tone: StatusTone;
   /** The button's accessible name, which always carries the state. */
   name: string;
 };
@@ -49,15 +48,15 @@ export function sharingNotice(
 
 // The name holds the text of both layouts: the desktop's word, and the phone's
 // "Sharing" over its short word.
-function status(word: string, tone: SharingTone, phoneWord = word): SharingStatus {
+function status(word: string, tone: StatusTone, phoneWord = word): SharingStatus {
   const prefix = phoneWord === word ? 'Sharing' : `Sharing ${phoneWord}`;
   return { word, phoneWord, tone, name: `${prefix}: ${word}` };
 }
 
 export function sharingStatus(sharing: SharingState, notice: SharingNotice): SharingStatus {
-  if (notice === 'moved') return status('In another tab', 'warn', 'Problem');
-  if (sharingNotice(sharing, notice)) return status('Not reaching Players', 'warn', 'Problem');
+  if (notice === 'moved') return status('In another tab', 'problem', 'Problem');
+  if (sharingNotice(sharing, notice)) return status('Not reaching Players', 'problem', 'Problem');
   if (sharing === 'sharing') return status('Live', 'live');
-  if (sharing === 'suspended') return status('Suspended', 'paused');
-  return { word: 'Share', phoneWord: 'Off', tone: 'off', name: 'Share: Sharing Off' };
+  if (sharing === 'suspended') return status('Suspended', 'waiting');
+  return { word: 'Share', phoneWord: 'Off', tone: 'idle', name: 'Share: Sharing Off' };
 }

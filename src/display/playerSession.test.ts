@@ -5,11 +5,11 @@ const creature = (id: number, name: string) => ({ id, name });
 describe('Session status', () => {
   it.each([
     ['live', 'Live', 'live', false],
-    ['connecting', 'Connecting…', 'wait', false],
-    ['waiting', 'Paused', 'wait', true],
-    ['stopped', 'Ended', 'end', true],
-    ['unreachable', "Can't connect", 'bad', false],
-    ['badlink', 'Bad link', 'bad', false],
+    ['connecting', 'Connecting…', 'waiting', false],
+    ['waiting', 'Waiting', 'waiting', true],
+    ['stopped', 'Ended', 'idle', true],
+    ['unreachable', "Can't connect", 'problem', false],
+    ['badlink', 'Bad link', 'problem', false],
   ] as const)('%s reads %s', (status, pill, tone, stale) => {
     expect(sessionStatus(status)).toMatchObject({ pill, tone, stale });
   });
@@ -27,7 +27,7 @@ describe('Session status', () => {
     expect(sessionStatus('waiting').notice?.retry).toBe(false);
   });
 
-  it('shows the battle while Live, Paused or Ended, and not otherwise', () => {
+  it('shows the battle while Live, Waiting or Ended, and not otherwise', () => {
     expect(sessionStatus('live').showsBattle).toBe(true);
     expect(sessionStatus('waiting').showsBattle).toBe(true);
     expect(sessionStatus('stopped').showsBattle).toBe(true);

@@ -20,7 +20,7 @@
     white-space: nowrap;
   }
 
-  .share--button__warn {
+  .share--button__problem {
     color: var(--danger);
     border-color: color-mix(in oklab, var(--danger) 45%, transparent);
   }

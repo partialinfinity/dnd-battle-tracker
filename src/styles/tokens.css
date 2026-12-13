@@ -33,6 +33,11 @@
     --danger-contrast: light-dark(#fffcf7, #1c1511);
     --ok: light-dark(#2f6b3a, #8fd19e);
     --wait: light-dark(#8a5a00, #f2c14e);
+    /* Creature cards: shaded by default, lit for the Active Creature. Night
+       shading darkens toward --night, as the text colour would lighten it. */
+    --card: light-dark(#f1eadf, #1d1814);
+    --card-lit: light-dark(#fffdf9, #362b22);
+    --night: #000;
     --hp-fill: light-dark(#f3e7d3, #33291f);
     --hp-empty: light-dark(#e7dfd5, #1d1814);
     --scrim: light-dark(rgb(42 33 27 / 0.55), rgb(0 0 0 / 0.7));

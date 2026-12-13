@@ -206,7 +206,7 @@ for (const theme of themes) {
       const player = await joinPlayerSession(page, newContext, theme);
       await page.getByRole('banner').getByRole('button', { name: /^Shar/ }).click();
       await page.locator('#share-popover').getByRole('button', { name: 'Suspend' }).click();
-      await expect(player.getByRole('banner')).toContainText('Paused');
+      await expect(player.getByRole('banner')).toContainText('Waiting');
       await expect(player.locator('main')).toHaveClass(/player-main__stale/);
       // Let the colours finish crossfading to grey.
       await player.waitForTimeout(100);

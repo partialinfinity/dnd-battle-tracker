@@ -1,4 +1,5 @@
 import roll from '../domain/dice';
+import { formatCreatureCount } from '../display/creatureCount';
 import type { Battle, Creature } from '../domain/types';
 import { addInitiativeToCreature } from './CreatureManager';
 import { sortByInitiative } from './InitiativeManager';
@@ -56,7 +57,7 @@ export function rollRemainingInitiative(state: Battle): Battle {
     return { ...creature, initiative: initiativeRoll.result as number, initiativeRoll };
   });
   const count = toRoll.length;
-  const announcement = `Rolled initiative for ${count} Creature${count === 1 ? '' : 's'}`;
+  const announcement = `Rolled initiative for ${formatCreatureCount(count)}`;
   return sorted({
     ...state,
     creatures,

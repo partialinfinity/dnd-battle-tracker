@@ -1,9 +1,9 @@
 import type { PlayerStatus } from '../sharing/playerClient';
+import type { StatusTone } from './statusTone';
+import { woundLevel, type WoundLevel } from './health';
 
 /** What a Player Session shows: the client's status, or a link with no battle in it. */
 export type PlayerViewStatus = PlayerStatus | 'badlink';
-
-export type StatusTone = 'live' | 'wait' | 'end' | 'bad';
 
 export type SessionStatusInfo = {
   /** The toolbar's status pill. */
@@ -21,7 +21,7 @@ const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
   live: { pill: 'Live', tone: 'live', notice: null, showsBattle: true, stale: false },
   connecting: {
     pill: 'Connecting…',
-    tone: 'wait',
+    tone: 'waiting',
     notice: {
       title: 'Joining the battle',
       body: "Connecting to the Dungeon Master's battle…",
@@ -31,8 +31,8 @@ const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
     stale: false,
   },
   waiting: {
-    pill: 'Paused',
-    tone: 'wait',
+    pill: 'Waiting',
+    tone: 'waiting',
     notice: {
       title: 'Waiting for the Dungeon Master',
       body: "You're seeing the battle as it last was. If they've stopped sharing, ask them for a new link.",
@@ -43,7 +43,7 @@ const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
   },
   stopped: {
     pill: 'Ended',
-    tone: 'end',
+    tone: 'idle',
     notice: {
       title: 'This battle is no longer shared',
       body: "You're seeing it as it was when sharing stopped.",
@@ -54,7 +54,7 @@ const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
   },
   unreachable: {
     pill: "Can't connect",
-    tone: 'bad',
+    tone: 'problem',
     notice: {
       title: "Can't reach this battle",
       body: 'Check the link with your Dungeon Master.',
@@ -65,7 +65,7 @@ const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
   },
   badlink: {
     pill: 'Bad link',
-    tone: 'bad',
+    tone: 'problem',
     notice: {
       title: "This link doesn't lead to a battle",
       body: 'Ask your Dungeon Master for the Player Session link again.',
@@ -94,14 +94,17 @@ export function nowAndNext(
   return { now: creatures[index].name, next };
 }
 
+const PLAYER_HEALTH: Record<WoundLevel, { word: string; step: number }> = {
+  critical: { word: 'Badly injured', step: 1 },
+  injured: { word: 'Injured', step: 2 },
+  hurt: { word: 'Damaged', step: 3 },
+  fine: { word: 'Fine', step: 4 },
+};
+
 /**
  * How a Creature is doing, as Players see it: a word, and a step (1 to 4) for
  * the bar's fill. Never the numbers.
  */
 export function playerHealth(hp: number, maxHp: number | null | undefined) {
-  if (!maxHp) return { word: 'Fine', step: 4 };
-  if (hp < maxHp / 4) return { word: 'Badly injured', step: 1 };
-  if (hp < maxHp / 2) return { word: 'Injured', step: 2 };
-  if (hp < maxHp) return { word: 'Damaged', step: 3 };
-  return { word: 'Fine', step: 4 };
+  return PLAYER_HEALTH[maxHp ? woundLevel(hp, maxHp) : 'fine'];
 }

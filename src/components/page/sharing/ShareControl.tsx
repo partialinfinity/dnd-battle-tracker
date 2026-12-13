@@ -14,17 +14,13 @@ import {
   X,
 } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
+import type { StatusTone } from '../../../display/statusTone';
 import BattleManagerContext from '../../app/BattleManagerContext';
 import AlertDialog from '../../widgets/AlertDialog';
 import Sheet from '../../widgets/Sheet';
 import ExternalLink from '../ExternalLink';
 import { formatBattleId } from '../../../sharing/battleId';
-import {
-  SUSPENDED_MESSAGE,
-  sharingNotice,
-  sharingStatus,
-  type SharingTone,
-} from '../../../sharing/sharingStatus';
+import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharing/sharingStatus';
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
@@ -59,10 +55,10 @@ type ShareControlProps = SharePanel & {
   battleId?: string;
 };
 
-function StatusDot({ tone }: { tone: SharingTone }) {
-  if (tone === 'warn') return <TriangleExclamationPoint {...iconProps} size={16} />;
-  if (tone === 'paused') return <Pause {...iconProps} size={16} />;
-  if (tone === 'off') return <Radio {...iconProps} />;
+function StatusDot({ tone }: { tone: StatusTone }) {
+  if (tone === 'problem') return <TriangleExclamationPoint {...iconProps} size={16} />;
+  if (tone === 'waiting') return <Pause {...iconProps} size={16} />;
+  if (tone === 'idle') return <Radio {...iconProps} />;
   return <span className={`share-dot share-dot__${tone}`} aria-hidden="true" />;
 }
 
@@ -204,7 +200,7 @@ export default function ShareControl({
       <button
         type="button"
         ref={buttonRef}
-        className={`share--button share--button__${offline ? 'off' : status.tone}`}
+        className={`share--button share--button__${offline ? 'idle' : status.tone}`}
         aria-label={name}
         title={name}
         aria-expanded={shown}
