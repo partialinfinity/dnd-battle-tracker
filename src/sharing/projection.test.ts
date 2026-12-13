@@ -29,7 +29,12 @@ function creature(id: number, name: string, overrides: Record<string, unknown> =
 }
 
 function battle(creatures: TestCreature[], round = 0, activeCreature: number | null = null) {
-  return { battleId: 'QS2WP9G5QWVB', creatures, round, activeCreature };
+  return {
+    battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
+    creatures,
+    round,
+    activeCreature,
+  };
 }
 
 describe('Shared Battle projection', () => {
@@ -37,7 +42,7 @@ describe('Shared Battle projection', () => {
     const shared = projectSharedBattle(
       battle([creature(0, 'Wellby'), creature(1, 'Goblin')], 2, 1),
     );
-    expect(shared.battleId).toBe('QS2WP9G5QWVB');
+    expect(shared.battleId).toBe('6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40');
     expect(shared.round).toBe(2);
     expect(shared.creatures.map(({ name }) => name)).toEqual(['Wellby', 'Goblin']);
     expect(shared.activeCreatureId).toBe(1);

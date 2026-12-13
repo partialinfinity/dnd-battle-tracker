@@ -1,15 +1,15 @@
-// The app's Worker: static assets, plus the sharing relay (ADR 0001). One
-// Durable Object per Battle ID forwards the Dungeon Master's Shared Battle to
-// its Players and stores nothing about it.
+// The app's Worker: static assets, plus the sharing relay (ADRs 0001 and
+// 0003). One Durable Object per Battle ID forwards the Dungeon Master's sealed
+// messages to its Players. It can't read them, and stores nothing about them.
 
 import { Server, routePartykitRequest } from 'partyserver';
 import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
-import { isBattleId, verifySecret } from '../src/sharing/battleId';
+import { isBattleId, verifyProof } from '../src/sharing/battleId';
 import {
   LIMITS,
+  PROOF_PROTOCOL_PREFIX,
   RELAY_PREFIX,
   RELAY_PROTOCOL,
-  SECRET_PROTOCOL_PREFIX,
 } from '../src/sharing/protocol';
 import type { RelayToDungeonMasterMessage, RelayToPlayerMessage } from '../src/sharing/protocol';
 
@@ -37,11 +37,6 @@ const send = (
   connection: Connection,
   message: RelayToDungeonMasterMessage | RelayToPlayerMessage,
 ) => connection.send(JSON.stringify(message));
-
-function messageBytes(message: WSMessage): number {
-  if (typeof message === 'string') return new TextEncoder().encode(message).byteLength;
-  return message.byteLength;
-}
 
 export class BattleRelay extends Server<Env> {
   static options = { hibernate: true };
@@ -93,7 +88,13 @@ export class BattleRelay extends Server<Env> {
       return;
     }
 
-    if (messageBytes(message) > LIMITS.maxMessageBytes) {
+    // Only sealed bytes: a Battle in plaintext never passes through.
+    if (typeof message === 'string') {
+      connection.close(1003, 'Sealed messages only');
+      return;
+    }
+
+    if (message.byteLength > LIMITS.maxMessageBytes) {
       connection.close(1009, 'Message too big');
       return;
     }
@@ -146,11 +147,11 @@ export class BattleRelay extends Server<Env> {
   }
 }
 
-function secretFrom(request: Request): string | null {
-  const secretProtocol = offeredProtocols(request).find((protocol) =>
-    protocol.startsWith(SECRET_PROTOCOL_PREFIX),
+function proofFrom(request: Request): string | null {
+  const proofProtocol = offeredProtocols(request).find((protocol) =>
+    protocol.startsWith(PROOF_PROTOCOL_PREFIX),
   );
-  return secretProtocol ? secretProtocol.slice(SECRET_PROTOCOL_PREFIX.length) : null;
+  return proofProtocol ? proofProtocol.slice(PROOF_PROTOCOL_PREFIX.length) : null;
 }
 
 function sameHost(origin: string | null, url: string): boolean {
@@ -163,8 +164,8 @@ function sameHost(origin: string | null, url: string): boolean {
   }
 }
 
-// Everything a connection must pass before a Durable Object wakes. The secret
-// is never logged.
+// Everything a connection must pass before a Durable Object wakes. The proof
+// is never logged. It lets its holder publish, but not read or forge a Battle.
 async function beforeConnect(request: Request, battleId: string, env: Env) {
   if (!isBattleId(battleId)) return refuse(400, 'Not a Battle ID');
 
@@ -176,10 +177,10 @@ async function beforeConnect(request: Request, battleId: string, env: Env) {
     if (!success) return refuse(429, 'Too many connections');
   }
 
-  const secret = secretFrom(request);
+  const proof = proofFrom(request);
   let role: Role = 'player';
-  if (secret !== null) {
-    if (!(await verifySecret(secret, battleId))) return refuse(403, 'Wrong secret');
+  if (proof !== null) {
+    if (!(await verifyProof(proof, battleId))) return refuse(403, 'Wrong proof');
     role = 'dungeon-master';
   }
 

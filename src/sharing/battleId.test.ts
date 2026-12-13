@@ -1,63 +1,76 @@
+import type { Secret } from './secret';
 import {
   deriveBattleId,
-  formatBattleId,
-  generateSecret,
+  deriveProof,
+  displayBattleId,
+  isOutdatedBattleId,
   parseBattleId,
-  verifySecret,
+  verifyProof,
 } from './battleId';
+import { generateSecret } from './secret';
 
-// SHA-256(00 01 … 0f) starts be45cb2605bf36b…: its first 60 bits in Crockford base32.
-const knownSecret = '000102030405060708090a0b0c0d0e0f';
-const knownBattleId = 'QS2WP9G5QWVB';
+// Worked out with Node's own crypto: the proof is HKDF-SHA-256 of the secret
+// (empty salt, info "dnd-battle-tracker dungeon-master proof v1"), and the
+// Battle ID is the proof's full SHA-256 in Crockford base32.
+const knownSecret = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f' as Secret;
+const knownProof = '7dd97bcea17056c7de314e1fadfc351ae69abef49c0df199b18be7db591cba15';
+const knownBattleId = '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40';
 
 describe('Battle ID', () => {
-  it('generates a 128-bit secret, written as 32 hex characters', () => {
-    const secret = generateSecret();
-    expect(secret).toMatch(/^[0-9a-f]{32}$/);
-    expect(generateSecret()).not.toBe(secret);
+  it('derives the proof the relay sees from the secret, never the secret itself', async () => {
+    expect(await deriveProof(knownSecret)).toBe(knownProof);
   });
 
-  it('derives the Battle ID from the first 60 bits of the secret’s SHA-256', async () => {
+  it('derives the Battle ID from the full SHA-256 of the proof', async () => {
     expect(await deriveBattleId(knownSecret)).toBe(knownBattleId);
   });
 
-  it('derives 12 Crockford base32 characters from any secret', async () => {
+  it('derives 52 Crockford base32 characters from any secret', async () => {
     const battleId = await deriveBattleId(generateSecret());
-    expect(battleId).toMatch(/^[0-9A-HJKMNP-TV-Z]{12}$/);
+    expect(battleId).toMatch(/^[0-9A-HJKMNP-TV-Z]{52}$/);
   });
 
-  it('formats a Battle ID as XXXX-XXXX-XXXX', () => {
-    expect(formatBattleId(knownBattleId)).toBe('QS2W-P9G5-QWVB');
+  it('shows its first 12 characters as XXXX-XXXX-XXXX', () => {
+    expect(displayBattleId(knownBattleId)).toBe('6J1N-FPRM-G2BH');
   });
 
   it.each([
-    ['QS2WP9G5QWVB', 'QS2WP9G5QWVB'],
-    ['QS2W-P9G5-QWVB', 'QS2WP9G5QWVB'],
-    ['qs2w-p9g5-qwvb', 'QS2WP9G5QWVB'],
-    [' qs2wp9g5qwvb ', 'QS2WP9G5QWVB'],
-    ['iLoO-0000-1111', '110000001111'],
+    [knownBattleId, knownBattleId],
+    [` ${knownBattleId.toLowerCase()} `, knownBattleId],
+    [knownBattleId.match(/.{1,4}/g)!.join('-'), knownBattleId],
+    [`iLoO${'0'.repeat(48)}`, `1100${'0'.repeat(48)}`],
   ])('parses %j as %j', (input, expected) => {
     expect(parseBattleId(input)).toBe(expected);
   });
 
   it.each([
-    ['too short', 'QS2WP9G5QWV'],
-    ['too long', 'QS2WP9G5QWVBX'],
-    ['a U, which Crockford leaves out', 'QS2WP9G5QWVU'],
-    ['other punctuation', 'QS2W_P9G5_QWVB'],
+    ['too short', knownBattleId.slice(1)],
+    ['too long', `${knownBattleId}0`],
+    ['a U, which Crockford leaves out', `${knownBattleId.slice(1)}U`],
+    ['other punctuation', knownBattleId.replace('G', '_')],
     ['nothing', ''],
-    ['an old 11-character id', 'V1StGXR8_Z5'],
+    ['an old 12-character Battle ID', 'QS2WP9G5QWVB'],
   ])('rejects %s', (_, input) => {
     expect(parseBattleId(input)).toBeNull();
   });
 
-  it('verifies the secret a Battle ID was derived from', async () => {
-    expect(await verifySecret(knownSecret, knownBattleId)).toBe(true);
+  it.each([
+    ['QS2WP9G5QWVB', true],
+    ['qs2w-p9g5-qwvb', true],
+    [knownBattleId, false],
+    ['nonsense', false],
+  ])('knows %j is an old-format Battle ID: %s', (input, outdated) => {
+    expect(isOutdatedBattleId(input)).toBe(outdated);
   });
 
-  it('refuses any other secret', async () => {
-    expect(await verifySecret(generateSecret(), knownBattleId)).toBe(false);
-    expect(await verifySecret('not-hex', knownBattleId)).toBe(false);
-    expect(await verifySecret(`${knownSecret}00`, knownBattleId)).toBe(false);
+  it('verifies the proof a Battle ID was derived from', async () => {
+    expect(await verifyProof(knownProof, knownBattleId)).toBe(true);
+  });
+
+  it('refuses the secret itself, and any other proof', async () => {
+    expect(await verifyProof(knownSecret, knownBattleId)).toBe(false);
+    expect(await verifyProof(await deriveProof(generateSecret()), knownBattleId)).toBe(false);
+    expect(await verifyProof('not-hex', knownBattleId)).toBe(false);
+    expect(await verifyProof(`${knownProof}00`, knownBattleId)).toBe(false);
   });
 });

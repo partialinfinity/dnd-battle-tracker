@@ -7,7 +7,14 @@ describe('Joining a Player Session', () => {
   afterEach(() => vi.useRealTimers());
 
   const connecting = () =>
-    render(<PlayerApp battleId="QS2WP9G5QWVB" status="connecting" battle={null} onRetry={null} />);
+    render(
+      <PlayerApp
+        battleId="6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40"
+        status="connecting"
+        battle={null}
+        onRetry={null}
+      />,
+    );
 
   it('shows no skeleton cards for the first 300ms, so a quick join never flashes them', () => {
     connecting();

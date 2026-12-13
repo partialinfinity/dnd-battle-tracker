@@ -10,20 +10,46 @@ describe('Session status', () => {
     ['stopped', 'Ended', 'idle', true],
     ['unreachable', "Can't connect", 'problem', false],
     ['badlink', 'Bad link', 'problem', false],
+    ['outdated', 'Old link', 'problem', false],
+    ['unreadable', "Can't read", 'problem', false],
   ] as const)('%s reads %s', (status, pill, tone, stale) => {
     expect(sessionStatus(status)).toMatchObject({ pill, tone, stale });
   });
 
   it('has a notice for everything but Live', () => {
     expect(sessionStatus('live').notice).toBeNull();
-    for (const status of ['connecting', 'waiting', 'stopped', 'unreachable', 'badlink'] as const)
-      expect(sessionStatus(status).notice).not.toBeNull();
+    const others = [
+      'connecting',
+      'waiting',
+      'stopped',
+      'unreachable',
+      'badlink',
+      'outdated',
+      'unreadable',
+    ] as const;
+    for (const status of others) expect(sessionStatus(status).notice).not.toBeNull();
     expect(sessionStatus('connecting').notice?.title).toBe('Joining the battle');
+  });
+
+  it('says a link from before end-to-end encryption is out of date', () => {
+    expect(sessionStatus('outdated').notice).toMatchObject({
+      title: 'This link is out of date',
+      body: 'Ask your Dungeon Master for a new one.',
+    });
+  });
+
+  it('says a Battle its key cannot open cannot be read', () => {
+    expect(sessionStatus('unreadable').notice).toMatchObject({
+      title: "Can't read this Battle — check your link",
+      body: null,
+    });
   });
 
   it('offers Retry only when the battle cannot be reached', () => {
     expect(sessionStatus('unreachable').notice?.retry).toBe(true);
     expect(sessionStatus('badlink').notice?.retry).toBe(false);
+    expect(sessionStatus('outdated').notice?.retry).toBe(false);
+    expect(sessionStatus('unreadable').notice?.retry).toBe(false);
     expect(sessionStatus('waiting').notice?.retry).toBe(false);
   });
 
@@ -34,6 +60,8 @@ describe('Session status', () => {
     expect(sessionStatus('connecting').showsBattle).toBe(false);
     expect(sessionStatus('unreachable').showsBattle).toBe(false);
     expect(sessionStatus('badlink').showsBattle).toBe(false);
+    expect(sessionStatus('outdated').showsBattle).toBe(false);
+    expect(sessionStatus('unreadable').showsBattle).toBe(false);
   });
 });
 

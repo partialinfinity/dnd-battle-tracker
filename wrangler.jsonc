@@ -38,9 +38,10 @@
       "enabled": true,
       "head_sampling_rate": 1,
       // Off: invocation logs record request headers, and the Dungeon Master
-      // proves the Battle's secret in Sec-WebSocket-Protocol, which
-      // Cloudflare doesn't redact. Turning these on would store secrets in
-      // the logs. A potential security issue worth revisiting: see #109.
+      // shows the relay its proof in Sec-WebSocket-Protocol, which Cloudflare
+      // doesn't redact. A logged proof can't read or forge a Shared Battle
+      // (ADR 0003), but it could take publishing from the Dungeon Master.
+      // Worth revisiting: see #109.
       "invocation_logs": false,
       "persist": true,
     },

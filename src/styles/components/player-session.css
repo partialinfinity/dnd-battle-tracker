@@ -46,6 +46,14 @@
     margin-top: 0;
   }
 
+  /* Copy link: as small as the status pill; on a phone, its icon alone. */
+  .player-toolbar--copy {
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-sm);
+  }
+
   /* The status pill: a pulsing green dot while Live. */
   .session-pill {
     display: inline-flex;
@@ -343,6 +351,14 @@
 
     .player-toolbar--title {
       font-size: 0.95rem;
+    }
+
+    .player-toolbar--copy {
+      padding: 0 var(--space-2);
+    }
+
+    .player-toolbar--copy .share-copy--label {
+      display: none;
     }
 
     .player-card--name {

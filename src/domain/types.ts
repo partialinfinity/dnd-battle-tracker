@@ -1,3 +1,5 @@
+import type { Secret } from '../sharing/secret';
+
 // The shapes of a Battle and its Creatures, as the state managers keep them,
 // autosave them and save them to files.
 
@@ -93,7 +95,7 @@ export type Battle = {
   ariaAnnouncements: string[];
   errors: BattleError[];
   battleId?: string;
-  battleSecret?: string;
+  battleSecret?: Secret;
   sharing: SharingState;
   battleTrackerVersion: string;
   loaded?: boolean;

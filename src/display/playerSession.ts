@@ -2,15 +2,19 @@ import type { PlayerStatus } from '../sharing/playerClient';
 import type { StatusTone } from './statusTone';
 import { woundLevel, type WoundLevel } from './health';
 
-/** What a Player Session shows: the client's status, or a link with no battle in it. */
-export type PlayerViewStatus = PlayerStatus | 'badlink';
+/**
+ * What a Player Session shows: the client's status, or what's wrong with its
+ * link: no battle in it, a link from before end-to-end encryption, or (as the
+ * client's 'unreadable') a Battle Key that is not one.
+ */
+export type PlayerViewStatus = PlayerStatus | 'badlink' | 'outdated';
 
 export type SessionStatusInfo = {
   /** The toolbar's status pill. */
   pill: string;
   tone: StatusTone;
-  /** The slim bar under the toolbar, for anything but Live. */
-  notice: { title: string; body: string; retry: boolean } | null;
+  /** The slim bar under the toolbar, for anything but Live. A notice that says it all in its title has no body. */
+  notice: { title: string; body: string | null; retry: boolean } | null;
   /** The battle is on screen: live, or the last view kept. */
   showsBattle: boolean;
   /** The last view is kept, greyed out. */
@@ -71,6 +75,24 @@ const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
       body: 'Ask your Dungeon Master for the Player Session link again.',
       retry: false,
     },
+    showsBattle: false,
+    stale: false,
+  },
+  outdated: {
+    pill: 'Old link',
+    tone: 'problem',
+    notice: {
+      title: 'This link is out of date',
+      body: 'Ask your Dungeon Master for a new one.',
+      retry: false,
+    },
+    showsBattle: false,
+    stale: false,
+  },
+  unreadable: {
+    pill: "Can't read",
+    tone: 'problem',
+    notice: { title: "Can't read this Battle — check your link", body: null, retry: false },
     showsBattle: false,
     stale: false,
   },

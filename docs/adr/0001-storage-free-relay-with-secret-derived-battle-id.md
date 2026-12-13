@@ -1,5 +1,7 @@
 # Storage-free relay with a Battle ID derived from a Dungeon Master secret
 
+_Partly superseded by ADR 0003_: the Battle ID is now derived from a proof of the secret, not the secret itself, the relay sees only that proof, and Shared Battles travel end-to-end encrypted.
+
 Shared Battles reach Players through a Cloudflare relay: one Durable Object per Battle ID, which stores no Battle content and clears its storage when its last connection closes. Only the Dungeon Master may publish, but the relay keeps no record of who that is. Instead the Battle ID is a hash of a secret held only by the Dungeon Master's device. The Dungeon Master proves the secret on connect, so after hibernation or a reload the relay recognises the writer again with nothing persisted. The Dungeon Master's device builds the player-safe projection, with hidden Creatures dropped, so hidden Creatures never leave it. Late-joining Players get a fresh snapshot from the Dungeon Master's device, not from the relay.
 
 ## Considered Options

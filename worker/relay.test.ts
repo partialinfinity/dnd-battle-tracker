@@ -2,12 +2,21 @@
 
 import { SELF, env, listDurableObjectIds, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { deriveBattleId, generateSecret } from '../src/sharing/battleId';
-import { LIMITS, RELAY_PROTOCOL, SECRET_PROTOCOL_PREFIX } from '../src/sharing/protocol';
+import { deriveBattleId, deriveProof } from '../src/sharing/battleId';
+import { generateSecret } from '../src/sharing/secret';
+import type { Secret } from '../src/sharing/secret';
+import {
+  deriveBattleKey,
+  deriveBattleKeyText,
+  importBattleKey,
+  openMessage,
+  sealMessage,
+} from '../src/sharing/battleKey';
+import { LIMITS, PROOF_PROTOCOL_PREFIX, RELAY_PROTOCOL } from '../src/sharing/protocol';
 
 const HOST = 'https://relay.example';
 
-type Options = { secret?: string; origin?: string | null; ip?: string };
+type Options = { proof?: string; origin?: string | null; ip?: string };
 
 let ipCount = 0;
 const freshIp = () => {
@@ -17,11 +26,11 @@ const freshIp = () => {
 
 async function newBattle() {
   const secret = generateSecret();
-  return { secret, battleId: await deriveBattleId(secret) };
+  return { secret, proof: await deriveProof(secret), battleId: await deriveBattleId(secret) };
 }
 
-function upgrade(battleId: string, { secret, origin = HOST, ip = freshIp() }: Options = {}) {
-  const protocols = [RELAY_PROTOCOL, ...(secret ? [`${SECRET_PROTOCOL_PREFIX}${secret}`] : [])];
+function upgrade(battleId: string, { proof, origin = HOST, ip = freshIp() }: Options = {}) {
+  const protocols = [RELAY_PROTOCOL, ...(proof ? [`${PROOF_PROTOCOL_PREFIX}${proof}`] : [])];
   const headers: Record<string, string> = {
     Upgrade: 'websocket',
     'Sec-WebSocket-Protocol': protocols.join(', '),
@@ -42,13 +51,16 @@ async function connect(battleId: string, options: Options = {}): Promise<Client>
   const response = await upgrade(battleId, options);
   expect(response.status).toBe(101);
   const socket = response.webSocket!;
+  socket.binaryType = 'arraybuffer';
   socket.accept();
 
   const messages: unknown[] = [];
   const waiting: ((message: unknown) => void)[] = [];
   let read = 0;
+  // The relay's own messages are JSON text; the Dungeon Master's, sealed bytes.
   socket.addEventListener('message', ({ data }) => {
-    const message = JSON.parse(data as string);
+    const message =
+      typeof data === 'string' ? JSON.parse(data) : new Uint8Array(data as ArrayBuffer);
     messages.push(message);
     waiting.shift()?.(message);
   });
@@ -73,10 +85,17 @@ async function battleIdsWoken() {
   return (await listDurableObjectIds(env.BATTLES)).length;
 }
 
+// A message as the Dungeon Master's device sends it: sealed with the Battle Key.
+async function sealed(secret: Secret, message: unknown) {
+  const key = await deriveBattleKey(secret);
+  return sealMessage(key, JSON.stringify(message));
+}
+
 describe('before a Durable Object wakes, the relay refuses', () => {
   it.each([
     ['a Battle ID in the wrong format', 'not-a-battle-id'],
-    ['a Battle ID that is not canonical', 'qs2wp9g5qwvb'],
+    ['a Battle ID that is not canonical', '6j1nfprmg2bh4pvt764v82jx775x9hh2gf41apvjk0vmwqabtq40'],
+    ['an old 12-character Battle ID', 'QS2WP9G5QWVB'],
     ['an old 11-character Battle ID', 'V1StGXR8_Z5'],
   ])('%s', async (_, battleId) => {
     const before = await battleIdsWoken();
@@ -91,19 +110,26 @@ describe('before a Durable Object wakes, the relay refuses', () => {
     expect((await upgrade(battleId, { origin: 'null' })).status).toBe(403);
   });
 
-  it('a Dungeon Master with the wrong secret', async () => {
+  it('a Dungeon Master with the wrong proof', async () => {
     const { battleId } = await newBattle();
-    expect((await upgrade(battleId, { secret: generateSecret() })).status).toBe(403);
-    expect((await upgrade(battleId, { secret: 'not-a-secret' })).status).toBe(403);
+    const other = await deriveProof(generateSecret());
+    expect((await upgrade(battleId, { proof: other })).status).toBe(403);
+    expect((await upgrade(battleId, { proof: 'not-a-proof' })).status).toBe(403);
   });
 
-  it('a Dungeon Master who claims the role without a secret', async () => {
+  // The secret never reaches the relay: it would hold the Battle Key.
+  it('the Dungeon Master secret in place of its proof', async () => {
+    const { secret, battleId } = await newBattle();
+    expect((await upgrade(battleId, { proof: secret })).status).toBe(403);
+  });
+
+  it('a Dungeon Master who claims the role without a proof', async () => {
     const { battleId } = await newBattle();
     const response = await SELF.fetch(`${HOST}/parties/battles/${battleId}`, {
       headers: {
         Upgrade: 'websocket',
         Origin: HOST,
-        'Sec-WebSocket-Protocol': `${RELAY_PROTOCOL}, ${SECRET_PROTOCOL_PREFIX}`,
+        'Sec-WebSocket-Protocol': `${RELAY_PROTOCOL}, ${PROOF_PROTOCOL_PREFIX}`,
         'CF-Connecting-IP': freshIp(),
       },
     });
@@ -140,24 +166,60 @@ describe('the relay', () => {
     response.webSocket!.close(1000, 'Done');
   });
 
-  it('forwards what the Dungeon Master sends to every Player', async () => {
-    const { secret, battleId } = await newBattle();
-    const dungeonMaster = await connect(battleId, { secret });
+  it('forwards what the Dungeon Master sends to every Player, as it was sealed', async () => {
+    const { secret, proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
     const players = [await connect(battleId), await connect(battleId)];
     expect(await dungeonMaster.nextMessage()).toEqual({ type: 'snapshot-request' });
 
-    const update = {
-      type: 'battle',
-      battle: { battleId, round: 1, creatures: [], activeCreatureId: null },
-    };
-    dungeonMaster.socket.send(JSON.stringify(update));
+    const update = await sealed(secret, { type: 'battle', battle: { round: 1 } });
+    dungeonMaster.socket.send(update);
 
     for (const player of players) expect(await player.nextMessage()).toEqual(update);
   });
 
+  // Everything the relay handles on a Battle's behalf: the Dungeon Master's
+  // connection request and messages. None of it holds the Battle, or the
+  // secret or Battle Key that would open it.
+  it('never sees Battle content in plaintext, nor the key to it', async () => {
+    const { secret, proof, battleId } = await newBattle();
+    const keyText = await deriveBattleKeyText(secret);
+    const battle = {
+      battleId,
+      round: 3,
+      creatures: [{ id: 0, name: 'Wellby', alive: true, conditions: [], notes: [] }],
+      activeCreatureId: 0,
+    };
+    const dungeonMaster = await connect(battleId, { proof });
+    const player = await connect(battleId);
+    await dungeonMaster.nextMessage();
+    dungeonMaster.socket.send(await sealed(secret, { type: 'battle', battle }));
+    const received = (await player.nextMessage()) as Uint8Array;
+
+    const seenByRelay = [
+      `/parties/battles/${battleId} ${RELAY_PROTOCOL}, ${PROOF_PROTOCOL_PREFIX}${proof}`,
+      new TextDecoder().decode(received),
+    ].join('\n');
+    for (const hidden of ['Wellby', '"round"', secret, keyText]) {
+      expect(seenByRelay).not.toContain(hidden);
+    }
+
+    const key = (await importBattleKey(keyText))!;
+    expect(JSON.parse((await openMessage(key, received))!)).toEqual({ type: 'battle', battle });
+  });
+
+  it('closes a Dungeon Master socket that sends anything not sealed', async () => {
+    const { proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
+    const player = await connect(battleId);
+    dungeonMaster.socket.send(JSON.stringify({ type: 'battle', battle: { round: 1 } }));
+    expect((await dungeonMaster.closed).code).toBe(1003);
+    expect(await player.nextMessage()).toEqual({ type: 'dungeon-master-away' });
+  });
+
   it('asks the Dungeon Master for a snapshot when a Player joins', async () => {
-    const { secret, battleId } = await newBattle();
-    const dungeonMaster = await connect(battleId, { secret });
+    const { proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
     await connect(battleId);
     expect(await dungeonMaster.nextMessage()).toEqual({ type: 'snapshot-request' });
   });
@@ -169,15 +231,15 @@ describe('the relay', () => {
   });
 
   it('asks a Dungeon Master who arrives to waiting Players for a snapshot', async () => {
-    const { secret, battleId } = await newBattle();
+    const { proof, battleId } = await newBattle();
     await connect(battleId);
-    const dungeonMaster = await connect(battleId, { secret });
+    const dungeonMaster = await connect(battleId, { proof });
     expect(await dungeonMaster.nextMessage()).toEqual({ type: 'snapshot-request' });
   });
 
   it('tells Players when the Dungeon Master leaves', async () => {
-    const { secret, battleId } = await newBattle();
-    const dungeonMaster = await connect(battleId, { secret });
+    const { proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
     const player = await connect(battleId);
     await close(dungeonMaster);
     expect(await player.nextMessage()).toEqual({ type: 'dungeon-master-away' });
@@ -190,26 +252,28 @@ describe('the relay', () => {
     expect((await player.closed).code).toBe(1008);
   });
 
-  it('closes a Dungeon Master socket that sends more than 256 KiB', async () => {
-    const { secret, battleId } = await newBattle();
-    const dungeonMaster = await connect(battleId, { secret });
-    dungeonMaster.socket.send('x'.repeat(LIMITS.maxMessageBytes + 1));
+  it('closes a Dungeon Master socket that sends more than 256 KiB of ciphertext', async () => {
+    const { proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
+    dungeonMaster.socket.send(new Uint8Array(LIMITS.maxMessageBytes + 1));
     expect((await dungeonMaster.closed).code).toBe(1009);
   });
 
   it('lets a Dungeon Master send 5 messages a second', async () => {
-    const { secret, battleId } = await newBattle();
-    const dungeonMaster = await connect(battleId, { secret });
+    const { secret, proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
     const player = await connect(battleId);
-    for (let i = 0; i < 5; i += 1) dungeonMaster.socket.send(JSON.stringify({ type: 'suspended' }));
+    const suspended = await sealed(secret, { type: 'suspended' });
+    for (let i = 0; i < 5; i += 1) dungeonMaster.socket.send(suspended);
     for (let i = 0; i < 5; i += 1) await player.nextMessage();
     expect(dungeonMaster.socket.readyState).toBe(WebSocket.OPEN);
   });
 
   it('closes a Dungeon Master socket that sends more than 5 messages a second', async () => {
-    const { secret, battleId } = await newBattle();
-    const dungeonMaster = await connect(battleId, { secret });
-    for (let i = 0; i < 6; i += 1) dungeonMaster.socket.send(JSON.stringify({ type: 'suspended' }));
+    const { secret, proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
+    const suspended = await sealed(secret, { type: 'suspended' });
+    for (let i = 0; i < 6; i += 1) dungeonMaster.socket.send(suspended);
     expect((await dungeonMaster.closed).code).toBe(1008);
   });
 
@@ -222,29 +286,30 @@ describe('the relay', () => {
   });
 
   it('moves sharing to the newest Dungeon Master socket', async () => {
-    const { secret, battleId } = await newBattle();
-    const older = await connect(battleId, { secret });
-    const newer = await connect(battleId, { secret });
+    const { proof, battleId } = await newBattle();
+    const older = await connect(battleId, { proof });
+    const newer = await connect(battleId, { proof });
     expect(await older.nextMessage()).toEqual({ type: 'moved' });
     expect((await older.closed).code).toBe(4001);
     expect(newer.socket.readyState).toBe(WebSocket.OPEN);
   });
 
   it('does not tell Players the Dungeon Master left when another tab took over', async () => {
-    const { secret, battleId } = await newBattle();
-    const older = await connect(battleId, { secret });
+    const { secret, proof, battleId } = await newBattle();
+    const older = await connect(battleId, { proof });
     const player = await connect(battleId);
-    const newer = await connect(battleId, { secret });
+    const newer = await connect(battleId, { proof });
     await older.closed;
     // Messages arrive in order: once this one is in, an away message would be too.
-    newer.socket.send(JSON.stringify({ type: 'suspended' }));
-    await expect.poll(() => player.messages).toContainEqual({ type: 'suspended' });
+    const suspended = await sealed(secret, { type: 'suspended' });
+    newer.socket.send(suspended);
+    await expect.poll(() => player.messages).toContainEqual(suspended);
     expect(player.messages).not.toContainEqual({ type: 'dungeon-master-away' });
   });
 
   it('leaves its storage empty once the last connection closes', async () => {
-    const { secret, battleId } = await newBattle();
-    const dungeonMaster = await connect(battleId, { secret });
+    const { proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
     const player = await connect(battleId);
     await close(player);
     await close(dungeonMaster);

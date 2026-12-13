@@ -36,6 +36,8 @@ test('An unknown path returns the app', async ({ page }) => {
 
 test('The sharing relay answers on its path', async ({ page }) => {
   // A plain request is refused: the relay answers only WebSockets.
-  const response = await page.request.get('parties/battles/QS2WP9G5QWVB');
+  const response = await page.request.get(
+    'parties/battles/6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
+  );
   expect(response.status()).toBe(426);
 });

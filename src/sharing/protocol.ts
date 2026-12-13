@@ -32,19 +32,26 @@ export type SharedBattle = {
   activeCreatureId: number | null;
 };
 
-/** Dungeon Master to relay, forwarded to every Player as it is. */
+/**
+ * Dungeon Master to Players, through the relay. Sent as a binary frame sealed
+ * with the Battle Key (battleKey.ts): the relay forwards the bytes it can't read.
+ */
 export type DungeonMasterMessage =
   { type: 'battle'; battle: SharedBattle } | { type: 'suspended' } | { type: 'stopped' };
 
-/** Relay to Dungeon Master. */
+/** Relay to Dungeon Master, as JSON text. It holds nothing about the Battle. */
 export type RelayToDungeonMasterMessage =
   /** A Player joined: send the whole Shared Battle. */
   | { type: 'snapshot-request' }
   /** A newer Dungeon Master tab took over; this socket is about to close. */
   | { type: 'moved' };
 
-/** Relay to Player. Players send nothing: a Player socket that does is closed. */
-export type RelayToPlayerMessage = DungeonMasterMessage | { type: 'dungeon-master-away' };
+/**
+ * The relay's own message to a Player, as JSON text. Everything else a Player
+ * receives is a sealed DungeonMasterMessage. Players send nothing: a Player
+ * socket that does is closed.
+ */
+export type RelayToPlayerMessage = { type: 'dungeon-master-away' };
 
 /** Where the relay listens: PartyServer's /parties/:binding/:Battle ID. */
 export const RELAY_PREFIX = 'parties';
@@ -52,10 +59,10 @@ export const RELAY_PARTY = 'battles';
 
 /** The WebSocket subprotocol every client offers, and the relay answers with. */
 export const RELAY_PROTOCOL = 'dnd-battle-tracker';
-/** The Dungeon Master offers a second subprotocol carrying its secret. */
-export const SECRET_PROTOCOL_PREFIX = 'secret.';
+/** The Dungeon Master offers a second subprotocol carrying its proof, never its secret. */
+export const PROOF_PROTOCOL_PREFIX = 'proof.';
 
-/** The relay's guards, which the clients keep under. */
+/** The relay's guards, which the clients keep under. Sizes are of the ciphertext. */
 export const LIMITS = {
   maxMessageBytes: 256 * 1024,
   maxMessagesPerSecond: 5,

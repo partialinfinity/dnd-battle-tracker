@@ -147,7 +147,7 @@ End to end tests (Playwright) run against `wrangler dev`, which serves `dist/` w
 
 ## Architecture
 
-The app is a React single-page app that runs in the browser. A Cloudflare Worker serves it as static assets, and runs the sharing relay: one Durable Object per Battle ID, which forwards the Dungeon Master's Shared Battle to Players' Player Sessions and stores nothing about it (`worker/index.ts`, [ADR 0001](docs/adr/0001-storage-free-relay-with-secret-derived-battle-id.md)). The Dungeon Master's device builds the Shared Battle, so hidden Creatures never leave it. The browser keeps the Battle in `localStorage`, saves and loads it as JSON files, and caches the app with a service worker so it works offline. Creature and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly. The fonts ship with the app.
+The app is a React single-page app that runs in the browser. A Cloudflare Worker serves it as static assets, and runs the sharing relay: one Durable Object per Battle ID, which forwards the Dungeon Master's Shared Battle to Players' Player Sessions, encrypted end to end so it can't read it, and stores nothing about it (`worker/index.ts`, [ADR 0001](docs/adr/0001-storage-free-relay-with-secret-derived-battle-id.md), [ADR 0003](docs/adr/0003-end-to-end-encrypted-share-links.md)). The Dungeon Master's device builds the Shared Battle, so hidden Creatures never leave it. The browser keeps the Battle in `localStorage`, saves and loads it as JSON files, and caches the app with a service worker so it works offline. Creature and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly. The fonts ship with the app.
 
 ```mermaid
 flowchart LR

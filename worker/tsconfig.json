@@ -11,5 +11,11 @@
     "skipLibCheck": true,
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["./**/*.ts", "../src/sharing/battleId.ts", "../src/sharing/protocol.ts"]
+  "include": [
+    "./**/*.ts",
+    "../src/sharing/battleId.ts",
+    "../src/sharing/battleKey.ts",
+    "../src/sharing/protocol.ts",
+    "../src/sharing/secret.ts"
+  ]
 }
