@@ -13,7 +13,9 @@ describe('Joining a Player Session', () => {
     connecting();
     act(() => vi.advanceTimersByTime(SKELETON_DELAY - 1));
     expect(screen.queryAllByTestId('skeleton-card')).toHaveLength(0);
-    expect(screen.getByRole('status')).toHaveTextContent('Joining the battle…');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "Joining the battle. Connecting to the Dungeon Master's battle…",
+    );
   });
 
   it('shows skeleton cards once 300ms have passed', () => {

@@ -4,7 +4,7 @@ import {
   Ellipsis,
   Eye,
   EyeOff,
-  HeartOff,
+  HeartCrack,
   HeartPulse,
   Lock,
   LockOpen,
@@ -192,7 +192,7 @@ export default function SelectionBar({
                   className="selection-bar--button"
                   onClick={() => act(() => selection.setDown(!bar.allDown))}
                 >
-                  {bar.allDown ? <HeartPulse {...iconProps} /> : <HeartOff {...iconProps} />}
+                  {bar.allDown ? <HeartPulse {...iconProps} /> : <HeartCrack {...iconProps} />}
                   {bar.allDown ? 'Stabilize' : 'Down'}
                 </button>
                 <button

@@ -9,7 +9,7 @@ export type SessionStatusInfo = {
   /** The toolbar's status pill. */
   pill: string;
   tone: StatusTone;
-  /** The slim bar under the toolbar, for anything but Live and Connecting. */
+  /** The slim bar under the toolbar, for anything but Live. */
   notice: { title: string; body: string; retry: boolean } | null;
   /** The battle is on screen: live, or the last view kept. */
   showsBattle: boolean;
@@ -19,7 +19,17 @@ export type SessionStatusInfo = {
 
 const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
   live: { pill: 'Live', tone: 'live', notice: null, showsBattle: true, stale: false },
-  connecting: { pill: 'Connecting…', tone: 'wait', notice: null, showsBattle: false, stale: false },
+  connecting: {
+    pill: 'Connecting…',
+    tone: 'wait',
+    notice: {
+      title: 'Joining the battle',
+      body: "Connecting to the Dungeon Master's battle…",
+      retry: false,
+    },
+    showsBattle: false,
+    stale: false,
+  },
   waiting: {
     pill: 'Paused',
     tone: 'wait',

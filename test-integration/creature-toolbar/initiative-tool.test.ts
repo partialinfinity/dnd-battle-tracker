@@ -30,11 +30,22 @@ describe('Init chip', () => {
     await dmApp.initiativeTool.assertInitiative('goblin', '1');
   });
 
-  it('is blocked if the creature is selected', async () => {
+  it('still edits while the creature is selected, in round 0', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '1');
     await dmApp.creatureToolbar.selectTool('goblin', 'Select');
-    await dmApp.initiativeTool.assertDisabled('goblin');
+    await dmApp.initiativeTool.setCreatureInitiative('goblin', '12');
+    await dmApp.initiativeTool.assertInitiative('goblin', '12');
+  });
+
+  it('still edits while the creature is selected, once the battle has started', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin', '1');
+    await dmApp.createCreatureForm.addCreature('ogre', '20');
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.creatureToolbar.selectTool('goblin', 'Select');
+    await dmApp.initiativeTool.setCreatureInitiative('goblin', '12');
+    await dmApp.initiativeTool.assertInitiative('goblin', '12');
   });
 
   it("sets a creature's initiative", async () => {

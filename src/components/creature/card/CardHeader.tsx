@@ -15,7 +15,6 @@ import type { CreatureManagement } from '../../app/creatureManagement';
 const markerIcon = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 const ACTIVE_INITIATIVE = "The Active Creature's initiative can't change during its turn";
-const SELECTED = 'Unselect this Creature to edit it on its own';
 
 /** The stat block, or a D&D Beyond search for the Creature's name. */
 function StatBlockLink({ name, statBlock }: { name: string; statBlock?: string | null }) {
@@ -81,7 +80,7 @@ export default function CardHeader({
   }, [selected]);
 
   const readOnly = !creatureManagement;
-  const initiativeBlocked = active ? ACTIVE_INITIATIVE : selected ? SELECTED : undefined;
+  const initiativeBlocked = active ? ACTIVE_INITIATIVE : undefined;
 
   return (
     <div className="card-header">
@@ -140,7 +139,6 @@ export default function CardHeader({
           icon={<Shield size={16} strokeWidth={1.75} aria-hidden="true" />}
           readOnly={readOnly}
           min={0}
-          blockedReason={selected ? SELECTED : undefined}
           onCommit={(value) => creatureManagement?.addArmorClassToCreature(id, value)}
         />
         {dmCreature && creatureManagement && round === 0 ? (
@@ -149,7 +147,6 @@ export default function CardHeader({
             name={name}
             initiative={initiative}
             modifier={dmCreature.initiativeModifier}
-            disabled={selected ? SELECTED : undefined}
             onCommit={(value) => {
               // Commit now, so the next field missing is in the list to focus.
               flushSync(() => creatureManagement.enterInitiative(id, value));
@@ -172,7 +169,7 @@ export default function CardHeader({
             name={name}
             tie={tie}
             onMove={
-              creatureManagement && !selected
+              creatureManagement
                 ? (direction) => creatureManagement.moveInTie(id, direction)
                 : undefined
             }
