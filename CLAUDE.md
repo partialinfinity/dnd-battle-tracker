@@ -6,6 +6,8 @@ Every commit lands through a pull request on the fork `partialinfinity/dnd-battl
 
 The shell is PowerShell. Inside a double-quoted PowerShell string a backtick escapes the next character (`` `n `` is a newline, `` `t `` a tab, `` `$ `` a literal `$`), so text containing JavaScript or TypeScript template literals is silently mangled. To write or replace code that has backticks or `${...}`, use the Edit or Write tool, or a single-quoted here-string (`@'...'@`, closing `'@` at column 0), never a double-quoted string.
 
+Never edit an issue or PR body by passing it through a PowerShell variable. `$x = gh issue view … --jq .body` captures an array of lines. `-replace` runs on each line on its own, so a pattern that spans lines never matches, and `Set-Content -NoNewline` joins the lines with nothing between them, squashing the body onto one line. Instead, write the whole new body to a file with the Write tool (or change it with the Edit tool) and pass it with `--body-file`. Afterwards, check the line count of the published body.
+
 ## Agent skills
 
 ### Issue tracker
