@@ -68,8 +68,10 @@ export default class HpTool {
 
   /** The HP bar on the Creature's card, by its accessible name. */
   async assertHitPoints(name: string, label: string) {
-    const bar = await screen.findByRole('img', { name: label });
-    expect(bar.closest('section')).toHaveAttribute('aria-label', expect.stringContaining(name));
+    const card = await screen.findByRole('region', {
+      name: new RegExp(`^(active creature )?${name}( expanded)?$`),
+    });
+    expect(await findByRole(card, 'img', { name: label })).toBeVisible();
   }
 
   async assertStatus(name: string, message: string) {

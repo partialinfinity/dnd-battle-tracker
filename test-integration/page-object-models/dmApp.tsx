@@ -12,6 +12,7 @@ import BattleToolbar from './battleToolbar';
 import AcTool from './acTool';
 import Alert from './alert';
 import SelectTool from './selectTool';
+import SelectionBar from './selectionBar';
 
 function TestDmApp() {
   return <App />;
@@ -19,6 +20,7 @@ function TestDmApp() {
 
 export default class DmApp extends DndBattleTracker {
   alert: Alert;
+  selectionBar: SelectionBar;
   battleToolbar: BattleToolbar;
   spellcastingTool: SpellcastingTool;
   conditionsTool: ConditionsTool;
@@ -44,5 +46,6 @@ export default class DmApp extends DndBattleTracker {
     this.spellcastingTool = new SpellcastingTool(this.user);
     this.battleToolbar = new BattleToolbar(this.user);
     this.alert = new Alert(this.user);
+    this.selectionBar = new SelectionBar(this.user);
   }
 }

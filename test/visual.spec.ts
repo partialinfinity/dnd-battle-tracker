@@ -42,7 +42,8 @@ async function open(
   }
   await page.goto(url);
   await expect(page.getByRole('heading', { name: 'D&D Battle Tracker' })).toBeVisible();
-  await expect(page.locator('[data-creature-id]')).toHaveCount(battle.creatures.length);
+  // Every Creature's row: a card, or a compact row beside a selection.
+  await expect(page.locator('.creature-scroll-effect')).toHaveCount(battle.creatures.length);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -83,7 +84,18 @@ for (const theme of themes) {
     });
 
     test('(2) a battle mid-round', async ({ page }) => {
-      await open(page, '', theme, { battle: midRoundBattle });
+      // The Goblins selected: the selection bar is open.
+      const battle = {
+        ...midRoundBattle,
+        creatures: midRoundBattle.creatures.map((creature) => ({
+          ...creature,
+          selected: creature.id === 1 || creature.id === 2,
+        })),
+      };
+      await open(page, '', theme, { battle });
+      await expect(page.getByRole('toolbar', { name: 'Selected Creatures' })).toContainText(
+        '2 selected',
+      );
       await expect(page.getByRole('region', { name: 'active creature Goblin #1' })).toBeVisible();
       await expect(page.locator('.turn-banner')).toBeVisible();
 

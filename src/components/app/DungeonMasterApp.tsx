@@ -23,6 +23,16 @@ import { battleHasErrors, dismissErrors } from '../../state/ErrorManager';
 import { getSpellList, SpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
 import InitiativeView from '../view/InitiativeView';
+import SelectionBar, { type SelectionManagement } from '../page/SelectionBar';
+import {
+  damageSelected,
+  healSelected,
+  removeSelected,
+  setSelectedDown,
+  setSelectedHidden,
+  setSelectedLocked,
+  toggleConditionOnSelected,
+} from '../../state/SelectionManager';
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
@@ -60,6 +70,17 @@ function DungeonMasterApp({
   const onNext = () => {
     if (missing.length > 0) focusInitiative(missing[0].id);
     else updateBattle(nextInitiative)();
+  };
+
+  const selection: SelectionManagement = {
+    damage: updateBattle(damageSelected),
+    heal: updateBattle(healSelected),
+    toggleCondition: updateBattle(toggleConditionOnSelected),
+    setDown: updateBattle(setSelectedDown),
+    setLocked: updateBattle(setSelectedLocked),
+    setHidden: updateBattle(setSelectedHidden),
+    remove: updateBattle(removeSelected),
+    unselectAll: updateBattle(unselectAll),
   };
 
   const rollTheRest = () => {
@@ -175,12 +196,11 @@ function DungeonMasterApp({
           rulesSearchOpen={rulesSearchOpened}
           toggleRulesSearch={toggleRulesSearch}
           onScrollActiveInitiative={onScrollActiveInitiative}
-          selectedCreatureCount={selectedCreatureCount}
-          unselectAll={updateBattle(unselectAll)}
         />
         {errors && <Errors errors={state.errors} dismissErrors={updateBattle(dismissErrors)} />}
         <AriaAnnouncements announcements={ariaAnnouncements} />
         <div className="main-footer-wrapper">
+          <SelectionBar creatures={state.creatures} selection={selection} />
           <SharingNoticeBar
             sharing={sharing}
             notice={sharingControls.notice}
