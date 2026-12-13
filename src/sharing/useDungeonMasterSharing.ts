@@ -2,8 +2,10 @@
 // loaded only once a Battle is shared; the app works in full without it.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { deriveBattleId, generateSecret } from './battleId';
+import { deriveBattleId } from './battleId';
+import { generateSecret } from './secret';
 import { deriveBattleKeyText } from './battleKey';
+import type { BattleKeyText } from './battleKey';
 import type { DungeonMasterConnection, DungeonMasterStatus } from './dungeonMasterClient';
 import { startSharing, suspendSharing, resumeSharing, stopSharing } from '../state/BattleManager';
 import { addError } from '../state/ErrorManager';
@@ -31,7 +33,7 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
   const session = useRef<DungeonMasterConnection | null>(null);
   const latest = useRef(battle);
   const { battleId, battleSecret, sharing } = battle;
-  const [derivedKey, setDerivedKey] = useState<{ secret: string; key: string } | null>(null);
+  const [derivedKey, setDerivedKey] = useState<{ secret: string; key: BattleKeyText } | null>(null);
   // The share link's Battle Key, for this secret only: null until derived.
   const battleKey = derivedKey && derivedKey.secret === battleSecret ? derivedKey.key : null;
 

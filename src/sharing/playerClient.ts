@@ -5,6 +5,9 @@
 
 import { PartySocket } from 'partysocket';
 import { importBattleKey, openMessage } from './battleKey';
+import type { BattleKeyText } from './battleKey';
+import type { BattleId } from './battleId';
+import { inOrder } from './inOrder';
 import { RELAY_PARTY, RELAY_PREFIX, RELAY_PROTOCOL } from './protocol';
 import type { DungeonMasterMessage, RelayToPlayerMessage, SharedBattle } from './protocol';
 
@@ -22,9 +25,9 @@ export type PlayerSessionState = { status: PlayerStatus; battle: SharedBattle | 
 export type PlayerOptions = {
   host: string;
   protocol: 'ws' | 'wss';
-  battleId: string;
+  battleId: BattleId;
   /** The Battle Key, as the share link carries it. */
-  battleKey: string;
+  battleKey: BattleKeyText;
   onChange: (state: PlayerSessionState) => void;
 };
 
@@ -47,8 +50,7 @@ export function connectPlayer({
   let state: PlayerSessionState = { status: 'connecting', battle: null };
   let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
   const key = importBattleKey(battleKey);
-  // Opening takes a moment: messages wait in line, so they're handled in order.
-  let handling: Promise<void> = Promise.resolve();
+  const handling = inOrder();
 
   const update = (next: Partial<PlayerSessionState>) => {
     state = { ...state, ...next };
@@ -128,7 +130,7 @@ export function connectPlayer({
   }
 
   socket.addEventListener('message', ({ data }) => {
-    handling = handling.then(async () => handle(await read(data))).catch(() => {});
+    handling(async () => handle(await read(data)));
   });
 
   armGiveUp();

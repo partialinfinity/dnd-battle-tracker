@@ -1,4 +1,4 @@
-import { generateSecret } from './battleId';
+import { generateSecret } from './secret';
 import { deriveBattleKeyText, importBattleKey, openMessage, sealMessage } from './battleKey';
 
 // Worked out with Node's own crypto: HKDF-SHA-256 of the secret, empty salt,

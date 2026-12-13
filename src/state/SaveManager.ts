@@ -3,7 +3,8 @@ import FileSystem from '../util/fileSystem';
 import { getLocalState, setLocalState } from '../util/localStorage';
 import { addError } from './ErrorManager';
 import now from '../util/date';
-import { isBattleId, isSecret } from '../sharing/battleId';
+import { isBattleId } from '../sharing/battleId';
+import { isSecret } from '../sharing/secret';
 import type { Battle, SharingState } from '../domain/types';
 
 function versionCompatibility(version: string, loadedVersion: unknown) {

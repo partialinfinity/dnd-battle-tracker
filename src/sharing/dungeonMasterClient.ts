@@ -5,7 +5,8 @@
 
 import { PartySocket } from 'partysocket';
 import { deriveProof } from './battleId';
-import { deriveBattleKeyText, importBattleKey, sealMessage } from './battleKey';
+import { deriveBattleKey, sealMessage } from './battleKey';
+import { inOrder } from './inOrder';
 import { projectSharedBattle } from './projection';
 import type { Battle } from './projection';
 import {
@@ -71,10 +72,9 @@ export function connectDungeonMaster({
   let unreachableTimer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
   const opened: (() => void)[] = [];
-  const key = deriveBattleKeyText(secret).then(importBattleKey);
+  const key = deriveBattleKey(secret);
   const proof = deriveProof(secret);
-  // Sealing takes a moment: messages wait in line, so they go out in order.
-  let sending: Promise<void> = Promise.resolve();
+  const sending = inOrder();
 
   const socket = new PartySocket({
     host,
@@ -98,19 +98,15 @@ export function connectDungeonMaster({
   // still being sealed. The size limit is the relay's, so it is the ciphertext's.
   function sendNow(message: DungeonMasterMessage): Promise<void> {
     lastSentAt = Date.now();
-    const sealed = key.then((battleKey) => sealMessage(battleKey!, JSON.stringify(message)));
-    sending = sending
-      .then(async () => {
-        const bytes = await sealed;
-        if (bytes.byteLength > LIMITS.maxMessageBytes) {
-          onStatus('tooBig');
-          return;
-        }
-        if (isOpen()) socket.send(bytes);
-      })
-      // A message that can't be sealed is dropped, not the ones after it.
-      .catch(() => {});
-    return sending;
+    const sealed = key.then((battleKey) => sealMessage(battleKey, JSON.stringify(message)));
+    return sending(async () => {
+      const bytes = await sealed;
+      if (bytes.byteLength > LIMITS.maxMessageBytes) {
+        onStatus('tooBig');
+        return;
+      }
+      if (isOpen()) socket.send(bytes);
+    });
   }
 
   function flush() {

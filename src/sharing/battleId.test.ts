@@ -2,11 +2,11 @@ import {
   deriveBattleId,
   deriveProof,
   displayBattleId,
-  generateSecret,
   isOutdatedBattleId,
   parseBattleId,
   verifyProof,
 } from './battleId';
+import { generateSecret } from './secret';
 
 // Worked out with Node's own crypto: the proof is HKDF-SHA-256 of the secret
 // (empty salt, info "dnd-battle-tracker dungeon-master proof v1"), and the
@@ -16,12 +16,6 @@ const knownProof = '7dd97bcea17056c7de314e1fadfc351ae69abef49c0df199b18be7db591c
 const knownBattleId = '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40';
 
 describe('Battle ID', () => {
-  it('generates a 256-bit secret, written as 64 hex characters', () => {
-    const secret = generateSecret();
-    expect(secret).toMatch(/^[0-9a-f]{64}$/);
-    expect(generateSecret()).not.toBe(secret);
-  });
-
   it('derives the proof the relay sees from the secret, never the secret itself', async () => {
     expect(await deriveProof(knownSecret)).toBe(knownProof);
   });

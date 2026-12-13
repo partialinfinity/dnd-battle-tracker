@@ -6,10 +6,11 @@
 import { displayBattleId, isOutdatedBattleId, parseBattleId } from './battleId';
 import type { BattleId } from './battleId';
 import { isBattleKeyText } from './battleKey';
+import type { BattleKeyText } from './battleKey';
 
 /** What a page's address says about a Player Session, or null for the Dungeon Master app. */
 export type ShareLinkReading =
-  | { kind: 'join'; battleId: BattleId; battleKey: string }
+  | { kind: 'join'; battleId: BattleId; battleKey: BattleKeyText }
   /** From before ADR 0003, or with no Battle Key: the Dungeon Master must send a new one. */
   | { kind: 'outdated' }
   /** A Battle Key that is not one: nothing could be read with it. */
@@ -17,7 +18,7 @@ export type ShareLinkReading =
   | { kind: 'bad' };
 
 /** The page's own address, with the Battle ID and the Battle Key in place of anything else. */
-export function buildShareLink(page: string, battleId: BattleId, battleKey: string): string {
+export function buildShareLink(page: string, battleId: BattleId, battleKey: BattleKeyText): string {
   const url = new URL(page);
   url.search = '';
   url.searchParams.set('battle', battleId);

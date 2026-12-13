@@ -3,7 +3,10 @@
 // sealed with it, AES-256-GCM, so the relay forwards only ciphertext.
 // A sealed message is a fresh 96-bit IV followed by the ciphertext and tag.
 
-import { deriveFromSecret } from './battleId';
+import { deriveFromSecret } from './secret';
+
+/** The Battle Key as a share link carries it: 43 base64url characters, 256 bits. */
+export type BattleKeyText = string;
 
 const KEY_INFO = 'dnd-battle-tracker shared-battle key v1';
 const IV_BYTES = 12;
@@ -26,22 +29,27 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
+const importRaw = (bytes: Uint8Array<ArrayBuffer>) =>
+  crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
+
 /** The Battle Key a share link carries, derived from the Dungeon Master secret. */
-export async function deriveBattleKeyText(secret: string): Promise<string> {
+export async function deriveBattleKeyText(secret: string): Promise<BattleKeyText> {
   return toBase64Url(await deriveFromSecret(secret, KEY_INFO));
 }
 
-/** The Battle Key, ready to seal and open messages, or null if it isn't one. */
+/** The Dungeon Master's Battle Key, ready to seal messages. */
+export async function deriveBattleKey(secret: string): Promise<CryptoKey> {
+  return importRaw(await deriveFromSecret(secret, KEY_INFO));
+}
+
+/** A share link's Battle Key, ready to open messages, or null if it isn't one. */
 export async function importBattleKey(text: string): Promise<CryptoKey | null> {
   if (!isBattleKeyText(text)) return null;
-  return crypto.subtle.importKey('raw', fromBase64Url(text), 'AES-GCM', false, [
-    'encrypt',
-    'decrypt',
-  ]);
+  return importRaw(fromBase64Url(text));
 }
 
 /** Whether this text has the form of a Battle Key. */
-export function isBattleKeyText(text: string): boolean {
+export function isBattleKeyText(text: string): text is BattleKeyText {
   return KEY_TEXT_PATTERN.test(text);
 }
 

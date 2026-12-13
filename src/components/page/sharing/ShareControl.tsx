@@ -20,6 +20,7 @@ import ExternalLink from '../ExternalLink';
 import CopyLink from './CopyLink';
 import { displayBattleId } from '../../../sharing/battleId';
 import { buildShareLink, displayShareLink } from '../../../sharing/shareLink';
+import type { BattleKeyText } from '../../../sharing/battleKey';
 import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharing/sharingStatus';
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
@@ -44,7 +45,7 @@ type ShareControlProps = SharePanel & {
   notice: SharingNotice;
   battleId?: string;
   /** The Battle Key for the share link, once it has been derived. */
-  battleKey?: string | null;
+  battleKey?: BattleKeyText | null;
 };
 
 function StatusDot({ tone }: { tone: StatusTone }) {

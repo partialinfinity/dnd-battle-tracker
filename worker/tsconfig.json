@@ -15,6 +15,7 @@
     "./**/*.ts",
     "../src/sharing/battleId.ts",
     "../src/sharing/battleKey.ts",
-    "../src/sharing/protocol.ts"
+    "../src/sharing/protocol.ts",
+    "../src/sharing/secret.ts"
   ]
 }

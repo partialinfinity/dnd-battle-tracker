@@ -2,7 +2,8 @@
 
 import { SELF, env, listDurableObjectIds, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { deriveBattleId, deriveProof, generateSecret } from '../src/sharing/battleId';
+import { deriveBattleId, deriveProof } from '../src/sharing/battleId';
+import { generateSecret } from '../src/sharing/secret';
 import {
   deriveBattleKeyText,
   importBattleKey,
