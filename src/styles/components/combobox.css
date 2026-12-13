@@ -1,0 +1,101 @@
+@layer components {
+  /* Combobox */
+
+  .combobox-wrapper {
+    position: relative;
+  }
+
+  .combobox__open .input-wrapper {
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    box-shadow: var(--shadow-2);
+  }
+
+  .combobox__open .input {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .combobox__open .input--submit {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .combobox-dropdown {
+    border-width: 0 1px 1px 1px;
+    border-color: var(--border-strong);
+    border-style: solid;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    box-shadow: var(--shadow-2);
+    margin-top: 0;
+    list-style-type: none;
+    background: var(--surface);
+    padding: 0;
+    position: absolute;
+    top: 71px;
+    width: inherit;
+    box-sizing: border-box;
+    z-index: 1;
+    max-height: 225px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-color: var(--accent) var(--surface);
+  }
+
+  .combobox-dropdown::-webkit-scrollbar {
+    width: 12px;
+  }
+
+  .combobox-dropdown::-webkit-scrollbar-track {
+    background: var(--surface);
+    border-radius: 0 0 var(--radius) 0;
+  }
+  .combobox-dropdown::-webkit-scrollbar-thumb {
+    background-color: var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    border: 3px solid var(--surface);
+  }
+
+  .combobox-dropdown-expander {
+    color: var(--text-muted);
+    border: none;
+    background: none;
+    box-shadow: none;
+    display: inline;
+    height: auto;
+    min-height: auto;
+  }
+
+  .combobox-dropdown-expander:hover,
+  .combobox-dropdown-expander:focus {
+    color: var(--accent);
+    border: none;
+    background: none;
+    box-shadow: none;
+    outline: none;
+  }
+
+  /* Each option is a direct child of the listbox. */
+  .combobox-dropdown-item {
+    display: block;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    height: 30px;
+    padding: 5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .combobox-dropdown-item:last-child {
+    border-bottom: 0;
+    border-bottom-left-radius: var(--radius-sm);
+  }
+
+  .combobox-dropdown-item:hover {
+    background: var(--accent-soft);
+  }
+
+  .combobox-dropdown-item__focused {
+    background: var(--accent-soft);
+  }
+}

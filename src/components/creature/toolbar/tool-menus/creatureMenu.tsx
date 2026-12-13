@@ -77,7 +77,7 @@ export function CreatureMenuButton({
       aria-expanded={toolMenuExpanded}
     >
       <CreatureMenuIcon />
-      <div className={`${buttonClass}--text`}>Settings</div>
+      <div className={`${buttonClass}--text`}>Menu</div>
     </button>
   );
 }

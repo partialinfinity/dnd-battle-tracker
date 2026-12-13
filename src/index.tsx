@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import App from './components/app/App';
 import featureFlags from './featureFlags';
+import { applyThemeSetting, getThemeSetting } from './theme/themeSetting';
+import './styles/index.css';
 
 function getUrlParameter(name: string) {
   const cleanName = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
@@ -25,6 +27,8 @@ function registerServiceworker() {
 }
 
 function render() {
+  // Before the first paint, so a saved theme never flashes the other one.
+  applyThemeSetting(getThemeSetting());
   registerServiceworker();
   setFeatureFlags();
   const rootElement = document.getElementById('root')!;

@@ -9,7 +9,6 @@ export default function ComboboxLabel(
 ) {
   const style: CSSProperties = {
     transform: expanded ? 'rotate(180deg) translate(0, -3px)' : undefined,
-    color: '#822000',
     forcedColorAdjust: 'auto',
     marginLeft: '5px',
   };

@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 type Confirmation = { onNo: () => void; onYes: () => void; message: ReactNode };
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import AlertDialog from '../../widgets/AlertDialog';
+import { useThemeSetting } from '../../../theme/themeSetting';
 
 export default function BattleMenu({
   playerSession,
@@ -31,10 +32,14 @@ export default function BattleMenu({
   // The hidden file input, held in state so the Load item can open it.
   const [fileSelector, setFileSelector] = useState<HTMLInputElement | null>(null);
   const selectFile = () => fileSelector?.click();
+  const [themeSetting, cycleThemeSetting] = useThemeSetting();
   // The Dungeon Master app provides the battle manager and the sharing state.
   const items = playerSession
     ? playerItems(rulesSearchOpen, toggleRulesSearch)
-    : dmItems(battleManager!, sharing!, rulesSearchOpen, toggleRulesSearch, selectFile);
+    : dmItems(battleManager!, sharing!, rulesSearchOpen, toggleRulesSearch, selectFile, {
+        setting: themeSetting,
+        cycle: cycleThemeSetting,
+      });
 
   const [_, setFocusedItem] = useNavigableList({
     items,

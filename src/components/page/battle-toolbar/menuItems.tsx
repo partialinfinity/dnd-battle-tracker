@@ -3,6 +3,8 @@ import SaveLoadIcon from '../../icons/SaveLoadIcon';
 import ShareIcon from '../../icons/ShareIcon';
 import RulesSearchMenuIcon from '../../icons/RulesSearchMenuIcon';
 import RemoveIcon from '../../icons/RemoveIcon';
+import ThemeIcon from '../../icons/ThemeIcon';
+import { themeSettingLabel, type ThemeSetting } from '../../../theme/themeSetting';
 import { isSaveLoadSupported } from '../../../state/SaveManager';
 import type { BattleManagement } from '../../app/BattleManagerContext';
 import type { SharingState } from '../../../domain/types';
@@ -87,6 +89,7 @@ export const dmItems = (
   rulesSearchOpen: boolean,
   toggleRulesSearch: () => void,
   selectFile: () => void,
+  theme: { setting: ThemeSetting; cycle: () => void },
 ): MenuItem[] => {
   const shareItems = __SHARING__ ? sharingItems(battleManager, sharing) : sharingElsewhereItems();
 
@@ -109,7 +112,16 @@ export const dmItems = (
       ]
     : [];
 
+  // Cycles System, Light and Dark; its label shows the current setting.
+  const themeItem: MenuItem = {
+    icon: <ThemeIcon />,
+    label: `Theme: ${themeSettingLabel(theme.setting)}`,
+    ref: React.createRef(),
+    onClick: theme.cycle,
+  };
+
   const menuItems2: MenuItem[] = [
+    themeItem,
     {
       icon: <RemoveIcon />,
       label: 'Reset battle',

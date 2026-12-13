@@ -54,6 +54,9 @@ export default defineConfig(({ mode }) => {
     // The Offline Download has no service worker, manifest or other files.
     publicDir: offline ? false : 'public',
     build: {
+      // Browsers from 2024 onward (ADR 0002): light-dark() stays as written, so it
+      // follows the theme setting's color-scheme, not only the OS.
+      cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'],
       outDir: offline ? 'dist-offline' : 'dist',
       emptyOutDir: true,
     },

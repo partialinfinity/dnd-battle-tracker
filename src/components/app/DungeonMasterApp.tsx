@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useCallback, useRef, useMemo, useState } from 'react';
 import isHotkey from 'is-hotkey';
-import '../App.css';
 import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
 import AriaAnnouncements from '../page/AriaAnnouncements';

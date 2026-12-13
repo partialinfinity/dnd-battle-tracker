@@ -1,0 +1,71 @@
+/*
+ * Design tokens for the Tome theme (ADR 0002). Every colour pairs a light and
+ * a dark value through light-dark(), which follows `color-scheme` on :root:
+ * the theme setting (System, Light or Dark) sets it. A browser without
+ * light-dark() gets the light theme.
+ */
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+
+    /* Type */
+    --font-body: 'Source Sans 3', system-ui, sans-serif;
+    --font-display: 'Fraunces', Georgia, serif;
+    --display-weight: 600;
+    --font-size-base: 18px;
+    --font-size-sm: 0.85rem;
+    --font-size-xs: 0.75rem;
+    --font-size-name: 1.5rem;
+    --font-size-title: 2.4rem;
+
+    /* Colour */
+    --bg: light-dark(#f4efe8, #16120f);
+    --surface: light-dark(#fffcf7, #221c17);
+    --surface-2: light-dark(#ece4d8, #2b231d);
+    --text: light-dark(#2a211b, #efe6da);
+    --text-muted: light-dark(#76665a, #b3a596);
+    --border: light-dark(#e3d8c9, #3a3028);
+    --border-strong: light-dark(#cdbba5, #54463a);
+    --accent: light-dark(#8e2a1b, #f0a35e);
+    --accent-contrast: light-dark(#fffcf7, #1c1511);
+    --accent-soft: light-dark(#f6e3d7, #3d2c1e);
+    --danger: light-dark(#b3261e, #ff8f80);
+    --danger-contrast: light-dark(#fffcf7, #1c1511);
+    --ok: light-dark(#2f6b3a, #8fd19e);
+    --hp-fill: light-dark(#f3e7d3, #33291f);
+    --hp-empty: light-dark(#e7dfd5, #1d1814);
+    --scrim: light-dark(rgb(42 33 27 / 0.55), rgb(0 0 0 / 0.7));
+
+    /* Spacing: Tome's look at a compact density. */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --pad: 12px;
+    --gap: 8px;
+    --card-gap: 8px;
+
+    /* Corners */
+    --radius: 16px;
+    --radius-sm: 12px;
+    --radius-pill: 999px;
+
+    /* Elevation: light-dark() takes colours, so each shadow layer switches. */
+    --shadow-1: 0 1px 2px light-dark(rgb(60 40 20 / 0.08), rgb(0 0 0 / 0.4));
+    --shadow-2:
+      0 2px 4px light-dark(rgb(60 40 20 / 0.06), rgb(0 0 0 / 0.3)),
+      0 10px 28px light-dark(rgb(60 40 20 / 0.12), rgb(0 0 0 / 0.55));
+    --focus-ring: 2px solid var(--accent);
+    --focus-offset: 2px;
+
+    /* Motion: no springs or overshoot. */
+    --duration-fast: 120ms;
+    --duration-base: 200ms;
+    --duration-slow: 280ms;
+    --duration-exit: 150ms;
+    --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --press-scale: 0.96;
+  }
+}

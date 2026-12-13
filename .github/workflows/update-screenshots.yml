@@ -1,0 +1,48 @@
+name: Update screenshots
+
+# Remakes the screenshot reference images on Linux, as CI compares them, and
+# commits them to the branch it runs on. Run it on a pull request's branch
+# (Actions > Update screenshots > Run workflow, or
+# `gh workflow run update-screenshots.yml --ref <branch>`), then re-run the
+# PR's checks: a push made with the workflow token doesn't start them.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Update screenshots
+    if: ${{ github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build:offline
+      - run: npx playwright install --with-deps chromium
+      - name: Make the reference images
+        env:
+          UPDATE_SCREENSHOTS: '1'
+        run: npx playwright test test/visual.spec.ts --update-snapshots=all
+      - name: Commit them to the branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git add test/__screenshots__
+          if git diff --cached --quiet; then
+            echo "The reference images are up to date"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update screenshot reference images'
+          git push origin "HEAD:$BRANCH"
