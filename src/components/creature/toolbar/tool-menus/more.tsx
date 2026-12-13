@@ -4,9 +4,16 @@ import ShowToPlayersTool from '../tools/ShowToPlayersTool';
 import ShowHitPointsTool from '../tools/ShowHitPointsTool';
 import CreatureRemover from '../tools/CreatureRemover';
 import AliasTool from '../tools/AliasTool';
+import { ControllerMoreMenu, useController } from '../../../../prototype-player/ControllerMore';
 
 /** More (⋯): the Alias, Lock, Shown to or Hidden from Players, HP shown or hidden, Remove. */
-export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuProps) {
+export function MoreToolMenu(props: ToolMenuProps) {
+  // PROTOTYPE (player-control): a Controller's More menu.
+  if (useController()) return <ControllerMoreMenu creature={props.creature} />;
+  return <DungeonMasterMoreMenu {...props} />;
+}
+
+function DungeonMasterMoreMenu({ creature, creatureManagement, active }: ToolMenuProps) {
   const { selected, id, name, alias } = creature;
   const {
     lockCreature,

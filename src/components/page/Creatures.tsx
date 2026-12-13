@@ -29,6 +29,11 @@ type CreaturesProps = {
   selectedCreatureCount?: number;
   /** The Creatures shown when the page loaded: any other card grows in. */
   shownAtLoad?: Set<number>;
+  /** PROTOTYPE (player-control): a Player Session card to use instead of PlayerCard. */
+  renderCard?: (
+    creature: DisplayedCreature,
+    info: { active: boolean; next: boolean; first: boolean },
+  ) => React.ReactNode;
 } & CreatureListProps;
 
 // Keyboard focus, not the focus a mouse press gives.
@@ -220,7 +225,9 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
           >
             <TurnRail position={position} />
             {position === 'active' && <TurnBanner key={`${round}:${id}`} />}
-            {props.playerSession ? (
+            {props.playerSession && props.renderCard?.(creature, { active, next: position === 'next', first: i === 0 }) != null ? (
+              props.renderCard(creature, { active, next: position === 'next', first: i === 0 })
+            ) : props.playerSession ? (
               <PlayerCard
                 creature={creature}
                 active={active}

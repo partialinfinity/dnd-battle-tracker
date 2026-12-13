@@ -20,7 +20,10 @@ export default function PlayerToolbar({
   showsBattle,
   rulesSearchOpen,
   toggleRulesSearch,
+  protoExtra,
 }: {
+  /** PROTOTYPE (player-control): a variant's toolbar control. */
+  protoExtra?: import('react').ReactNode;
   battleId: string | null;
   link: string | null;
   status: PlayerViewStatus;
@@ -59,6 +62,7 @@ export default function PlayerToolbar({
           <div className="battle-toolbar--stat-value">—</div>
         )}
       </section>
+      {protoExtra}
       {link && <CopyLink url={link} className="player-toolbar--copy" />}
       <span className={`session-pill session-pill__${tone}`}>
         <span className="session-pill--dot" aria-hidden="true" />

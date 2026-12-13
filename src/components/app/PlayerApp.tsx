@@ -29,7 +29,14 @@ function PlayerApp({
   status,
   battle,
   onRetry,
+  proto,
 }: {
+  /** PROTOTYPE (player-control): the variants' slots. */
+  proto?: {
+    toolbar?: import('react').ReactNode;
+    belowNow?: import('react').ReactNode;
+    renderCard?: import('react').ComponentProps<typeof Creatures>['renderCard'];
+  };
   battleId: string | null;
   /** The Shared Battle's whole link, for Players to pass on. */
   link?: string | null;
@@ -76,12 +83,14 @@ function PlayerApp({
         showsBattle={battleShown}
         rulesSearchOpen={rulesSearchOpened}
         toggleRulesSearch={toggleRulesSearch}
+        protoExtra={proto?.toolbar}
       />
       <div className="main-footer-wrapper player-session">
         <PlayerNotice status={status} onRetry={onRetry} />
         {battleShown && (
           <NowLine round={round} creatures={creatures} activeCreatureId={activeCreatureId} />
         )}
+        {proto?.belowNow}
         <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
         <main className={`main player-main ${stale ? 'player-main__stale' : ''}`}>
           {status === 'connecting' && !battle && <PlayerSkeleton />}
@@ -96,6 +105,7 @@ function PlayerApp({
               round={round}
               secondsElapsed={secondsElapsed}
               playerSession
+              renderCard={proto?.renderCard}
             />
           )}
         </main>

@@ -6,6 +6,10 @@ import { readShareLink } from '../../sharing/shareLink';
 import { useThemeSetting } from '../../theme/themeSetting';
 
 const PlayerAppWrapper = lazy(() => import('./PlayerAppWrapper'));
+// PROTOTYPE (player-control): /?proto=player&variant=A|B|C, dev only.
+const PrototypePlayer = lazy(() => import('../../prototype-player/PrototypePlayer'));
+const protoPlayer =
+  import.meta.env.DEV && new URLSearchParams(window.location.search).get('proto') === 'player';
 
 // A share link (?battle=) opens a Player Session; the bare address always
 // opens the Dungeon Master app. While sharing is compiled out (the Offline
@@ -22,7 +26,11 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      {link ? (
+      {protoPlayer ? (
+        <Suspense fallback={<Loading />}>
+          <PrototypePlayer />
+        </Suspense>
+      ) : link ? (
         <Suspense fallback={<Loading />}>
           <PlayerAppWrapper link={link} />
         </Suspense>
