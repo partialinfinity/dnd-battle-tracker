@@ -10,12 +10,13 @@ import type { DisplayedCreature } from '../../domain/types';
 export default function ControlRibbon({
   creature,
   pending,
-  paused = false,
+  away = false,
 }: {
   creature: DisplayedCreature;
   /** What was sent and not yet seen applied: "HP". */
   pending?: string;
-  paused?: boolean;
+  /** The Dungeon Master is away or Suspended. */
+  away?: boolean;
 }) {
   const { shownToPlayers, hitPointsShownToPlayers } = creature;
   return (
@@ -36,14 +37,14 @@ export default function ControlRibbon({
           HP hidden from others
         </span>
       )}
-      {pending && !paused && (
+      {pending && !away && (
         <span className="control-ribbon--status">
           <Send {...iconProps} size={12} />
           Sending {pending}…
         </span>
       )}
-      {paused && (
-        <span className="control-ribbon--status control-ribbon--status__paused">
+      {away && (
+        <span className="control-ribbon--status control-ribbon--status__away">
           <Pause {...iconProps} size={12} />
           Paused: the Dungeon Master is away
         </span>

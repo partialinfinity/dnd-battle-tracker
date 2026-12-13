@@ -12,6 +12,20 @@ import type { OpenedIntent } from '../sharing/playerMessages';
 const isAmount = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 1;
 
+type Op = ControllerIntent['op'];
+type IntentOf<O extends Op> = Extract<ControllerIntent, { op: O }>;
+
+/**
+ * Each op on the closed list: its arguments checked as the Dungeon Master's
+ * form checks them, then the same state manager as their button.
+ */
+const APPLY: { [O in Op]: (battle: Battle, intent: IntentOf<O>) => Battle } = {
+  damage: (battle, { creatureId, amount }) =>
+    isAmount(amount) ? damageCreature(battle, creatureId, amount) : battle,
+  heal: (battle, { creatureId, amount }) =>
+    isAmount(amount) ? healCreature(battle, creatureId, amount) : battle,
+};
+
 export function applyControllerIntent(
   battle: Battle,
   controllerId: PlayerId,
@@ -20,14 +34,10 @@ export function applyControllerIntent(
   const creature = battle.creatures.find(({ id }) => id === intent.creatureId);
   if (!creature || creature.controllerId !== controllerId) return battle;
 
-  switch (intent.op) {
-    case 'damage':
-      return isAmount(intent.amount) ? damageCreature(battle, creature.id, intent.amount) : battle;
-    case 'heal':
-      return isAmount(intent.amount) ? healCreature(battle, creature.id, intent.amount) : battle;
-    default:
-      return battle;
-  }
+  // Its own ops only: never one it inherits, such as toString.
+  if (!Object.hasOwn(APPLY, intent.op)) return battle;
+  const apply = APPLY[intent.op] as (battle: Battle, intent: ControllerIntent) => Battle;
+  return apply(battle, intent);
 }
 
 /**

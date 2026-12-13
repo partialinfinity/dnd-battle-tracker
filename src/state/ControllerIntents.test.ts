@@ -107,6 +107,8 @@ describe('An intent the Dungeon Master refuses, leaving the Battle as it was', (
     ['for a Creature someone else Controls, or nobody', 'alice-id', damage(1, 1)],
     ['for a Creature that is not there', 'alice-id', damage(7, 1)],
     ['with an op off the closed list', 'alice-id', { op: 'hide', creatureId: 0 }],
+    ['with an op named like a built-in', 'alice-id', { op: 'constructor', creatureId: 0 }],
+    ['with an op named like toString', 'alice-id', { op: 'toString', creatureId: 0 }],
     ['with no amount', 'alice-id', damage(0, undefined)],
     ['with a zero amount', 'alice-id', damage(0, 0)],
     ['with a negative amount', 'alice-id', damage(0, -3)],

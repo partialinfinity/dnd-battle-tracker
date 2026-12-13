@@ -236,7 +236,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
                   <ControlRibbon
                     creature={creature}
                     pending={controllerMode?.pending.get(id)}
-                    paused={controllerMode?.paused}
+                    away={controllerMode?.away}
                   />
                 }
                 controller={controllerMode}

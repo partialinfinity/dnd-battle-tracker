@@ -20,6 +20,7 @@ export default function HitPointsField({
   controlProps = () => ({}),
   refuse,
   apply,
+  sends = false,
   children,
 }: {
   /** Who the field changes, for its labels: a Creature's name, or "selected Creatures". */
@@ -29,7 +30,10 @@ export default function HitPointsField({
   controlProps?: (control: Control) => object;
   /** Why the change can't be made, or null when it can. */
   refuse: (change: HitPointsChange) => string | null;
-  apply: (change: HitPointsChange, amount: number) => void;
+  /** Makes the change, or sends it: false when it couldn't. */
+  apply: (change: HitPointsChange, amount: number) => boolean;
+  /** On a Controller's card the change is sent, not made: the status line says so. */
+  sends?: boolean;
   /** After + : the creature toolbar's HP menu button. */
   children?: ReactNode;
 }) {
@@ -57,8 +61,11 @@ export default function HitPointsField({
       say(refusal);
       return;
     }
-    apply(kind, entry.amount);
-    say(hitPointsMessage(kind, entry));
+    if (!apply(kind, entry.amount)) {
+      say("Not sent: the Dungeon Master can't be reached");
+      return;
+    }
+    say(sends ? `Sent: ${kind} ${entry.amount}` : hitPointsMessage(kind, entry));
     setText('');
   };
 

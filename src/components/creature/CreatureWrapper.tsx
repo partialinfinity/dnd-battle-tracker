@@ -18,7 +18,7 @@ import type {
   SpellSlots,
 } from '../../domain/types';
 import type { CreatureManagement } from '../app/creatureManagement';
-import type { ControllerMode } from '../player/controllerMode';
+import { noEdits, type ControllerMode } from '../player/controllerMode';
 
 /** A Player Session shows the creature list without the Dungeon Master's tools. */
 export type CreatureListProps =
@@ -124,7 +124,7 @@ class CreatureWrapper extends Component<Props, State> {
       nextProps.current !== current ||
       nextState.expanded !== expanded ||
       nextProps.round !== round ||
-      // A Controller's paused or pending marks, on the ribbon and the toolbar.
+      // A Controller's away or pending marks, on the ribbon and the toolbar.
       nextProps.controller !== controller ||
       nextProps.tie?.first !== tie?.first ||
       nextProps.tie?.last !== tie?.last ||
@@ -177,7 +177,7 @@ class CreatureWrapper extends Component<Props, State> {
       current && 'creature-wrapper__current',
       selectedCreatures && 'creature-wrapper__selected-creatures',
       first && 'creature-wrapper__first',
-      controller?.paused && 'creature-wrapper__paused',
+      controller?.away && 'creature-wrapper__away',
     ].filter(Boolean);
     const classes = ['creature-wrapper', ...modifiers].join(' ');
     const creatureAriaLabel = getCreatureAriaLabel(creature, active, expanded);
@@ -259,9 +259,9 @@ class CreatureWrapper extends Component<Props, State> {
           <CreatureToolbar
             // A Controller's own Creature, as their part carries it.
             creature={creature as Creature}
-            creatureManagement={controller.management}
+            creatureManagement={noEdits}
             active={active}
-            controller={{ paused: controller.paused }}
+            controller={controller}
           />
         )}
       </section>

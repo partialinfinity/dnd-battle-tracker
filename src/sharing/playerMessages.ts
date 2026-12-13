@@ -5,7 +5,6 @@
 
 import { fromBase64Url, is256BitKeyText, toBase64Url } from './base64url';
 import { openMessage, sealMessage } from './battleKey';
-import { deriveFromPlayerKey } from './controllerViews';
 import { isDisplayName, playerIdOf } from './playerIdentity';
 import type { PlayerId, PlayerKeyText } from './playerIdentity';
 import { CONTROLLER_OPS, type ControllerIntent } from './protocol';
@@ -28,20 +27,14 @@ type HelloMessage = PlayerHello & { type: 'hello' };
  */
 type IntentMessage = { type: 'intent'; playerId: PlayerId; inner: string };
 
-/** A frame from a Player, opened: a hello, or an intent still under its inner seal. */
 /** A hello, opened: with the Player ID the Dungeon Master worked out. */
 export type OpenedHello = HelloMessage & { playerId: PlayerId };
 
+/** A frame from a Player, opened: a hello, or an intent still under its inner seal. */
 export type OpenedPlayerFrame = OpenedHello | IntentMessage;
 
 /** What the inner seal holds. */
 export type OpenedIntent = { counter: number; intent: ControllerIntent };
-
-const INTENT_INFO = 'dnd-battle-tracker controller intent v1';
-
-/** The key a Controller's intents are sealed under, inside the Battle Key's seal. */
-export const deriveIntentKey = (playerKey: PlayerKeyText) =>
-  deriveFromPlayerKey(playerKey, INTENT_INFO);
 
 const isCounter = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;

@@ -305,18 +305,18 @@
     font-weight: 600;
   }
 
-  .control-ribbon--status__paused {
+  .control-ribbon--status__away {
     color: var(--text-muted);
   }
 
-  /* Paused: the Controller's tools grey out until the Dungeon Master is back. */
-  .creature-wrapper__paused .creature-toolbar,
-  .creature-wrapper__paused .card-header--chips,
-  .creature-wrapper__paused .card-row {
+  /* Away: the Controller's tools grey out until the Dungeon Master is back. */
+  .creature-wrapper__away .creature-toolbar,
+  .creature-wrapper__away .card-header--chips,
+  .creature-wrapper__away .card-row {
     opacity: 0.5;
   }
 
-  .creature-wrapper__paused .creature-toolbar * {
+  .creature-wrapper__away .creature-toolbar * {
     cursor: not-allowed;
   }
   .control-notice {

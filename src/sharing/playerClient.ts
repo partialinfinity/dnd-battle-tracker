@@ -9,10 +9,9 @@ import { importBattleKey, openMessage } from './battleKey';
 import type { BattleKeyText } from './battleKey';
 import type { BattleId } from './battleId';
 import { inOrder } from './inOrder';
-import { deriveIntentKey, sealHello, sealIntent } from './playerMessages';
-import { playerIdOf } from './playerIdentity';
-import type { PlayerId } from './playerIdentity';
-import { deriveViewKey, openView } from './controllerViews';
+import { sealHello, sealIntent } from './playerMessages';
+import { derivePlayerKeys, type PlayerKeys } from './playerKeys';
+import { openView } from './controllerViews';
 import type { PlayerHello } from './playerMessages';
 import { RELAY_PARTY, RELAY_PREFIX, RELAY_PROTOCOL } from './protocol';
 import type {
@@ -88,17 +87,10 @@ export function connectPlayer({
     viewAwaited: false,
   };
   // Who this Player is, to find and open their own part.
-  let me: Promise<{ playerId: PlayerId; viewKey: CryptoKey; intentKey: CryptoKey }> | undefined;
-  const myself = () => {
-    me ??= (async () => {
-      const { playerKey } = hello();
-      return {
-        playerId: await playerIdOf(playerKey),
-        viewKey: await deriveViewKey(playerKey),
-        intentKey: await deriveIntentKey(playerKey),
-      };
-    })();
-    return me;
+  let ownKeys: Promise<PlayerKeys> | undefined;
+  const myKeys = () => {
+    ownKeys ??= derivePlayerKeys(hello().playerKey);
+    return ownKeys;
   };
   let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
   // The Dungeon Master was away or Suspended, so hasn't heard the hello since
@@ -181,7 +173,7 @@ export function connectPlayer({
   async function viewIn(
     controllers: ControllerParts | undefined,
   ): Promise<Pick<PlayerSessionState, 'view' | 'viewAwaited'>> {
-    const { playerId, viewKey } = await myself();
+    const { playerId, viewKey } = await myKeys();
     if (!controllers || !Object.hasOwn(controllers, playerId)) {
       return { view: null, viewAwaited: false };
     }
@@ -235,7 +227,7 @@ export function connectPlayer({
       if (state.status !== 'live' || socket.readyState !== WebSocket.OPEN) return false;
       const counter = takeNextCounter();
       sending(async () => {
-        const [sealingKey, { playerId, intentKey }] = await Promise.all([key, myself()]);
+        const [sealingKey, { playerId, intentKey }] = await Promise.all([key, myKeys()]);
         if (!sealingKey) return;
         const sealed = await sealIntent(sealingKey, { playerId, intentKey, counter, intent });
         if (socket.readyState === WebSocket.OPEN) socket.send(sealed);

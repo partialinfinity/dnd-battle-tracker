@@ -1,14 +1,9 @@
 import { deriveBattleKey, sealMessage } from './battleKey';
+import { derivePlayerKeys } from './playerKeys';
 import { toBase64Url } from './base64url';
 import { generateSecret } from './secret';
 import { generatePlayerKey, playerIdOf } from './playerIdentity';
-import {
-  deriveIntentKey,
-  openIntent,
-  openPlayerFrame,
-  sealHello,
-  sealIntent,
-} from './playerMessages';
+import { openIntent, openPlayerFrame, sealHello, sealIntent } from './playerMessages';
 
 const battleKey = () => deriveBattleKey(generateSecret());
 
@@ -83,7 +78,7 @@ describe('An intent', () => {
     const key = await battleKey();
     const playerKey = generatePlayerKey();
     const playerId = await playerIdOf(playerKey);
-    const intentKey = await deriveIntentKey(playerKey);
+    const intentKey = (await derivePlayerKeys(playerKey)).intentKey;
     const bytes = await sealIntent(key, { playerId, intentKey, counter, intent: damage });
     return { key, playerKey, playerId, intentKey, bytes };
   }
@@ -93,7 +88,7 @@ describe('An intent', () => {
     const frame = await openPlayerFrame(key, bytes);
     expect(frame).toEqual({ type: 'intent', playerId, inner: expect.any(String) });
     const opened = await openIntent(
-      await deriveIntentKey(playerKey),
+      (await derivePlayerKeys(playerKey)).intentKey,
       frame!.type === 'intent' ? frame!.inner : '',
     );
     expect(opened).toEqual({ counter: 5, intent: damage });
@@ -104,7 +99,9 @@ describe('An intent', () => {
     const frame = await openPlayerFrame(key, bytes);
     const inner = frame!.type === 'intent' ? frame!.inner : '';
     expect(inner).not.toContain('damage');
-    expect(await openIntent(await deriveIntentKey(generatePlayerKey()), inner)).toBeNull();
+    expect(
+      await openIntent((await derivePlayerKeys(generatePlayerKey())).intentKey, inner),
+    ).toBeNull();
   });
 
   it('shows the relay nothing, not even the Player ID', async () => {
@@ -120,7 +117,7 @@ describe('An intent', () => {
     ['an intent with no op', { counter: 1, intent: { creatureId: 4, amount: 7 } }],
   ])('is dropped with %s inside', async (_, body) => {
     const playerKey = generatePlayerKey();
-    const intentKey = await deriveIntentKey(playerKey);
+    const intentKey = (await derivePlayerKeys(playerKey)).intentKey;
     const inner = await sealMessage(intentKey, JSON.stringify(body));
     const text = toBase64Url(inner);
     expect(await openIntent(intentKey, text)).toBeNull();

@@ -1,4 +1,4 @@
-import { useState, useEffect, useEffectEvent, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import isHotkey from 'is-hotkey';
 import Creatures from '../page/Creatures';
 import Footer from '../page/footer/Footer';
@@ -17,7 +17,7 @@ import { withControllerView } from '../../display/controlledBattle';
 import useControlNotice from '../player/useControlNotice';
 import type { ControllerIntent, ControllerView, SharedBattle } from '../../sharing/protocol';
 import usePendingIntents from '../player/usePendingIntents';
-import { controllerManagement } from '../player/controllerMode';
+import { SENDING } from '../player/controllerMode';
 
 const noBattle: Omit<SharedBattle, 'battleId'> = {
   round: 0,
@@ -89,20 +89,18 @@ function PlayerApp({
   const battleShown = showsBattle && !!battle;
 
   // A Controller's own cards send intents, and say so until the next Shared
-  // Battle; with the Dungeon Master away, they're paused (ADR 0004).
+  // Battle; with the Dungeon Master away, they send nothing (ADR 0004).
   const live = status === 'live';
   const [pending, markPending] = usePendingIntents(battle, live);
-  const management = useMemo(
-    () =>
-      controllerManagement((intent) => {
-        if (onIntent?.(intent)) markPending(intent.creatureId, 'HP');
-      }),
+  const send = useCallback(
+    (intent: ControllerIntent) => {
+      const sent = onIntent?.(intent) ?? false;
+      if (sent) markPending(intent.creatureId, SENDING[intent.op]);
+      return sent;
+    },
     [onIntent, markPending],
   );
-  const controllerMode = useMemo(
-    () => ({ management, paused: !live, pending }),
-    [management, live, pending],
-  );
+  const controllerMode = useMemo(() => ({ send, away: !live, pending }), [send, live, pending]);
 
   return (
     <>

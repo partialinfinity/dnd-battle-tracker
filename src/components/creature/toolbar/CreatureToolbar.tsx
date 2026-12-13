@@ -11,6 +11,7 @@ import { MoreToolMenu } from './tool-menus/more';
 import type { ToolMenuProps } from './toolbar';
 import type { Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
+import type { ControllerMode } from '../../player/controllerMode';
 
 type Menu = 'hp' | 'conditions' | 'notes' | 'spellcasting' | 'more';
 
@@ -62,10 +63,10 @@ export default function CreatureToolbar({
   creatureManagement: CreatureManagement;
   active: boolean;
   /**
-   * On a Controller's own card: only the tools their intents cover, greyed
-   * out while paused (ADR 0004).
+   * On a Controller's own card: only the tools their intents cover, which
+   * send them, greyed out while the Dungeon Master is away (ADR 0004).
    */
-  controller?: { paused: boolean };
+  controller?: ControllerMode;
 }) {
   const { id, name, selected, healthPoints, maxHealthPoints, temporaryHealthPoints, notes } =
     creature;
@@ -181,7 +182,8 @@ export default function CreatureToolbar({
       >
         <HitPointsField
           name={name}
-          disabled={selected || controller?.paused}
+          disabled={selected || controller?.away}
+          sends={!!controller}
           controlProps={(control) => toolProps(control)}
           refuse={(change) => {
             if (healthPoints === null || healthPoints === undefined) {
@@ -196,8 +198,10 @@ export default function CreatureToolbar({
             return null;
           }}
           apply={(change, amount) => {
+            if (controller) return controller.send({ op: change, creatureId: id, amount });
             if (change === 'damage') creatureManagement.damageCreature(id, amount);
             else creatureManagement.healCreature(id, amount);
+            return true;
           }}
         >
           {!controller &&

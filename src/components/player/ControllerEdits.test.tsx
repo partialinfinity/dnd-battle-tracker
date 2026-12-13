@@ -73,6 +73,23 @@ describe("A Controller's HP field", () => {
     expect(onIntent).not.toHaveBeenCalled();
   });
 
+  it('says the change was sent, not that it was made', async () => {
+    const user = userEvent.setup();
+    renderController();
+    await user.type(hpInput(), '7{Enter}');
+    expect(within(card()).getByRole('status')).toHaveTextContent('Sent: damage 7');
+  });
+
+  it("keeps the amount, and says so, when it couldn't be sent", async () => {
+    const user = userEvent.setup();
+    renderController({ onIntent: vi.fn(() => false) });
+    await user.type(hpInput(), '7{Enter}');
+    expect(hpInput()).toHaveValue('7');
+    expect(within(card()).getByRole('status')).toHaveTextContent(
+      "Not sent: the Dungeon Master can't be reached",
+    );
+  });
+
   it('shows no other tools yet, and no HP menu', () => {
     renderController();
     const toolbar = within(card()).getByRole('toolbar', { name: 'Wolf toolbar' });
@@ -122,7 +139,7 @@ describe('Sending HP…', () => {
   });
 });
 
-describe('Paused, with the Dungeon Master away or Suspended', () => {
+describe('With the Dungeon Master away or Suspended', () => {
   it('says so on the ribbon, and the HP field greys out and sends nothing', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController({ status: 'waiting' });
