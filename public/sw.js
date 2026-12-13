@@ -4,7 +4,6 @@ const cacheName = 'dndbattletracker-v1';
 const contentToCache = [
   '/',
   '/favicon.png',
-  'https://cdn.ko-fi.com/cdn/kofi4.png?v=3',
   'https://fonts.googleapis.com/css2?family=IM+Fell+Great+Primer+SC&family=Open+Sans&display=swap',
 ];
 

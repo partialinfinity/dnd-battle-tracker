@@ -1,6 +1,5 @@
 import ExternalLink from '../ExternalLink';
 import Help from './Help';
-import BuyMeACoffee from '../BuyMeACoffee';
 
 function Footer({ playerSession, error }: { playerSession?: boolean; error?: boolean }) {
   return (
@@ -8,7 +7,7 @@ function Footer({ playerSession, error }: { playerSession?: boolean; error?: boo
       {error && (
         <p>
           Bugs can be reported through{' '}
-          <ExternalLink url="https://github.com/Paul-Ladyman/dnd-battle-tracker/issues/new">
+          <ExternalLink url="https://github.com/partialinfinity/dnd-battle-tracker/issues/new">
             Github issues
           </ExternalLink>
           .
@@ -18,12 +17,7 @@ function Footer({ playerSession, error }: { playerSession?: boolean; error?: boo
         D&D Battle Tracker is an initiative and combat tracker tool for Dungeons & Dragons 5th
         Edition (D&D 5e).
       </p>
-      {!error && (
-        <>
-          <Help playerSession={playerSession} />
-          <BuyMeACoffee mobileOnly />
-        </>
-      )}
+      {!error && <Help playerSession={playerSession} />}
     </footer>
   );
 }

@@ -20,21 +20,30 @@ export default function Info() {
   return (
     <>
       <p>
-        Track the initiative and status of all creatures involved in combat with this D&D 5e combat
-        tracker!
+        Track the initiative and status of every creature in combat with this D&D 5e combat tracker.
       </p>
       <p>
-        See&nbsp;
-        <ExternalLink url="https://paul-ladyman.github.io/dnd-battle-tracker">
-          D&D Battle Tracker Info
+        D&D Battle Tracker was created by{' '}
+        <ExternalLink url="https://github.com/Paul-Ladyman">Paul Ladyman</ExternalLink> (
+        <ExternalLink url="https://github.com/Paul-Ladyman/dnd-battle-tracker">
+          original project
         </ExternalLink>
-        &nbsp;for more information and a list of previous versions. Feature ideas and general
-        feedback welcome on <ExternalLink url="https://ko-fi.com/paulbod">Ko-fi</ExternalLink>. Bugs
-        can be reported through{' '}
-        <ExternalLink url="https://github.com/Paul-Ladyman/dnd-battle-tracker/issues/new">
-          Github issues
+        ). Thank you, Paul! This fork is maintained by partialinfinity. It hosts the app on
+        Cloudflare, rebuilt sharing, and is giving the app a modern redesign.
+      </p>
+      <p>
+        More info:{' '}
+        <ExternalLink url="https://github.com/partialinfinity/dnd-battle-tracker#readme">
+          README
         </ExternalLink>
-        .
+        {' · '}
+        <ExternalLink url="https://github.com/partialinfinity/dnd-battle-tracker/releases">
+          Releases
+        </ExternalLink>
+        {' · '}
+        <ExternalLink url="https://github.com/partialinfinity/dnd-battle-tracker/issues/new">
+          Report a bug or suggest a feature
+        </ExternalLink>
       </p>
       {getVersionInfo()}
     </>

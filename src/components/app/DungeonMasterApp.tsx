@@ -1,13 +1,4 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useCallback,
-  useRef,
-  useMemo,
-  useState,
-  Suspense,
-  lazy,
-} from 'react';
+import { useEffect, useEffectEvent, useCallback, useRef, useMemo, useState } from 'react';
 import isHotkey from 'is-hotkey';
 import '../App.css';
 import BattleToolbar from '../page/BattleToolbar';
@@ -26,21 +17,10 @@ import BattleManagerContext from './BattleManagerContext';
 import { findCreatureWithError, battleHasErrors, dismissErrors } from '../../state/ErrorManager';
 import { getSpellList, SpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
-import Loading from './Loading';
-import ViewSwitcher from '../view/ViewSwitcher';
 import InitiativeView from '../view/InitiativeView';
-import ViewError from '../view/ViewError';
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
-
-const DungeonMasterTips = lazy(async () => {
-  try {
-    return await import('../view/DungeonMasterTips');
-  } catch {
-    return { default: ViewError };
-  }
-});
 
 function DungeonMasterApp({
   state,
@@ -140,36 +120,6 @@ function DungeonMasterApp({
     }
   }, [errorCreatureId]);
 
-  const views = [
-    {
-      id: 'initiative',
-      title: 'Initiative',
-      content: (
-        <InitiativeView
-          updateBattle={updateBattle}
-          creaturesRef={creaturesRef}
-          creatures={creatures}
-          activeCreatureId={activeCreatureId}
-          errorCreatureId={errorCreatureId}
-          focusedCreature={focusedCreature}
-          round={round}
-          secondsElapsed={secondsElapsed}
-          creatureManagement={creatureManagement}
-          selectedCreatureCount={selectedCreatureCount}
-        />
-      ),
-    },
-    {
-      id: 'dmtips',
-      title: 'DM Tips',
-      content: (
-        <Suspense fallback={<Loading />}>
-          <DungeonMasterTips />
-        </Suspense>
-      ),
-    },
-  ];
-
   return (
     <SrdContext.Provider value={srd}>
       <BattleManagerContext.Provider value={battleManagement}>
@@ -191,7 +141,18 @@ function DungeonMasterApp({
         <div className="main-footer-wrapper">
           <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
           <Title battleId={battleId} sharing={sharing} sharingNotice={sharingControls.notice} />
-          <ViewSwitcher views={views} />
+          <InitiativeView
+            updateBattle={updateBattle}
+            creaturesRef={creaturesRef}
+            creatures={creatures}
+            activeCreatureId={activeCreatureId}
+            errorCreatureId={errorCreatureId}
+            focusedCreature={focusedCreature}
+            round={round}
+            secondsElapsed={secondsElapsed}
+            creatureManagement={creatureManagement}
+            selectedCreatureCount={selectedCreatureCount}
+          />
         </div>
       </BattleManagerContext.Provider>
     </SrdContext.Provider>

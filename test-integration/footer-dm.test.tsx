@@ -1,4 +1,11 @@
-import { findByRole, findByText, queryByText, render, screen } from '@testing-library/react';
+import {
+  findByRole,
+  findByText,
+  getByRole,
+  queryByText,
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DungeonMasterAppWrapper from '../src/components/app/DungeonMasterAppWrapper';
 import packageInfo from '../package.json';
@@ -117,6 +124,35 @@ describe('Info', () => {
     const info = await screen.findByTestId('info');
     expect(info).toBeInTheDocument();
     expect(info).toHaveStyle({ display: 'none' });
+  });
+
+  test('credits the original author and links to the fork', async () => {
+    render(<DungeonMasterAppWrapper />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Info' }));
+    const info = await screen.findByTestId('info');
+
+    expect(info).toHaveTextContent(
+      'Track the initiative and status of every creature in combat with this D&D 5e combat tracker.',
+    );
+    expect(info).toHaveTextContent(
+      'D&D Battle Tracker was created by Paul Ladyman (original project). Thank you, Paul! This fork is maintained by partialinfinity.',
+    );
+
+    const links: [string, string][] = [
+      ['Paul Ladyman', 'https://github.com/Paul-Ladyman'],
+      ['original project', 'https://github.com/Paul-Ladyman/dnd-battle-tracker'],
+      ['README', 'https://github.com/partialinfinity/dnd-battle-tracker#readme'],
+      ['Releases', 'https://github.com/partialinfinity/dnd-battle-tracker/releases'],
+      [
+        'Report a bug or suggest a feature',
+        'https://github.com/partialinfinity/dnd-battle-tracker/issues/new',
+      ],
+    ];
+    links.forEach(([name, href]) => {
+      expect(getByRole(info, 'link', { name })).toHaveAttribute('href', href);
+    });
+    expect(info).not.toHaveTextContent(/Ko-fi/i);
   });
 
   test('displays only version details if build time is not set', async () => {

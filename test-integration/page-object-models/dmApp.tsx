@@ -10,7 +10,6 @@ import ConditionsTool from './conditionsTool';
 import SpellcastingTool from './spellcastingTool';
 import BattleToolbar from './battleToolbar';
 import AcTool from './acTool';
-import Navigation from './navigation';
 import Alert from './alert';
 import SelectTool from './selectTool';
 
@@ -20,7 +19,6 @@ function TestDmApp() {
 
 export default class DmApp extends DndBattleTracker {
   alert: Alert;
-  navigation: Navigation;
   battleToolbar: BattleToolbar;
   spellcastingTool: SpellcastingTool;
   conditionsTool: ConditionsTool;
@@ -45,7 +43,6 @@ export default class DmApp extends DndBattleTracker {
     this.conditionsTool = new ConditionsTool(this.user);
     this.spellcastingTool = new SpellcastingTool(this.user);
     this.battleToolbar = new BattleToolbar(this.user);
-    this.navigation = new Navigation(this.user);
     this.alert = new Alert(this.user);
   }
 }
