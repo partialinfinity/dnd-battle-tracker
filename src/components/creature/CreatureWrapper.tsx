@@ -3,6 +3,7 @@ import CollapsedCreature from './CollapsedCreature';
 import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
 import CardHeader from './card/CardHeader';
+import SpellPips from './card/SpellPips';
 import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
 import ConditionChips from './card/ConditionChips';
@@ -209,14 +210,26 @@ class CreatureWrapper extends Component<Props, State> {
             playerSession={!!playerSession}
           />
         )}
-        <ConditionChips
-          name={creature.name}
-          conditions={conditions}
-          onRemove={
-            creatureManagement &&
-            ((condition) => creatureManagement.removeNoteFromCreature(id, condition, true))
-          }
-        />
+        <div className="card-row">
+          <ConditionChips
+            name={creature.name}
+            conditions={conditions}
+            onRemove={
+              creatureManagement &&
+              ((condition) => creatureManagement.removeNoteFromCreature(id, condition, true))
+            }
+          />
+          <SpellPips
+            creature={creature}
+            onChange={
+              creatureManagement &&
+              ((pips, used) =>
+                pips.kind === 'slot'
+                  ? creatureManagement.addUsedSpellSlots(id, pips.key, used)
+                  : creatureManagement.addSpellUses(id, pips.key, used))
+            }
+          />
+        </div>
         <div className={getColumnClasses(showExpanded, multiColumn)}>
           {showExpanded ? (
             <ExpandedCreature creature={creature} round={round} secondsElapsed={secondsElapsed} />

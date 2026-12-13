@@ -84,11 +84,17 @@ for (const theme of themes) {
     });
 
     test('(2) a battle mid-round', async ({ page }) => {
-      // The Goblins selected: the selection bar is open.
+      // The Goblins selected: the selection bar is open. Goblin #1 casts spells.
+      const spellcasting = {
+        totalSpellSlots: { '1st': 4, '2nd': 2 },
+        usedSpellSlots: { '1st': 1 },
+        spells: { fireball: { label: 'Fireball', total: 1, used: 0 } },
+      };
       const battle = {
         ...midRoundBattle,
         creatures: midRoundBattle.creatures.map((creature) => ({
           ...creature,
+          ...(creature.id === 1 ? spellcasting : {}),
           selected: creature.id === 1 || creature.id === 2,
         })),
       };
@@ -98,6 +104,7 @@ for (const theme of themes) {
       );
       await expect(page.getByRole('region', { name: 'active creature Goblin #1' })).toBeVisible();
       await expect(page.locator('.turn-banner')).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Goblin #1 spellcasting' })).toBeVisible();
 
       await expectScreenshot(page, `mid-round-${theme}.png`);
       await expectAccessible(page);

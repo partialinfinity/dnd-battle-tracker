@@ -1,107 +1,68 @@
-import TabList from '../../../../widgets/TabList';
-import { maxSpellSlots } from '../../../../../domain/spellcasting';
-import SpellSlotGrid from './SpellSlotGrid';
-import SpellList from './SpellList';
-import type { Spells, SpellSlots } from '../../../../../domain/types';
+import { maxSpellSlots, maxSpellsPerDay } from '../../../../../domain/spellcasting';
+import Stepper from './Stepper';
+import SpellAdder from './SpellAdder';
+import type { SpellLevel, Spells, SpellSlots } from '../../../../../domain/types';
 import type { CreatureManagement } from '../../../../app/creatureManagement';
 
+const LEVELS = Object.keys(maxSpellSlots) as SpellLevel[];
+
+/**
+ * The Spellcasting menu: how many slots of each level, and how many times a
+ * day each spell can be cast. Using them is the pips on the card.
+ */
 export default function SpellcastingTool({
   creatureId,
   creatureName,
   toolMenuId,
   totalSpellSlots,
   addTotalSpellSlots,
-  usedSpellSlots,
-  addUsedSpellSlots,
   addSpell,
   addSpellTotalUses,
-  addSpellUses,
-  spells,
+  spells = {},
 }: {
   creatureId: number;
   creatureName: string;
   toolMenuId: string;
   totalSpellSlots?: SpellSlots | null;
-  usedSpellSlots?: SpellSlots | null;
   spells?: Spells;
-} & Pick<
-  CreatureManagement,
-  'addTotalSpellSlots' | 'addUsedSpellSlots' | 'addSpell' | 'addSpellTotalUses' | 'addSpellUses'
->) {
-  const tabs = [
-    {
-      label: 'Used slots',
-      id: 'used-slots',
-    },
-    {
-      label: 'Total slots',
-      id: 'total-slots',
-    },
-    {
-      label: 'Used spells',
-      id: 'used-spells',
-    },
-    {
-      label: 'Total spells',
-      id: 'total-spells',
-    },
-  ];
-  const panels = [
-    <SpellSlotGrid
-      key="used-slots"
-      id="used"
-      creatureId={creatureId}
-      defaultValue="0"
-      values={usedSpellSlots}
-      defaultMaxValues={maxSpellSlots}
-      maxValues={totalSpellSlots}
-      addSpellSlots={addUsedSpellSlots}
-      displayMaxExceeded
-    />,
-    <SpellSlotGrid
-      key="total-slots"
-      id="total"
-      creatureId={creatureId}
-      defaultValue=""
-      values={totalSpellSlots}
-      defaultMaxValues={maxSpellSlots}
-      maxValues={maxSpellSlots}
-      addSpellSlots={addTotalSpellSlots}
-    />,
-    <SpellList
-      key="used-spells"
-      id="used"
-      creatureId={creatureId}
-      creatureName={creatureName}
-      spells={spells}
-      spellProperty="used"
-      addSpell={addSpell}
-      defaultValue="0"
-      useSpellMax
-      onSpellChange={addSpellUses}
-      displayMaxExceeded
-    />,
-    <SpellList
-      key="total-spells"
-      id="total"
-      creatureId={creatureId}
-      creatureName={creatureName}
-      spells={spells}
-      spellProperty="total"
-      addSpell={addSpell}
-      defaultValue=""
-      onSpellChange={addSpellTotalUses}
-    />,
-  ];
-  const labelledBy = `${toolMenuId}-spellcasting`;
-  const id = `${toolMenuId}-spellcasting-tabs`;
+} & Pick<CreatureManagement, 'addTotalSpellSlots' | 'addSpell' | 'addSpellTotalUses'>) {
+  const slotsId = `${toolMenuId}-spell-slots`;
+  const spellsId = `${toolMenuId}-spells-per-day`;
   return (
-    <TabList
-      labelledBy={labelledBy}
-      tabs={tabs}
-      panels={panels}
-      id={id}
-      customClasses="spellcasting-container"
-    />
+    <div className="spellcasting-tool" aria-labelledby={`${toolMenuId}-spellcasting`}>
+      <p className="spellcasting-tool--heading" id={slotsId}>
+        Spell slots
+      </p>
+      <div className="spellcasting-tool--steppers" role="group" aria-labelledby={slotsId}>
+        {LEVELS.map((level) => (
+          <Stepper
+            key={level}
+            label={`${level}-level slots`}
+            shortLabel={level}
+            value={totalSpellSlots?.[level] ?? 0}
+            max={maxSpellSlots[level]}
+            onChange={(slots) => addTotalSpellSlots(creatureId, level, slots)}
+          />
+        ))}
+      </div>
+      <p className="spellcasting-tool--heading" id={spellsId}>
+        Spells per day
+      </p>
+      <SpellAdder creatureId={creatureId} creatureName={creatureName} addSpell={addSpell} />
+      {Object.keys(spells).length > 0 && (
+        <div className="spellcasting-tool--spells" role="group" aria-labelledby={spellsId}>
+          {Object.entries(spells).map(([key, { label, total }]) => (
+            <Stepper
+              key={key}
+              label={`${label} uses per day`}
+              shortLabel={label}
+              value={total ?? 0}
+              max={maxSpellsPerDay}
+              onChange={(uses) => addSpellTotalUses(creatureId, key, uses)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
