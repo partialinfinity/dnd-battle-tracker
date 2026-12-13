@@ -78,6 +78,7 @@ for (const theme of themes) {
       await open(page, '', theme, { battle: roundZeroBattle });
       await expect(page.getByRole('group', { name: 'Initiative' })).toContainText('3 of 5 set');
       await expect(page.getByRole('button', { name: 'Start (2 missing)' })).toBeVisible();
+      await expect(page.getByRole('form', { name: 'Add Creature' })).toBeVisible();
 
       await expectScreenshot(page, `round-0-${theme}.png`);
       await expectAccessible(page);
@@ -156,5 +157,22 @@ for (const theme of themes) {
       await expectScreenshot(page, `offline-download-${theme}.png`);
       await expectAccessible(page);
     });
+
+    test(
+      '(9) a battle mid-round on a phone, + Add Creature open',
+      { tag: '@phone' },
+      async ({ page }) => {
+        await open(page, '', theme, { battle: midRoundBattle });
+        await page.getByRole('button', { name: 'Add Creature' }).click();
+        await expect(page.getByRole('dialog', { name: 'Add Creature' })).toBeVisible();
+        // The sheet has faded in before the scan.
+        await page.waitForFunction(() =>
+          document.getAnimations().every(({ playState }) => playState !== 'running'),
+        );
+
+        await expectScreenshot(page, `phone-add-creature-${theme}.png`);
+        await expectAccessible(page);
+      },
+    );
   });
 }

@@ -1,62 +1,281 @@
-@layer components {
-  /* Create creature form */
+/*
+ * The create-creature row (#89): Name · Init · HP · AC · ×Qty · Add, small
+ * labels above, then More options and the dice hint. From round 1 it folds into
+ * + Add Creature; on a phone that button opens it in a bottom sheet.
+ */
 
+@layer components {
   .create-creature-form {
     width: 100%;
-    margin-top: 20px;
-    justify-content: center;
-    grid-gap: 22px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, 15px);
+    max-width: 1000px;
+    margin: var(--space-4) auto 0;
+    padding: var(--space-3) var(--space-4);
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-1);
   }
 
-  .create-creature-form--quantity-wrapper {
+  .create-creature-form--row {
     display: flex;
-    width: 100%;
-    grid-column: span 3;
-    align-items: center;
+    align-items: flex-end;
+    gap: var(--space-2);
   }
 
-  .create-creature-form--quantity-symbol {
-    margin-right: 5px;
-    margin-top: 26px;
+  .create-creature-form--field {
+    width: auto;
+    min-width: 0;
+  }
+
+  .create-creature-form--field .form--label {
+    margin-bottom: 2px;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
-  .create-creature-form--quantity-wrapper input {
+  .create-creature-form--field__name {
+    flex: 1 1 14rem;
+  }
+
+  .create-creature-form--field__dice {
+    flex: 0 1 7rem;
+  }
+
+  .create-creature-form--field__small {
+    flex: 0 0 4.5rem;
+  }
+
+  .create-creature-form--field__quantity input {
     font-weight: 700;
   }
 
-  .create-creature-form--item__submit {
-    display: flex;
-    flex-direction: column;
-    grid-column: span 2;
-    justify-content: flex-end;
+  /* An icon inside a field, before its text: the dragon head, the × of Qty. */
+  .input-wrapper:has(.input--decoration) {
+    position: relative;
   }
 
+  .input--decoration {
+    position: absolute;
+    top: 50%;
+    left: var(--space-2);
+    display: inline-flex;
+    color: var(--text-muted);
+    font-weight: 700;
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+
+  .input.input__decorated {
+    padding-left: 28px;
+  }
+
+  /* Add: an outline pill. */
   .create-creature-form--submit {
-    grid-column: span 2;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    width: auto;
+    height: 44px;
+    padding: 0 var(--space-4);
+    border: 1.5px solid var(--accent);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--accent);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .create-creature-form--submit:hover {
+    background-color: var(--accent-soft);
+  }
+
+  .create-creature-form--fold {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-muted);
+  }
+
+  .create-creature-form--foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-2);
+  }
+
+  .create-creature-form--disclose {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    width: auto;
-    white-space: nowrap;
-    padding: 0 var(--space-3);
-    font-weight: 600;
-  }
-
-  .create-creature-form--item__submit {
-    align-items: flex-start;
-  }
-
-  /* A number field with its Roll for each switch under it. */
-  .create-creature-form--rollable {
-    grid-column: span 5;
-    display: flex;
-    flex-direction: column;
     gap: var(--space-1);
+    width: auto;
+    min-height: 32px;
+    padding: 0 var(--space-1);
+    background: transparent;
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
   }
 
+  .create-creature-form--disclose svg {
+    flex: none;
+  }
+
+  .create-creature-form--hint {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .create-creature-form--hint code {
+    padding: 0 4px;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-2);
+    color: var(--text);
+    font-size: 0.95em;
+  }
+
+  .create-creature-form--more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-2);
+  }
+
+  .create-creature-form--more[hidden] {
+    display: none;
+  }
+
+  .create-creature-form--field__alias {
+    flex: 1 1 18rem;
+  }
+
+  .create-creature-form--field__alias .form--label svg {
+    vertical-align: -2px;
+  }
+
+  .create-creature-form--field__alias small {
+    font-weight: 400;
+  }
+
+  /* From round 1: the dashed + Add Creature button, in the row's place. */
+  .add-creature-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1000px;
+    min-height: 48px;
+    margin: var(--space-4) auto 0;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .add-creature-button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* The row opens its height in place. */
+  .add-creature-row {
+    display: grid;
+    grid-template-rows: 1fr;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .add-creature-row__opening {
+    animation: add-creature-open var(--duration-base) var(--ease-enter) both;
+  }
+
+  .add-creature-row--content {
+    min-height: 0;
+  }
+
+  .add-creature-row__opening .add-creature-row--content {
+    overflow: hidden;
+  }
+
+  @keyframes add-creature-open {
+    from {
+      grid-template-rows: 0fr;
+    }
+  }
+
+  /* The phone's sheet: Name across the top, two columns, a full-width Add. */
+  .add-creature-sheet--header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+  }
+
+  .add-creature-sheet--heading {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .add-creature-sheet--close {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+  }
+
+  .create-creature-form__sheet {
+    margin: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .create-creature-form__sheet .create-creature-form--row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: var(--space-3);
+  }
+
+  .create-creature-form__sheet .create-creature-form--field {
+    grid-column: auto;
+  }
+
+  .create-creature-form__sheet .create-creature-form--row > .create-creature-form--field__name,
+  .create-creature-form__sheet .create-creature-form--submit {
+    grid-column: 1 / -1;
+  }
+
+  .create-creature-form__sheet .create-creature-form--submit {
+    order: 1;
+    justify-content: center;
+    width: 100%;
+    height: 48px;
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .add-creature-row__opening {
+      animation: motion-fade var(--duration-fast) linear both;
+    }
+  }
   /* Switch: a track and thumb, its text label beside it. */
   .switch {
     display: inline-flex;
@@ -99,70 +318,5 @@
 
   .switch[aria-checked='true'] .switch--thumb {
     transform: translateX(12px);
-  }
-
-  /*
-   * Ensure create creature form is centered on two rows on medium screens
-   */
-  @media only screen and (min-width: 825px) and (max-width: 1175px) {
-    .create-creature-form {
-      width: unset;
-    }
-
-    .create-creature-form--item__text {
-      grid-column: span 10;
-    }
-
-    .create-creature-form--item__submit {
-      margin-left: 7px;
-    }
-  }
-
-  /*
-   * Ensure create creature form is centered on multiple rows on small screens
-   */
-  @media only screen and (max-width: 825px) {
-    .create-creature-form {
-      grid-template-columns: repeat(6, 25px);
-      grid-row-gap: 15px;
-      grid-column-gap: 60px;
-    }
-
-    .create-creature-form--item__text {
-      grid-column: 2 / span 4;
-    }
-
-    .create-creature-form--item__number {
-      grid-column: 2 / span 4;
-    }
-
-    .create-creature-form--quantity-wrapper {
-      grid-column: 2 / span 2;
-      margin-left: 40px;
-    }
-
-    .create-creature-form--item__quantity {
-      grid-column: 2 / span 2;
-    }
-
-    .create-creature-form--item__submit {
-      margin-left: 10px;
-    }
-
-    .create-creature-form--item__quantity .form--label {
-      text-align: center;
-    }
-
-    .create-creature-form--item__text .form--label {
-      text-align: center;
-    }
-
-    .create-creature-form--item__number .form--label {
-      text-align: center;
-    }
-
-    .create-creature-form--submit {
-      grid-column: 4 / span 2;
-    }
   }
 }

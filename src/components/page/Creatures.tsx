@@ -26,6 +26,8 @@ type CreaturesProps = {
   round: number;
   secondsElapsed: number;
   selectedCreatureCount?: number;
+  /** The Creatures shown when the page loaded: any other card grows in. */
+  shownAtLoad?: Set<number>;
 } & CreatureListProps;
 
 // Keyboard focus, not the focus a mouse press gives.
@@ -77,7 +79,12 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     round,
     secondsElapsed,
     selectedCreatureCount,
+    shownAtLoad,
   } = props;
+  const rowClass = (id: number) =>
+    shownAtLoad && !shownAtLoad.has(id)
+      ? 'creature-scroll-effect creature-scroll-effect__new'
+      : 'creature-scroll-effect';
   const refs = creatures.reduce<Record<number, React.RefObject<HTMLDivElement | null>>>(
     (acc, value) => {
       acc[value.id] = React.createRef();
@@ -189,7 +196,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
         // A Player Session never has selected Creatures.
         if (selectedCreatures && !selected && !props.playerSession) {
           return (
-            <div className="creature-scroll-effect" key={id} ref={refs[id]} data-turn={position}>
+            <div className={rowClass(id)} key={id} ref={refs[id]} data-turn={position}>
               <TurnRail position={position} />
               <UnselectedCreature
                 creature={creature as Creature}
@@ -204,7 +211,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
         return (
           // The row only notes which card the Dungeon Master is working on.
           <div
-            className="creature-scroll-effect"
+            className={rowClass(id)}
             key={id}
             ref={refs[id]}
             data-turn={position}

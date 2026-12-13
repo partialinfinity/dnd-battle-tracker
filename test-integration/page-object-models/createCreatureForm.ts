@@ -12,7 +12,7 @@ export default class CreateCreatureForm {
   }
 
   findHpField() {
-    return screen.findByRole('combobox', { name: 'create creature form. Hit points (optional)' });
+    return screen.findByRole('combobox', { name: 'create creature form. HP (optional)' });
   }
 
   async submitCreature() {
@@ -48,14 +48,13 @@ export default class CreateCreatureForm {
 
   async submitQuantity() {
     const quantityField = await screen.findByRole('textbox', {
-      name: 'create creature form. Quantity (required)',
+      name: 'create creature form. Qty, quantity (required)',
     });
     return this.user.type(quantityField, '{enter}');
   }
 
   async enterCreatureName(name: string) {
-    const nameField = await screen.findByText('Creature Name');
-    return this.user.type(nameField, name);
+    return this.user.type(await findSrdSearch(), name);
   }
 
   async enterInitiative(initiative: string) {
@@ -85,6 +84,7 @@ export default class CreateCreatureForm {
   }
 
   async enterAlias(alias: string) {
+    await this.openMoreOptions();
     const aliasField = await screen.findByRole('textbox', {
       name: 'create creature form. Alias (optional), what Players see, numbered with Qty',
     });
@@ -92,7 +92,9 @@ export default class CreateCreatureForm {
   }
 
   async enterQuantity(quantity: string) {
-    const quantityField = await screen.findByText('Quantity');
+    const quantityField = await screen.findByRole('textbox', {
+      name: 'create creature form. Qty, quantity (required)',
+    });
     await this.user.type(quantityField, '{backspace}');
     await this.user.type(quantityField, '{delete}');
     await this.user.type(quantityField, quantity);
@@ -176,7 +178,35 @@ export default class CreateCreatureForm {
   }
 
   // Roll each is a switch: per creature turns it on, as group turns it off.
+  /** Opens More options, unless it is open already. */
+  async openMoreOptions() {
+    const disclose = await screen.findByRole('button', { name: 'More options' });
+    if (disclose.getAttribute('aria-expanded') !== 'true') await this.user.click(disclose);
+  }
+
+  async toggleMoreOptions() {
+    return this.user.click(await screen.findByRole('button', { name: 'More options' }));
+  }
+
+  async assertMoreOptions(open: boolean) {
+    const disclose = await screen.findByRole('button', { name: 'More options' });
+    expect(disclose).toHaveAttribute('aria-expanded', String(open));
+    if (open) expect(await screen.findByRole('switch', { name: 'Roll HP for each' })).toBeVisible();
+    else expect(screen.queryByRole('switch', { name: 'Roll HP for each' })).toBeNull();
+  }
+
+  async assertNameFocused() {
+    expect(await findSrdSearch()).toHaveFocus();
+  }
+
+  async assertRollEach(name: string, on: boolean) {
+    await this.openMoreOptions();
+    const rollEachSwitch = await screen.findByRole('switch', { name });
+    expect(rollEachSwitch).toHaveAttribute('aria-checked', String(on));
+  }
+
   async setRollEach(name: string, on: boolean) {
+    await this.openMoreOptions();
     const rollEachSwitch = await screen.findByRole('switch', { name });
     if ((rollEachSwitch.getAttribute('aria-checked') === 'true') !== on) {
       await this.user.click(rollEachSwitch);
@@ -199,6 +229,30 @@ export default class CreateCreatureForm {
     return this.setRollEach('Roll HP for each', false);
   }
 
+  /** From round 1 the form is folded into + Add Creature: this opens it. */
+  async openIfFolded() {
+    const button = screen.queryByRole('button', { name: 'Add Creature' });
+    if (button) await this.user.click(button);
+  }
+
+  async openFolded() {
+    return this.user.click(await screen.findByRole('button', { name: 'Add Creature' }));
+  }
+
+  async fold() {
+    return this.user.click(await screen.findByRole('button', { name: 'Close Add Creature' }));
+  }
+
+  async assertFolded() {
+    expect(await screen.findByRole('button', { name: 'Add Creature' })).toBeVisible();
+    expect(screen.queryByRole('form', { name: 'Add Creature' })).toBeNull();
+  }
+
+  async assertOpen() {
+    expect(await screen.findByRole('form', { name: 'Add Creature' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Add Creature' })).toBeNull();
+  }
+
   async addCreature(
     name: string,
     initiative?: string | null,
@@ -208,22 +262,12 @@ export default class CreateCreatureForm {
     rollEachHp?: boolean | null,
     ac?: string | null,
   ) {
+    await this.openIfFolded();
     await this.enterCreatureName(name);
 
-    if (initiative) {
-      const initiativeField = await screen.findByText('Initiative (optional)');
-      await this.user.type(initiativeField, initiative);
-    }
-
-    if (hp) {
-      const hpField = await screen.findByText('HP (optional)');
-      await this.user.type(hpField, hp);
-    }
-
-    if (ac) {
-      const acField = await screen.findByText('AC (optional)');
-      await this.user.type(acField, ac);
-    }
+    if (initiative) await this.enterInitiative(initiative);
+    if (hp) await this.enterHp(hp);
+    if (ac) await this.enterAc(ac);
 
     if (quantity) {
       await this.enterQuantity(quantity);
@@ -345,12 +389,16 @@ export default class CreateCreatureForm {
   }
 
   async assertInitiative(initiative: string | number) {
-    const initiativeField = await screen.findByLabelText('Initiative (optional)');
+    const initiativeField = await screen.findByRole('textbox', {
+      name: 'create creature form. Initiative (optional)',
+    });
     await waitFor(() => expect(initiativeField).toHaveDisplayValue(String(initiative)));
   }
 
   async assertAc(ac: string | number) {
-    const acField = await screen.findByLabelText('AC (optional)');
+    const acField = await screen.findByRole('spinbutton', {
+      name: 'create creature form. AC (optional)',
+    });
     await waitFor(() => expect(acField).toHaveDisplayValue(String(ac)));
   }
 

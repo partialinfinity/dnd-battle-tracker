@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import msw from './mocks/server';
 import DmApp from './page-object-models/dmApp';
@@ -365,16 +366,11 @@ describe('Initiative', () => {
     await DmApp.assertCreatureList(['owlbear #1', 'goblin', 'owlbear #2']);
   });
 
-  it('returns to rolling initiative for the group when a creature is added', async () => {
-    vi.mocked(random)
-      .mockReturnValueOnce(0.999999)
-      .mockReturnValueOnce(0)
-      .mockReturnValueOnce(0.999999)
-      .mockReturnValueOnce(0);
+  it('keeps rolling initiative for each when a creature is added', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '1d20', null, '2', true);
-    await dmApp.createCreatureForm.addCreature('owlbear', '1d20', null, '2');
-    await DmApp.assertCreatureList(['goblin #1', 'owlbear #1', 'owlbear #2', 'goblin #2']);
+    await dmApp.createCreatureForm.assertRollEach('Roll initiative for each', true);
+    await dmApp.createCreatureForm.assertRollEach('Roll HP for each', false);
   });
 
   it('allows the initiative rolling strategy to be toggled', async () => {
@@ -477,7 +473,7 @@ describe('Hit points', () => {
     await DmApp.assertCreatureVisible('Goblin #2', '2');
   });
 
-  it('returns to rolling HP for the group when a creature is added', async () => {
+  it('keeps rolling HP for each when a creature is added', async () => {
     vi.mocked(random)
       .mockReturnValueOnce(0.999999)
       .mockReturnValueOnce(0)
@@ -489,7 +485,7 @@ describe('Hit points', () => {
     await DmApp.assertCreatureVisible('goblin #1', '6');
     await DmApp.assertCreatureVisible('goblin #2', '1');
     await DmApp.assertCreatureVisible('owlbear #1', '6');
-    await DmApp.assertCreatureVisible('owlbear #2', '6');
+    await DmApp.assertCreatureVisible('owlbear #2', '1');
   });
 
   it('allows the HP rolling strategy to be toggled', async () => {
@@ -629,5 +625,72 @@ describe('Quantity', () => {
     await dmApp.createCreatureForm.assertInvalid();
     await dmApp.createCreatureForm.submitCreature();
     await dmApp.assertCreatureListEmpty();
+  });
+});
+
+describe('The create row', () => {
+  it('opens More options by itself for more than one Creature', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.assertMoreOptions(false);
+    await dmApp.createCreatureForm.enterQuantity('3');
+    await dmApp.createCreatureForm.assertMoreOptions(true);
+  });
+
+  it('opens and closes More options', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.toggleMoreOptions();
+    await dmApp.createCreatureForm.assertMoreOptions(true);
+    await dmApp.createCreatureForm.toggleMoreOptions();
+    await dmApp.createCreatureForm.assertMoreOptions(false);
+  });
+
+  it('clears the fields and returns focus to Name after Add, keeping More options open', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin', '12', '7', '2', null, true, '15');
+    await DmApp.assertCreatureList(['goblin #1', 'goblin #2']);
+    await dmApp.createCreatureForm.assertName('');
+    await dmApp.createCreatureForm.assertInitiative('');
+    await dmApp.createCreatureForm.assertHp('');
+    await dmApp.createCreatureForm.assertAc('');
+    await dmApp.createCreatureForm.assertNameFocused();
+    await dmApp.createCreatureForm.assertMoreOptions(true);
+    await dmApp.createCreatureForm.assertRollEach('Roll HP for each', true);
+  });
+
+  it('folds into + Add Creature from round 1', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin', '12');
+    await dmApp.createCreatureForm.assertOpen();
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.createCreatureForm.assertFolded();
+  });
+
+  it('opens in place from + Add Creature, with focus on Name, and folds again', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin', '12');
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.createCreatureForm.openFolded();
+    await dmApp.createCreatureForm.assertOpen();
+    await dmApp.createCreatureForm.assertNameFocused();
+    await dmApp.createCreatureForm.fold();
+    await dmApp.createCreatureForm.assertFolded();
+    expect(screen.getByRole('button', { name: 'Add Creature' })).toHaveFocus();
+  });
+
+  it('adds a Creature mid-round from + Add Creature', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin', '12');
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.createCreatureForm.addCreature('owlbear', '5');
+    await DmApp.assertCreatureList(['goblinActive creature', 'owlbear']);
+  });
+
+  it('opens from + Add Creature with the create-creature hotkey', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin', '12');
+    await dmApp.battleToolbar.startBattle();
+    fireEvent.keyDown(window, { key: 'K', keyCode: 75, which: 75, altKey: true, shiftKey: true });
+    await dmApp.createCreatureForm.assertOpen();
+    await dmApp.createCreatureForm.assertNameFocused();
   });
 });

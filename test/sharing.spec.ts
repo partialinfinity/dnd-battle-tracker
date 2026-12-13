@@ -23,9 +23,15 @@ async function addCreature(
   name: string,
   { initiative, hp }: { initiative?: number; hp?: number } = {},
 ) {
-  await page.fill('text=Creature Name', name);
-  if (initiative !== undefined) await page.fill('text=Initiative (optional)', String(initiative));
-  if (hp !== undefined) await page.fill('text=HP (optional)', String(hp));
+  await page.getByRole('combobox', { name: 'create creature form. Name (required)' }).fill(name);
+  if (initiative !== undefined)
+    await page
+      .getByRole('textbox', { name: 'create creature form. Initiative (optional)' })
+      .fill(String(initiative));
+  if (hp !== undefined)
+    await page
+      .getByRole('combobox', { name: 'create creature form. HP (optional)' })
+      .fill(String(hp));
   await page.locator('role=button[name="Add creature"]').click();
   await expect(creature(page, name)).toBeVisible();
 }
@@ -160,8 +166,9 @@ test('A hidden Creature never reaches the Player, even while it has the turn', a
 test('A Player sees the Alias, never the name behind it', async ({ page, newContext }) => {
   await openDungeonMaster(page);
   await addCreature(page, 'Wellby', { initiative: 20 });
-  await page.fill('text=Creature Name', 'Ghost');
-  await page.fill('text=Alias (optional)', 'Glowing shape');
+  await page.getByRole('combobox', { name: 'create creature form. Name (required)' }).fill('Ghost');
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('textbox', { name: /Alias \(optional\)/ }).fill('Glowing shape');
   await page.locator('role=button[name="Add creature"]').click();
   await expect(creature(page, 'Glowing shape')).toContainText('Ghost');
 

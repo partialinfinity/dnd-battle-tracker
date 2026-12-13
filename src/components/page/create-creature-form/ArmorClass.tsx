@@ -12,8 +12,9 @@ export default function ArmorClass({
   return (
     <Input
       ariaLabel="create creature form. AC (optional)"
-      label="AC (optional)"
-      customClasses="create-creature-form--item__number"
+      label="AC"
+      placeholder="12"
+      customClasses="create-creature-form--field create-creature-form--field__small"
       error={error}
       name="armorClass"
       integer

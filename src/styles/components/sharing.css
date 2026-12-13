@@ -88,7 +88,7 @@
     animation: share-grow var(--duration-base) var(--ease-enter) both;
   }
 
-  .share-popover__leaving {
+  .share-popover.sheet__leaving {
     animation: share-shrink var(--duration-exit) var(--ease-exit) both;
   }
 
@@ -104,10 +104,6 @@
       opacity: 0;
       transform: scale(0.94);
     }
-  }
-
-  .share-backdrop {
-    display: none;
   }
 
   .share-popover--close {
@@ -311,36 +307,6 @@
       font-size: 1rem;
     }
 
-    .share-backdrop {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: 4;
-      background-color: var(--scrim);
-      animation: motion-fade var(--duration-slow) var(--ease-enter) both;
-    }
-
-    .share-backdrop__leaving {
-      animation: share-fade-out var(--duration-exit) var(--ease-exit) both;
-    }
-
-    .share-popover {
-      position: fixed;
-      top: auto;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      max-width: none;
-      padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
-      border-radius: var(--radius) var(--radius) 0 0;
-      animation: share-rise var(--duration-slow) var(--ease-enter) both;
-    }
-
-    .share-popover__leaving {
-      animation: share-drop var(--duration-exit) var(--ease-exit) both;
-    }
-
     .share-popover--actions {
       flex-direction: column;
     }
@@ -363,34 +329,14 @@
     }
   }
 
-  @keyframes share-rise {
-    from {
-      transform: translateY(100%);
-    }
-  }
-
-  @keyframes share-drop {
-    to {
-      transform: translateY(100%);
-    }
-  }
-
-  @keyframes share-fade-out {
-    to {
-      opacity: 0;
-    }
-  }
-
   /* Reduced motion: everything fades over 120ms, and the Live dot is still. */
   @media (prefers-reduced-motion: reduce) {
-    .share-popover,
-    .share-backdrop {
+    .share-popover {
       animation: motion-fade var(--duration-fast) linear both;
     }
 
-    .share-popover__leaving,
-    .share-backdrop__leaving {
-      animation: share-fade-out var(--duration-fast) linear both;
+    .share-popover.sheet__leaving {
+      animation: sheet-fade-out var(--duration-fast) linear both;
     }
 
     .share-dot__live,

@@ -4,14 +4,29 @@ import { test, expect } from './external-requests';
 // The stacked Creature card: its toolbar shows only on the Active Creature and
 // on the card last clicked or reached by keyboard.
 
+// Adds a Creature from the create row, or on a phone from the + Add Creature sheet.
 async function addCreature(page: Page, name: string, initiative: number, hp?: number) {
-  await page.fill('text=Creature Name', name);
-  await page.fill('text=Initiative (optional)', String(initiative));
-  if (hp) await page.fill('text=HP (optional)', String(hp));
-  await page.getByRole('button', { name: 'Add creature' }).click();
-  await expect(page.locator('[data-creature-id]', { hasText: name })).toBeVisible();
+  const opener = page.getByRole('button', { name: 'Add Creature', exact: true });
+  const phone = await opener.isVisible();
+  if (phone) await opener.click();
+  const form = page.getByRole('form', { name: 'Add Creature' });
+  await form.getByRole('combobox', { name: 'create creature form. Name (required)' }).fill(name);
+  await form
+    .getByRole('textbox', { name: 'create creature form. Initiative (optional)' })
+    .fill(String(initiative));
+  if (hp)
+    await form
+      .getByRole('combobox', { name: 'create creature form. HP (optional)' })
+      .fill(String(hp));
+  await form.getByRole('button', { name: 'Add creature', exact: true }).click();
+  if (phone) await page.getByRole('button', { name: 'Close Add Creature' }).click();
+  const card = page.locator('[data-creature-id]', { hasText: name });
+  await expect(card).toBeVisible();
+  // A new card grows in: measure it once it has.
+  await card.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+  );
 }
-
 const toolbar = (page: Page, name: string) =>
   page.getByRole('toolbar', { name: `${name} toolbar` });
 

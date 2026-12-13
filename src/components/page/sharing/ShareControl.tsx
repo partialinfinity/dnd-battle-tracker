@@ -16,6 +16,7 @@ import {
 import { iconProps } from '../../glyphs/iconProps';
 import BattleManagerContext from '../../app/BattleManagerContext';
 import AlertDialog from '../../widgets/AlertDialog';
+import Sheet from '../../widgets/Sheet';
 import ExternalLink from '../ExternalLink';
 import { formatBattleId } from '../../../sharing/battleId';
 import {
@@ -216,7 +217,7 @@ export default function ShareControl({
           <span>{off ? 'Share' : status.word}</span>
         </span>
         <span className="share--phone">
-          <span className="share--phone-label">Sharing</span>
+          <span className="share--phone-label">Sharing</span>{' '}
           <span className="share--phone-value">
             {!off && <StatusDot tone={status.tone} />}
             {offline ? 'Off' : status.phoneWord}
@@ -225,18 +226,14 @@ export default function ShareControl({
       </button>
       {mounted && (
         <>
-          {/* The phone's bottom sheet dims the page behind it. */}
-          <div
-            className={`share-backdrop ${leaving ? 'share-backdrop__leaving' : ''}`}
-            onClick={() => close(false)}
-            aria-hidden="true"
-          />
-          <div
+          {/* A popover, or on a phone a bottom sheet that dims the page behind it. */}
+          <Sheet
             id="share-popover"
-            role="dialog"
-            aria-labelledby="share-popover-heading"
-            className={`share-popover ${leaving ? 'share-popover__leaving' : ''}`}
-            ref={dialogRef}
+            labelledBy="share-popover-heading"
+            className="share-popover"
+            leaving={leaving}
+            onDismiss={() => close(false)}
+            sheetRef={dialogRef}
           >
             <button
               type="button"
@@ -332,7 +329,7 @@ export default function ShareControl({
                 </div>
               </>
             )}
-          </div>
+          </Sheet>
         </>
       )}
       <span className="aria-announcements" role="status" aria-live="polite">

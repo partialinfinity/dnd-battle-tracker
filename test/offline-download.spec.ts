@@ -12,7 +12,9 @@ test('The Offline Download opens from disk and a Creature can be added', async (
   await page.goto(offlineDownload);
   await expect(page.locator('role=heading[name="D&D Battle Tracker"]')).toBeVisible();
 
-  await page.fill('text=Creature Name', 'goblin');
+  await page
+    .getByRole('combobox', { name: 'create creature form. Name (required)' })
+    .fill('goblin');
   await page.locator('role=button[name="Add creature"]').click();
 
   await expect(page.locator('role=button', { hasText: /^goblin$/ })).toBeVisible();
