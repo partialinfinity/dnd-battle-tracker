@@ -3,6 +3,7 @@ import CollapsedCreature from './CollapsedCreature';
 import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
 import CardHeader from './card/CardHeader';
+import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
 import ConditionChips from './card/ConditionChips';
 import { shouldShowHitPoints } from '../../display/displayLogic';
@@ -27,12 +28,13 @@ type Props = {
   selectedCreatures: boolean;
   first: boolean;
   active: boolean;
-  hasError: boolean;
   round: number;
   secondsElapsed: number;
   focused: boolean;
   /** The card last clicked or reached by keyboard: it shows its toolbar. */
   current?: boolean;
+  tie?: TiePosition | null;
+  onInitiativeEntered?: () => void;
 } & CreatureListProps;
 
 type State = { expanded: boolean };
@@ -105,7 +107,7 @@ class CreatureWrapper extends Component<Props, State> {
    * is updated.
    */
   shouldComponentUpdate(nextProps: Props, nextState: State) {
-    const { creature, active, focused, hasError, round, current } = this.props;
+    const { creature, active, focused, round, current, tie } = this.props;
 
     const { expanded } = this.state;
 
@@ -113,10 +115,12 @@ class CreatureWrapper extends Component<Props, State> {
       JSON.stringify(nextProps.creature) !== JSON.stringify(creature) ||
       nextProps.active !== active ||
       nextProps.focused !== focused ||
-      nextProps.hasError !== hasError ||
       nextProps.current !== current ||
       nextState.expanded !== expanded ||
-      nextProps.round !== round;
+      nextProps.round !== round ||
+      nextProps.tie?.first !== tie?.first ||
+      nextProps.tie?.last !== tie?.last ||
+      !nextProps.tie !== !tie;
 
     return shouldUpdate;
   }
@@ -131,13 +135,14 @@ class CreatureWrapper extends Component<Props, State> {
       selectedCreatures,
       first,
       active,
-      hasError,
       creatureManagement,
       playerSession,
       round,
       secondsElapsed,
       focused,
       current,
+      tie,
+      onInitiativeEntered,
     } = this.props;
 
     const {
@@ -160,7 +165,6 @@ class CreatureWrapper extends Component<Props, State> {
     const modifiers = [
       active && 'creature-wrapper__active',
       current && 'creature-wrapper__current',
-      hasError && 'creature-wrapper__error',
       selectedCreatures && 'creature-wrapper__selected-creatures',
       first && 'creature-wrapper__first',
     ].filter(Boolean);
@@ -193,6 +197,9 @@ class CreatureWrapper extends Component<Props, State> {
           focused={focused}
           multiColumn={multiColumn}
           creatureManagement={creatureManagement}
+          round={round}
+          tie={tie}
+          onInitiativeEntered={onInitiativeEntered}
         />
         {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
           <HitPointsBar

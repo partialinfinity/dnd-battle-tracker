@@ -1,71 +1,6 @@
 import type { Battle, InitiativeError } from '../domain/types';
 import defaultState from '../../test/fixtures/battle';
-import {
-  findCreatureWithError,
-  battleHasErrors,
-  addError,
-  dismissErrors,
-  updateErrors,
-  addInitiativeError,
-} from './ErrorManager';
-
-describe('findCreatureWithError', () => {
-  test('returns the context of an InitiativeError if it exists', () => {
-    const state: Battle = {
-      ...defaultState,
-      errors: [
-        'one',
-        {
-          type: 'InitiativeError',
-          context: 0,
-          message: 'error',
-        },
-        'three',
-      ],
-    };
-    const result = findCreatureWithError(state);
-    expect(result).toBe(0);
-  });
-
-  test('returns the context of the first InitiativeError if there are multiple', () => {
-    const state: Battle = {
-      ...defaultState,
-      errors: [
-        'one',
-        {
-          type: 'InitiativeError',
-          context: 0,
-          message: 'error',
-        },
-        {
-          type: 'InitiativeError',
-          context: 1,
-          message: 'error',
-        },
-      ],
-    };
-    const result = findCreatureWithError(state);
-    expect(result).toBe(0);
-  });
-
-  test('returns null if there are no errors', () => {
-    const state: Battle = {
-      ...defaultState,
-      errors: [],
-    };
-    const result = findCreatureWithError(state);
-    expect(result).toBeNull();
-  });
-
-  test('returns null if errors does not exist', () => {
-    const state: Battle = {
-      ...defaultState,
-      errors: undefined as unknown as Battle['errors'],
-    };
-    const result = findCreatureWithError(state);
-    expect(result).toBeNull();
-  });
-});
+import { battleHasErrors, addError, dismissErrors, updateErrors } from './ErrorManager';
 
 describe('battleHasErrors', () => {
   test('returns true if the battle has errors', () => {
@@ -203,51 +138,5 @@ describe('updateErrors', () => {
 
     const result = updateErrors(state, 'three');
     expect(result).toEqual(state);
-  });
-});
-
-describe('addInitiativeError', () => {
-  test('adds a new InitiativeError error', () => {
-    const state: Battle = {
-      ...defaultState,
-      errors: [],
-    };
-
-    const result = addInitiativeError(state, 'goblin', 0);
-
-    const expectedState = {
-      ...state,
-      ariaAnnouncements: ['Cannot continue battle; goblin has no initiative.'],
-      errors: [
-        {
-          type: 'InitiativeError',
-          context: 0,
-          message: 'Cannot continue battle; goblin has no initiative.',
-        },
-      ],
-    };
-    expect(result).toEqual(expectedState);
-  });
-
-  test('removes existing errors when adding a new InitiativeError error', () => {
-    const state: Battle = {
-      ...defaultState,
-      errors: ['one', 'two'],
-    };
-
-    const result = addInitiativeError(state, 'goblin', 0);
-
-    const expectedState = {
-      ...state,
-      ariaAnnouncements: ['Cannot continue battle; goblin has no initiative.'],
-      errors: [
-        {
-          type: 'InitiativeError',
-          context: 0,
-          message: 'Cannot continue battle; goblin has no initiative.',
-        },
-      ],
-    };
-    expect(result).toEqual(expectedState);
   });
 });

@@ -6,7 +6,7 @@ import { test, expect } from './external-requests';
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
 async function addCreature(page: Page, name: string, initiative: number) {
-  await page.getByRole('textbox', { name: /Initiative/ }).fill(String(initiative));
+  await page.getByRole('textbox', { name: /Initiative \(optional\)/ }).fill(String(initiative));
   await page.getByRole('combobox', { name: /Name/ }).fill(name);
   await page.getByRole('button', { name: 'Add creature' }).click();
   await expect(page.locator('[data-creature-id]', { hasText: name })).toBeVisible();

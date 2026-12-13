@@ -14,6 +14,7 @@ export default class Creature {
   initiative?: number | null;
   initiativeRoll?: DiceRoll | null;
   initiativeTieBreaker?: number | null;
+  initiativeModifier?: number | null;
   healthPoints?: number | null;
   maxHealthPoints?: number | null;
   armorClass?: number | null;
@@ -37,6 +38,7 @@ export default class Creature {
       initiative,
       initiativeRoll,
       initiativeTieBreaker,
+      initiativeModifier,
       healthPoints,
       maxHealthPoints,
       armorClass,
@@ -60,6 +62,7 @@ export default class Creature {
     this.initiative = initiative;
     this.initiativeRoll = initiativeRoll;
     this.initiativeTieBreaker = initiativeTieBreaker;
+    this.initiativeModifier = initiativeModifier;
     this.healthPoints = healthPoints;
     this.maxHealthPoints = maxHealthPoints;
     this.armorClass = armorClass;
@@ -160,6 +163,7 @@ export default class Creature {
       initiative: this.initiative,
       initiativeRoll: this.initiativeRoll,
       initiativeTieBreaker: this.initiativeTieBreaker,
+      initiativeModifier: this.initiativeModifier,
       healthPoints: this.healthPoints,
       maxHealthPoints: this.maxHealthPoints,
       armorClass: this.armorClass,

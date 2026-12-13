@@ -51,10 +51,6 @@
     margin-top: 0;
   }
 
-  .creature-wrapper__error {
-    border-color: var(--danger);
-  }
-
   /* Ensure the creature boxes take up 100% of the screen width for smaller screens. */
   @media only screen and (max-width: 825px) {
     .creature-list {

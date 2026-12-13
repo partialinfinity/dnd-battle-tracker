@@ -416,7 +416,7 @@ describe('Remove tool', () => {
 });
 
 describe('More', () => {
-  it('holds Lock, Shown to Players, HP shown to Players, Remove and the tie breaker', async () => {
+  it('holds Lock, Shown to Players, HP shown to Players and Remove', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     await dmApp.creatureToolbar.selectTool('goblin', 'More');
@@ -425,7 +425,6 @@ describe('More', () => {
       'goblin shown to Players',
       'goblin HP shown to Players',
       'remove goblin',
-      'Add Tie Breaker',
     ]);
   });
 });

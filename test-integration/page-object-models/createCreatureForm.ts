@@ -65,6 +65,13 @@ export default class CreateCreatureForm {
     return this.user.type(initiativeField, initiative);
   }
 
+  async clearInitiative() {
+    const initiativeField = await screen.findByRole('textbox', {
+      name: 'create creature form. Initiative (optional)',
+    });
+    return this.user.clear(initiativeField);
+  }
+
   async enterHp(hp: string) {
     const hpField = await this.findHpField();
     return this.user.type(hpField, hp);

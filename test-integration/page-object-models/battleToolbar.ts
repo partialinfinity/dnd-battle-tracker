@@ -15,8 +15,20 @@ export default class BattleToolbar {
 
   async startBattle() {
     const battleToolbar = await screen.findByRole('banner');
-    const startBattleButton = getByRole(battleToolbar, 'button', { name: 'Start battle' });
+    // "Start battle", or "Start (2 missing)" while any initiative is missing.
+    const startBattleButton = getByRole(battleToolbar, 'button', { name: /^Start/ });
     return this.user.click(startBattleButton);
+  }
+
+  async assertStartMissing(missing: number) {
+    const battleToolbar = await screen.findByRole('banner');
+    const name = missing > 0 ? `Start (${missing} missing)` : 'Start battle';
+    expect(getByRole(battleToolbar, 'button', { name })).toBeVisible();
+  }
+
+  async assertStartFocused() {
+    const battleToolbar = await screen.findByRole('banner');
+    expect(getByRole(battleToolbar, 'button', { name: /^Start/ })).toHaveFocus();
   }
 
   async nextTurn() {

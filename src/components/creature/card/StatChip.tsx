@@ -15,6 +15,7 @@ export default function StatChip({
   blockedReason,
   readOnly = false,
   min,
+  id,
 }: {
   label: string;
   /** The Creature's name, for the input's accessible name. */
@@ -25,6 +26,8 @@ export default function StatChip({
   blockedReason?: string;
   readOnly?: boolean;
   min?: number;
+  /** For the chip button, so other controls can send focus to it. */
+  id?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
@@ -97,6 +100,7 @@ export default function StatChip({
     <button
       type="button"
       ref={chipRef}
+      id={id}
       className="stat-chip"
       aria-label={`${label} ${value ?? 'not set'}`}
       aria-disabled={blocked || undefined}

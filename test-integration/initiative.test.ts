@@ -6,37 +6,44 @@ describe('Start battle', () => {
     await dmApp.battleToolbar.assertStartBattleDisabled();
   });
 
-  test("it's not possible to start a battle if a creature has no initiative", async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.battleToolbar.startBattle();
-    await DmApp.assertError('Cannot continue battle; goblin has no initiative.');
-  });
-
-  test('focuses a creature without initiative at the start of the list on attempting to start the battle', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.battleToolbar.startBattle();
-    await dmApp.creature.assertFocused('goblin');
-  });
-
-  test('focuses a creature without initiative at the end of the list on attempting to start the battle', async () => {
+  test('reads "Start (N missing)" while any Creature has no initiative', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1', '1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
-    await dmApp.battleToolbar.startBattle();
-    await dmApp.creature.assertFocused('goblin 2');
+    await dmApp.createCreatureForm.addCreature('goblin 3');
+    await dmApp.battleToolbar.assertStartMissing(2);
   });
 
-  test('the first creature without initiative is focused on attempting to start the battle', async () => {
+  test("doesn't start, or show an error, while a Creature has no initiative", async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    await dmApp.battleToolbar.startBattle();
+    dmApp.assertNoErrors();
+    await dmApp.assertCreatureInactive('goblin');
+  });
+
+  test('focuses the initiative of a Creature missing it at the start of the list', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.initiativeTool.assertFieldFocused('goblin');
+  });
+
+  test('focuses the first Creature missing initiative', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1', '1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
     await dmApp.createCreatureForm.addCreature('goblin 3');
     await dmApp.battleToolbar.startBattle();
-    await dmApp.creature.assertFocused('goblin 2');
+    await dmApp.initiativeTool.assertFieldFocused('goblin 2');
   });
 
+  test('reads "Start battle" once every Creature has initiative', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    await dmApp.initiativeTool.setCreatureInitiative('goblin', '4');
+    await dmApp.battleToolbar.assertStartMissing(0);
+  });
   test('makes the first creature in the initiative order active', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1', '1');

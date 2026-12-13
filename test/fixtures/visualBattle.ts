@@ -112,3 +112,35 @@ export const midRoundBattle: Battle = {
   turn: 1,
   turns: [0, 1],
 };
+
+// Round 0, part way through entering initiative: the Goblins are tied, an Ogre
+// still needs its roll (with its modifier) and a Player Character their number.
+export const roundZeroBattle: Battle = {
+  ...visualBattle,
+  creatures: [
+    visualBattle.creatures[0],
+    { ...visualBattle.creatures[1], initiativeTieBreaker: 2 },
+    creature({
+      id: 2,
+      name: 'Goblin #2',
+      initiative: 12,
+      initiativeRoll: { result: 12 },
+      initiativeTieBreaker: 1,
+      healthPoints: 7,
+      maxHealthPoints: 7,
+      armorClass: 15,
+      statBlock: 'https://www.dndbeyond.com/monsters/goblin',
+    }),
+    creature({
+      id: 3,
+      name: 'Ogre',
+      initiativeModifier: -1,
+      healthPoints: 59,
+      maxHealthPoints: 59,
+      armorClass: 11,
+      statBlock: 'https://www.dndbeyond.com/monsters/ogre',
+    }),
+    creature({ id: 4, name: 'Morwen', armorClass: 16 }),
+  ],
+  creatureIdCount: 5,
+};

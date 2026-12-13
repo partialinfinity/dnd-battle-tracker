@@ -3,6 +3,7 @@ import Timer from './Timer';
 import { ArrowRight, Swords, X } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import BattleMenu from './battle-toolbar/BattleMenu';
+import { START_BUTTON_ID } from './initiativeFocus';
 
 type BattleToolbarProps = {
   initiative: string;
@@ -16,6 +17,7 @@ type BattleToolbarProps = {
   | {
       playerSession: true;
       nextInitiative?: undefined;
+      missingInitiative?: undefined;
       shareControl?: undefined;
       selectedCreatureCount?: undefined;
       unselectAll?: undefined;
@@ -23,6 +25,8 @@ type BattleToolbarProps = {
   | {
       playerSession?: false;
       nextInitiative: () => void;
+      /** How many Creatures still have no initiative. */
+      missingInitiative?: number;
       /** The Share button, where the app shares at all. */
       shareControl?: ReactNode;
       selectedCreatureCount: number;
@@ -36,6 +40,7 @@ function BattleToolbar({
   secondsElapsed,
   creatureCount,
   nextInitiative,
+  missingInitiative,
   playerSession,
   shareControl,
   rulesSearchOpen,
@@ -51,9 +56,11 @@ function BattleToolbar({
   const buttonClass = 'battle-toolbar--button';
   const creaturesAdded = creatureCount > 0;
   const buttonClasses = creaturesAdded ? buttonClass : `${buttonClass} button__disabled`;
-  const nextButtonTitle = round0 ? 'Start battle' : 'Next turn';
+  const missing = round0 ? (missingInitiative ?? 0) : 0;
+  const nextButtonTitle =
+    missing > 0 ? `Start (${missing} missing)` : round0 ? 'Start battle' : 'Next turn';
   // A phone has room for one short word.
-  const nextButtonShort = round0 ? 'Start' : 'Next';
+  const nextButtonShort = missing > 0 ? `Start (${missing})` : round0 ? 'Start' : 'Next';
   const nextButtonIcon = round0 ? <Swords {...iconProps} /> : <ArrowRight {...iconProps} />;
   const currentTurnDefaultClasses = 'battle-toolbar--stat-value battle-toolbar--stat-value__button';
   const currentTurnClasses = round0
@@ -131,6 +138,7 @@ function BattleToolbar({
           className={`${buttonClasses} battle-toolbar--button__primary`}
           onClick={nextOnClick}
           ref={nextButton}
+          id={START_BUTTON_ID}
           aria-disabled={!creaturesAdded}
           type="button"
         >

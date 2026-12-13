@@ -202,97 +202,29 @@ describe('nextInitiative', () => {
     expect(nextInitiative(state)).toEqual(state);
   });
 
-  test('sets an error and does not continue if a creature is missing initiative', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        ...defaultState.creatures,
-        partialCreature({
-          name: 'Droop',
-          healthPoints: 10,
-          maxHealthPoints: 10,
-          id: 3,
-          alive: true,
-          conditions: [],
-          notes: [],
-        }),
-      ],
-    };
-    const expected = {
-      ...state,
-      ariaAnnouncements: ['Cannot continue battle; Droop has no initiative.'],
-      errors: [
-        {
-          type: 'InitiativeError',
-          context: 3,
-          message: 'Cannot continue battle; Droop has no initiative.',
-        },
-      ],
-    };
-    expect(nextInitiative(state)).toEqual(expected);
-  });
-
-  test('sets an error and does not continue if a creature has an initiative of null', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        ...defaultState.creatures,
-        partialCreature({
-          name: 'Droop',
-          healthPoints: 10,
-          maxHealthPoints: 10,
-          initiative: null,
-          id: 3,
-          alive: true,
-          conditions: [],
-          notes: [],
-        }),
-      ],
-    };
-    const expected = {
-      ...state,
-      ariaAnnouncements: ['Cannot continue battle; Droop has no initiative.'],
-      errors: [
-        {
-          type: 'InitiativeError',
-          context: 3,
-          message: 'Cannot continue battle; Droop has no initiative.',
-        },
-      ],
-    };
-    expect(nextInitiative(state)).toEqual(expected);
-  });
-
-  test('clears existing errors before adding new ones', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        ...defaultState.creatures,
-        partialCreature({
-          name: 'Droop',
-          healthPoints: 10,
-          maxHealthPoints: 10,
-          id: 3,
-          alive: true,
-          conditions: [],
-          notes: [],
-        }),
-      ],
-      errors: ['some error'],
-    };
-    const expected = {
-      ...state,
-      ariaAnnouncements: ['Cannot continue battle; Droop has no initiative.'],
-      errors: [
-        {
-          type: 'InitiativeError',
-          context: 3,
-          message: 'Cannot continue battle; Droop has no initiative.',
-        },
-      ],
-    };
-    expect(nextInitiative(state)).toEqual(expected);
-  });
+  // The Battle Toolbar focuses the first Creature missing initiative instead.
+  test.each([undefined, null])(
+    'does not continue, and shows no error, if a creature has an initiative of %s',
+    (initiative) => {
+      const state: Battle = {
+        ...defaultState,
+        creatures: [
+          ...defaultState.creatures,
+          partialCreature({
+            name: 'Droop',
+            healthPoints: 10,
+            maxHealthPoints: 10,
+            initiative,
+            id: 3,
+            alive: true,
+            conditions: [],
+            notes: [],
+          }),
+        ],
+      };
+      expect(nextInitiative(state)).toBe(state);
+    },
+  );
 
   test('clears existing errors when advancing to next initiative', () => {
     const state: Battle = {
