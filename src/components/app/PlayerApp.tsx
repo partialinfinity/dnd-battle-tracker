@@ -10,6 +10,8 @@ import PlayerToolbar from '../player/PlayerToolbar';
 import NowLine from '../player/NowLine';
 import PlayerNotice from '../player/PlayerNotice';
 import PlayerSkeleton from '../player/PlayerSkeleton';
+import JoinDialog from '../player/JoinDialog';
+import NamePill from '../player/NamePill';
 import { sessionStatus, type PlayerViewStatus } from '../../display/playerSession';
 import type { SharedBattle } from '../../sharing/protocol';
 
@@ -29,6 +31,7 @@ function PlayerApp({
   status,
   battle,
   onRetry,
+  player = null,
 }: {
   battleId: string | null;
   /** The Shared Battle's whole link, for Players to pass on. */
@@ -36,6 +39,8 @@ function PlayerApp({
   status: PlayerViewStatus;
   battle: SharedBattle | null;
   onRetry: (() => void) | null;
+  /** Who the Player is to the Dungeon Master: null until they have joined. */
+  player?: { displayName: string | null; onChooseName: (displayName: string) => void } | null;
 }) {
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
   const creaturesRef = useRef<CreaturesHandle>(null);
@@ -76,7 +81,13 @@ function PlayerApp({
         showsBattle={battleShown}
         rulesSearchOpen={rulesSearchOpened}
         toggleRulesSearch={toggleRulesSearch}
+        namePill={
+          player?.displayName != null && (
+            <NamePill displayName={player.displayName} onRename={player.onChooseName} />
+          )
+        }
       />
+      {player && player.displayName === null && <JoinDialog onJoin={player.onChooseName} />}
       <div className="main-footer-wrapper player-session">
         <PlayerNotice status={status} onRetry={onRetry} />
         {battleShown && (

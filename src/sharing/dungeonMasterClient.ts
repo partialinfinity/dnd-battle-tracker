@@ -1,13 +1,16 @@
 // The Dungeon Master's side of sharing: the lazy-loaded sharing chunk. It
 // publishes the Shared Battle to the relay, sealed with the Battle Key so the
-// relay can't read it (ADR 0003). It shows the relay the secret's proof in the
-// connection request; the secret itself never leaves the device.
+// relay can't read it (ADR 0003), and hears Players' sealed frames (ADR 0004).
+// It shows the relay the secret's proof in the connection request; the secret
+// itself never leaves the device.
 
 import { PartySocket } from 'partysocket';
 import { deriveProof } from './battleId';
 import type { Secret } from './secret';
 import { deriveBattleKey, sealMessage } from './battleKey';
 import { inOrder } from './inOrder';
+import { openPlayerFrame } from './playerMessages';
+import type { OpenedPlayerFrame } from './playerMessages';
 import { projectSharedBattle } from './projection';
 import type { Battle } from './projection';
 import {
@@ -35,6 +38,8 @@ export type DungeonMasterOptions = {
   battleId: string;
   secret: Secret;
   onStatus: (status: DungeonMasterStatus) => void;
+  /** A Player's frame that opened: a hello. */
+  onPlayerFrame?: (frame: OpenedPlayerFrame) => void;
 };
 
 export type DungeonMasterConnection = {
@@ -64,6 +69,7 @@ export function connectDungeonMaster({
   battleId,
   secret,
   onStatus,
+  onPlayerFrame = () => {},
 }: DungeonMasterOptions): DungeonMasterConnection {
   let latest: SharedBattle | null = null;
   let latestJson = '';
@@ -78,6 +84,8 @@ export function connectDungeonMaster({
   const key = deriveBattleKey(secret);
   const proof = deriveProof(secret);
   const sending = inOrder();
+  // Players' frames are handled in the order they arrived.
+  const hearing = inOrder();
 
   const socket = new PartySocket({
     host,
@@ -93,6 +101,7 @@ export function connectDungeonMaster({
     shouldReconnectOnClose: ({ code }) =>
       code !== MOVED_CLOSE_CODE && !REFUSED_CLOSE_CODES.includes(code),
   });
+  socket.binaryType = 'arraybuffer';
 
   const isOpen = () => socket.readyState === WebSocket.OPEN;
   const rateWait = () => lastSentAt + MIN_INTERVAL_MS - Date.now();
@@ -165,13 +174,24 @@ export function connectDungeonMaster({
     }
   });
 
-  socket.addEventListener('message', ({ data }) => {
-    const message = JSON.parse(data) as RelayToDungeonMasterMessage;
+  function hearRelay(message: RelayToDungeonMasterMessage) {
     if (message.type === 'snapshot-request' && latest) queue({ type: 'battle', battle: latest });
     if (message.type === 'moved') {
       close();
       onStatus('moved');
     }
+  }
+
+  // A Player's frame that doesn't open is dropped without a word.
+  async function hearPlayer(bytes: Uint8Array) {
+    const frame = await openPlayerFrame(await key, bytes);
+    if (frame && !closed) onPlayerFrame(frame);
+  }
+
+  // Text is the relay's; binary, a Player's (ADR 0004).
+  socket.addEventListener('message', ({ data }) => {
+    if (typeof data === 'string') hearRelay(JSON.parse(data) as RelayToDungeonMasterMessage);
+    else if (data instanceof ArrayBuffer) hearing(() => hearPlayer(new Uint8Array(data)));
   });
 
   function whenOpen(): Promise<boolean> {

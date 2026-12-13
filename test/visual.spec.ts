@@ -5,6 +5,7 @@ import { devices, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { test, expect, type NewContext } from './external-requests';
 import visualBattle, { midRoundBattle, roundZeroBattle } from './fixtures/visualBattle';
+import { joinBattle } from './fixtures/player';
 
 // The redesign's screenshot and axe states, each in the light and the dark
 // theme. Every state loads the same fixed battle, with animations off and the
@@ -95,6 +96,7 @@ async function joinPlayerSession(
   const context = await newContext({ ...device, colorScheme, reducedMotion: 'reduce' });
   const player = await context.newPage();
   await player.goto(link);
+  await joinBattle(player);
   const shown = midRoundBattle.creatures.filter(({ shownToPlayers }) => shownToPlayers).length;
   await expect(player.locator('[data-creature-id]')).toHaveCount(shown);
   await player.evaluate(() => document.fonts.ready);

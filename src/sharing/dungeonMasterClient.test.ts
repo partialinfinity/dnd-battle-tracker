@@ -1,6 +1,8 @@
 import { connectDungeonMaster } from './dungeonMasterClient';
-import { sealMessage } from './battleKey';
+import { deriveBattleKey, sealMessage } from './battleKey';
 import { generateSecret } from './secret';
+import { generatePlayerKey, playerIdOf } from './playerIdentity';
+import { sealHello } from './playerMessages';
 import type { Battle } from './projection';
 
 // Hoisted with the mock below, which needs it first.
@@ -109,5 +111,59 @@ describe("The Dungeon Master's sending rate", () => {
         }),
       }),
     ]);
+  });
+});
+
+describe('What the Dungeon Master receives', () => {
+  const realBattleKey = async () => {
+    const actual = await vi.importActual<typeof import('./battleKey')>('./battleKey');
+    return { actual, key: await actual.deriveBattleKey(SECRET) };
+  };
+  const SECRET = generateSecret();
+
+  const connectHearing = (onPlayerFrame = vi.fn()) => {
+    connectDungeonMaster({
+      host: 'relay.example',
+      protocol: 'wss',
+      battleId: 'B'.repeat(52),
+      secret: SECRET,
+      onStatus: () => {},
+      onPlayerFrame,
+    });
+    return { socket: sockets[sockets.length - 1], onPlayerFrame };
+  };
+
+  const receive = (socket: InstanceType<typeof FakeSocket>, data: unknown) =>
+    socket.dispatchEvent(new MessageEvent('message', { data }));
+
+  beforeEach(async () => {
+    sockets.length = 0;
+    const { actual, key } = await realBattleKey();
+    vi.mocked(deriveBattleKey).mockResolvedValue(key);
+    vi.mocked(sealMessage).mockImplementation(actual.sealMessage);
+  });
+
+  it("hears a Player's hello, sent as a binary frame, with the Player ID worked out", async () => {
+    const { socket, onPlayerFrame } = connectHearing();
+    const { key } = await realBattleKey();
+    const playerKey = generatePlayerKey();
+    const sealed = await sealHello(key, { playerKey, counter: 2, displayName: 'Alice' });
+    receive(socket, sealed.buffer);
+
+    await vi.waitFor(() =>
+      expect(onPlayerFrame).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'hello', displayName: 'Alice', counter: 2, playerKey }),
+      ),
+    );
+    expect(onPlayerFrame.mock.calls[0][0].playerId).toBe(await playerIdOf(playerKey));
+  });
+
+  it("drops a Player's frame that doesn't open, without a word", async () => {
+    const { socket, onPlayerFrame } = connectHearing();
+    const { actual, key } = await realBattleKey();
+    receive(socket, new Uint8Array(64).buffer);
+    receive(socket, (await actual.sealMessage(key, '{"type":"battle"}')).buffer);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(onPlayerFrame).not.toHaveBeenCalled();
   });
 });

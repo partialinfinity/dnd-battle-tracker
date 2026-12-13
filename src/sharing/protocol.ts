@@ -48,8 +48,9 @@ export type RelayToDungeonMasterMessage =
 
 /**
  * The relay's own message to a Player, as JSON text. Everything else a Player
- * receives is a sealed DungeonMasterMessage. Players send nothing: a Player
- * socket that does is closed.
+ * receives is a sealed DungeonMasterMessage. A Player sends only binary
+ * frames, sealed PlayerMessages, which the relay forwards to the Dungeon
+ * Master alone; a Player socket that sends text is closed (ADR 0004).
  */
 export type RelayToPlayerMessage = { type: 'dungeon-master-away' };
 
@@ -65,6 +66,9 @@ export const PROOF_PROTOCOL_PREFIX = 'proof.';
 /** The relay's guards, which the clients keep under. Sizes are of the ciphertext. */
 export const LIMITS = {
   maxMessageBytes: 256 * 1024,
+  /** A Player's frame, which holds a hello or one intent. */
+  maxPlayerMessageBytes: 16 * 1024,
+  /** For each connection, the Dungeon Master's and each Player's. */
   maxMessagesPerSecond: 5,
   maxConnections: 50,
 } as const;

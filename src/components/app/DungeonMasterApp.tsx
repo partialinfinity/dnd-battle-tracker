@@ -4,6 +4,7 @@ import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
 import ShareControl from '../page/sharing/ShareControl';
+import PlayersControl from '../page/sharing/PlayersControl';
 import SharingNoticeBar from '../page/sharing/SharingNoticeBar';
 import AriaAnnouncements from '../page/AriaAnnouncements';
 import RulesSearchBar from '../page/RulesSearchBar';
@@ -177,17 +178,20 @@ function DungeonMasterApp({
   }, []);
 
   const shareControl = (__SHARING__ || __OFFLINE__) && (
-    <ShareControl
-      sharing={sharing}
-      notice={sharingControls.notice}
-      battleId={battleId}
-      battleKey={sharingControls.battleKey}
-      open={shareOpen}
-      justStarted={shareJustStarted && sharing !== 'notShared'}
-      onOpen={() => setShareOpen(true)}
-      onClose={closeShare}
-      onStarted={() => setShareJustStarted(true)}
-    />
+    <>
+      {__SHARING__ && sharing !== 'notShared' && <PlayersControl roster={sharingControls.roster} />}
+      <ShareControl
+        sharing={sharing}
+        notice={sharingControls.notice}
+        battleId={battleId}
+        battleKey={sharingControls.battleKey}
+        open={shareOpen}
+        justStarted={shareJustStarted && sharing !== 'notShared'}
+        onOpen={() => setShareOpen(true)}
+        onClose={closeShare}
+        onStarted={() => setShareJustStarted(true)}
+      />
+    </>
   );
 
   return (

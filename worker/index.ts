@@ -1,6 +1,7 @@
-// The app's Worker: static assets, plus the sharing relay (ADRs 0001 and
-// 0003). One Durable Object per Battle ID forwards the Dungeon Master's sealed
-// messages to its Players. It can't read them, and stores nothing about them.
+// The app's Worker: static assets, plus the sharing relay (ADRs 0001, 0003
+// and 0004). One Durable Object per Battle ID forwards the Dungeon Master's
+// sealed messages to its Players, and each Player's to the Dungeon Master
+// alone. It can't read them, and stores nothing about them.
 
 import { Server, routePartykitRequest } from 'partyserver';
 import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
@@ -24,7 +25,21 @@ export type Env = {
 const ROLE_HEADER = 'x-battle-role';
 type Role = 'dungeon-master' | 'player';
 
-type DungeonMasterState = { windowStart: number; messages: number };
+// Each connection's sending rate, in its state so it survives hibernation.
+type RateState = { windowStart: number; messages: number };
+
+/** Counts a message against the connection's rate: false once it goes over. */
+function withinRate(connection: Connection): boolean {
+  const now = Date.now();
+  const state = connection.state as RateState | null;
+  const inWindow = state && now - state.windowStart < 1000;
+  const rate = inWindow
+    ? { windowStart: state.windowStart, messages: state.messages + 1 }
+    : { windowStart: now, messages: 1 };
+  if (rate.messages > LIMITS.maxMessagesPerSecond) return false;
+  connection.setState(rate);
+  return true;
+}
 
 const refuse = (status: number, reason: string) => new Response(reason, { status });
 
@@ -71,7 +86,6 @@ export class BattleRelay extends Server<Env> {
         send(other, { type: 'moved' });
         other.close(4001, 'Moved to another tab');
       }
-      connection.setState({ windowStart: 0, messages: 0 } satisfies DungeonMasterState);
       // Players already waiting need the Battle as it is now.
       if (this.hasPlayers()) send(connection, { type: 'snapshot-request' });
       return;
@@ -82,36 +96,36 @@ export class BattleRelay extends Server<Env> {
     else send(connection, { type: 'dungeon-master-away' });
   }
 
+  // Text frames come from the relay only. Each side sends sealed bytes: a
+  // Battle, a hello or an intent in plaintext never passes through.
   onMessage(connection: Connection, message: WSMessage): void {
-    if (!connection.tags.includes('dungeon-master')) {
-      connection.close(1008, 'Players send nothing');
-      return;
-    }
-
-    // Only sealed bytes: a Battle in plaintext never passes through.
+    const fromDungeonMaster = connection.tags.includes('dungeon-master');
     if (typeof message === 'string') {
       connection.close(1003, 'Sealed messages only');
       return;
     }
 
-    if (message.byteLength > LIMITS.maxMessageBytes) {
+    const maxBytes = fromDungeonMaster ? LIMITS.maxMessageBytes : LIMITS.maxPlayerMessageBytes;
+    if (message.byteLength > maxBytes) {
       connection.close(1009, 'Message too big');
       return;
     }
 
-    const now = Date.now();
-    const state = connection.state as DungeonMasterState | null;
-    const inWindow = state && now - state.windowStart < 1000;
-    const rate = inWindow
-      ? { windowStart: state.windowStart, messages: state.messages + 1 }
-      : { windowStart: now, messages: 1 };
-    if (rate.messages > LIMITS.maxMessagesPerSecond) {
+    if (!withinRate(connection)) {
       connection.close(1008, 'Too many messages');
       return;
     }
-    connection.setState(rate);
 
-    for (const player of this.getConnections('player')) player.send(message);
+    if (fromDungeonMaster) {
+      for (const player of this.getConnections('player')) player.send(message);
+      return;
+    }
+
+    // A Player's frame goes to the Dungeon Master alone, and nowhere if they
+    // are away: nothing queues.
+    const dungeonMaster = this.dungeonMaster();
+    if (dungeonMaster) dungeonMaster.send(message);
+    else send(connection, { type: 'dungeon-master-away' });
   }
 
   async onClose(connection: Connection): Promise<void> {

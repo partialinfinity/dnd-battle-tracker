@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import PlayerApp from '../app/PlayerApp';
 import PlayerAppWrapper from '../app/PlayerAppWrapper';
 import { readShareLink } from '../../sharing/shareLink';
+import { saveDisplayName } from '../../sharing/playerIdentity';
 
 vi.mock('../../sharing/playerClient', () => ({
   connectPlayer: () => ({ retry: () => {}, close: () => {} }),
@@ -17,7 +18,10 @@ const TYPED = `/?battle=${BATTLE_ID.toLowerCase()
   .join('-')}&utm=chat#key=${BATTLE_KEY}`;
 
 describe("A Player's toolbar", () => {
-  beforeEach(() => window.history.pushState({}, '', TYPED));
+  beforeEach(() => {
+    window.history.pushState({}, '', TYPED);
+    saveDisplayName(BATTLE_ID, 'Alice');
+  });
   afterEach(() => window.history.pushState({}, '', '/'));
 
   const join = () => render(<PlayerAppWrapper link={readShareLink(window.location.href)!} />);

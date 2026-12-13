@@ -25,9 +25,8 @@ import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharin
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
-import usePresence from './usePresence';
-
-const POPOVER_EXIT = 150;
+import usePresence, { POPOVER_EXIT } from './usePresence';
+import usePopoverDismiss from '../../widgets/usePopoverDismiss';
 
 export const OFFLINE_NAME = 'Share: Sharing Off in the Offline Download';
 
@@ -117,21 +116,7 @@ export default function ShareControl({
   };
 
   // Escape or a click outside closes it. The stop confirmation is inside.
-  useEffect(() => {
-    if (!shown) return undefined;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) close(true);
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      if (!wrapperRef.current?.contains(e.target as Node)) close(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('pointerdown', onPointerDown);
-    };
-  });
+  usePopoverDismiss(shown, wrapperRef, close);
 
   // Focus moves into the popover when it opens, and to Copy link once
   // sharing starts (Start sharing is gone by then).

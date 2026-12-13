@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+/** How long a toolbar popover takes to leave. */
+export const POPOVER_EXIT = 150;
+
 /**
  * Keeps something on the page for `exitMs` after it is hidden, so it can play
  * its exit animation. Returns [mounted, leaving].
