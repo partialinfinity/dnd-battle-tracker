@@ -1,5 +1,6 @@
 export const hotkeys = {
   nextInitiative: 'mod+shift+.',
+  previousInitiative: 'mod+shift+,',
   rulesSearchBar: 'mod+shift+f',
   createCreature: 'alt+shift+k',
   battlebar: 'alt+shift+l',
@@ -18,6 +19,7 @@ const battlebar = 'Move focus to battle toolbar';
 
 export const hotkeyDescriptions = {
   nextInitiative: 'Advance to the next creature in the initiative order',
+  previousInitiative: 'Step back to the previous creature in the initiative order',
   rulesSearchBar,
   createCreature: 'Move focus to create creature form',
   battlebar,

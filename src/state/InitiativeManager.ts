@@ -86,6 +86,41 @@ export function nextInitiative(state: Battle): Battle {
   }
 }
 
+/**
+ * Steps back to the previous Creature's turn, for a Next turn pressed by
+ * mistake. Only the Active Creature and the round move; from the first turn
+ * of round 1 the battle goes back to not started.
+ */
+export function previousInitiative(state: Battle): Battle {
+  const encounter = new Encounter(
+    new Creatures(state.creatures),
+    state.round,
+    state.turn ?? null,
+    state.turns ?? [],
+  );
+  const previous = encounter.previousTurn();
+  if (previous === encounter) return state;
+
+  const { creatures, round, turn, turns } = previous;
+  const activeCreature = creatures.get(turn);
+  const activeCreatureIndex = creatures.getIndex(turn);
+  const announcement = activeCreature
+    ? `back to ${activeCreature.name}'s go`
+    : 'battle not started';
+
+  return {
+    ...state,
+    creatures: creatures.serialize(),
+    round,
+    activeCreature: activeCreatureIndex,
+    focusedCreature: activeCreatureIndex ?? undefined,
+    ariaAnnouncements: state.ariaAnnouncements.concat(announcement),
+    errors: [],
+    turn,
+    turns,
+  };
+}
+
 export function getInitiative(state: Battle): [number, string, number | null] {
   const { creatures, round, activeCreature } = state;
   if (creatures.length === 0 || round === 0) {

@@ -9,7 +9,7 @@ import AriaAnnouncements from '../page/AriaAnnouncements';
 import RulesSearchBar from '../page/RulesSearchBar';
 import { resetBattle } from '../../state/BattleManager';
 import useDungeonMasterSharing from '../../sharing/useDungeonMasterSharing';
-import { nextInitiative, getInitiative } from '../../state/InitiativeManager';
+import { nextInitiative, previousInitiative, getInitiative } from '../../state/InitiativeManager';
 import { missingInitiative, rollRemainingInitiative } from '../../state/InitiativeEntry';
 import { focusInitiative, focusStartButton } from '../page/initiativeFocus';
 import { getTurnPositions } from '../../state/turnPositions';
@@ -72,6 +72,8 @@ function DungeonMasterApp({
     else updateBattle(nextInitiative)();
   };
 
+  const onPrevious = updateBattle(previousInitiative);
+
   const selection: SelectionManagement = {
     damage: updateBattle(damageSelected),
     heal: updateBattle(healSelected),
@@ -91,6 +93,11 @@ function DungeonMasterApp({
   const hotKeyHandler = (e: KeyboardEvent) => {
     if (isHotkey(hotkeys.nextInitiative, e)) {
       onNext();
+    }
+
+    if (isHotkey(hotkeys.previousInitiative, e)) {
+      e.preventDefault();
+      onPrevious();
     }
 
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
@@ -191,6 +198,7 @@ function DungeonMasterApp({
           secondsElapsed={secondsElapsed}
           creatureCount={creatureCount}
           nextInitiative={onNext}
+          previousInitiative={onPrevious}
           missingInitiative={missing.length}
           shareControl={shareControl}
           rulesSearchOpen={rulesSearchOpened}
