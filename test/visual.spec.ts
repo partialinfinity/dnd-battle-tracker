@@ -24,8 +24,8 @@ const themes = ['light', 'dark'] as const;
 
 // The Battle a Share popover state shows, being shared but Suspended.
 const sharedBattle = {
-  battleId: 'QS2WP9G5QWVB',
-  battleSecret: '000102030405060708090a0b0c0d0e0f',
+  battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
+  battleSecret: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
   sharing: 'suspended',
 };
 
@@ -154,7 +154,7 @@ for (const theme of themes) {
       await open(page, '', theme, { keepBattle: true });
       await page.getByRole('button', { name: 'Sharing: Suspended' }).click();
       await expect(
-        page.getByRole('dialog', { name: 'Player Session QS2W-P9G5-QWVB' }),
+        page.getByRole('dialog', { name: 'Player Session 6J1N-FPRM-G2BH' }),
       ).toBeVisible();
 
       await expectScreenshot(page, `share-popover-${theme}.png`);

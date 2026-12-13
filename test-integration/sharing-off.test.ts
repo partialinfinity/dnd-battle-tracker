@@ -54,8 +54,8 @@ describe('While sharing is off', () => {
       'battle',
       JSON.stringify({
         ...defaultState,
-        battleId: 'QS2WP9G5QWVB',
-        battleSecret: '000102030405060708090a0b0c0d0e0f',
+        battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
+        battleSecret: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
         sharing: 'sharing',
       }),
     );

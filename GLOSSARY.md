@@ -43,8 +43,12 @@ The player-safe projection of a Battle that the Dungeon Master publishes, keyed 
 _Avoid_: synced battle, online battle
 
 **Battle ID**:
-The short identifier in a share link that lets a Player find a Shared Battle.
+The identifier in a share link that the relay routes a Shared Battle by. It finds the Shared Battle but isn't enough on its own to read it: that takes the Battle Key. People see only its first 12 characters, as XXXX-XXXX-XXXX.
 _Avoid_: room code, session id
+
+**Battle Key**:
+The secret in a share link that lets a Player read a Shared Battle. Everything the Dungeon Master sends Players is encrypted with it, so the relay can't read it. Anyone holding the whole link holds the key.
+_Avoid_: password, token, share code
 
 **Start Sharing**:
 The Dungeon Master begins publishing a Battle as a Shared Battle, giving it a Battle ID if it has none.
@@ -54,7 +58,7 @@ A Shared Battle the Dungeon Master has paused: nothing new reaches Players, its 
 _Avoid_: off, disabled, paused
 
 **Stop Sharing**:
-The Dungeon Master ends a Shared Battle for good: its Battle ID is abandoned and its link no longer works.
+The Dungeon Master ends a Shared Battle for good: its Battle ID and Battle Key are abandoned and its link no longer works.
 _Avoid_: disable, unshare
 
 **Player Session**:

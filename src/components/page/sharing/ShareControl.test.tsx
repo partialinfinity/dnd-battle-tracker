@@ -6,7 +6,9 @@ import ShareControl, { OFFLINE_NAME } from './ShareControl';
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 
-const BATTLE_ID = 'K7Q2M9XR4T1B';
+const BATTLE_ID = '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40';
+const BATTLE_KEY = 'F4XodqcqClIBOd3s07y0XVI6b85mLWcdb5iFPF9oN6g';
+const FULL_LINK = `http://localhost:3000/?battle=${BATTLE_ID}#key=${BATTLE_KEY}`;
 
 function battleManager(overrides: Partial<BattleManagement> = {}): BattleManagement {
   return {
@@ -38,6 +40,7 @@ function Harness({
         sharing={sharing}
         notice={notice}
         battleId={sharing === 'notShared' ? undefined : BATTLE_ID}
+        battleKey={sharing === 'notShared' ? null : BATTLE_KEY}
         open={open}
         justStarted={justStarted && sharing !== 'notShared'}
         onOpen={() => setOpen(true)}
@@ -123,7 +126,7 @@ describe('The Share popover', () => {
     expect(manager.startSharing).toHaveBeenCalled();
     rerenderWith('sharing', 'connected');
 
-    const dialog = screen.getByRole('dialog', { name: 'Player Session K7Q2-M9XR-4T1B' });
+    const dialog = screen.getByRole('dialog', { name: 'Player Session 6J1N-FPRM-G2BH' });
     expect(dialog).toHaveTextContent('Sharing started. Send Players this link.');
     expect(screen.getByRole('button', { name: 'Copy link' })).toHaveFocus();
   });
@@ -153,9 +156,17 @@ describe('The Share popover', () => {
     await user.click(screen.getByRole('button', { name: 'Copy link' }));
     expect(screen.getByRole('button', { name: 'Link copied' })).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Link copied');
-    expect(await window.navigator.clipboard.readText()).toBe(
-      'http://localhost:3000/?battle=K7Q2-M9XR-4T1B',
-    );
+    expect(await window.navigator.clipboard.readText()).toBe(FULL_LINK);
+  });
+
+  it('shows the link with the short Battle ID and its key hidden, but opens it whole', async () => {
+    const user = userEvent.setup();
+    renderShare('sharing', 'connected');
+    await user.click(shareButton());
+    const link = screen.getByRole('link');
+    expect(link).toHaveTextContent('localhost:3000/?battle=6J1N-FPRM-G2BH#•••');
+    expect(link).toHaveAttribute('href', FULL_LINK);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(BATTLE_KEY);
   });
 
   it('suspends, and resumes once Suspended', async () => {

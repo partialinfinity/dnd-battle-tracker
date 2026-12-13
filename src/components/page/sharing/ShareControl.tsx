@@ -3,9 +3,7 @@
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Check,
   CircleStop,
-  Copy,
   LoaderCircle,
   Pause,
   Play,
@@ -19,26 +17,18 @@ import BattleManagerContext from '../../app/BattleManagerContext';
 import AlertDialog from '../../widgets/AlertDialog';
 import Sheet from '../../widgets/Sheet';
 import ExternalLink from '../ExternalLink';
-import { formatBattleId } from '../../../sharing/battleId';
+import CopyLink from './CopyLink';
+import { displayBattleId } from '../../../sharing/battleId';
+import { buildShareLink, displayShareLink } from '../../../sharing/shareLink';
 import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharing/sharingStatus';
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
 import usePresence from './usePresence';
 
-/** How long "Link copied" shows before Copy link comes back. */
-export const COPIED_FOR = 2000;
 const POPOVER_EXIT = 150;
 
 export const OFFLINE_NAME = 'Share: Sharing Off in the Offline Download';
-
-export function shareLink(battleId: string) {
-  const url = new URL(window.location.href);
-  url.search = '';
-  url.hash = '';
-  url.searchParams.set('battle', formatBattleId(battleId));
-  return url.toString();
-}
 
 export type SharePanel = {
   open: boolean;
@@ -53,6 +43,8 @@ type ShareControlProps = SharePanel & {
   sharing: SharingState;
   notice: SharingNotice;
   battleId?: string;
+  /** The Battle Key for the share link, once it has been derived. */
+  battleKey?: string | null;
 };
 
 function StatusDot({ tone }: { tone: StatusTone }) {
@@ -64,45 +56,6 @@ function StatusDot({ tone }: { tone: StatusTone }) {
 
 function Spinner() {
   return <LoaderCircle {...iconProps} size={18} className="share-spinner" />;
-}
-
-function CopyLink({ url, onCopied }: { url: string; onCopied: () => void }) {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return undefined;
-    const timer = window.setTimeout(() => setCopied(false), COPIED_FOR);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  const copy = async () => {
-    try {
-      await window.navigator.clipboard.writeText(url);
-      setCopied(true);
-      onCopied();
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      className="share-button share-button__outline share-copy"
-      onClick={copy}
-      aria-label={copied ? 'Link copied' : 'Copy link'}
-      data-autofocus
-    >
-      <span className="share-copy--face" data-shown={!copied} aria-hidden="true">
-        <Copy {...iconProps} size={18} />
-        Copy link
-      </span>
-      <span className="share-copy--face" data-shown={copied} aria-hidden="true">
-        <Check {...iconProps} size={18} />
-        Link copied
-      </span>
-    </button>
-  );
 }
 
 function OfflineNote() {
@@ -124,6 +77,7 @@ export default function ShareControl({
   sharing,
   notice,
   battleId,
+  battleKey,
   open,
   justStarted,
   onOpen,
@@ -185,7 +139,7 @@ export default function ShareControl({
     const target =
       dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector('button');
     target?.focus();
-  }, [shown, sharing]);
+  }, [shown, sharing, battleKey]);
 
   const start = () =>
     runStart(async () => {
@@ -267,20 +221,27 @@ export default function ShareControl({
               <>
                 <h2 className="share-popover--heading share-popover--heading__session">
                   <StatusDot tone={status.tone} />
-                  <span id="share-popover-heading">Player Session {formatBattleId(battleId)}</span>
+                  <span id="share-popover-heading">Player Session {displayBattleId(battleId)}</span>
                 </h2>
                 {justStarted && (
                   <p className="share-popover--text">Sharing started. Send Players this link.</p>
                 )}
-                <div className="share-link">
-                  <ExternalLink url={shareLink(battleId)} className="share-link--url">
-                    {shareLink(battleId).replace(/^https?:\/\//, '')}
-                  </ExternalLink>
-                  <CopyLink
-                    url={shareLink(battleId)}
-                    onCopied={() => setAnnouncement('Link copied')}
-                  />
-                </div>
+                {/* The link opens and copies whole, but its Battle Key is never shown. */}
+                {battleKey && (
+                  <div className="share-link">
+                    <ExternalLink
+                      url={buildShareLink(window.location.href, battleId, battleKey)}
+                      className="share-link--url"
+                    >
+                      {displayShareLink(window.location.href, battleId)}
+                    </ExternalLink>
+                    <CopyLink
+                      url={buildShareLink(window.location.href, battleId, battleKey)}
+                      onCopied={() => setAnnouncement('Link copied')}
+                      focusTarget
+                    />
+                  </div>
+                )}
                 {problem && (
                   <p className="share-popover--notice">
                     <TriangleExclamationPoint {...iconProps} size={18} />

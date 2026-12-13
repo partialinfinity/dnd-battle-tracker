@@ -1,16 +1,19 @@
 // The Dungeon Master's side of sharing: the lazy-loaded sharing chunk. It
-// publishes the Shared Battle to the relay, proving the Dungeon Master secret
-// in the connection request, never in the share link.
+// publishes the Shared Battle to the relay, sealed with the Battle Key so the
+// relay can't read it (ADR 0003). It shows the relay the secret's proof in the
+// connection request; the secret itself never leaves the device.
 
 import { PartySocket } from 'partysocket';
+import { deriveProof } from './battleId';
+import { deriveBattleKeyText, importBattleKey, sealMessage } from './battleKey';
 import { projectSharedBattle } from './projection';
 import type { Battle } from './projection';
 import {
   LIMITS,
+  PROOF_PROTOCOL_PREFIX,
   RELAY_PARTY,
   RELAY_PREFIX,
   RELAY_PROTOCOL,
-  SECRET_PROTOCOL_PREFIX,
 } from './protocol';
 import type { DungeonMasterMessage, RelayToDungeonMasterMessage, SharedBattle } from './protocol';
 
@@ -46,8 +49,8 @@ const MIN_INTERVAL_MS = Math.ceil(1000 / (LIMITS.maxMessagesPerSecond - 1));
 const MOVED_CLOSE_CODE = 4001;
 // The relay's closes for a message too big (1009) or too many (1008): trying
 // again would only be closed again.
-const REFUSED_CLOSE_CODES = [1008, 1009];
-const encoder = new TextEncoder();
+// Unsealed data (1003) isn't sent, but is refused as surely.
+const REFUSED_CLOSE_CODES = [1003, 1008, 1009];
 // A brief drop isn't worth worrying the Dungeon Master about.
 const UNREACHABLE_AFTER_MS = 3000;
 // How long a final message waits for the relay before giving up.
@@ -68,6 +71,10 @@ export function connectDungeonMaster({
   let unreachableTimer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
   const opened: (() => void)[] = [];
+  const key = deriveBattleKeyText(secret).then(importBattleKey);
+  const proof = deriveProof(secret);
+  // Sealing takes a moment: messages wait in line, so they go out in order.
+  let sending: Promise<void> = Promise.resolve();
 
   const socket = new PartySocket({
     host,
@@ -75,7 +82,8 @@ export function connectDungeonMaster({
     prefix: RELAY_PREFIX,
     party: RELAY_PARTY,
     room: battleId,
-    protocols: [RELAY_PROTOCOL, `${SECRET_PROTOCOL_PREFIX}${secret}`],
+    // Asked for on each connect: the first waits for the proof to be derived.
+    protocols: async () => [RELAY_PROTOCOL, `${PROOF_PROTOCOL_PREFIX}${await proof}`],
     // Messages sent while disconnected are dropped: the relay asks for a
     // snapshot when it has Players to send one to.
     maxEnqueuedMessages: 0,
@@ -86,14 +94,23 @@ export function connectDungeonMaster({
   const isOpen = () => socket.readyState === WebSocket.OPEN;
   const rateWait = () => lastSentAt + MIN_INTERVAL_MS - Date.now();
 
-  function sendNow(message: DungeonMasterMessage) {
-    const json = JSON.stringify(message);
-    if (encoder.encode(json).byteLength > LIMITS.maxMessageBytes) {
-      onStatus('tooBig');
-      return;
-    }
-    socket.send(json);
+  // The rate counts from now; the message goes once it is sealed, after any
+  // still being sealed. The size limit is the relay's, so it is the ciphertext's.
+  function sendNow(message: DungeonMasterMessage): Promise<void> {
     lastSentAt = Date.now();
+    const sealed = key.then((battleKey) => sealMessage(battleKey!, JSON.stringify(message)));
+    sending = sending
+      .then(async () => {
+        const bytes = await sealed;
+        if (bytes.byteLength > LIMITS.maxMessageBytes) {
+          onStatus('tooBig');
+          return;
+        }
+        if (isOpen()) socket.send(bytes);
+      })
+      // A message that can't be sealed is dropped, not the ones after it.
+      .catch(() => {});
+    return sending;
   }
 
   function flush() {
@@ -169,7 +186,7 @@ export function connectDungeonMaster({
     if (await whenOpen()) {
       const wait = rateWait();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-      if (isOpen()) sendNow(message);
+      if (isOpen()) await sendNow(message);
     }
     close();
   }

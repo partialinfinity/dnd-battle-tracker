@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deriveBattleId, generateSecret } from './battleId';
+import { deriveBattleKeyText } from './battleKey';
 import type { DungeonMasterConnection, DungeonMasterStatus } from './dungeonMasterClient';
 import { startSharing, suspendSharing, resumeSharing, stopSharing } from '../state/BattleManager';
 import { addError } from '../state/ErrorManager';
@@ -30,6 +31,20 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
   const session = useRef<DungeonMasterConnection | null>(null);
   const latest = useRef(battle);
   const { battleId, battleSecret, sharing } = battle;
+  const [derivedKey, setDerivedKey] = useState<{ secret: string; key: string } | null>(null);
+  // The share link's Battle Key, for this secret only: null until derived.
+  const battleKey = derivedKey && derivedKey.secret === battleSecret ? derivedKey.key : null;
+
+  useEffect(() => {
+    if (!__SHARING__ || !battleSecret) return undefined;
+    let cancelled = false;
+    deriveBattleKeyText(battleSecret).then((key) => {
+      if (!cancelled) setDerivedKey({ secret: battleSecret, key });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [battleSecret]);
 
   useEffect(() => {
     latest.current = battle;
@@ -129,7 +144,7 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
   }, [setBattle]);
 
   return useMemo(
-    () => ({ notice, start, suspend, resume, stop }),
-    [notice, start, suspend, resume, stop],
+    () => ({ notice, battleKey, start, suspend, resume, stop }),
+    [notice, battleKey, start, suspend, resume, stop],
   );
 }

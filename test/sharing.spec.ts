@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, type NewContext } from './external-requests';
+import { displayBattleId } from '../src/sharing/battleId';
+import { importBattleKey, openMessage } from '../src/sharing/battleKey';
 
 // A Dungeon Master and a Player, each in their own browser context, sharing a
 // Battle through the local Worker's relay (wrangler dev).
@@ -128,16 +130,31 @@ async function startSharing(page: Page) {
   await expect(sharePopover(page).getByRole('button', { name: 'Link copied' })).toBeVisible();
   return page.evaluate(() => navigator.clipboard.readText());
 }
+// Every frame a Player received: the relay's own as text, the Dungeon Master's sealed.
 async function joinAsPlayer(newContext: NewContext, link: string) {
   const context = await newContext();
   const page = await context.newPage();
-  const frames: string[] = [];
+  const frames: (string | Buffer)[] = [];
   page.on('websocket', (socket) => {
-    socket.on('framereceived', ({ payload }) => frames.push(String(payload)));
+    socket.on('framereceived', ({ payload }) => frames.push(payload));
   });
   await page.goto(link);
   return { page, context, frames };
 }
+
+const keyOf = (link: string) => new URLSearchParams(new URL(link).hash.slice(1)).get('key')!;
+
+// The Dungeon Master's messages a Player received, opened with the link's Battle Key.
+async function openFrames(link: string, frames: (string | Buffer)[]) {
+  const key = (await importBattleKey(keyOf(link)))!;
+  const sealed = frames.filter((frame): frame is Buffer => typeof frame !== 'string');
+  const texts = await Promise.all(sealed.map((frame) => openMessage(key, new Uint8Array(frame))));
+  return texts.map((text) => JSON.parse(text!));
+}
+
+// What the relay forwarded, as it was on the wire.
+const onTheWire = (frames: (string | Buffer)[]) =>
+  frames.map((frame) => (typeof frame === 'string' ? frame : frame.toString('latin1'))).join('\n');
 
 test(
   'A Player joins from the copied link and sees updates live',
@@ -146,11 +163,11 @@ test(
     await openDungeonMaster(page);
     await addCreature(page, 'Wellby', { initiative: 20 });
     const link = await startSharing(page);
-    expect(link).toMatch(/\?battle=[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    expect(link).toMatch(/\?battle=[0-9A-Z]{52}#key=[A-Za-z0-9_-]{43}$/);
 
     const player = await joinAsPlayer(newContext, link);
     await expect(creature(player.page, 'Wellby')).toBeVisible();
-    const battleId = new URL(link).searchParams.get('battle');
+    const battleId = displayBattleId(new URL(link).searchParams.get('battle')!);
     await expect(
       player.page.locator('role=heading', { hasText: `Player Session ${battleId}` }),
     ).toBeVisible();
@@ -172,7 +189,8 @@ test(
     await addCreature(page, 'Ambusher', { initiative: 15 });
     await addCreature(page, 'Ogre', { initiative: 10 });
     await creatureMenu(page, 'Ambusher', 'Ambusher shown to Players');
-    const player = await joinAsPlayer(newContext, await startSharing(page));
+    const link = await startSharing(page);
+    const player = await joinAsPlayer(newContext, link);
     await expect(creature(player.page, 'Ogre')).toBeVisible();
 
     // On a phone the Share sheet covers the page.
@@ -191,7 +209,9 @@ test(
 
     await expect(creature(player.page, 'Ambusher')).toHaveCount(0);
     expect(player.frames.length).toBeGreaterThan(0);
-    expect(player.frames.join('\n')).not.toContain('Ambusher');
+    const opened = await openFrames(link, player.frames);
+    expect(JSON.stringify(opened)).toContain('Ogre');
+    expect(JSON.stringify(opened)).not.toContain('Ambusher');
   },
 );
 
@@ -207,7 +227,8 @@ test('A Player sees the Alias, never the name behind it', async ({ page, newCont
   await page.locator('role=button[name="Add creature"]').click();
   await expect(creature(page, 'Glowing shape')).toContainText('Ghost');
 
-  const player = await joinAsPlayer(newContext, await startSharing(page));
+  const link = await startSharing(page);
+  const player = await joinAsPlayer(newContext, link);
   await expect(creature(player.page, 'Glowing shape')).toBeVisible();
   await expect(player.page.getByText('Ghost')).toHaveCount(0);
 
@@ -221,7 +242,7 @@ test('A Player sees the Alias, never the name behind it', async ({ page, newCont
   await page.locator('role=button[name="Next turn"]').click();
   await expect(playerTurn(player.page)).toHaveText('Cold mist');
   await expect(player.page.getByText('Ghost')).toHaveCount(0);
-  expect(player.frames.join('\n')).not.toContain('Ghost');
+  expect(JSON.stringify(await openFrames(link, player.frames))).not.toContain('Ghost');
 });
 
 test(
@@ -232,14 +253,15 @@ test(
     await addCreature(page, 'Wellby', { initiative: 20, hp: 30 });
     await addCreature(page, 'Goblin', { initiative: 10, hp: 7 });
     await creatureMenu(page, 'Goblin', 'Goblin HP shown to Players');
-    const player = await joinAsPlayer(newContext, await startSharing(page));
+    const link = await startSharing(page);
+    const player = await joinAsPlayer(newContext, link);
 
     await expect(creature(player.page, 'Wellby').locator('text=Fine')).toBeVisible();
     await expect(creature(player.page, 'Goblin')).toBeVisible();
     await expect(creature(player.page, 'Goblin').locator('text=Fine')).toHaveCount(0);
 
-    const goblinFrames = player.frames
-      .flatMap((frame) => JSON.parse(frame).battle?.creatures ?? [])
+    const goblinFrames = (await openFrames(link, player.frames))
+      .flatMap((message) => message.battle?.creatures ?? [])
       .filter(({ name }) => name === 'Goblin');
     expect(goblinFrames.length).toBeGreaterThan(0);
     for (const goblin of goblinFrames) expect(goblin).not.toHaveProperty('healthPoints');
@@ -249,7 +271,8 @@ test(
 test('Resume sends the finished scene in one step', async ({ page, newContext }) => {
   await openDungeonMaster(page);
   await addCreature(page, 'Wellby', { initiative: 20 });
-  const player = await joinAsPlayer(newContext, await startSharing(page));
+  const link = await startSharing(page);
+  const player = await joinAsPlayer(newContext, link);
   await expect(creature(player.page, 'Wellby')).toBeVisible();
 
   await shareAction(page, 'Suspend');
@@ -269,10 +292,9 @@ test('Resume sends the finished scene in one step', async ({ page, newContext })
   await expect(player.page.locator(`text=${WAITING}`)).toHaveCount(0);
   await expect(sessionPill(player.page)).toHaveText('Session: Live');
   await expect(player.page.locator('main')).not.toHaveClass(/player-main__stale/);
-  const battles = player.frames
-    .slice(framesBefore)
-    .map((frame) => JSON.parse(frame))
-    .filter(({ type }) => type === 'battle');
+  const battles = (await openFrames(link, player.frames.slice(framesBefore))).filter(
+    ({ type }) => type === 'battle',
+  );
   const names = battles[0].battle.creatures.map(({ name }: { name: string }) => name);
   expect(names).toEqual(['Wellby', 'Ogre', 'Troll']);
 });
@@ -488,6 +510,70 @@ test(
     await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
   },
 );
+
+test('The relay forwards only ciphertext', async ({ page, newContext }) => {
+  await openDungeonMaster(page);
+  await addCreature(page, 'Wellby', { initiative: 20 });
+  const link = await startSharing(page);
+  const player = await joinAsPlayer(newContext, link);
+  await expect(creature(player.page, 'Wellby')).toBeVisible();
+
+  const wire = onTheWire(player.frames);
+  for (const hidden of ['Wellby', 'round', keyOf(link)]) expect(wire).not.toContain(hidden);
+  expect(JSON.stringify(await openFrames(link, player.frames))).toContain('Wellby');
+});
+
+test(
+  'A Player with the wrong Battle Key sees nothing of the battle',
+  { tag: '@phone' },
+  async ({ page, newContext }) => {
+    await openDungeonMaster(page);
+    await addCreature(page, 'Wellby', { initiative: 20 });
+    const link = await startSharing(page);
+    const key = keyOf(link);
+    const wrongKey = `${key[0] === 'A' ? 'B' : 'A'}${key.slice(1)}`;
+
+    const player = await joinAsPlayer(newContext, link.replace(key, wrongKey));
+    await expect(sessionPill(player.page)).toHaveText("Session: Can't read");
+    await expect(player.page.getByText("Can't read this Battle. Check your link.")).toBeVisible();
+    await expect(player.page.getByText('No battle to show yet.')).toBeVisible();
+    await expect(creature(player.page, 'Wellby')).toHaveCount(0);
+  },
+);
+
+test('A link from before end-to-end encryption, or without its key, is out of date', async ({
+  page,
+  newContext,
+}) => {
+  await openDungeonMaster(page);
+  const link = await startSharing(page);
+  const outdated = [link.replace(/#.*$/, ''), new URL('?battle=QS2W-P9G5-QWVB', link).href];
+  for (const url of outdated) {
+    const player = await joinAsPlayer(newContext, url);
+    await expect(sessionPill(player.page)).toHaveText('Session: Old link');
+    await expect(
+      player.page.getByText('This link is out of date. Ask your Dungeon Master for a new one.'),
+    ).toBeVisible();
+    await expect(player.page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+    await expect(player.page.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+  }
+});
+
+test('A Player copies the whole link to pass it on', async ({ page, newContext }) => {
+  await openDungeonMaster(page);
+  await addCreature(page, 'Wellby', { initiative: 20 });
+  const link = await startSharing(page);
+  await expect(sharePopover(page).getByRole('link')).toHaveText(/\?battle=[0-9A-Z-]{14}#•••$/);
+  await expect(sharePopover(page)).not.toContainText(keyOf(link));
+
+  const player = await joinAsPlayer(newContext, link);
+  await expect(creature(player.page, 'Wellby')).toBeVisible();
+  await expect(player.page.getByRole('banner')).not.toContainText(keyOf(link));
+  await player.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await player.page.getByRole('banner').getByRole('button', { name: 'Copy link' }).click();
+  await expect(player.page.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  expect(await player.page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+});
 
 test("A Player's menu holds the rules, About and the theme, and no Dungeon Master tools", async ({
   page,

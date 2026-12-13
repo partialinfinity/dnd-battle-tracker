@@ -181,6 +181,7 @@ function DungeonMasterApp({
       sharing={sharing}
       notice={sharingControls.notice}
       battleId={battleId}
+      battleKey={sharingControls.battleKey}
       open={shareOpen}
       justStarted={shareJustStarted && sharing !== 'notShared'}
       onOpen={() => setShareOpen(true)}

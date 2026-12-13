@@ -10,8 +10,8 @@ vi.mock('../util/localStorage');
 vi.mock('../util/date');
 
 const sharedIdentity = {
-  battleId: 'QS2WP9G5QWVB',
-  battleSecret: '000102030405060708090a0b0c0d0e0f',
+  battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
+  battleSecret: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
 };
 
 // What the AppSync-era sharing saved in a Battle.
@@ -104,6 +104,25 @@ describe('load', () => {
       ...sharedIdentity,
       sharing: 'suspended',
     });
+  });
+
+  // Before ADR 0003: a 128-bit secret and a 60-bit Battle ID. Sharing it
+  // again gives it a new 256-bit secret, and so a new link.
+  it('drops a Battle ID and secret from before end-to-end encryption', async () => {
+    vi.mocked(FileSystem.load).mockResolvedValue(
+      JSON.stringify({
+        ...defaultState,
+        battleId: 'QS2WP9G5QWVB',
+        battleSecret: '000102030405060708090a0b0c0d0e0f',
+        sharing: 'suspended',
+      }),
+    );
+
+    const loaded = await load(defaultState, file);
+
+    expect(loaded.sharing).toBe('notShared');
+    expect(loaded.battleId).toBeUndefined();
+    expect(loaded.battleSecret).toBeUndefined();
   });
 
   it('replaces the sharing of the Battle it loads over', async () => {
@@ -273,7 +292,11 @@ describe('autoLoad', () => {
 
   it('does not share a Battle whose Battle ID does not match a secret', async () => {
     vi.mocked(getLocalState).mockReturnValue(
-      JSON.stringify({ ...defaultState, battleId: 'QS2WP9G5QWVB', sharing: 'sharing' }),
+      JSON.stringify({
+        ...defaultState,
+        battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
+        sharing: 'sharing',
+      }),
     );
     const loaded = await autoLoad(defaultState);
     expect(loaded.sharing).toBe('notShared');

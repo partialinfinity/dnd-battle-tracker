@@ -2,8 +2,11 @@ import type { PlayerStatus } from '../sharing/playerClient';
 import type { StatusTone } from './statusTone';
 import { woundLevel, type WoundLevel } from './health';
 
-/** What a Player Session shows: the client's status, or a link with no battle in it. */
-export type PlayerViewStatus = PlayerStatus | 'badlink';
+/**
+ * What a Player Session shows: the client's status, or what's wrong with its
+ * link: no battle in it, or a link from before end-to-end encryption.
+ */
+export type PlayerViewStatus = PlayerStatus | 'badlink' | 'outdated';
 
 export type SessionStatusInfo = {
   /** The toolbar's status pill. */
@@ -71,6 +74,24 @@ const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
       body: 'Ask your Dungeon Master for the Player Session link again.',
       retry: false,
     },
+    showsBattle: false,
+    stale: false,
+  },
+  outdated: {
+    pill: 'Old link',
+    tone: 'problem',
+    notice: {
+      title: 'This link is out of date',
+      body: 'Ask your Dungeon Master for a new one.',
+      retry: false,
+    },
+    showsBattle: false,
+    stale: false,
+  },
+  unreadable: {
+    pill: "Can't read",
+    tone: 'problem',
+    notice: { title: "Can't read this Battle", body: 'Check your link.', retry: false },
     showsBattle: false,
     stale: false,
   },

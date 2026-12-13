@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react';
 import DungeonMasterAppWrapper from './DungeonMasterAppWrapper';
 import ErrorBoundary from '../error/ErrorBoundary';
 import Loading from './Loading';
-import { parseBattleId } from '../../sharing/battleId';
+import { readShareLink } from '../../sharing/shareLink';
 import { useThemeSetting } from '../../theme/themeSetting';
 
 const PlayerAppWrapper = lazy(() => import('./PlayerAppWrapper'));
@@ -12,9 +12,7 @@ const PlayerAppWrapper = lazy(() => import('./PlayerAppWrapper'));
 // Download), every address opens the Dungeon Master app.
 function sharedBattleLink() {
   if (!__SHARING__) return null;
-  const battle = new URLSearchParams(window.location.search).get('battle');
-  if (battle === null) return null;
-  return { battleId: parseBattleId(battle) };
+  return readShareLink(window.location.href);
 }
 
 export default function App() {
@@ -26,7 +24,7 @@ export default function App() {
     <ErrorBoundary>
       {link ? (
         <Suspense fallback={<Loading />}>
-          <PlayerAppWrapper battleId={link.battleId} />
+          <PlayerAppWrapper link={link} />
         </Suspense>
       ) : (
         <DungeonMasterAppWrapper />

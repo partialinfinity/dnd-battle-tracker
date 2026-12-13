@@ -1,4 +1,4 @@
-import { Link2Off, LoaderCircle, Pause, RotateCcw, Square, Unplug } from 'lucide-react';
+import { KeyRound, Link2Off, LoaderCircle, Pause, RotateCcw, Square, Unplug } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { iconProps } from '../glyphs/iconProps';
 import { sessionStatus, type PlayerViewStatus } from '../../display/playerSession';
@@ -9,6 +9,8 @@ const icons: Partial<Record<PlayerViewStatus, ReactNode>> = {
   stopped: <Square {...iconProps} size={18} />,
   unreachable: <Unplug {...iconProps} size={18} />,
   badlink: <Link2Off {...iconProps} size={18} />,
+  outdated: <Link2Off {...iconProps} size={18} />,
+  unreadable: <KeyRound {...iconProps} size={18} />,
 };
 
 /**
