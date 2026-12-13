@@ -99,7 +99,7 @@ test('The Dungeon Master grants Control, and the Controller sees their Creatures
   await expect(playersButton(page)).toHaveAccessibleName('Players 2');
 
   // From the card's pill: the hidden Owl.
-  await page.getByRole('button', { name: 'Grant Control of Owl' }).click();
+  await page.getByRole('button', { name: 'Grant Control of Owl to a Player' }).click();
   await page
     .getByRole('menu', { name: 'Who Controls Owl?' })
     .getByRole('menuitemradio', { name: /^Alice/ })

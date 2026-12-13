@@ -68,7 +68,9 @@ export default function ControllerPill({ creature }: { creature: Creature }) {
         className={`controller-pill--button ${held ? 'controller-pill--button__held' : ''}`}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={held ? `${name} Controlled by ${controller}` : `Grant Control of ${name}`}
+        aria-label={
+          held ? `${name} Controlled by ${controller}` : `Grant Control of ${name} to a Player`
+        }
         onClick={() => setOpen((was) => !was)}
       >
         {held ? <Gamepad2 {...iconProps} size={14} /> : <UserPlus {...iconProps} size={14} />}

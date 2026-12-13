@@ -37,9 +37,9 @@ function renderPill(creature: Creature) {
 describe("A card's Controller pill", () => {
   it('offers to grant Control when nobody holds it', () => {
     renderPill(wolf);
-    expect(screen.getByRole('button', { name: 'Grant Control of Wolf' })).toHaveTextContent(
-      'Player',
-    );
+    expect(
+      screen.getByRole('button', { name: 'Grant Control of Wolf to a Player' }),
+    ).toHaveTextContent('Player');
   });
 
   it('names the Controller when someone holds it', () => {
@@ -93,7 +93,7 @@ describe("A card's Controller pill", () => {
   it('offers Nobody, not Revoke, when nobody holds it', async () => {
     const user = userEvent.setup();
     renderPill(wolf);
-    await user.click(screen.getByRole('button', { name: 'Grant Control of Wolf' }));
+    await user.click(screen.getByRole('button', { name: 'Grant Control of Wolf to a Player' }));
     expect(screen.getByRole('menuitemradio', { name: /Nobody/ })).toBeChecked();
   });
 
