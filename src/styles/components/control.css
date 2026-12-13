@@ -316,11 +316,16 @@
     }
 
     .name-pill--button {
+      flex: none;
+      justify-content: center;
+      min-width: 40px;
       padding: 0 var(--space-2);
     }
 
-    .name-pill--name {
-      max-width: 8ch;
+    /* The header has no room for a name on a phone: the icon stands for it. */
+    .name-pill--name,
+    .name-pill--name + svg {
+      display: none;
     }
 
     .join-dialog {
