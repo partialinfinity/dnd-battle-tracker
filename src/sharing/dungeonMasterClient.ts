@@ -1,7 +1,8 @@
 // The Dungeon Master's side of sharing: the lazy-loaded sharing chunk. It
 // publishes the Shared Battle to the relay, sealed with the Battle Key so the
-// relay can't read it (ADR 0003), and hears Players' sealed frames (ADR 0004). It shows the relay the secret's proof in the
-// connection request; the secret itself never leaves the device.
+// relay can't read it (ADR 0003), and hears Players' sealed frames (ADR 0004).
+// It shows the relay the secret's proof in the connection request; the secret
+// itself never leaves the device.
 
 import { PartySocket } from 'partysocket';
 import { deriveProof } from './battleId';

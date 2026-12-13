@@ -2,10 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Gamepad2, Pencil } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import usePopoverDismiss from '../widgets/usePopoverDismiss';
-import { MAX_DISPLAY_NAME_LENGTH } from '../../sharing/playerIdentity';
-
-/** How a Player's own display name reads to them. */
-export const shownName = (displayName: string) => displayName.trim() || 'Unnamed Player';
+import DisplayNameField from './DisplayNameField';
+import { displayNameLabel } from '../../sharing/roster';
 
 /**
  * The Player's display name in their toolbar. It opens a popover to rename
@@ -48,12 +46,12 @@ export default function NamePill({
         className="name-pill--button"
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`${shownName(displayName)}: change your name`}
+        aria-label={`${displayNameLabel(displayName)}: change your name`}
         title="Change your name"
         onClick={toggle}
       >
         <Gamepad2 {...iconProps} size={16} />
-        <span className="name-pill--name">{shownName(displayName)}</span>
+        <span className="name-pill--name">{displayNameLabel(displayName)}</span>
         <Pencil {...iconProps} size={14} />
       </button>
       {open && (
@@ -65,24 +63,16 @@ export default function NamePill({
               close(true);
             }}
           >
-            <label className="join-dialog--label" htmlFor="name-pill-name">
-              Your name (optional): it helps the Dungeon Master pick you when they hand out
-              Creatures
-            </label>
-            <div className="name-pill--row">
-              <input
-                id="name-pill-name"
-                ref={inputRef}
-                className="input join-dialog--input"
-                autoComplete="nickname"
-                maxLength={MAX_DISPLAY_NAME_LENGTH}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-              />
+            <DisplayNameField
+              id="name-pill-name"
+              inputRef={inputRef}
+              value={draft}
+              onChange={setDraft}
+            >
               <button type="submit" className="share-button share-button__outline">
                 Save
               </button>
-            </div>
+            </DisplayNameField>
           </form>
         </div>
       )}

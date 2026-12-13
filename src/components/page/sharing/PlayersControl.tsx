@@ -7,11 +7,9 @@ import { Users, X } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import Sheet from '../../widgets/Sheet';
 import usePopoverDismiss from '../../widgets/usePopoverDismiss';
-import usePresence from './usePresence';
+import usePresence, { POPOVER_EXIT } from './usePresence';
 import { playerLabels } from '../../../sharing/roster';
 import type { Roster } from '../../../sharing/roster';
-
-const POPOVER_EXIT = 150;
 
 export default function PlayersControl({ roster }: { roster: Roster }) {
   const [open, setOpen] = useState(false);

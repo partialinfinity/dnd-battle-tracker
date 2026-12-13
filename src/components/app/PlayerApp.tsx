@@ -40,7 +40,7 @@ function PlayerApp({
   battle: SharedBattle | null;
   onRetry: (() => void) | null;
   /** Who the Player is to the Dungeon Master: null until they have joined. */
-  player?: { displayName: string | null; onName: (displayName: string) => void } | null;
+  player?: { displayName: string | null; onChooseName: (displayName: string) => void } | null;
 }) {
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
   const creaturesRef = useRef<CreaturesHandle>(null);
@@ -83,11 +83,11 @@ function PlayerApp({
         toggleRulesSearch={toggleRulesSearch}
         namePill={
           player?.displayName != null && (
-            <NamePill displayName={player.displayName} onRename={player.onName} />
+            <NamePill displayName={player.displayName} onRename={player.onChooseName} />
           )
         }
       />
-      {player && player.displayName === null && <JoinDialog onJoin={player.onName} />}
+      {player && player.displayName === null && <JoinDialog onJoin={player.onChooseName} />}
       <div className="main-footer-wrapper player-session">
         <PlayerNotice status={status} onRetry={onRetry} />
         {battleShown && (

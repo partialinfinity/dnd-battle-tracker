@@ -46,7 +46,7 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
     return () => current.close();
   }, [battleId, battleKey, joined]);
 
-  const name = (displayName: string) => {
+  const chooseDisplayName = (displayName: string) => {
     if (!battleId) return;
     const next = saveDisplayName(battleId, displayName.trim());
     latestIdentity.current = next;
@@ -61,7 +61,7 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
       status={link.kind === 'join' ? session.status : link.kind}
       battle={session.battle}
       onRetry={join ? () => connection.current?.retry() : null}
-      player={identity && { displayName: identity.displayName, onName: name }}
+      player={identity && { displayName: identity.displayName, onChooseName: chooseDisplayName }}
     />
   );
 }

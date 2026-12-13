@@ -12,8 +12,10 @@ export type Roster = RosterEntry[];
 
 export const MAX_ROSTER_PLAYERS = 50;
 
-const UNNAMED = 'Unnamed Player';
 const SUFFIX_LENGTH = 4;
+
+/** A display name as anyone reads it: Unnamed Player when it is blank. */
+export const displayNameLabel = (displayName: string) => displayName.trim() || 'Unnamed Player';
 
 /** The roster after a hello that opened. */
 export function heardFrom(roster: Roster, { playerId, displayName }: RosterEntry): Roster {
@@ -32,7 +34,7 @@ export function heardFrom(roster: Roster, { playerId, displayName }: RosterEntry
 export function playerLabels(roster: Roster): Map<PlayerId, string> {
   const named = roster.map(({ playerId, displayName }) => ({
     playerId,
-    name: displayName.trim() || UNNAMED,
+    name: displayNameLabel(displayName),
   }));
   const counts = new Map<string, number>();
   for (const { name } of named) counts.set(name, (counts.get(name) ?? 0) + 1);

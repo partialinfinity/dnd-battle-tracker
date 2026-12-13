@@ -7,10 +7,11 @@ import { sessionStatus, type PlayerViewStatus } from '../../display/playerSessio
 
 /**
  * The Player Session's toolbar: the Dungeon Master's, with their controls
- * taken out. ☰ · the title · Round · Time (not on a phone) · the Player's name
- * pill · Copy link · the status pill. Whose turn it is lives in the Now line under it. Copy link
- * copies the Shared Battle's link, Battle Key and all, written as the Dungeon
- * Master's would be, so Players can pass it on; the key is never shown.
+ * taken out. ☰ · the title · Round · Time (not on a phone) · the Player's
+ * name pill · Copy link · the status pill. Whose turn it is lives in the Now
+ * line under it. Copy link copies the Shared Battle's link, Battle Key and
+ * all, written as the Dungeon Master's would be, so Players can pass it on;
+ * the key is never shown.
  */
 export default function PlayerToolbar({
   battleId,

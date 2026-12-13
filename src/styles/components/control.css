@@ -41,13 +41,13 @@
     max-width: 440px;
   }
 
-  .join-dialog--label {
+  .display-name--label {
     display: block;
     margin: var(--space-3) 0 var(--space-2);
     color: var(--text-muted);
   }
 
-  .join-dialog--input {
+  .display-name--input {
     box-sizing: border-box;
     width: 100%;
   }
@@ -84,11 +84,11 @@
     white-space: nowrap;
   }
 
-  .name-pill--popover .join-dialog--label {
+  .name-pill--popover .display-name--label {
     margin-top: 0;
   }
 
-  .name-pill--row {
+  .display-name--row {
     display: flex;
     gap: var(--space-2);
   }

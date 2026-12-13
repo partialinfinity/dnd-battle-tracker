@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MAX_DISPLAY_NAME_LENGTH } from '../../sharing/playerIdentity';
+import DisplayNameField from './DisplayNameField';
 
 /**
  * Asked once for each Player identity, before the battle shows: an optional
@@ -33,17 +33,7 @@ export default function JoinDialog({ onJoin }: { onJoin: (displayName: string) =
           onJoin(name);
         }}
       >
-        <label className="join-dialog--label" htmlFor="join-dialog-name">
-          Your name (optional): it helps the Dungeon Master pick you when they hand out Creatures
-        </label>
-        <input
-          id="join-dialog-name"
-          className="input join-dialog--input"
-          autoComplete="nickname"
-          maxLength={MAX_DISPLAY_NAME_LENGTH}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+        <DisplayNameField id="join-dialog-name" value={name} onChange={setName} />
         <div className="alert-dialog--buttons join-dialog--buttons">
           <button type="button" className="share-button" onClick={() => onJoin('')}>
             Join without a name
