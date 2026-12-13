@@ -1,6 +1,7 @@
 import { grantControl, revokeControl, rememberHello } from './ControlManager';
 import { newBattleState, resetBattle, stopSharing } from './BattleManager';
 import { removeCreature } from './CreatureListManager';
+import { nextInitiative } from './InitiativeManager';
 import type { Battle, Creature } from '../domain/types';
 
 const creature = (id: number, overrides: Partial<Creature> = {}): Creature => ({
@@ -84,18 +85,45 @@ describe('Revoking Control', () => {
 describe('A hello from a saved Controller', () => {
   it('updates their saved display name', () => {
     const granted = grantControl(battle([creature(0)]), 0, alice);
-    const renamed = rememberHello(granted, { playerId: 'alice-id', displayName: 'Alicia' });
+    const renamed = rememberHello(granted, {
+      playerId: 'alice-id',
+      displayName: 'Alicia',
+      counter: 0,
+    });
     expect(renamed.controllers!['alice-id'].displayName).toBe('Alicia');
   });
 
-  it('changes nothing for a Player who Controls nothing, or a name already saved', () => {
+  it('raises their high-water mark to the counter it carries, and never lowers it', () => {
     const granted = grantControl(battle([creature(0)]), 0, alice);
-    expect(rememberHello(granted, { playerId: 'bob-id', displayName: 'Bob' })).toBe(granted);
-    expect(rememberHello(granted, { playerId: 'alice-id', displayName: 'Alice' })).toBe(granted);
+    const raised = rememberHello(granted, {
+      playerId: 'alice-id',
+      displayName: 'Alice',
+      counter: 9,
+    });
+    expect(raised.controllers!['alice-id'].highWaterMark).toBe(9);
+    const kept = rememberHello(raised, { playerId: 'alice-id', displayName: 'Alice', counter: 2 });
+    expect(kept.controllers!['alice-id'].highWaterMark).toBe(9);
+  });
+
+  it('changes nothing for a Player who Controls nothing, or what is already saved', () => {
+    const granted = grantControl(battle([creature(0)]), 0, alice);
+    expect(rememberHello(granted, { playerId: 'bob-id', displayName: 'Bob', counter: 9 })).toBe(
+      granted,
+    );
+    expect(rememberHello(granted, { playerId: 'alice-id', displayName: 'Alice', counter: 4 })).toBe(
+      granted,
+    );
   });
 });
 
 describe('Control through the life of a Battle', () => {
+  it('stays through the turns', () => {
+    const state = battle([creature(0, { initiative: 20 }), creature(1, { initiative: 10 })]);
+    const started = nextInitiative(nextInitiative(grantControl(state, 1, alice)));
+    expect(controllerOf(started, 1)).toBe('alice-id');
+    expect(started.controllers).toHaveProperty('alice-id');
+  });
+
   it('goes with a removed Creature', () => {
     const granted = grantControl(battle([creature(0), creature(1)]), 1, alice);
     const removed = removeCreature(granted, 1);

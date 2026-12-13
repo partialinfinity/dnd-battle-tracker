@@ -23,6 +23,7 @@ import BattleManagerContext from './BattleManagerContext';
 import { battleHasErrors, dismissErrors } from '../../state/ErrorManager';
 import { getSpellList, SpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
+import { controlledCounts } from '../../state/ControlManager';
 import ControlContext, { type ControlManagement } from './ControlContext';
 import InitiativeView from '../view/InitiativeView';
 import SelectionBar, { type SelectionManagement } from '../page/SelectionBar';
@@ -157,10 +158,7 @@ function DungeonMasterApp({
   const shared = __SHARING__ && sharing !== 'notShared';
   const control = useMemo<ControlManagement | null>(() => {
     if (!shared) return null;
-    const counts = new Map<string, number>();
-    for (const { controllerId } of state.creatures) {
-      if (controllerId) counts.set(controllerId, (counts.get(controllerId) ?? 0) + 1);
-    }
+    const counts = controlledCounts(state.creatures);
     return { players, grant, revoke, controlledCount: (id) => counts.get(id) ?? 0 };
   }, [shared, players, grant, revoke, state.creatures]);
 

@@ -2,22 +2,32 @@
 // the saved Controllers beside it. A Creature has at most one Controller, and
 // a Player stays saved only while they Control at least one Creature.
 
-import type { Battle, SavedController } from '../domain/types';
+import type { Battle, Creature, SavedController } from '../domain/types';
+import type { PlayerId } from '../sharing/playerIdentity';
 
 /** A Player as Control is granted to them: who they are, and what has been heard. */
-export type ControllerGrant = { playerId: string } & SavedController;
+export type ControllerGrant = { playerId: PlayerId } & SavedController;
+
+/** How many Creatures each Controller Controls. */
+export function controlledCounts(creatures: readonly Creature[]): Map<PlayerId, number> {
+  const counts = new Map<PlayerId, number>();
+  for (const { controllerId } of creatures) {
+    if (controllerId) counts.set(controllerId, (counts.get(controllerId) ?? 0) + 1);
+  }
+  return counts;
+}
 
 /** The saved Controllers, keeping only Players who still Control a Creature. */
 export function pruneControllers(battle: Battle): Battle {
   const { controllers } = battle;
   if (!controllers) return battle;
-  const holding = new Set(battle.creatures.map(({ controllerId }) => controllerId));
+  const holding = controlledCounts(battle.creatures);
   const kept = Object.entries(controllers).filter(([playerId]) => holding.has(playerId));
   if (kept.length === Object.keys(controllers).length) return battle;
   return { ...battle, controllers: Object.fromEntries(kept) };
 }
 
-function setController(battle: Battle, creatureId: number, controllerId: string | null): Battle {
+function setController(battle: Battle, creatureId: number, controllerId: PlayerId | null): Battle {
   return {
     ...battle,
     creatures: battle.creatures.map((creature) =>
@@ -48,16 +58,21 @@ export function revokeControl(battle: Battle, creatureId: number): Battle {
   return pruneControllers(setController(battle, creatureId, null));
 }
 
-/** A saved Controller's new display name, from their hello. */
+/**
+ * What a hello tells about a saved Controller: their display name, and how far
+ * their counter has come. The mark only ever rises, so no intent replays.
+ */
 export function rememberHello(
   battle: Battle,
-  { playerId, displayName }: { playerId: string; displayName: string },
+  { playerId, displayName, counter }: { playerId: PlayerId; displayName: string; counter: number },
 ): Battle {
   const saved = battle.controllers?.[playerId];
-  if (!saved || saved.displayName === displayName) return battle;
+  if (!saved) return battle;
+  const highWaterMark = Math.max(saved.highWaterMark, counter);
+  if (saved.displayName === displayName && saved.highWaterMark === highWaterMark) return battle;
   return {
     ...battle,
-    controllers: { ...battle.controllers, [playerId]: { ...saved, displayName } },
+    controllers: { ...battle.controllers, [playerId]: { displayName, highWaterMark } },
   };
 }
 

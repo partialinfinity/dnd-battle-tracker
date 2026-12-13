@@ -32,6 +32,8 @@ export default class Creature {
   usedSpellSlots?: SpellSlots | null;
   spells?: Spells;
   selected?: boolean;
+  /** The Player ID of the Player who Controls it (ADR 0004). */
+  controllerId?: string | null;
 
   constructor(data: CreatureData) {
     const {
@@ -57,6 +59,7 @@ export default class Creature {
       usedSpellSlots,
       spells,
       selected,
+      controllerId,
     } = data;
 
     this.data = data;
@@ -82,6 +85,7 @@ export default class Creature {
     this.usedSpellSlots = usedSpellSlots;
     this.spells = spells;
     this.selected = selected;
+    this.controllerId = controllerId;
   }
 
   toggleSelect() {
@@ -184,6 +188,7 @@ export default class Creature {
       usedSpellSlots: this.usedSpellSlots,
       spells: this.spells,
       selected: this.selected,
+      controllerId: this.controllerId,
     };
   }
 }

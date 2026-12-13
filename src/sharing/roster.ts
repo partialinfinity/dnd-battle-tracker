@@ -19,6 +19,9 @@ const SUFFIX_LENGTH = 4;
 /** A display name as anyone reads it: Unnamed Player when it is blank. */
 export const displayNameLabel = (displayName: string) => displayName.trim() || 'Unnamed Player';
 
+/** A saved Controller's status before their hello opens on this page. */
+export const NOT_HEARD = 'not heard from since reload';
+
 /** The roster after a hello that opened. Controllers never count toward the cap. */
 export function heardFrom(
   roster: Roster,

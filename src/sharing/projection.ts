@@ -2,6 +2,7 @@
 // runs on the Dungeon Master's device, so hidden Creatures leave it only for
 // their own Controller, and Dungeon Master-only fields never leave it.
 
+import type { PlayerId } from './playerIdentity';
 import type { BattleId } from './battleId';
 import type { ControlledCreature, ControllerView, SharedBattle, SharedCreature } from './protocol';
 
@@ -128,9 +129,9 @@ function controlledCreature(creature: Creature): ControlledCreature {
 }
 
 /** Each Controller's view, by Player ID: only Players who Control a Creature. */
-export function projectControllerViews(battle: Battle): Record<string, ControllerView> {
+export function projectControllerViews(battle: Battle): Record<PlayerId, ControllerView> {
   const { creatures, round, activeCreature } = battle;
-  const views: Record<string, ControllerView> = {};
+  const views: Record<PlayerId, ControllerView> = {};
   for (const creature of creatures) {
     if (!creature.controllerId) continue;
     views[creature.controllerId] ??= { creatures: [] };

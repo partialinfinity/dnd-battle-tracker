@@ -53,10 +53,10 @@ describe("A card's Controller pill", () => {
     const user = userEvent.setup();
     const control = renderPill({ ...wolf, controllerId: 'a' });
     await user.click(screen.getByRole('button', { name: 'Wolf Controlled by Alice' }));
-    const picker = screen.getByRole('radiogroup', { name: 'Who Controls Wolf?' });
+    const picker = screen.getByRole('menu', { name: 'Who Controls Wolf?' });
     expect(
       within(picker)
-        .getAllByRole('radio')
+        .getAllByRole('menuitemradio')
         .map((option) => option.textContent),
     ).toEqual([
       'Revoke ControlDungeon Master only',
@@ -64,15 +64,29 @@ describe("A card's Controller pill", () => {
       'Bobnot heard from since reload',
       'Unnamed Playerjoined',
     ]);
-    await user.click(within(picker).getByRole('radio', { name: /Bob/ }));
+    await user.click(within(picker).getByRole('menuitemradio', { name: /Bob/ }));
     expect(control.grant).toHaveBeenCalledWith(4, 'b');
+  });
+
+  it('moves through the roster with the arrow keys, from the Controller, and picks with Enter', async () => {
+    const user = userEvent.setup();
+    const control = renderPill({ ...wolf, controllerId: 'a' });
+    await user.click(screen.getByRole('button', { name: 'Wolf Controlled by Alice' }));
+    expect(screen.getByRole('menuitemradio', { name: /^Alice/ })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitemradio', { name: /^Bob/ })).toHaveFocus();
+    await user.keyboard('{End}{ArrowDown}');
+    expect(screen.getByRole('menuitemradio', { name: /^Revoke Control/ })).toHaveFocus();
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(control.grant).toHaveBeenCalledWith(4, 'c');
+    expect(screen.getByRole('button', { name: 'Wolf Controlled by Alice' })).toHaveFocus();
   });
 
   it('revokes Control without asking', async () => {
     const user = userEvent.setup();
     const control = renderPill({ ...wolf, controllerId: 'a' });
     await user.click(screen.getByRole('button', { name: 'Wolf Controlled by Alice' }));
-    await user.click(screen.getByRole('radio', { name: /Revoke Control/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: /Revoke Control/ }));
     expect(control.revoke).toHaveBeenCalledWith(4);
   });
 
@@ -80,7 +94,7 @@ describe("A card's Controller pill", () => {
     const user = userEvent.setup();
     renderPill(wolf);
     await user.click(screen.getByRole('button', { name: 'Grant Control of Wolf' }));
-    expect(screen.getByRole('radio', { name: /Nobody/ })).toBeChecked();
+    expect(screen.getByRole('menuitemradio', { name: /Nobody/ })).toBeChecked();
   });
 
   it('is absent when the Battle is not shared', () => {

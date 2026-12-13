@@ -193,6 +193,17 @@ describe("A Controller's part", () => {
     expect(await lastView(onChange)).toBeNull();
   });
 
+  it('is gone once the Dungeon Master stops sharing, hidden Creatures and all', async () => {
+    const { socket, onChange } = await join(hello);
+    const part = await sealView(await deriveViewKey(playerKey), owl);
+    await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: part }));
+    await fromDungeonMaster(socket, { type: 'stopped' });
+    await vi.waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'stopped' })),
+    );
+    expect(await lastView(onChange)).toBeNull();
+  });
+
   it("is never another Player's", async () => {
     const { socket, onChange } = await join(hello);
     const theirs = await sealView(await deriveViewKey(generatePlayerKey()), owl);

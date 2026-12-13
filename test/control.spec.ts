@@ -101,8 +101,8 @@ test('The Dungeon Master grants Control, and the Controller sees their Creatures
   // From the card's pill: the hidden Owl.
   await page.getByRole('button', { name: 'Grant Control of Owl' }).click();
   await page
-    .getByRole('radiogroup', { name: 'Who Controls Owl?' })
-    .getByRole('radio', { name: /^Alice/ })
+    .getByRole('menu', { name: 'Who Controls Owl?' })
+    .getByRole('menuitemradio', { name: /^Alice/ })
     .click();
   await expect(page.getByRole('button', { name: 'Owl Controlled by Alice' })).toBeVisible();
   await expect(alice.getByRole('status', { name: 'Control' })).toHaveText(
@@ -139,9 +139,22 @@ test('The Dungeon Master grants Control, and the Controller sees their Creatures
   await expect(card(alice, 'Owl')).toContainText('Yours');
   await expect(alice.getByRole('status', { name: 'Control' })).toHaveText('');
 
+  // So does the Dungeon Master's: their autosave keeps who Controls what.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Owl Controlled by Alice' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start battle' }).click();
+  await page.getByRole('button', { name: 'Next turn' }).click();
+  // Only the Controller sees the hidden Owl take its turn.
+  const nowName = (player: Page) =>
+    player
+      .getByRole('region', { name: 'Now and up next' })
+      .locator('.now-line--now .now-line--name');
+  await expect(nowName(alice)).toHaveText('Owl');
+  await expect(nowName(bob)).toHaveText('Wellby');
+
   // Revoking asks nothing.
   await page.getByRole('button', { name: 'Owl Controlled by Alice' }).click();
-  await page.getByRole('radio', { name: /^Revoke Control/ }).click();
+  await page.getByRole('menuitemradio', { name: /^Revoke Control/ }).click();
   await expect(card(alice, 'Owl')).toHaveCount(0);
   await expect(alice.getByRole('status', { name: 'Control' })).toHaveText(
     'The Dungeon Master took back Control of Owl',

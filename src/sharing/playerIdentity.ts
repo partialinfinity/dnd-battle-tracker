@@ -3,12 +3,12 @@
 // Player ID, which Control is granted to, is the key's SHA-256. The key never
 // leaves the device except sealed in a hello to the Dungeon Master.
 
+import type { PlayerId } from './protocol';
 import { is256BitKeyText, toBase64Url, fromBase64Url } from './base64url';
 
 /** A Player key as stored and sent: 43 base64url characters, 256 bits. */
 export type PlayerKeyText = string;
-/** A Player ID: the Player key's SHA-256, in base64url. */
-export type PlayerId = string;
+export type { PlayerId };
 
 export type PlayerIdentity = {
   playerKey: PlayerKeyText;

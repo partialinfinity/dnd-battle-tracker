@@ -3,12 +3,13 @@ import type { ControllerView } from '../../sharing/protocol';
 
 const NOTICE_MS = 6000;
 
-type Held = Map<number, string>;
+/** The Creatures a Player Controls, by id, with their names. */
+type Holdings = Map<number, string>;
 
-const heldIn = (view: ControllerView | null): Held =>
+const holdingsIn = (view: ControllerView | null): Holdings =>
   new Map((view?.creatures ?? []).map(({ id, name }) => [id, name]));
 
-function noticeFor(before: Held, after: Held): string {
+function noticeFor(before: Holdings, after: Holdings): string {
   const gained = [...after].filter(([id]) => !before.has(id)).map(([, name]) => name);
   const lost = [...before].filter(([id]) => !after.has(id)).map(([, name]) => name);
   return [
@@ -24,14 +25,16 @@ function noticeFor(before: Held, after: Held): string {
  * the Player holds isn't known (no battle yet, or a part still awaited just
  * after a reload), what then arrives isn't news.
  */
-export default function useControlNotice(view: ControllerView | null, unknown: boolean) {
+export default function useControlNotice(view: ControllerView | null, holdingsUnknown: boolean) {
   const [notice, setNotice] = useState('');
   // What the Player is known to hold: null while it isn't known yet.
-  const [held, setHeld] = useState<Held | null>(() => (unknown ? null : heldIn(view)));
+  const [held, setHeld] = useState<Holdings | null>(() =>
+    holdingsUnknown ? null : holdingsIn(view),
+  );
 
-  const known = unknown ? null : heldIn(view);
-  const key = (map: Held | null) => (map ? [...map.keys()].join(',') : null);
-  if (key(known) !== key(held)) {
+  const known = holdingsUnknown ? null : holdingsIn(view);
+  const idsOf = (map: Holdings | null) => (map ? [...map.keys()].join(',') : null);
+  if (idsOf(known) !== idsOf(held)) {
     setHeld(known);
     if (held && known) setNotice(noticeFor(held, known));
   }

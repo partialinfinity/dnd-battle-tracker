@@ -10,7 +10,7 @@ import { iconProps } from '../../glyphs/iconProps';
 import Sheet from '../../widgets/Sheet';
 import usePopoverDismiss from '../../widgets/usePopoverDismiss';
 import usePresence, { POPOVER_EXIT } from './usePresence';
-import { playerLabels } from '../../../sharing/roster';
+import { NOT_HEARD, playerLabels } from '../../../sharing/roster';
 import type { RosterPlayer } from '../../../sharing/roster';
 import type { Creature } from '../../../domain/types';
 
@@ -107,7 +107,7 @@ export default function PlayersControl({
           <span className="players--name" data-testid="player-name">
             {label}
           </span>
-          {!player.heard && <span className="players--meta">not heard from since reload</span>}
+          {!player.heard && <span className="players--meta">{NOT_HEARD}</span>}
           <button
             type="button"
             className="players--link"

@@ -5,6 +5,9 @@
 import type { BattleId } from './battleId';
 import type { SpellSlots, Spells } from '../domain/types';
 
+/** A Player ID: the Player key's SHA-256, in base64url. */
+export type PlayerId = string;
+
 type Condition = { text: string; appliedAtRound: number; appliedAtSeconds: number };
 type Note = Condition & { id: number };
 
@@ -69,7 +72,7 @@ export type ControllerView = {
  * key derived from their Player key (controllerViews.ts), in base64url. Null
  * while their Player key isn't known.
  */
-export type ControllerParts = Record<string, string | null>;
+export type ControllerParts = Record<PlayerId, string | null>;
 
 /**
  * Dungeon Master to Players, through the relay. Sent as a binary frame sealed

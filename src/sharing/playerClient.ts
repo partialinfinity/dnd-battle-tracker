@@ -193,7 +193,8 @@ export function connectPlayer({
       case 'stopped':
         clearTimeout(giveUpTimer);
         socket.close();
-        update({ status: 'stopped' });
+        // Control ends with sharing: the part, hidden Creatures and all, goes too.
+        update({ status: 'stopped', view: null, viewAwaited: false });
         break;
       default:
     }

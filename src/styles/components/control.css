@@ -1,6 +1,7 @@
 /*
- * Control (ADR 0004): the Players button and panel beside Share, the
- * Player's Join dialog and name pill.
+ * Control (ADR 0004): the Players button and panel beside Share, a card's
+ * Controller pill and its picker, the Player's Join dialog and name pill, and
+ * a Controller's own card: its ribbon, and the notice when Control changes.
  */
 
 @layer components {
@@ -185,7 +186,7 @@
   .controller-pill--button {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     width: auto;
     min-height: 28px;
     padding: 0 var(--space-2);
@@ -285,7 +286,7 @@
   .control-ribbon--tag {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
   }
 
   .control-ribbon--tag {
