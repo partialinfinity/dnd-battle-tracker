@@ -217,6 +217,12 @@ function getTotalSpells(stats: MonsterStats | null | undefined): Spells {
   }, {});
 }
 
+// A monster's initiative modifier is its Dexterity modifier.
+function initiativeModifierFrom(stats: MonsterStats | null | undefined) {
+  if (stats?.dexterity === undefined) return null;
+  return Math.floor((stats.dexterity - 10) / 2);
+}
+
 export function createCreature(
   creatureId: number,
   { name, number, initiative, healthPoints, armorClass, stats }: CreatureStats,
@@ -232,6 +238,7 @@ export function createCreature(
     initiative: initiative.result as number | null,
     initiativeRoll: initiative,
     initiativeTieBreaker: null,
+    initiativeModifier: initiativeModifierFrom(stats),
     healthPoints: hp,
     maxHealthPoints: hp,
     armorClass: (armorClass as number) || null,
@@ -393,19 +400,6 @@ export function addInitiativeToCreature(
   if (creature.id === activeCreatureId) return state;
   const ariaAnnouncement = `${creature.name}'s initiative is ${initiative}`;
   return updateCreature(state, creatureId, { initiative, initiativeRoll: null }, ariaAnnouncement);
-}
-
-export function addTieBreakerToCreature(
-  state: Battle,
-  creatureId: number,
-  initiativeTieBreaker: number,
-): Battle {
-  const { creatures, activeCreature } = state;
-  const creature = findCreature(creatures, creatureId);
-  const activeCreatureId = creatures[activeCreature as number]?.id;
-  if (creature.id === activeCreatureId) return state;
-  const ariaAnnouncement = `${creature.name}'s initiative tie breaker is ${initiativeTieBreaker}`;
-  return updateCreature(state, creatureId, { initiativeTieBreaker }, ariaAnnouncement);
 }
 
 export function lockCreature(state: Battle, creatureId: number): Battle {

@@ -10,6 +10,8 @@ import { Play } from 'lucide-react';
 import CreatureWrapper, { type CreatureListProps } from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
 import { getTurnPositionsByOrder, type TurnPosition } from '../../state/turnPositions';
+import { missingInitiative, tiePosition } from '../../state/InitiativeEntry';
+import { focusInitiative, focusStartButton } from './initiativeFocus';
 import type { Creature, DisplayedCreature } from '../../domain/types';
 
 /** What a creature list's ref gives: scrolling a Creature into view by its id. */
@@ -20,7 +22,6 @@ type CreaturesProps = {
   activeCreatureId: number | null;
   /** Each Creature's place in the round; a Player Session goes by list order. */
   turnPositions?: Record<number, TurnPosition>;
-  errorCreatureId?: number | null;
   focusedCreature?: number | null;
   round: number;
   secondsElapsed: number;
@@ -72,7 +73,6 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     creatures,
     activeCreatureId,
     turnPositions,
-    errorCreatureId,
     focusedCreature,
     round,
     secondsElapsed,
@@ -86,6 +86,17 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     {},
   );
   const listRef = useRef<HTMLDivElement>(null);
+  // The card commits its initiative synchronously, then asks where focus goes:
+  // read the list as it is now, re-sorted.
+  const latestCreatures = useRef(creatures);
+  useLayoutEffect(() => {
+    latestCreatures.current = creatures;
+  });
+  const onInitiativeEntered = () => {
+    const [next] = missingInitiative(latestCreatures.current as Creature[]);
+    if (next) focusInitiative(next.id);
+    else focusStartButton();
+  };
   // The card last clicked or reached by keyboard shows its toolbar. It changes
   // on click, never on mousedown: folding the old card's toolbar mid-press
   // would move the card under the pointer and lose the click.
@@ -172,7 +183,6 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
       {creatures.map((creature, i) => {
         const { id, selected } = creature;
         const active = activeCreatureId === id;
-        const hasError = errorCreatureId === id;
         const focused = focusedCreature === i;
         const position = positions[id] ?? 'todo';
 
@@ -207,9 +217,10 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
               selectedCreatures={selectedCreatures}
               first={i === 0}
               active={active}
-              hasError={hasError}
-              focused={focused || hasError}
+              focused={focused}
               current={currentId === id}
+              tie={tiePosition(creatures as Creature[], id)}
+              onInitiativeEntered={onInitiativeEntered}
               round={round}
               secondsElapsed={secondsElapsed}
               {...(props.playerSession

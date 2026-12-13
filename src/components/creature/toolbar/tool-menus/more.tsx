@@ -3,11 +3,10 @@ import CreatureLocker from '../tools/CreatureLocker';
 import CreatureSharer from '../tools/CreatureSharer';
 import CreatureHitPointsSharer from '../tools/CreatureHitPointsSharer';
 import CreatureRemover from '../tools/CreatureRemover';
-import TieBreakerTool from '../tools/TieBreakerTool';
 
 /** More (⋯): Lock, Shown to or Hidden from Players, HP shown or hidden, Remove. */
 export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuProps) {
-  const { name, id, selected } = creature;
+  const { selected } = creature;
   const {
     lockCreature,
     unlockCreature,
@@ -16,7 +15,6 @@ export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuP
     shareCreatureHitPoints,
     unshareCreatureHitPoints,
     removeCreature,
-    addTieBreakerToCreature,
   } = creatureManagement;
 
   return (
@@ -44,12 +42,6 @@ export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuP
           disabled={active || selected}
         />
       </div>
-      <TieBreakerTool
-        active={active}
-        name={name}
-        id={id}
-        addTieBreakerToCreature={addTieBreakerToCreature}
-      />
     </div>
   );
 }

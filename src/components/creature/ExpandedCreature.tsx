@@ -6,7 +6,7 @@ import type { DisplayedCreature } from '../../domain/types';
 
 /**
  * What an expanded card (and the Active Creature's) shows under its HP bar:
- * the Creature's status, its initiative with the roll and tie breaker, its conditions with how long
+ * the Creature's status, its initiative with the roll, its conditions with how long
  * they've lasted, its notes and its spellcasting. HP, AC and Init are on the
  * card already.
  */
@@ -22,7 +22,6 @@ export default function ExpandedCreature({
   const {
     initiative,
     initiativeRoll,
-    initiativeTieBreaker,
     id,
     conditions,
     notes,
@@ -40,7 +39,6 @@ export default function ExpandedCreature({
         <div className="expanded-creature--stat">
           <b>Initiative</b> {initiative}
           <RollResult roll={initiativeRoll} />
-          {initiativeTieBreaker && <> (Tie {initiativeTieBreaker})</>}
         </div>
       )}
       <CreatureNoteList

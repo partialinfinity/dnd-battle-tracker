@@ -1,7 +1,6 @@
 import Creatures from '../domain/creatures';
 import Encounter from '../domain/Encounter';
-import { addInitiativeError } from './ErrorManager';
-import type MissingInitiativeError from '../domain/MissingInitiativeError';
+import MissingInitiativeError from '../domain/MissingInitiativeError';
 import type CreatureModel from '../domain/creature';
 import type { Battle, Creature } from '../domain/types';
 
@@ -81,8 +80,9 @@ export function nextInitiative(state: Battle): Battle {
       turns,
     };
   } catch (e) {
-    const { name, id } = (e as MissingInitiativeError).creature;
-    return addInitiativeError(state, name, id);
+    // The Battle Toolbar focuses the first Creature missing initiative instead.
+    if (e instanceof MissingInitiativeError) return state;
+    throw e;
   }
 }
 

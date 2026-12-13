@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { test, expect } from './external-requests';
-import visualBattle, { midRoundBattle } from './fixtures/visualBattle';
+import visualBattle, { midRoundBattle, roundZeroBattle } from './fixtures/visualBattle';
 
 // The redesign's screenshot and axe states, each in the light and the dark
 // theme. Every state loads the same fixed battle, with animations off and the
@@ -73,6 +73,15 @@ async function expectScreenshot(page: Page, name: string) {
 
 for (const theme of themes) {
   test.describe(`${theme} theme`, () => {
+    test('(1) a battle in round 0, entering initiative', async ({ page }) => {
+      await open(page, '', theme, { battle: roundZeroBattle });
+      await expect(page.getByRole('group', { name: 'Initiative' })).toContainText('3 of 5 set');
+      await expect(page.getByRole('button', { name: 'Start (2 missing)' })).toBeVisible();
+
+      await expectScreenshot(page, `round-0-${theme}.png`);
+      await expectAccessible(page);
+    });
+
     test('(2) a battle mid-round', async ({ page }) => {
       await open(page, '', theme, { battle: midRoundBattle });
       await expect(page.getByRole('region', { name: 'active creature Goblin #1' })).toBeVisible();

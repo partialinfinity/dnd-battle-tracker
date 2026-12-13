@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { useEffect, useEffectEvent, useCallback, useRef, useMemo, useState } from 'react';
 import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
@@ -9,6 +10,8 @@ import RulesSearchBar from '../page/RulesSearchBar';
 import { resetBattle } from '../../state/BattleManager';
 import useDungeonMasterSharing from '../../sharing/useDungeonMasterSharing';
 import { nextInitiative, getInitiative } from '../../state/InitiativeManager';
+import { missingInitiative, rollRemainingInitiative } from '../../state/InitiativeEntry';
+import { focusInitiative, focusStartButton } from '../page/initiativeFocus';
 import { getTurnPositions } from '../../state/turnPositions';
 import { getCreatureList, unselectAll } from '../../state/CreatureListManager';
 import getSecondsElapsed from '../../state/TimeManager';
@@ -16,7 +19,7 @@ import { save, load } from '../../state/SaveManager';
 import Errors from '../error/Errors';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import BattleManagerContext from './BattleManagerContext';
-import { findCreatureWithError, battleHasErrors, dismissErrors } from '../../state/ErrorManager';
+import { battleHasErrors, dismissErrors } from '../../state/ErrorManager';
 import { getSpellList, SpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
 import InitiativeView from '../view/InitiativeView';
@@ -52,9 +55,21 @@ function DungeonMasterApp({
     [setState],
   );
 
+  // Start (or Next) sends focus to the first Creature missing initiative, if any.
+  const missing = missingInitiative(state.creatures);
+  const onNext = () => {
+    if (missing.length > 0) focusInitiative(missing[0].id);
+    else updateBattle(nextInitiative)();
+  };
+
+  const rollTheRest = () => {
+    flushSync(() => updateBattle(rollRemainingInitiative)());
+    focusStartButton();
+  };
+
   const hotKeyHandler = (e: KeyboardEvent) => {
     if (isHotkey(hotkeys.nextInitiative, e)) {
-      updateBattle(nextInitiative)();
+      onNext();
     }
 
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
@@ -64,7 +79,6 @@ function DungeonMasterApp({
   };
 
   const errors = battleHasErrors(state);
-  const errorCreatureId = findCreatureWithError(state);
 
   const [round, activeCreatureName, activeCreatureId] = getInitiative(state);
   const [creatures, creatureCount] = getCreatureList(state);
@@ -147,12 +161,6 @@ function DungeonMasterApp({
     />
   );
 
-  useEffect(() => {
-    if (errorCreatureId !== null && errorCreatureId >= 0 && creaturesRef.current) {
-      creaturesRef.current.scrollToCreature(errorCreatureId);
-    }
-  }, [errorCreatureId]);
-
   return (
     <SrdContext.Provider value={srd}>
       <BattleManagerContext.Provider value={battleManagement}>
@@ -161,7 +169,8 @@ function DungeonMasterApp({
           round={round}
           secondsElapsed={secondsElapsed}
           creatureCount={creatureCount}
-          nextInitiative={updateBattle(nextInitiative)}
+          nextInitiative={onNext}
+          missingInitiative={missing.length}
           shareControl={shareControl}
           rulesSearchOpen={rulesSearchOpened}
           toggleRulesSearch={toggleRulesSearch}
@@ -186,12 +195,12 @@ function DungeonMasterApp({
             creatures={creatures}
             activeCreatureId={activeCreatureId}
             turnPositions={getTurnPositions(state)}
-            errorCreatureId={errorCreatureId}
             focusedCreature={focusedCreature}
             round={round}
             secondsElapsed={secondsElapsed}
             creatureManagement={creatureManagement}
             selectedCreatureCount={selectedCreatureCount}
+            rollTheRest={rollTheRest}
           />
         </div>
       </BattleManagerContext.Provider>

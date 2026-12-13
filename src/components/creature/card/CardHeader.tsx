@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { EyeOff, Lock, ScrollText, Shield } from 'lucide-react';
 import CreatureHeader from '../CreatureHeader';
 import StatChip from './StatChip';
+import InitiativeField from './InitiativeField';
+import TieControls, { type TiePosition } from './TieControls';
+import { initiativeFieldId } from '../../page/initiativeFocus';
 import DragonHeadIcon from '../../glyphs/DragonHeadIcon';
 import ExternalLink from '../../page/ExternalLink';
 import { getRawName } from '../../../state/CreatureManager';
@@ -48,6 +52,9 @@ export default function CardHeader({
   focused,
   multiColumn,
   creatureManagement,
+  round = 0,
+  tie = null,
+  onInitiativeEntered,
 }: {
   creature: DisplayedCreature;
   active: boolean;
@@ -57,6 +64,11 @@ export default function CardHeader({
   multiColumn: boolean;
   /** Absent in a Player Session, which only reads the card. */
   creatureManagement?: CreatureManagement;
+  round?: number;
+  /** Where the Creature sits in a tie on initiative, if it is tied. */
+  tie?: TiePosition | null;
+  /** After Enter or Tab commits the round-0 initiative field. */
+  onInitiativeEntered?: () => void;
 }) {
   const { id, name, armorClass, initiative } = creature;
   const dmCreature = creatureManagement ? (creature as Creature) : null;
@@ -124,14 +136,41 @@ export default function CardHeader({
           blockedReason={selected ? SELECTED : undefined}
           onCommit={(value) => creatureManagement?.addArmorClassToCreature(id, value)}
         />
-        <StatChip
-          label="Init"
-          name={name}
-          value={initiative}
-          readOnly={readOnly}
-          blockedReason={initiativeBlocked}
-          onCommit={(value) => creatureManagement?.addInitiativeToCreature(id, value)}
-        />
+        {dmCreature && creatureManagement && round === 0 ? (
+          <InitiativeField
+            id={id}
+            name={name}
+            initiative={initiative}
+            modifier={dmCreature.initiativeModifier}
+            disabled={selected ? SELECTED : undefined}
+            onCommit={(value) => {
+              // Commit now, so the next field missing is in the list to focus.
+              flushSync(() => creatureManagement.enterInitiative(id, value));
+            }}
+            onEntered={() => onInitiativeEntered?.()}
+          />
+        ) : (
+          <StatChip
+            label="Init"
+            name={name}
+            id={readOnly ? undefined : initiativeFieldId(id)}
+            value={initiative}
+            readOnly={readOnly}
+            blockedReason={initiativeBlocked}
+            onCommit={(value) => creatureManagement?.addInitiativeToCreature(id, value)}
+          />
+        )}
+        {tie && (
+          <TieControls
+            name={name}
+            tie={tie}
+            onMove={
+              creatureManagement && !selected
+                ? (direction) => creatureManagement.moveInTie(id, direction)
+                : undefined
+            }
+          />
+        )}
       </div>
     </div>
   );

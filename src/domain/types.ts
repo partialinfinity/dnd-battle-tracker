@@ -37,6 +37,8 @@ export type Creature = {
   initiative?: number | null;
   initiativeRoll?: DiceRoll | null;
   initiativeTieBreaker?: number | null;
+  /** Added to a d20 when Roll the rest rolls this Creature's initiative. */
+  initiativeModifier?: number | null;
   healthPoints?: number | null;
   maxHealthPoints?: number | null;
   armorClass?: number | null;
