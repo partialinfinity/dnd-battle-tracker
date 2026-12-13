@@ -13,7 +13,9 @@ import PlayerSkeleton from '../player/PlayerSkeleton';
 import JoinDialog from '../player/JoinDialog';
 import NamePill from '../player/NamePill';
 import { sessionStatus, type PlayerViewStatus } from '../../display/playerSession';
-import type { SharedBattle } from '../../sharing/protocol';
+import { withControllerView } from '../../display/controlledBattle';
+import useControlNotice from '../player/useControlNotice';
+import type { ControllerView, SharedBattle } from '../../sharing/protocol';
 
 const noBattle: Omit<SharedBattle, 'battleId'> = {
   round: 0,
@@ -32,6 +34,8 @@ function PlayerApp({
   battle,
   onRetry,
   player = null,
+  view = null,
+  viewAwaited = false,
 }: {
   battleId: string | null;
   /** The Shared Battle's whole link, for Players to pass on. */
@@ -41,6 +45,10 @@ function PlayerApp({
   onRetry: (() => void) | null;
   /** Who the Player is to the Dungeon Master: null until they have joined. */
   player?: { displayName: string | null; onChooseName: (displayName: string) => void } | null;
+  /** The Player's part: the Creatures they Control, whole (ADR 0004). */
+  view?: ControllerView | null;
+  /** They hold Control, but their part hasn't opened yet. */
+  viewAwaited?: boolean;
 }) {
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
   const creaturesRef = useRef<CreaturesHandle>(null);
@@ -65,7 +73,12 @@ function PlayerApp({
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
-  const { round, creatures, activeCreatureId } = battle ?? noBattle;
+  const { round, creatures, activeCreatureId, controlled } = withControllerView(
+    battle ?? noBattle,
+    view,
+  );
+  // Until a battle arrives, what the Player holds isn't known yet.
+  const controlNotice = useControlNotice(view, viewAwaited || battle === null);
   const secondsElapsed = getSecondsElapsed(round);
   const { showsBattle, stale } = sessionStatus(status);
   const battleShown = showsBattle && !!battle;
@@ -93,6 +106,11 @@ function PlayerApp({
         {battleShown && (
           <NowLine round={round} creatures={creatures} activeCreatureId={activeCreatureId} />
         )}
+        {battleShown && (
+          <p className="control-notice" role="status" aria-label="Control">
+            {controlNotice}
+          </p>
+        )}
         <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
         <main className={`main player-main ${stale ? 'player-main__stale' : ''}`}>
           {status === 'connecting' && !battle && <PlayerSkeleton />}
@@ -106,6 +124,7 @@ function PlayerApp({
               activeCreatureId={activeCreatureId}
               round={round}
               secondsElapsed={secondsElapsed}
+              controlled={controlled}
               playerSession
             />
           )}

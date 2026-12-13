@@ -1,6 +1,7 @@
 import Creatures from '../domain/creatures';
 import { createCreature } from './CreatureManager';
 import { sortByInitiative } from './InitiativeManager';
+import { pruneControllers } from './ControlManager';
 import type { Battle, Creature } from '../domain/types';
 import type { CreatureStats } from './CreatureManager';
 
@@ -38,12 +39,13 @@ export function removeCreature(state: Battle, creatureId: number): Battle {
 
   const ariaAnnouncement = 'creature removed from battle';
   const ariaAnnouncements = state.ariaAnnouncements.concat([ariaAnnouncement]);
-  return {
+  // Removing a Creature removes its Control.
+  return pruneControllers({
     ...state,
     creatures,
     activeCreature,
     ariaAnnouncements,
-  };
+  });
 }
 
 function createCreatures(

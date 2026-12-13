@@ -1,0 +1,18 @@
+import { createContext } from 'react';
+import type { RosterPlayer } from '../../sharing/roster';
+
+/** Granting and revoking Control, while the Battle is shared (ADR 0004). */
+export type ControlManagement = {
+  /** Controllers first, then the rest of the Players heard from. */
+  players: RosterPlayer[];
+  /** How many Creatures a Player Controls. */
+  controlledCount: (playerId: string) => number;
+  /** Grants a Player Control of a Creature, moving it from anyone else. */
+  grant: (creatureId: number, playerId: string) => void;
+  revoke: (creatureId: number) => void;
+};
+
+/** Null while the Battle isn't shared: there's no one to grant Control to. */
+const ControlContext = createContext<ControlManagement | null>(null);
+
+export default ControlContext;

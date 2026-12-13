@@ -3,7 +3,9 @@ import { deriveBattleKey, deriveBattleKeyText, sealMessage } from './battleKey';
 import { generateSecret } from './secret';
 import { openPlayerFrame } from './playerMessages';
 import type { PlayerHello } from './playerMessages';
-import { generatePlayerKey } from './playerIdentity';
+import { generatePlayerKey, playerIdOf } from './playerIdentity';
+import { deriveViewKey, sealView } from './controllerViews';
+import type { ControllerView } from './protocol';
 
 const { FakeSocket, sockets } = vi.hoisted(() => {
   const made: InstanceType<typeof FakeSocket>[] = [];
@@ -125,5 +127,76 @@ describe("A Player's hello", () => {
     displayName = 'Alicia';
     session.sayHello();
     await vi.waitFor(async () => expect(await hellosSent(socket)).toEqual(['Alice', 'Alicia']));
+  });
+});
+
+describe("A Controller's part", () => {
+  const owl: ControllerView = {
+    creatures: [
+      {
+        id: 1,
+        name: 'Owl',
+        alive: true,
+        conditions: [],
+        notes: [],
+        shownToPlayers: false,
+        hitPointsShownToPlayers: false,
+      },
+    ],
+  };
+  const hello = () => ({ playerKey, counter: 0, displayName: 'Alice' });
+
+  async function battleWith(controllers: Record<string, string | null>) {
+    return { ...battle, controllers };
+  }
+
+  async function lastView(onChange: ReturnType<typeof vi.fn>) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return onChange.mock.lastCall![0].view;
+  }
+
+  it("opens with the Player's own key", async () => {
+    const { socket, onChange } = await join(hello);
+    const part = await sealView(await deriveViewKey(playerKey), owl);
+    await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: part }));
+    await vi.waitFor(async () => expect(await lastView(onChange)).toEqual(owl));
+  });
+
+  it('keeps the last part on screen while the entry is null', async () => {
+    const { socket, onChange } = await join(hello);
+    const me = await playerIdOf(playerKey);
+    const part = await sealView(await deriveViewKey(playerKey), owl);
+    await fromDungeonMaster(socket, await battleWith({ [me]: part }));
+    await fromDungeonMaster(socket, await battleWith({ [me]: null }));
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+    expect(await lastView(onChange)).toEqual(owl);
+  });
+
+  it('says a part is awaited while the entry is null and none has opened', async () => {
+    const { socket, onChange } = await join(hello);
+    await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: null }));
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(onChange.mock.lastCall![0]).toEqual(
+      expect.objectContaining({ view: null, viewAwaited: true }),
+    );
+    await fromDungeonMaster(socket, await battleWith({}));
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+    expect(onChange.mock.lastCall![0].viewAwaited).toBe(false);
+  });
+
+  it('falls back to the Shared Battle once the entry is gone', async () => {
+    const { socket, onChange } = await join(hello);
+    const part = await sealView(await deriveViewKey(playerKey), owl);
+    await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: part }));
+    await fromDungeonMaster(socket, await battleWith({ someoneElse: null }));
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+    expect(await lastView(onChange)).toBeNull();
+  });
+
+  it("is never another Player's", async () => {
+    const { socket, onChange } = await join(hello);
+    const theirs = await sealView(await deriveViewKey(generatePlayerKey()), owl);
+    await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: theirs }));
+    expect(await lastView(onChange)).toBeNull();
   });
 });

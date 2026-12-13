@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { Play } from 'lucide-react';
 import PlayerCard from '../player/PlayerCard';
+import ControlRibbon from '../player/ControlRibbon';
 import CreatureWrapper, { type CreatureListProps } from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
 import { getTurnPositionsByOrder, type TurnPosition } from '../../state/turnPositions';
@@ -29,6 +30,8 @@ type CreaturesProps = {
   selectedCreatureCount?: number;
   /** The Creatures shown when the page loaded: any other card grows in. */
   shownAtLoad?: Set<number>;
+  /** In a Player Session, the Creatures the Player Controls: each shows its full card. */
+  controlled?: Set<number>;
 } & CreatureListProps;
 
 // Keyboard focus, not the focus a mouse press gives.
@@ -81,6 +84,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     secondsElapsed,
     selectedCreatureCount,
     shownAtLoad,
+    controlled,
   } = props;
   const rowClass = (id: number) =>
     shownAtLoad && !shownAtLoad.has(id)
@@ -220,14 +224,29 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
           >
             <TurnRail position={position} />
             {position === 'active' && <TurnBanner key={`${round}:${id}`} />}
-            {props.playerSession ? (
+            {props.playerSession && controlled?.has(id) && (
+              <CreatureWrapper
+                // A Controller sees their own Creature's numbers.
+                creature={{ ...creature, hitPointsShownToPlayers: true }}
+                ribbon={<ControlRibbon creature={creature} />}
+                selectedCreatures={false}
+                first={i === 0}
+                active={active}
+                focused={false}
+                round={round}
+                secondsElapsed={secondsElapsed}
+                playerSession
+              />
+            )}
+            {props.playerSession && !controlled?.has(id) && (
               <PlayerCard
                 creature={creature}
                 active={active}
                 next={position === 'next'}
                 first={i === 0}
               />
-            ) : (
+            )}
+            {!props.playerSession && (
               <CreatureWrapper
                 creature={creature}
                 selectedCreatures={selectedCreatures}

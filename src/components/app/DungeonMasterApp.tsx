@@ -23,6 +23,7 @@ import BattleManagerContext from './BattleManagerContext';
 import { battleHasErrors, dismissErrors } from '../../state/ErrorManager';
 import { getSpellList, SpellList } from '../../domain/spellcasting';
 import SrdContext from './SrdContext';
+import ControlContext, { type ControlManagement } from './ControlContext';
 import InitiativeView from '../view/InitiativeView';
 import SelectionBar, { type SelectionManagement } from '../page/SelectionBar';
 import {
@@ -151,6 +152,18 @@ function DungeonMasterApp({
 
   const srd = useMemo(() => ({ spellList }), [spellList]);
 
+  // Control is granted only while the Battle is shared, Suspended included.
+  const { players, grant, revoke } = sharingControls;
+  const shared = __SHARING__ && sharing !== 'notShared';
+  const control = useMemo<ControlManagement | null>(() => {
+    if (!shared) return null;
+    const counts = new Map<string, number>();
+    for (const { controllerId } of state.creatures) {
+      if (controllerId) counts.set(controllerId, (counts.get(controllerId) ?? 0) + 1);
+    }
+    return { players, grant, revoke, controlledCount: (id) => counts.get(id) ?? 0 };
+  }, [shared, players, grant, revoke, state.creatures]);
+
   const onScrollActiveInitiative = () => {
     if (creaturesRef.current) {
       creaturesRef.current.scrollToCreature(activeCreatureId);
@@ -179,7 +192,14 @@ function DungeonMasterApp({
 
   const shareControl = (__SHARING__ || __OFFLINE__) && (
     <>
-      {__SHARING__ && sharing !== 'notShared' && <PlayersControl roster={sharingControls.roster} />}
+      {control && (
+        <PlayersControl
+          players={control.players}
+          creatures={state.creatures}
+          onGrant={control.grant}
+          onRevoke={control.revoke}
+        />
+      )}
       <ShareControl
         sharing={sharing}
         notice={sharingControls.notice}
@@ -196,47 +216,49 @@ function DungeonMasterApp({
 
   return (
     <SrdContext.Provider value={srd}>
-      <BattleManagerContext.Provider value={battleManagement}>
-        <BattleToolbar
-          initiative={activeCreatureName}
-          round={round}
-          secondsElapsed={secondsElapsed}
-          creatureCount={creatureCount}
-          nextInitiative={onNext}
-          previousInitiative={onPrevious}
-          missingInitiative={missing.length}
-          shareControl={shareControl}
-          rulesSearchOpen={rulesSearchOpened}
-          toggleRulesSearch={toggleRulesSearch}
-          onScrollActiveInitiative={onScrollActiveInitiative}
-        />
-        {errors && <Errors errors={state.errors} dismissErrors={updateBattle(dismissErrors)} />}
-        <AriaAnnouncements announcements={ariaAnnouncements} />
-        <div className="main-footer-wrapper">
-          <SelectionBar creatures={state.creatures} selection={selection} />
-          <SharingNoticeBar
-            sharing={sharing}
-            notice={sharingControls.notice}
-            panelShown={shareOpen || shareJustStarted}
-            onOpen={() => setShareOpen(true)}
-          />
-          <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
-          <Title />
-          <InitiativeView
-            updateBattle={updateBattle}
-            creaturesRef={creaturesRef}
-            creatures={creatures}
-            activeCreatureId={activeCreatureId}
-            turnPositions={getTurnPositions(state)}
-            focusedCreature={focusedCreature}
+      <ControlContext.Provider value={control}>
+        <BattleManagerContext.Provider value={battleManagement}>
+          <BattleToolbar
+            initiative={activeCreatureName}
             round={round}
             secondsElapsed={secondsElapsed}
-            creatureManagement={creatureManagement}
-            selectedCreatureCount={selectedCreatureCount}
-            rollTheRest={rollTheRest}
+            creatureCount={creatureCount}
+            nextInitiative={onNext}
+            previousInitiative={onPrevious}
+            missingInitiative={missing.length}
+            shareControl={shareControl}
+            rulesSearchOpen={rulesSearchOpened}
+            toggleRulesSearch={toggleRulesSearch}
+            onScrollActiveInitiative={onScrollActiveInitiative}
           />
-        </div>
-      </BattleManagerContext.Provider>
+          {errors && <Errors errors={state.errors} dismissErrors={updateBattle(dismissErrors)} />}
+          <AriaAnnouncements announcements={ariaAnnouncements} />
+          <div className="main-footer-wrapper">
+            <SelectionBar creatures={state.creatures} selection={selection} />
+            <SharingNoticeBar
+              sharing={sharing}
+              notice={sharingControls.notice}
+              panelShown={shareOpen || shareJustStarted}
+              onOpen={() => setShareOpen(true)}
+            />
+            <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
+            <Title />
+            <InitiativeView
+              updateBattle={updateBattle}
+              creaturesRef={creaturesRef}
+              creatures={creatures}
+              activeCreatureId={activeCreatureId}
+              turnPositions={getTurnPositions(state)}
+              focusedCreature={focusedCreature}
+              round={round}
+              secondsElapsed={secondsElapsed}
+              creatureManagement={creatureManagement}
+              selectedCreatureCount={selectedCreatureCount}
+              rollTheRest={rollTheRest}
+            />
+          </div>
+        </BattleManagerContext.Provider>
+      </ControlContext.Provider>
     </SrdContext.Provider>
   );
 }

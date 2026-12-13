@@ -3,6 +3,7 @@ import { deriveBattleKey, sealMessage } from './battleKey';
 import { generateSecret } from './secret';
 import { generatePlayerKey, playerIdOf } from './playerIdentity';
 import { sealHello } from './playerMessages';
+import { deriveViewKey, openView } from './controllerViews';
 import type { Battle } from './projection';
 
 // Hoisted with the mock below, which needs it first.
@@ -13,13 +14,16 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
 
     sent: number[] = [];
 
+    frames: Uint8Array[] = [];
+
     constructor() {
       super();
       made.push(this);
     }
 
-    send() {
+    send(data: Uint8Array) {
       this.sent.push(Date.now());
+      this.frames.push(data);
     }
 
     close() {}
@@ -165,5 +169,85 @@ describe('What the Dungeon Master receives', () => {
     receive(socket, (await actual.sealMessage(key, '{"type":"battle"}')).buffer);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(onPlayerFrame).not.toHaveBeenCalled();
+  });
+});
+
+describe("Each Controller's part", () => {
+  const SECRET = generateSecret();
+  let actual: typeof import('./battleKey');
+
+  beforeEach(async () => {
+    sockets.length = 0;
+    actual = await vi.importActual<typeof import('./battleKey')>('./battleKey');
+    vi.mocked(deriveBattleKey).mockImplementation(actual.deriveBattleKey);
+    vi.mocked(sealMessage).mockImplementation(actual.sealMessage);
+  });
+
+  const alicesBattle = {
+    creatures: [
+      { id: 0, name: 'Goblin', shownToPlayers: true, conditions: [], notes: [] },
+      {
+        id: 1,
+        name: 'Owl',
+        shownToPlayers: false,
+        controllerId: 'ALICE',
+        conditions: [],
+        notes: [],
+        healthPoints: 3,
+      },
+    ],
+    round: 0,
+    activeCreature: null,
+  } as unknown as Battle;
+
+  async function sentMessages(socket: InstanceType<typeof FakeSocket>) {
+    const key = await actual.deriveBattleKey(SECRET);
+    return Promise.all(
+      socket.frames.map(async (frame) => JSON.parse((await actual.openMessage(key, frame))!)),
+    );
+  }
+
+  async function connectWithAlice() {
+    const playerKey = generatePlayerKey();
+    const playerId = await playerIdOf(playerKey);
+    const battle = {
+      ...alicesBattle,
+      creatures: alicesBattle.creatures.map((c) =>
+        c.controllerId ? { ...c, controllerId: playerId } : c,
+      ),
+    } as Battle;
+    const connection = connectDungeonMaster({
+      host: 'relay.example',
+      protocol: 'wss',
+      battleId: 'B'.repeat(52),
+      secret: SECRET,
+      onStatus: () => {},
+    });
+    const socket = sockets[sockets.length - 1];
+    socket.dispatchEvent(new Event('open'));
+    connection.publish(battle);
+    return { socket, playerKey, playerId };
+  }
+
+  it("is null while the Controller's hello hasn't arrived", async () => {
+    const { socket, playerId } = await connectWithAlice();
+    await vi.waitFor(() => expect(socket.frames).toHaveLength(1));
+    const [message] = await sentMessages(socket);
+    expect(message.controllers).toEqual({ [playerId]: null });
+    expect(JSON.stringify(message)).not.toContain('Owl');
+  });
+
+  it('is sealed for them alone once their hello arrives, and sent at once', async () => {
+    const { socket, playerKey, playerId } = await connectWithAlice();
+    await vi.waitFor(() => expect(socket.frames).toHaveLength(1));
+    const battleKey = await actual.deriveBattleKey(SECRET);
+    const hello = await sealHello(battleKey, { playerKey, counter: 0, displayName: 'Alice' });
+    socket.dispatchEvent(new MessageEvent('message', { data: hello.buffer }));
+
+    await vi.waitFor(() => expect(socket.frames).toHaveLength(2), { timeout: 2000 });
+    const [, message] = await sentMessages(socket);
+    expect(JSON.stringify(message)).not.toContain('Owl');
+    const view = await openView(await deriveViewKey(playerKey), message.controllers[playerId]);
+    expect(view?.creatures.map(({ name }) => name)).toEqual(['Owl']);
   });
 });

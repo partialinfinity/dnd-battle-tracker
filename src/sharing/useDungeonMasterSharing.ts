@@ -10,8 +10,9 @@ import type { DungeonMasterConnection, DungeonMasterStatus } from './dungeonMast
 import { startSharing, suspendSharing, resumeSharing, stopSharing } from '../state/BattleManager';
 import { addError } from '../state/ErrorManager';
 import { relayAddress } from './relayAddress';
-import { heardFrom } from './roster';
+import { heardFrom, rosterView } from './roster';
 import type { Roster } from './roster';
+import { grantControl, rememberHello, revokeControl } from '../state/ControlManager';
 import type { OpenedPlayerFrame } from './playerMessages';
 import type { Battle } from '../domain/types';
 
@@ -78,7 +79,10 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
             if (next === 'moved') setBattle(suspendSharing);
           },
           onPlayerFrame: (frame: OpenedPlayerFrame) => {
-            setRoster((prev) => heardFrom(prev, frame));
+            const isController = (playerId: string) =>
+              Object.hasOwn(latest.current.controllers ?? {}, playerId);
+            setRoster((prev) => heardFrom(prev, frame, isController));
+            setBattle((prev) => rememberHello(prev, frame));
           },
         });
         session.current = current;
@@ -155,8 +159,28 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     setBattle(stopSharing);
   }, [setBattle]);
 
+  const { controllers } = battle;
+  const players = useMemo(() => rosterView(roster, controllers), [roster, controllers]);
+
+  const grant = useCallback(
+    (creatureId: number, playerId: string) => {
+      const player = players.find((entry) => entry.playerId === playerId);
+      if (!player) return;
+      const { displayName } = player;
+      setBattle((prev) =>
+        grantControl(prev, creatureId, { playerId, displayName, highWaterMark: 0 }),
+      );
+    },
+    [players, setBattle],
+  );
+
+  const revoke = useCallback(
+    (creatureId: number) => setBattle((prev) => revokeControl(prev, creatureId)),
+    [setBattle],
+  );
+
   return useMemo(
-    () => ({ notice, battleKey, roster, start, suspend, resume, stop }),
-    [notice, battleKey, roster, start, suspend, resume, stop],
+    () => ({ notice, battleKey, players, grant, revoke, start, suspend, resume, stop }),
+    [notice, battleKey, players, grant, revoke, start, suspend, resume, stop],
   );
 }
