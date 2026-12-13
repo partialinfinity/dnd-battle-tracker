@@ -27,6 +27,27 @@
   // The docs disagree on the defaults, so both are set explicitly.
   "workers_dev": true,
   "preview_urls": true,
+  // Workers Logs and traces, kept for querying in the dashboard, with
+  // automatic issue detection. Query strings are kept unredacted.
+  "observability": {
+    "enabled": false,
+    "head_sampling_rate": 1,
+    "redact_query_string": false,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true,
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+    },
+    "issue_detection": {
+      "enabled": true,
+    },
+  },
   // Bindings aren't inherited: each preview gets its own relay and Durable
   // Objects, so testing a PR never touches production Battles.
   "previews": {
