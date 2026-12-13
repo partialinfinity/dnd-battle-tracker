@@ -34,6 +34,8 @@ export type Spells = Record<string, Spell>;
 
 export type Creature = {
   name: string;
+  /** The name Players see in place of the name, if any. */
+  alias?: string | null;
   initiative?: number | null;
   initiativeRoll?: DiceRoll | null;
   initiativeTieBreaker?: number | null;

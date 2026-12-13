@@ -416,11 +416,12 @@ describe('Remove tool', () => {
 });
 
 describe('More', () => {
-  it('holds Lock, Shown to Players, HP shown to Players and Remove', async () => {
+  it('holds the Alias, Lock, Shown to Players, HP shown to Players and Remove', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     await dmApp.creatureToolbar.selectTool('goblin', 'More');
     await dmApp.menuTool.assertMoreItems('goblin', [
+      'Set alias',
       'Lock goblin',
       'goblin shown to Players',
       'goblin HP shown to Players',

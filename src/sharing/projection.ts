@@ -4,7 +4,8 @@
 import type { BattleId } from './battleId';
 import type { SharedBattle, SharedCreature } from './protocol';
 
-type Creature = Omit<SharedCreature, 'shared'> & { shared?: boolean };
+// An Alias is what Players see in place of the name: the name stays here.
+type Creature = Omit<SharedCreature, 'shared'> & { shared?: boolean; alias?: string | null };
 
 export type Battle = {
   battleId?: BattleId;
@@ -40,6 +41,7 @@ function shareCreature(creature: Creature): SharedCreature {
   const {
     id,
     name,
+    alias,
     initiative,
     initiativeTieBreaker,
     alive,
@@ -52,7 +54,7 @@ function shareCreature(creature: Creature): SharedCreature {
   } = creature;
   const shared: SharedCreature = {
     id,
-    name,
+    name: alias || name,
     initiative,
     initiativeTieBreaker,
     alive,

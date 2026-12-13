@@ -19,6 +19,7 @@ import {
   addSpellTotalUses,
   addSpellUses,
   toggleSelect,
+  setAlias,
   shareCreature,
   unshareCreature,
   shareCreatureHitPoints,
@@ -60,6 +61,7 @@ export function createCreatureManagement(updateBattle: UpdateBattle) {
     addSpellTotalUses: updateBattle(addSpellTotalUses),
     addSpellUses: updateBattle(addSpellUses),
     toggleSelect: updateBattle(toggleSelect),
+    setAlias: updateBattle(setAlias),
   };
 }
 

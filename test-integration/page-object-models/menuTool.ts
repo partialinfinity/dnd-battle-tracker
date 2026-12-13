@@ -16,6 +16,27 @@ export default class MenuTool {
     expect(buttons).toEqual(items);
   }
 
+  async findAliasField(name: string) {
+    const toolMenu = await screen.findByRole('menu', { name: `${name} tool menu` });
+    return findByRole(toolMenu, 'textbox', { name: `Alias for ${name}, what Players see` });
+  }
+
+  /** Types an Alias in place of the one there and sets it with Enter. */
+  async setAlias(name: string, alias: string) {
+    const field = await this.findAliasField(name);
+    await this.user.clear(field);
+    await this.user.type(field, `${alias}{Enter}`);
+  }
+
+  async clearAlias(name: string) {
+    const toolMenu = await screen.findByRole('menu', { name: `${name} tool menu` });
+    return this.user.click(await findByRole(toolMenu, 'button', { name: 'Clear alias' }));
+  }
+
+  async assertAliasField(name: string, alias: string) {
+    expect(await this.findAliasField(name)).toHaveValue(alias);
+  }
+
   async lockCreature(name: string) {
     const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
 

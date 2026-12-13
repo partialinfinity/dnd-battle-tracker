@@ -11,6 +11,7 @@ import HitPoints from './HitPoints';
 import Quantity from './Quantity';
 import Submit from './Submit';
 import ArmorClass from './ArmorClass';
+import Alias from './Alias';
 
 type FormState = {
   name: string;
@@ -18,6 +19,7 @@ type FormState = {
   healthPoints: string | number;
   armorClass: string | number;
   quantity: string | number;
+  alias: string;
   rollEachInitiative: boolean;
   rollEachHp: boolean;
   dexterityModifier: number;
@@ -35,6 +37,7 @@ function CreateCreatureForm({
     healthPoints: '',
     armorClass: '',
     quantity: 1,
+    alias: '',
     rollEachInitiative: false,
     rollEachHp: false,
     dexterityModifier: 0,
@@ -99,10 +102,11 @@ function CreateCreatureForm({
   };
 
   const createCreature = () => {
-    const { name, armorClass, rollEachHp, rollEachInitiative, stats } = state;
+    const { name, alias, armorClass, rollEachHp, rollEachInitiative, stats } = state;
 
     const creature: NewCreature = {
       name,
+      alias,
       healthPoints: rollFieldForResult(hpInput, rollEachHp),
       armorClass,
       initiative: rollField(initiativeInput, rollEachInitiative),
@@ -155,8 +159,16 @@ function CreateCreatureForm({
     }));
   };
 
-  const { name, initiative, healthPoints, armorClass, quantity, rollEachInitiative, rollEachHp } =
-    state;
+  const {
+    name,
+    initiative,
+    healthPoints,
+    armorClass,
+    quantity,
+    alias,
+    rollEachInitiative,
+    rollEachHp,
+  } = state;
 
   const formOnSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,6 +219,7 @@ function CreateCreatureForm({
         error="Required. Number between 1 and 50 / dice notation"
         inputRef={quantityInput}
       />
+      <Alias alias={alias} handleChange={handleChange} />
       <Submit />
     </form>
   );

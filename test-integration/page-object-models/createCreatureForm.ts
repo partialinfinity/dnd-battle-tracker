@@ -84,6 +84,13 @@ export default class CreateCreatureForm {
     return this.user.type(acField, ac);
   }
 
+  async enterAlias(alias: string) {
+    const aliasField = await screen.findByRole('textbox', {
+      name: 'create creature form. Alias (optional), what Players see, numbered with Qty',
+    });
+    return this.user.type(aliasField, alias);
+  }
+
   async enterQuantity(quantity: string) {
     const quantityField = await screen.findByText('Quantity');
     await this.user.type(quantityField, '{backspace}');

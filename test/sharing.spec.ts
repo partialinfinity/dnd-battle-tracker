@@ -157,6 +157,28 @@ test('A hidden Creature never reaches the Player, even while it has the turn', a
   expect(player.frames.join('\n')).not.toContain('Ambusher');
 });
 
+test('A Player sees the Alias, never the name behind it', async ({ page, newContext }) => {
+  await openDungeonMaster(page);
+  await addCreature(page, 'Wellby', { initiative: 20 });
+  await page.fill('text=Creature Name', 'Ghost');
+  await page.fill('text=Alias (optional)', 'Glowing shape');
+  await page.locator('role=button[name="Add creature"]').click();
+  await expect(creature(page, 'Glowing shape')).toContainText('Ghost');
+
+  const player = await joinAsPlayer(newContext, await startSharing(page));
+  await expect(creature(player.page, 'Glowing shape')).toBeVisible();
+  await expect(player.page.getByText('Ghost')).toHaveCount(0);
+
+  await focusCard(page, 'Ghost');
+  await page.locator('role=toolbar[name="Ghost toolbar"] >> role=button[name="More"]').click();
+  const alias = page.getByRole('textbox', { name: 'Alias for Ghost, what Players see' });
+  await alias.fill('Cold mist');
+  await alias.press('Enter');
+  await expect(creature(player.page, 'Cold mist')).toBeVisible();
+  await expect(player.page.getByText('Ghost')).toHaveCount(0);
+  expect(player.frames.join('\n')).not.toContain('Ghost');
+});
+
 test('Hit points reach the Player only when shared', async ({ page, newContext }) => {
   await openDungeonMaster(page);
   await addCreature(page, 'Wellby', { initiative: 20, hp: 30 });

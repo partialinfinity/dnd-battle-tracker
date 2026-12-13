@@ -130,3 +130,22 @@ describe('Shared Battle projection', () => {
     expect(shared.round).toBe(0);
   });
 });
+
+describe('Alias', () => {
+  it('sends the Alias in place of the name, and never the real name', () => {
+    const shared = projectSharedBattle(
+      battle([creature(0, 'Ghost', { alias: 'Mysterious glowing shape' }), creature(1, 'Wellby')]),
+    );
+    expect(shared.creatures.map(({ name }) => name)).toEqual([
+      'Mysterious glowing shape',
+      'Wellby',
+    ]);
+    expect(JSON.stringify(shared)).not.toContain('Ghost');
+    expect(shared.creatures[0]).not.toHaveProperty('alias');
+  });
+
+  it('sends the name when the Alias is empty', () => {
+    const shared = projectSharedBattle(battle([creature(0, 'Ghost', { alias: null })]));
+    expect(shared.creatures[0].name).toBe('Ghost');
+  });
+});
