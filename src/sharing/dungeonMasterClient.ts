@@ -5,6 +5,7 @@
 
 import { PartySocket } from 'partysocket';
 import { deriveProof } from './battleId';
+import type { Secret } from './secret';
 import { deriveBattleKey, sealMessage } from './battleKey';
 import { inOrder } from './inOrder';
 import { projectSharedBattle } from './projection';
@@ -32,7 +33,7 @@ export type DungeonMasterOptions = {
   host: string;
   protocol: 'ws' | 'wss';
   battleId: string;
-  secret: string;
+  secret: Secret;
   onStatus: (status: DungeonMasterStatus) => void;
 };
 
@@ -68,6 +69,8 @@ export function connectDungeonMaster({
   let latestJson = '';
   let pending: DungeonMasterMessage | null = null;
   let lastSentAt = -Infinity;
+  // A message is being sealed or waiting its turn: newer ones wait in pending.
+  let onItsWay = false;
   let sendTimer: ReturnType<typeof setTimeout> | undefined;
   let unreachableTimer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
@@ -94,24 +97,32 @@ export function connectDungeonMaster({
   const isOpen = () => socket.readyState === WebSocket.OPEN;
   const rateWait = () => lastSentAt + MIN_INTERVAL_MS - Date.now();
 
-  // The rate counts from now; the message goes once it is sealed, after any
-  // still being sealed. The size limit is the relay's, so it is the ciphertext's.
-  function sendNow(message: DungeonMasterMessage): Promise<void> {
-    lastSentAt = Date.now();
+  // Sealing starts now; the message goes once it is sealed, after any before
+  // it, and no sooner than the rate allows after the last one went. Sealing
+  // takes longer for some messages than others, so the rate counts from each
+  // send. The size limit is the relay's, so it is the ciphertext's.
+  async function sendNow(message: DungeonMasterMessage): Promise<void> {
+    onItsWay = true;
     const sealed = key.then((battleKey) => sealMessage(battleKey, JSON.stringify(message)));
-    return sending(async () => {
+    await sending(async () => {
       const bytes = await sealed;
       if (bytes.byteLength > LIMITS.maxMessageBytes) {
         onStatus('tooBig');
         return;
       }
-      if (isOpen()) socket.send(bytes);
+      const wait = rateWait();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      if (!isOpen()) return;
+      socket.send(bytes);
+      lastSentAt = Date.now();
     });
+    onItsWay = false;
+    if (!closed && !sendTimer) flush();
   }
 
   function flush() {
     sendTimer = undefined;
-    if (!pending || !isOpen()) return;
+    if (!pending || onItsWay || !isOpen()) return;
     const wait = rateWait();
     if (wait > 0) {
       sendTimer = setTimeout(flush, wait);
@@ -179,11 +190,7 @@ export function connectDungeonMaster({
     if (closed) return;
     pending = null;
     clearTimeout(sendTimer);
-    if (await whenOpen()) {
-      const wait = rateWait();
-      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-      if (isOpen()) await sendNow(message);
-    }
+    if (await whenOpen()) await sendNow(message);
     close();
   }
 

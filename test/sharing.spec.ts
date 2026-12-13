@@ -535,7 +535,7 @@ test(
 
     const player = await joinAsPlayer(newContext, link.replace(key, wrongKey));
     await expect(sessionPill(player.page)).toHaveText("Session: Can't read");
-    await expect(player.page.getByText("Can't read this Battle. Check your link.")).toBeVisible();
+    await expect(player.page.getByText("Can't read this Battle — check your link")).toBeVisible();
     await expect(player.page.getByText('No battle to show yet.')).toBeVisible();
     await expect(creature(player.page, 'Wellby')).toHaveCount(0);
   },

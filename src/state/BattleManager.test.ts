@@ -1,3 +1,4 @@
+import type { Secret } from '../sharing/secret';
 import type { Battle } from '../domain/types';
 import {
   newBattleState,
@@ -15,7 +16,7 @@ vi.mock('../../package.json', () => ({ default: { version: '1.0.0' } }));
 
 const sharedIdentity = {
   battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
-  battleSecret: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
+  battleSecret: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f' as Secret,
 };
 
 beforeEach(() => {
@@ -97,7 +98,7 @@ describe('sharing', () => {
 
   it('keeps the Battle ID and secret the Battle already has', () => {
     const state: Battle = { ...defaultState, ...sharedIdentity, sharing: 'notShared' };
-    const other = { battleId: 'Z'.repeat(52), battleSecret: 'ff'.repeat(32) };
+    const other = { battleId: 'Z'.repeat(52), battleSecret: 'ff'.repeat(32) as Secret };
     expect(startSharing(state, other)).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
   });
 

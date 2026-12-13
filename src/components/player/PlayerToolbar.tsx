@@ -8,11 +8,12 @@ import { sessionStatus, type PlayerViewStatus } from '../../display/playerSessio
  * The Player Session's toolbar: the Dungeon Master's, with their controls
  * taken out. ☰ · the title · Round · Time (not on a phone) · Copy link · the
  * status pill. Whose turn it is lives in the Now line under it. Copy link
- * copies the link this page was opened with, Battle Key and all, so Players
- * can pass it on; the key is never shown.
+ * copies the Shared Battle's link, Battle Key and all, written as the Dungeon
+ * Master's would be, so Players can pass it on; the key is never shown.
  */
 export default function PlayerToolbar({
   battleId,
+  link,
   status,
   round,
   secondsElapsed,
@@ -21,6 +22,7 @@ export default function PlayerToolbar({
   toggleRulesSearch,
 }: {
   battleId: string | null;
+  link: string | null;
   status: PlayerViewStatus;
   round: number;
   secondsElapsed: number;
@@ -57,7 +59,7 @@ export default function PlayerToolbar({
           <div className="battle-toolbar--stat-value">—</div>
         )}
       </section>
-      {battleId && <CopyLink url={window.location.href} className="player-toolbar--copy" />}
+      {link && <CopyLink url={link} className="player-toolbar--copy" />}
       <span className={`session-pill session-pill__${tone}`}>
         <span className="session-pill--dot" aria-hidden="true" />
         <span className="visually-hidden">Session: </span>

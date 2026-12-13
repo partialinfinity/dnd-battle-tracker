@@ -6,6 +6,13 @@
 // uses only WebCrypto.
 
 const SECRET_BYTES = 32;
+
+/**
+ * A Dungeon Master secret: 64 lowercase hex characters. Branded, so only
+ * generateSecret and isSecret make one, and a proof or any other string can't
+ * be passed where a secret is wanted.
+ */
+export type Secret = string & { readonly brand: 'Dungeon Master secret' };
 const HEX_256_PATTERN = /^[0-9a-f]{64}$/;
 
 const encoder = new TextEncoder();
@@ -29,18 +36,18 @@ export function isHex256(value: string): boolean {
 }
 
 /** A fresh 256-bit Dungeon Master secret, as 64 lowercase hex characters. */
-export function generateSecret(): string {
-  return toHex(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
+export function generateSecret(): Secret {
+  return toHex(crypto.getRandomValues(new Uint8Array(SECRET_BYTES))) as Secret;
 }
 
-/** Whether this looks like a Dungeon Master secret. */
-export function isSecret(value: string): boolean {
+/** Whether this looks like a Dungeon Master secret, such as one a saved battle file holds. */
+export function isSecret(value: string): value is Secret {
   return isHex256(value);
 }
 
 /** 256 bits of HKDF-SHA-256 (empty salt) from the secret, for one purpose named by `info`. */
 export async function deriveFromSecret(
-  secret: string,
+  secret: Secret,
   info: string,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const material = await crypto.subtle.importKey('raw', fromHex(secret), 'HKDF', false, [

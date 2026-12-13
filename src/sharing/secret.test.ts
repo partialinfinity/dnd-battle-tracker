@@ -1,6 +1,7 @@
 import { deriveFromSecret, fromHex, generateSecret, isSecret, toHex } from './secret';
+import type { Secret } from './secret';
 
-const knownSecret = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
+const knownSecret = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f' as Secret;
 
 describe('Dungeon Master secret', () => {
   it('is 256 random bits, written as 64 lowercase hex characters', () => {

@@ -1,3 +1,4 @@
+import type { Secret } from './secret';
 import {
   deriveBattleId,
   deriveProof,
@@ -11,7 +12,7 @@ import { generateSecret } from './secret';
 // Worked out with Node's own crypto: the proof is HKDF-SHA-256 of the secret
 // (empty salt, info "dnd-battle-tracker dungeon-master proof v1"), and the
 // Battle ID is the proof's full SHA-256 in Crockford base32.
-const knownSecret = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
+const knownSecret = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f' as Secret;
 const knownProof = '7dd97bcea17056c7de314e1fadfc351ae69abef49c0df199b18be7db591cba15';
 const knownBattleId = '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40';
 

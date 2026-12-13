@@ -8,28 +8,38 @@ import type { BattleId } from './battleId';
 import { isBattleKeyText } from './battleKey';
 import type { BattleKeyText } from './battleKey';
 
-/** What a page's address says about a Player Session, or null for the Dungeon Master app. */
+/**
+ * What a page's address says about a Player Session, or null for the Dungeon
+ * Master app. A link's problems are named as the Player Session shows them.
+ */
 export type ShareLinkReading =
   | { kind: 'join'; battleId: BattleId; battleKey: BattleKeyText }
-  /** From before ADR 0003, or with no Battle Key: the Dungeon Master must send a new one. */
+  /**
+   * From before ADR 0003, or with no Battle Key. A link that lost its key
+   * isn't old, but the fix is the same: ask the Dungeon Master for a new one.
+   */
   | { kind: 'outdated' }
   /** A Battle Key that is not one: nothing could be read with it. */
   | { kind: 'unreadable' }
-  | { kind: 'bad' };
+  | { kind: 'badlink' };
 
-/** The page's own address, with the Battle ID and the Battle Key in place of anything else. */
-export function buildShareLink(page: string, battleId: BattleId, battleKey: BattleKeyText): string {
+export type ShareLink = {
+  /** The whole link, Battle Key and all: what Copy link copies and the link opens. */
+  href: string;
+  /** What the Dungeon Master sees: the short Battle ID, and the key left out. */
+  shown: string;
+};
+
+/** A Shared Battle's link from this page's address, which nothing else in it survives into. */
+export function shareLink(page: string, battleId: BattleId, battleKey: BattleKeyText): ShareLink {
   const url = new URL(page);
   url.search = '';
   url.searchParams.set('battle', battleId);
   url.hash = `key=${battleKey}`;
-  return url.toString();
-}
-
-/** The link as the Dungeon Master sees it: the short Battle ID, and the key left out. */
-export function displayShareLink(page: string, battleId: BattleId): string {
-  const { host, pathname } = new URL(page);
-  return `${host}${pathname}?battle=${displayBattleId(battleId)}#•••`;
+  return {
+    href: url.toString(),
+    shown: `${url.host}${url.pathname}?battle=${displayBattleId(battleId)}#•••`,
+  };
 }
 
 /** What an address says: a Player Session to join, a problem with its link, or null. */
@@ -39,7 +49,7 @@ export function readShareLink(href: string): ShareLinkReading | null {
   if (battle === null) return null;
   if (isOutdatedBattleId(battle)) return { kind: 'outdated' };
   const battleId = parseBattleId(battle);
-  if (!battleId) return { kind: 'bad' };
+  if (!battleId) return { kind: 'badlink' };
   const battleKey = new URLSearchParams(url.hash.slice(1)).get('key');
   if (!battleKey) return { kind: 'outdated' };
   if (!isBattleKeyText(battleKey)) return { kind: 'unreadable' };

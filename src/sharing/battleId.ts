@@ -7,6 +7,7 @@
 // nothing that decrypts a Shared Battle.
 
 import { deriveFromSecret, fromHex, isHex256, toHex } from './secret';
+import type { Secret } from './secret';
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const DISPLAY_LENGTH = 12;
@@ -14,6 +15,12 @@ const PROOF_INFO = 'dnd-battle-tracker dungeon-master proof v1';
 // 256 bits in Crockford base32: 52 characters, the last padded with zeros.
 const BATTLE_ID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{52}$/;
 const OLD_BATTLE_ID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{12}$/;
+
+/**
+ * What the Dungeon Master shows the relay: 64 lowercase hex characters.
+ * Branded, so a secret can't be sent in its place.
+ */
+export type Proof = string & { readonly brand: 'proof' };
 
 /** A canonical Battle ID: 52 uppercase Crockford base32 characters. */
 export type BattleId = string;
@@ -35,8 +42,8 @@ function toCrockford(bytes: Uint8Array): string {
 }
 
 /** What the Dungeon Master shows the relay to publish: 64 hex characters. */
-export async function deriveProof(secret: string): Promise<string> {
-  return toHex(await deriveFromSecret(secret, PROOF_INFO));
+export async function deriveProof(secret: Secret): Promise<Proof> {
+  return toHex(await deriveFromSecret(secret, PROOF_INFO)) as Proof;
 }
 
 async function battleIdFromProof(proof: string): Promise<BattleId> {
@@ -44,7 +51,7 @@ async function battleIdFromProof(proof: string): Promise<BattleId> {
 }
 
 /** The full SHA-256 of the secret's proof, as 52 Crockford base32 characters. */
-export async function deriveBattleId(secret: string): Promise<BattleId> {
+export async function deriveBattleId(secret: Secret): Promise<BattleId> {
   return battleIdFromProof(await deriveProof(secret));
 }
 

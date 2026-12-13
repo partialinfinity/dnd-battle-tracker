@@ -1,9 +1,10 @@
 import { resetCreature } from './CreatureManager';
 import packageJson from '../../package.json';
 import type { Battle } from '../domain/types';
+import type { Secret } from '../sharing/secret';
 
 /** A Battle's Battle ID and its secret, which only the Dungeon Master holds. */
-export type BattleIdentity = { battleId: string; battleSecret: string };
+export type BattleIdentity = { battleId: string; battleSecret: Secret };
 
 // A Battle's sharing: 'notShared', 'sharing' or 'suspended'. Its Battle ID and
 // secret are absent until the first Start Sharing, and kept until Stop Sharing.

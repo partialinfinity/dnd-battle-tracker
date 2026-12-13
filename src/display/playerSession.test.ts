@@ -40,8 +40,8 @@ describe('Session status', () => {
 
   it('says a Battle its key cannot open cannot be read', () => {
     expect(sessionStatus('unreadable').notice).toMatchObject({
-      title: "Can't read this Battle",
-      body: 'Check your link.',
+      title: "Can't read this Battle — check your link",
+      body: null,
     });
   });
 

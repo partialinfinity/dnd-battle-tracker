@@ -1,4 +1,4 @@
-import { buildShareLink, displayShareLink, readShareLink } from './shareLink';
+import { readShareLink, shareLink } from './shareLink';
 
 const BATTLE_ID = '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40';
 const KEY = 'F4XodqcqClIBOd3s07y0XVI6b85mLWcdb5iFPF9oN6g';
@@ -7,11 +7,11 @@ const LINK = `https://tracker.example/app/?battle=${BATTLE_ID}#key=${KEY}`;
 
 describe('A share link', () => {
   it('carries the Battle ID in the query and the Battle Key in the fragment', () => {
-    expect(buildShareLink(PAGE, BATTLE_ID, KEY)).toBe(LINK);
+    expect(shareLink(PAGE, BATTLE_ID, KEY).href).toBe(LINK);
   });
 
   it('is shown with the short Battle ID, and the key hidden', () => {
-    expect(displayShareLink(PAGE, BATTLE_ID)).toBe(
+    expect(shareLink(PAGE, BATTLE_ID, KEY).shown).toBe(
       'tracker.example/app/?battle=6J1N-FPRM-G2BH#•••',
     );
   });
@@ -44,6 +44,6 @@ describe('A share link', () => {
   });
 
   it('is a bad link when its Battle ID is nonsense', () => {
-    expect(readShareLink('https://tracker.example/?battle=nonsense')).toEqual({ kind: 'bad' });
+    expect(readShareLink('https://tracker.example/?battle=nonsense')).toEqual({ kind: 'badlink' });
   });
 });

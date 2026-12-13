@@ -1,9 +1,10 @@
+import type { Secret } from './secret';
 import { generateSecret } from './secret';
 import { deriveBattleKeyText, importBattleKey, openMessage, sealMessage } from './battleKey';
 
 // Worked out with Node's own crypto: HKDF-SHA-256 of the secret, empty salt,
 // info "dnd-battle-tracker shared-battle key v1", as base64url.
-const knownSecret = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
+const knownSecret = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f' as Secret;
 const knownKeyText = 'F4XodqcqClIBOd3s07y0XVI6b85mLWcdb5iFPF9oN6g';
 
 async function freshKey() {

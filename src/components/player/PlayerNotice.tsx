@@ -35,7 +35,13 @@ export default function PlayerNotice({
           >
             {icons[status]}
             <p className="player-notice--text">
-              <b>{notice.title}.</b> {notice.body}
+              {notice.body ? (
+                <>
+                  <b>{notice.title}.</b> {notice.body}
+                </>
+              ) : (
+                <b>{notice.title}</b>
+              )}
             </p>
             {notice.retry && onRetry && (
               <button type="button" className="sharing-notice--action" onClick={onRetry}>

@@ -19,7 +19,7 @@ import Sheet from '../../widgets/Sheet';
 import ExternalLink from '../ExternalLink';
 import CopyLink from './CopyLink';
 import { displayBattleId } from '../../../sharing/battleId';
-import { buildShareLink, displayShareLink } from '../../../sharing/shareLink';
+import { shareLink } from '../../../sharing/shareLink';
 import type { BattleKeyText } from '../../../sharing/battleKey';
 import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharing/sharingStatus';
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
@@ -102,8 +102,7 @@ export default function ShareControl({
   const name = offline ? OFFLINE_NAME : status.name;
   const off = offline || sharing === 'notShared';
   const shared = !offline && sharing !== 'notShared' && !!battleId;
-  const link =
-    shared && battleKey ? buildShareLink(window.location.href, battleId, battleKey) : null;
+  const link = shared && battleKey ? shareLink(window.location.href, battleId, battleKey) : null;
 
   // The state is announced politely as it changes, the first render aside.
   const lastName = useRef(name);
@@ -232,11 +231,11 @@ export default function ShareControl({
                 {/* The link opens and copies whole, but its Battle Key is never shown. */}
                 {link && (
                   <div className="share-link">
-                    <ExternalLink url={link} className="share-link--url">
-                      {displayShareLink(window.location.href, battleId)}
+                    <ExternalLink url={link.href} className="share-link--url">
+                      {link.shown}
                     </ExternalLink>
                     <CopyLink
-                      url={link}
+                      url={link.href}
                       onCopied={() => setAnnouncement('Link copied')}
                       focusTarget
                     />

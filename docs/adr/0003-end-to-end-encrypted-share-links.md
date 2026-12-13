@@ -49,5 +49,5 @@ A missing post-quantum key exchange or signature scheme here is deliberate, not 
 
 - Old share links stop working. A Battle saved with an old 128-bit secret loads not shared, and gets a new 256-bit secret, and so a new link, the next time it is shared.
 - A share link is a bearer link: anyone holding it can read the Shared Battle, and Players can pass it on without the Dungeon Master.
-- A Player whose key can't open a message drops it and sees "Can't read this Battle. Check your link."
+- A Player whose key can't open a message drops it and sees "Can't read this Battle — check your link"
 - The Battle Key is in the Dungeon Master's share popover only behind Copy link and the link's address. The popover shows `…?battle=XXXX-XXXX-XXXX#•••`.

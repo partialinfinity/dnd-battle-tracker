@@ -4,7 +4,9 @@ import { SELF, env, listDurableObjectIds, runInDurableObject } from 'cloudflare:
 import { describe, expect, it } from 'vitest';
 import { deriveBattleId, deriveProof } from '../src/sharing/battleId';
 import { generateSecret } from '../src/sharing/secret';
+import type { Secret } from '../src/sharing/secret';
 import {
+  deriveBattleKey,
   deriveBattleKeyText,
   importBattleKey,
   openMessage,
@@ -84,8 +86,8 @@ async function battleIdsWoken() {
 }
 
 // A message as the Dungeon Master's device sends it: sealed with the Battle Key.
-async function sealed(secret: string, message: unknown) {
-  const key = (await importBattleKey(await deriveBattleKeyText(secret)))!;
+async function sealed(secret: Secret, message: unknown) {
+  const key = await deriveBattleKey(secret);
   return sealMessage(key, JSON.stringify(message));
 }
 

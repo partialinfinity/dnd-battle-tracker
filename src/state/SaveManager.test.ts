@@ -1,3 +1,4 @@
+import type { Secret } from '../sharing/secret';
 import type { Battle } from '../domain/types';
 import { save, load, autoLoad, isSaveLoadSupported } from './SaveManager';
 import FileSystem from '../util/fileSystem';
@@ -11,7 +12,7 @@ vi.mock('../util/date');
 
 const sharedIdentity = {
   battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
-  battleSecret: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
+  battleSecret: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f' as Secret,
 };
 
 // What the AppSync-era sharing saved in a Battle.

@@ -25,11 +25,14 @@ const noBattle: Omit<SharedBattle, 'battleId'> = {
 // Master's screen with every control taken out, and adds the Now line.
 function PlayerApp({
   battleId,
+  link = null,
   status,
   battle,
   onRetry,
 }: {
   battleId: string | null;
+  /** The Shared Battle's whole link, for Players to pass on. */
+  link?: string | null;
   status: PlayerViewStatus;
   battle: SharedBattle | null;
   onRetry: (() => void) | null;
@@ -66,6 +69,7 @@ function PlayerApp({
     <>
       <PlayerToolbar
         battleId={battleId}
+        link={link}
         status={status}
         round={round}
         secondsElapsed={secondsElapsed}

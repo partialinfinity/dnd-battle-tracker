@@ -4,6 +4,7 @@
 // A sealed message is a fresh 96-bit IV followed by the ciphertext and tag.
 
 import { deriveFromSecret } from './secret';
+import type { Secret } from './secret';
 
 /** The Battle Key as a share link carries it: 43 base64url characters, 256 bits. */
 export type BattleKeyText = string;
@@ -32,14 +33,16 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
 const importRaw = (bytes: Uint8Array<ArrayBuffer>) =>
   crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
 
+const battleKeyBits = (secret: Secret) => deriveFromSecret(secret, KEY_INFO);
+
 /** The Battle Key a share link carries, derived from the Dungeon Master secret. */
-export async function deriveBattleKeyText(secret: string): Promise<BattleKeyText> {
-  return toBase64Url(await deriveFromSecret(secret, KEY_INFO));
+export async function deriveBattleKeyText(secret: Secret): Promise<BattleKeyText> {
+  return toBase64Url(await battleKeyBits(secret));
 }
 
 /** The Dungeon Master's Battle Key, ready to seal messages. */
-export async function deriveBattleKey(secret: string): Promise<CryptoKey> {
-  return importRaw(await deriveFromSecret(secret, KEY_INFO));
+export async function deriveBattleKey(secret: Secret): Promise<CryptoKey> {
+  return importRaw(await battleKeyBits(secret));
 }
 
 /** A share link's Battle Key, ready to open messages, or null if it isn't one. */

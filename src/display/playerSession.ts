@@ -13,8 +13,8 @@ export type SessionStatusInfo = {
   /** The toolbar's status pill. */
   pill: string;
   tone: StatusTone;
-  /** The slim bar under the toolbar, for anything but Live. */
-  notice: { title: string; body: string; retry: boolean } | null;
+  /** The slim bar under the toolbar, for anything but Live. A notice that says it all in its title has no body. */
+  notice: { title: string; body: string | null; retry: boolean } | null;
   /** The battle is on screen: live, or the last view kept. */
   showsBattle: boolean;
   /** The last view is kept, greyed out. */
@@ -92,7 +92,7 @@ const STATUSES: Record<PlayerViewStatus, SessionStatusInfo> = {
   unreadable: {
     pill: "Can't read",
     tone: 'problem',
-    notice: { title: "Can't read this Battle", body: 'Check your link.', retry: false },
+    notice: { title: "Can't read this Battle — check your link", body: null, retry: false },
     showsBattle: false,
     stale: false,
   },

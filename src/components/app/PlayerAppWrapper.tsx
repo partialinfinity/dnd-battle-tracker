@@ -3,18 +3,11 @@ import PlayerApp from './PlayerApp';
 import { connectPlayer } from '../../sharing/playerClient';
 import type { PlayerSession, PlayerSessionState } from '../../sharing/playerClient';
 import { relayAddress } from '../../sharing/relayAddress';
+import { shareLink } from '../../sharing/shareLink';
 import type { ShareLinkReading } from '../../sharing/shareLink';
-import type { PlayerViewStatus } from '../../display/playerSession';
 
-// A link's problem, when it can't join a Player Session: it says so straight
-// away, with nothing to retry.
-const LINK_STATUS: Record<Exclude<ShareLinkReading['kind'], 'join'>, PlayerViewStatus> = {
-  bad: 'badlink',
-  outdated: 'outdated',
-  unreadable: 'unreadable',
-};
-
-// A Player Session of one Shared Battle.
+// A Player Session of one Shared Battle. A link that can't join one shows its
+// problem straight away, with nothing to retry.
 export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
   const [session, setSession] = useState<PlayerSessionState>({
     status: 'connecting',
@@ -35,7 +28,8 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
   return (
     <PlayerApp
       battleId={battleId}
-      status={link.kind === 'join' ? session.status : LINK_STATUS[link.kind]}
+      link={join && shareLink(window.location.href, join.battleId, join.battleKey).href}
+      status={link.kind === 'join' ? session.status : link.kind}
       battle={session.battle}
       onRetry={join ? () => connection.current?.retry() : null}
     />
