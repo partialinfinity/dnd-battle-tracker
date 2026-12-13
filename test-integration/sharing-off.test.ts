@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { getByRole, screen } from '@testing-library/react';
+import { OFFLINE_NAME } from '../src/components/page/sharing/ShareControl';
 import DmApp from './page-object-models/dmApp';
 import defaultState from '../test/fixtures/battle';
 
@@ -19,7 +20,13 @@ describe('While sharing is off', () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.assertMenuItemNotVisible(/sharing/i);
-    await dmApp.battleMenu.assertMenuItemsLength(5);
+    await dmApp.battleMenu.assertMenuItemsLength(4);
+  });
+
+  it('has no Share button in the hosted app', async () => {
+    const dmApp = new DmApp();
+    await dmApp.assertCreatureListEmpty();
+    expect(screen.queryByRole('button', { name: /^Shar/ })).toBeNull();
   });
 
   it('says nothing about sharing in the hosted app', async () => {
@@ -30,14 +37,15 @@ describe('While sharing is off', () => {
 
   it('points to the hosted app for sharing in the Offline Download', async () => {
     vi.stubGlobal('__OFFLINE__', true);
-    vi.spyOn(window, 'open').mockImplementation(() => null);
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Sharing is available at dnd-battle-tracker.example');
-    expect(window.open).toHaveBeenCalledWith(
+    await dmApp.battleMenu.assertMenuItemNotVisible(/sharing/i);
+    await dmApp.user.click(await screen.findByRole('button', { name: OFFLINE_NAME }));
+    const dialog = await screen.findByRole('dialog', { name: 'Share with Players' });
+    expect(dialog).toHaveTextContent("The Offline Download can't share a Battle");
+    expect(getByRole(dialog, 'link', { name: 'dnd-battle-tracker.example' })).toHaveAttribute(
+      'href',
       'https://dnd-battle-tracker.example',
-      '_blank',
-      'noopener,noreferrer',
     );
   });
 

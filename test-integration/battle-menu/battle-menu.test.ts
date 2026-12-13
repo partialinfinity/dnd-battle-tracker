@@ -26,6 +26,10 @@ describe('Battle Menu', () => {
     await dmApp.battleMenu.assertMenuItem('Reset battle');
     await dmApp.battleMenu.assertMenuItem('Save battle');
     await dmApp.battleMenu.assertMenuItem('Load battle');
+    await dmApp.battleMenu.assertMenuItem('System theme');
+    await dmApp.battleMenu.assertMenuItem('Light theme');
+    await dmApp.battleMenu.assertMenuItem('Dark theme');
+    await dmApp.battleMenu.assertMenuItemNotVisible(/sharing/i);
   });
 });
 
@@ -41,7 +45,7 @@ describe('Battle Menu navigation', () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.navigate(1, false);
     await dmApp.battleMenu.assertOpen();
-    await dmApp.battleMenu.assertMenuItemFocused('Reset battle');
+    await dmApp.battleMenu.assertMenuItemFocused('Dark theme');
   });
 
   it('allows the menu items to be navigated forwards with the keyboard', async () => {
@@ -55,8 +59,7 @@ describe('Battle Menu navigation', () => {
   it('wraps navigation when navigating forwards with the keyboard', async () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
-    await dmApp.battleMenu.selectMenuItem('Reset battle');
-    await dmApp.alert.clickNo();
+    await dmApp.battleMenu.navigateEnd();
     await dmApp.battleMenu.navigate(2);
     await dmApp.battleMenu.assertMenuItemFocused('Save battle');
   });
@@ -67,7 +70,7 @@ describe('Battle Menu navigation', () => {
     await dmApp.battleMenu.selectMenuItem('Reset battle');
     await dmApp.alert.clickNo();
     await dmApp.battleMenu.navigate(2, false);
-    await dmApp.battleMenu.assertMenuItemFocused('Load battle');
+    await dmApp.battleMenu.assertMenuItemFocused('Save battle');
   });
 
   it('wraps navigation when navigating backwards with the keyboard', async () => {
@@ -75,7 +78,7 @@ describe('Battle Menu navigation', () => {
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Search rules');
     await dmApp.battleMenu.navigate(2, false);
-    await dmApp.battleMenu.assertMenuItemFocused('Theme: System');
+    await dmApp.battleMenu.assertMenuItemFocused('Light theme');
   });
 
   it('navigates to the first menu item when the home key is pressed', async () => {
@@ -92,7 +95,7 @@ describe('Battle Menu navigation', () => {
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Load battle');
     await dmApp.battleMenu.navigateEnd();
-    await dmApp.battleMenu.assertMenuItemFocused('Reset battle');
+    await dmApp.battleMenu.assertMenuItemFocused('Dark theme');
   });
 
   it('closes the menu when it loses focus', async () => {

@@ -9,9 +9,9 @@ const darkBackground = 'rgb(22, 18, 15)';
 const background = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-async function chooseTheme(page: Page, from: string) {
+async function chooseTheme(page: Page, theme: 'System' | 'Light' | 'Dark') {
   await page.getByRole('button', { name: 'Battle Menu' }).click();
-  await page.getByRole('menuitem', { name: `Theme: ${from}` }).click();
+  await page.getByRole('menuitemradio', { name: `${theme} theme` }).click();
 }
 
 test('On System the theme follows the operating system', async ({ page }) => {
@@ -27,13 +27,13 @@ test('Light and Dark override the operating system, and stay after a reload', as
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('');
 
-  await chooseTheme(page, 'System');
+  await chooseTheme(page, 'Light');
   await expect.poll(() => background(page)).toBe(lightBackground);
 
   await page.reload();
   await expect.poll(() => background(page)).toBe(lightBackground);
 
-  await chooseTheme(page, 'Light');
+  await chooseTheme(page, 'Dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect.poll(() => background(page)).toBe(darkBackground);
 });

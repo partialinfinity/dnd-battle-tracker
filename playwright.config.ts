@@ -68,6 +68,16 @@ const config: PlaywrightTestConfig = {
       use: {
         ...devices['Desktop Chrome'],
       },
+      grepInvert: /@phone/,
+    },
+
+    // A Pixel-sized phone in Chromium, for the tests tagged @phone.
+    {
+      name: 'phone',
+      use: {
+        ...devices['Pixel 7'],
+      },
+      grep: /@phone/,
     },
 
     // {

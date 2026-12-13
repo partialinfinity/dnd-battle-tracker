@@ -1,11 +1,12 @@
 import { createContext } from 'react';
 
-/** What the battle menu may do to the whole Battle. */
+/** What the battle menu and the Share button may do to the whole Battle. */
 export type BattleManagement = {
-  startSharing: () => void;
+  /** Resolves to whether sharing started. */
+  startSharing: () => Promise<boolean>;
   suspendSharing: () => void;
-  resumeSharing: () => void;
-  stopSharing: () => void;
+  resumeSharing: () => Promise<void>;
+  stopSharing: () => Promise<void>;
   resetBattle: () => void;
   saveBattle: () => void;
   loadBattle: (file: Blob) => Promise<void>;

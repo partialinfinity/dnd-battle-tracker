@@ -186,4 +186,43 @@
     background: var(--accent-soft);
     color: var(--accent);
   }
+
+  /* A group's label, such as Theme, above its choices. */
+  .battle-menu--heading {
+    display: flex;
+    align-items: center;
+    column-gap: 20px;
+    padding: 10px 20px 4px 10px;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .battle-menu--item[role='menuitemradio'] {
+    padding-left: 30px;
+  }
+
+  .battle-menu--check {
+    margin-left: auto;
+    color: var(--accent);
+  }
+
+  /* Start battle and Next turn shorten to one word on a phone. */
+  .battle-toolbar--button-text__short {
+    display: none;
+  }
+
+  @media only screen and (max-width: 620px) {
+    .battle-toolbar--button-text {
+      display: none;
+    }
+
+    .battle-toolbar--button-text__short {
+      display: inline;
+    }
+
+    .battle-toolbar--button__primary {
+      padding: 0 var(--space-3);
+    }
+  }
 }

@@ -35,11 +35,37 @@ async function selectMenuItem(page: Page, item: string) {
   await page.locator(`role=menuitem[name="${item}"]`).click();
 }
 
+function shareButton(page: Page) {
+  return page.getByRole('banner').getByRole('button', { name: /^Shar/ });
+}
+
+function sharePopover(page: Page) {
+  return page.locator('#share-popover');
+}
+
+// Opens the Share popover, unless it is open already.
+async function openShare(page: Page) {
+  if ((await shareButton(page).getAttribute('aria-expanded')) !== 'true') {
+    await shareButton(page).click();
+  }
+  await expect(sharePopover(page)).toBeVisible();
+}
+
+async function shareAction(page: Page, action: string) {
+  await openShare(page);
+  await sharePopover(page).getByRole('button', { name: action, exact: true }).click();
+}
+
 async function stopSharing(page: Page) {
-  await selectMenuItem(page, 'Stop sharing');
+  await shareAction(page, 'Stop sharing');
   await page.locator('role=alertdialog >> role=button[name="Yes"]').click();
 }
 
+// The share link, as the open Share popover shows it.
+async function shownLink(page: Page) {
+  await openShare(page);
+  return sharePopover(page).getByRole('link');
+}
 async function creatureMenu(page: Page, name: string, button: string) {
   const toolbar = page.locator(`role=toolbar[name="${name} toolbar"]`);
   await toolbar.locator('role=button[name="Creature Menu"]').click();
@@ -59,13 +85,13 @@ function currentTurn(page: Page) {
 
 // Start Sharing and copy the share link, as a Dungeon Master would.
 async function startSharing(page: Page) {
-  await selectMenuItem(page, 'Start sharing');
-  await expect(page.locator('role=link', { hasText: /^Player Session / })).toBeVisible();
-  await page.locator('role=button[name="Copy link"]').click();
-  await expect(page.locator('role=button[name="Link copied"]')).toBeVisible();
+  await shareAction(page, 'Start sharing');
+  await expect(sharePopover(page)).toContainText('Sharing started. Send Players this link.');
+  await expect(shareButton(page)).toHaveAccessibleName('Sharing: Live');
+  await sharePopover(page).getByRole('button', { name: 'Copy link' }).click();
+  await expect(sharePopover(page).getByRole('button', { name: 'Link copied' })).toBeVisible();
   return page.evaluate(() => navigator.clipboard.readText());
 }
-
 async function joinAsPlayer(newContext: NewContext, link: string) {
   const context = await newContext();
   const page = await context.newPage();
@@ -145,7 +171,7 @@ test('Resume sends the finished scene in one step', async ({ page, newContext })
   const player = await joinAsPlayer(newContext, await startSharing(page));
   await expect(creature(player.page, 'Wellby')).toBeVisible();
 
-  await selectMenuItem(page, 'Suspend sharing');
+  await shareAction(page, 'Suspend');
   await expect(player.page.locator(`text=${WAITING}`)).toBeVisible();
   await addCreature(page, 'Ogre', { initiative: 12 });
   await addCreature(page, 'Troll', { initiative: 11 });
@@ -153,7 +179,7 @@ test('Resume sends the finished scene in one step', async ({ page, newContext })
   await expect(creature(player.page, 'Ogre')).toHaveCount(0);
 
   const framesBefore = player.frames.length;
-  await selectMenuItem(page, 'Resume sharing');
+  await shareAction(page, 'Resume');
   await expect(creature(player.page, 'Troll')).toBeVisible();
   await expect(creature(player.page, 'Ogre')).toBeVisible();
   await expect(player.page.locator(`text=${WAITING}`)).toHaveCount(0);
@@ -177,7 +203,9 @@ test('Stop Sharing tells a connected Player the battle is no longer shared', asy
 
   await stopSharing(page);
   await expect(player.page.locator(`text=${STOPPED}`)).toBeVisible();
-  await expect(page.locator('role=link', { hasText: /^Player Session / })).toHaveCount(0);
+  await openShare(page);
+  await expect(sharePopover(page).getByRole('button', { name: 'Start sharing' })).toBeVisible();
+  await expect(shareButton(page)).toHaveAccessibleName('Share: Sharing Off');
 
   // Sharing again gives a new link.
   expect(await startSharing(page)).not.toBe(link);
@@ -194,10 +222,8 @@ test('The Player reconnects on the same Battle ID when the Dungeon Master reload
   await expect(creature(player.page, 'Wellby')).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('role=link', { hasText: /^Player Session / })).toHaveAttribute(
-    'href',
-    link,
-  );
+  await expect(shareButton(page)).toHaveAccessibleName('Sharing: Live');
+  await expect(await shownLink(page)).toHaveAttribute('href', link);
   await addCreature(page, 'Goblin', { initiative: 10 });
   await expect(creature(player.page, 'Goblin')).toBeVisible();
 });
@@ -215,9 +241,10 @@ test('The newest Dungeon Master tab takes over, and the older one stays Suspende
   const newerTab = await context.newPage();
   await openDungeonMaster(newerTab);
   await expect(page.locator(`text=${MOVED}`)).toBeVisible();
-  await page.locator('role=button[name="Battle Menu"]').click();
-  await expect(page.locator('role=menuitem[name="Resume sharing"]')).toBeVisible();
-  await page.locator('role=button[name="Battle Menu"]').click();
+  await expect(shareButton(page)).toHaveAccessibleName('Sharing Problem: In another tab');
+  // With the popover closed, the notice bar offers to resume here.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Resume here', exact: true })).toBeVisible();
 
   await addCreature(newerTab, 'Goblin', { initiative: 10 });
   await expect(creature(player.page, 'Goblin')).toBeVisible();
@@ -277,10 +304,62 @@ test('The Dungeon Master sees an error if the sharing code cannot be downloaded'
 }) => {
   await context.route(/dungeonMasterClient/, (route) => route.abort());
   await openDungeonMaster(page);
-  await selectMenuItem(page, 'Start sharing');
+  await shareAction(page, 'Start sharing');
   await expect(page.locator(`text=${CHUNK_ERROR}`)).toBeVisible();
-  await page.locator('role=button[name="Battle Menu"]').click();
-  await expect(page.locator('role=menuitem[name="Start sharing"]')).toBeVisible();
+  await expect(shareButton(page)).toHaveAccessibleName('Share: Sharing Off');
+  await openShare(page);
+  await expect(sharePopover(page).getByRole('button', { name: 'Start sharing' })).toBeVisible();
+});
+
+test('The Share popover opens by itself when sharing starts, and closes on the next turn', async ({
+  page,
+}) => {
+  await openDungeonMaster(page);
+  await addCreature(page, 'Wellby', { initiative: 20 });
+  await addCreature(page, 'Goblin', { initiative: 10 });
+  await page.locator('role=button[name="Start battle"]').click();
+  await startSharing(page);
+  await expect(shareButton(page)).toHaveAttribute('aria-expanded', 'true');
+
+  await page.locator('role=button[name="Next turn"]').click();
+  await expect(sharePopover(page)).toHaveCount(0);
+  await expect(shareButton(page)).toHaveAttribute('aria-expanded', 'false');
+
+  // It stays shut through the round.
+  await page.locator('role=button[name="Next turn"]').click();
+  await page.locator('role=button[name="Next turn"]').click();
+  await expect(sharePopover(page)).toHaveCount(0);
+  await expect(shareButton(page)).toHaveAccessibleName('Sharing: Live');
+});
+
+test('The Share popover closes on Escape and on a click outside', async ({ page }) => {
+  await openDungeonMaster(page);
+  await openShare(page);
+  await page.keyboard.press('Escape');
+  await expect(sharePopover(page)).toHaveCount(0);
+  await expect(shareButton(page)).toBeFocused();
+
+  await openShare(page);
+  await page
+    .getByRole('heading', { name: 'D&D Battle Tracker' })
+    .click({ position: { x: 5, y: 5 } });
+  await expect(sharePopover(page)).toHaveCount(0);
+});
+
+test('A notice opens the Share popover from its text', async ({ page, context }) => {
+  await openDungeonMaster(page);
+  await addCreature(page, 'Wellby', { initiative: 20 });
+  await startSharing(page);
+  await page.keyboard.press('Escape');
+
+  const newerTab = await context.newPage();
+  await openDungeonMaster(newerTab);
+  const notice = page.getByRole('status').filter({ hasText: MOVED });
+  await expect(notice).toBeVisible();
+  await notice.getByRole('button', { name: MOVED }).click();
+  await expect(sharePopover(page)).toContainText(MOVED);
+  // While the popover is open, the bar makes way.
+  await expect(notice).toHaveCount(0);
 });
 
 test('A Battle saved while sharing loads Suspended', async ({ page, newContext }) => {
@@ -298,13 +377,10 @@ test('A Battle saved while sharing loads Suspended', async ({ page, newContext }
 
   await page.locator('[data-testid="load-battle"]').setInputFiles(savedFile);
   await expect(creature(page, 'Goblin')).toHaveCount(0);
-  await expect(page.locator('text=Sharing is Suspended')).toBeVisible();
-  await expect(page.locator('role=link', { hasText: /^Player Session / })).toHaveAttribute(
-    'href',
-    link,
-  );
-  await page.locator('role=button[name="Battle Menu"]').click();
-  await expect(page.locator('role=menuitem[name="Resume sharing"]')).toBeVisible();
+  await expect(shareButton(page)).toHaveAccessibleName('Sharing: Suspended');
+  await expect(await shownLink(page)).toHaveAttribute('href', link);
+  await expect(sharePopover(page)).toContainText('Sharing is Suspended');
+  await expect(sharePopover(page).getByRole('button', { name: 'Resume' })).toBeVisible();
   // Loading published nothing: the Player still sees the Battle before the load.
   await expect(player.page.locator(`text=${WAITING}`)).toBeVisible();
   await expect(creature(player.page, 'Goblin')).toBeVisible();

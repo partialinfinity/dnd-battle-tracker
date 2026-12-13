@@ -48,9 +48,6 @@ export function saveThemeSetting(setting: ThemeSetting) {
   listeners.forEach((listener) => listener());
 }
 
-export const nextThemeSetting = (setting: ThemeSetting): ThemeSetting =>
-  settings[(settings.indexOf(setting) + 1) % settings.length];
-
 export const themeSettingLabel = (setting: ThemeSetting) =>
   ({ system: 'System', light: 'Light', dark: 'Dark' })[setting];
 
@@ -70,13 +67,13 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The saved setting, applied to the page, and a function that moves to the next one. */
-export function useThemeSetting(): [ThemeSetting, () => void] {
+/** The saved setting, applied to the page, and a function that saves another. */
+export function useThemeSetting(): [ThemeSetting, (setting: ThemeSetting) => void] {
   const setting = useSyncExternalStore(subscribe, getThemeSetting, () => 'system' as const);
 
   useLayoutEffect(() => {
     applyThemeSetting(setting);
   }, [setting]);
 
-  return [setting, () => saveThemeSetting(nextThemeSetting(setting))];
+  return [setting, saveThemeSetting];
 }
