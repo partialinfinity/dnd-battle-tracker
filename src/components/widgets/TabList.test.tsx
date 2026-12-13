@@ -55,6 +55,75 @@ describe('TabList', () => {
     expect(tabTwo).toHaveAttribute('aria-selected', 'true');
   });
 
+  describe('keyboard', () => {
+    const threeTabs = [...tabs, { label: 'three', id: 'three' }];
+    const threePanels = [...panels, 'panel three'];
+    const renderThree = () => {
+      const user = userEvent.setup();
+      render(<TabList tabs={threeTabs} panels={threePanels} />);
+      const [one, two, three] = ['one', 'two', 'three'].map((name) =>
+        screen.getByRole('tab', { name }),
+      );
+      return { user, one, two, three };
+    };
+
+    it('leaves only the selected tab in the tab order', async () => {
+      const { user, one, two, three } = renderThree();
+      expect(one).toHaveAttribute('tabindex', '0');
+      expect(two).toHaveAttribute('tabindex', '-1');
+      expect(three).toHaveAttribute('tabindex', '-1');
+      await user.click(two);
+      expect(one).toHaveAttribute('tabindex', '-1');
+      expect(two).toHaveAttribute('tabindex', '0');
+    });
+
+    it('tabs into the tab list on the selected tab', async () => {
+      const { user, two } = renderThree();
+      await user.click(two);
+      two.blur();
+      await user.tab();
+      expect(two).toHaveFocus();
+    });
+
+    it('moves to and selects the next tab with the right arrow', async () => {
+      const { user, one, two } = renderThree();
+      one.focus();
+      await user.keyboard('{ArrowRight}');
+      expect(two).toHaveFocus();
+      expect(two).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('tabpanel', { name: 'two' })).toHaveTextContent('panel two');
+    });
+
+    it('wraps from the last tab to the first with the right arrow', async () => {
+      const { user, one, three } = renderThree();
+      await user.click(three);
+      await user.keyboard('{ArrowRight}');
+      expect(one).toHaveFocus();
+      expect(one).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('moves to the previous tab with the left arrow, wrapping to the last', async () => {
+      const { user, one, two, three } = renderThree();
+      await user.click(two);
+      await user.keyboard('{ArrowLeft}');
+      expect(one).toHaveFocus();
+      await user.keyboard('{ArrowLeft}');
+      expect(three).toHaveFocus();
+      expect(three).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('jumps to the first tab with Home and the last with End', async () => {
+      const { user, one, two, three } = renderThree();
+      await user.click(two);
+      await user.keyboard('{End}');
+      expect(three).toHaveFocus();
+      expect(three).toHaveAttribute('aria-selected', 'true');
+      await user.keyboard('{Home}');
+      expect(one).toHaveFocus();
+      expect(one).toHaveAttribute('aria-selected', 'true');
+    });
+  });
+
   it('shows another panel when its tab is clicked', async () => {
     const user = userEvent.setup();
     render(<TabList tabs={tabs} panels={panels} />);

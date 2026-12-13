@@ -1,9 +1,10 @@
-/* eslint-disable jsx-a11y/no-noninteractive-tabindex */
-import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
-import isHotkey from 'is-hotkey';
+import { useEffect, useRef, type ReactNode } from 'react';
 import ConfirmIcon from '../icons/ConfirmIcon';
 import CrossIcon from '../icons/CrossIcon';
 
+// A native <dialog> opened with showModal(): the page behind it is inert and
+// keeps focus inside it. Escape answers No. Closing returns focus to the
+// control that was focused when it opened.
 export default function AlertDialog({
   show,
   message,
@@ -15,25 +16,33 @@ export default function AlertDialog({
   onNo: () => void;
   onYes: () => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const noRef = useRef<HTMLButtonElement>(null);
-  const yesRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
 
-  const focusTrapRight = () => {
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!show || !dialog) return undefined;
+
+    const opener = document.activeElement as HTMLElement | null;
+    if (!dialog.open) dialog.showModal();
     noRef.current?.focus();
+
+    return () => {
+      if (dialog.open) dialog.close();
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [show]);
+
+  // The browser's own close request (Escape, or a phone's back gesture) is
+  // answered as No, and the dialog stays open until its owner hides it.
+  const onCancel = (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    onNo();
   };
 
-  const focusTrapLeft = (e: React.FocusEvent) => {
-    if (e.relatedTarget?.id === 'alertdialog-no') yesRef.current?.focus();
-    else noRef.current?.focus();
-  };
-
-  // The dialog is rendered while its key listener is subscribed.
-  const onKeyUp = (e: KeyboardEvent) => {
-    const isTabOut = !dialogRef.current!.contains(e.target as Node) && isHotkey('shift+tab', e);
-    if (isTabOut) yesRef.current?.focus();
-    const isEscape = e.keyCode === 27;
-    if (isEscape) onNo();
+  // Handling Escape here also stops the browser sending a close request.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') onCancel(e);
   };
 
   const clickNo = (e: React.MouseEvent) => {
@@ -42,67 +51,41 @@ export default function AlertDialog({
     onNo();
   };
 
-  useEffect(() => {
-    if (show) noRef.current?.focus();
-  }, [noRef, show]);
-
-  const onWindowKeyUp = useEffectEvent((e: KeyboardEvent) => onKeyUp(e));
-
-  useEffect(() => {
-    if (show) {
-      const listener = (e: KeyboardEvent) => onWindowKeyUp(e);
-      window.addEventListener('keyup', listener);
-      return () => window.removeEventListener('keyup', listener);
-    }
-
-    return () => {};
-  }, [show]);
-
   if (!show) return null;
 
   return (
-    <>
-      <div className="alert-dialog--background" />
-      <div
-        role="alertdialog"
-        className="alert-dialog"
-        aria-modal="true"
-        aria-labelledby="dialog_label"
-        aria-describedby="dialog_desc"
-        id="alertdialog"
-        ref={dialogRef}
-      >
-        <h2 id="dialog_label" className="alert-dialog--header">
-          Confirmation
-        </h2>
-        <div id="dialog_desc">
-          <p>{message}</p>
-        </div>
-        <div className="alert-dialog--buttons">
-          <div tabIndex={0} onFocus={focusTrapLeft} />
-          <button
-            type="button"
-            onClick={clickNo}
-            className="alert-dialog--button"
-            id="alertdialog-no"
-            ref={noRef}
-          >
-            <CrossIcon rotate />
-            No
-          </button>
-          <button
-            type="button"
-            onClick={onYes}
-            className="alert-dialog--button"
-            id="alertdialog-yes"
-            ref={yesRef}
-          >
-            <ConfirmIcon />
-            Yes
-          </button>
-          <div tabIndex={0} onFocus={focusTrapRight} />
-        </div>
+    <dialog
+      role="alertdialog"
+      className="alert-dialog"
+      aria-labelledby="dialog_label"
+      aria-describedby="dialog_desc"
+      id="alertdialog"
+      ref={dialogRef}
+      onCancel={onCancel}
+      onKeyDown={onKeyDown}
+    >
+      <h2 id="dialog_label" className="alert-dialog--header">
+        Confirmation
+      </h2>
+      <div id="dialog_desc">
+        <p>{message}</p>
       </div>
-    </>
+      <div className="alert-dialog--buttons">
+        <button
+          type="button"
+          onClick={clickNo}
+          className="alert-dialog--button"
+          id="alertdialog-no"
+          ref={noRef}
+        >
+          <CrossIcon rotate />
+          No
+        </button>
+        <button type="button" onClick={onYes} className="alert-dialog--button" id="alertdialog-yes">
+          <ConfirmIcon />
+          Yes
+        </button>
+      </div>
+    </dialog>
   );
 }

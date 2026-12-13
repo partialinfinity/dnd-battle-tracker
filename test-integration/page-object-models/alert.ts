@@ -1,5 +1,5 @@
 import type { UserEvent } from '@testing-library/user-event';
-import { fireEvent, getByRole, screen } from '@testing-library/react';
+import { getByRole, screen } from '@testing-library/react';
 
 export default class Alert {
   user: UserEvent;
@@ -20,9 +20,8 @@ export default class Alert {
   }
 
   async close() {
-    const dialog = await screen.findByRole('alertdialog');
-    const no = getByRole(dialog, 'button', { name: 'No' });
-    return fireEvent.keyUp(no, { key: 'esc', keyCode: 27 });
+    await screen.findByRole('alertdialog');
+    return this.user.keyboard('{Escape}');
   }
 
   async assertMessage(message: string) {

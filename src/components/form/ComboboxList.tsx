@@ -220,17 +220,16 @@ export default function ComboboxList<Item extends ComboboxItem>({
           const htmlId = `combobox-dropdown-${id}-${itemId}`;
           const itemLabel = title || dropdownLabel;
           return (
-            <div className="combobox-dropdown-group" key={htmlId}>
-              <DropdownOption
-                className={itemClassName}
-                onClick={() => handleItemSubmit(item)}
-                selected={selected}
-                id={htmlId}
-                ariaLabel={itemLabel}
-                title={itemLabel}
-                text={text}
-              />
-            </div>
+            <DropdownOption
+              key={htmlId}
+              className={itemClassName}
+              onClick={() => handleItemSubmit(item)}
+              selected={selected}
+              id={htmlId}
+              ariaLabel={itemLabel}
+              title={itemLabel}
+              text={text}
+            />
           );
         })}
       </ul>

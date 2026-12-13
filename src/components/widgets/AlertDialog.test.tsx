@@ -1,7 +1,6 @@
-import { getByRole, render, screen, fireEvent } from '@testing-library/react';
+import { getByRole, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import isHotkey from 'is-hotkey';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import AlertDialogWithAllProps from './AlertDialog';
 
 // Each case passes only the props it is about.
@@ -9,7 +8,18 @@ const AlertDialog = AlertDialogWithAllProps as (
   props: Partial<ComponentProps<typeof AlertDialogWithAllProps>>,
 ) => ReactNode;
 
-vi.mock('is-hotkey');
+// An opener that shows the dialog until it is answered.
+function Opener() {
+  const [show, setShow] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setShow(true)}>
+        open
+      </button>
+      <AlertDialog show={show} onNo={() => setShow(false)} onYes={() => setShow(false)} />
+    </>
+  );
+}
 
 describe('AlertDialog', () => {
   it('is hidden by default', () => {
@@ -18,16 +28,24 @@ describe('AlertDialog', () => {
     expect(alertDialog).toBeNull();
   });
 
-  it('shows an alert dialog to the user', () => {
+  it('shows a native dialog modally', () => {
     render(<AlertDialog show />);
     const alertDialog = screen.getByRole('alertdialog');
-    expect(alertDialog).toBeVisible();
+    expect(alertDialog.tagName).toBe('DIALOG');
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+    expect(alertDialog).toHaveAttribute('open');
   });
 
   it('shows a message to the user', () => {
     render(<AlertDialog show message="message" />);
     const alertDialog = screen.getByRole('alertdialog');
     expect(alertDialog).toHaveTextContent('message');
+  });
+
+  it('is labelled and described', () => {
+    render(<AlertDialog show message="message" />);
+    const alertDialog = screen.getByRole('alertdialog', { name: 'Confirmation' });
+    expect(alertDialog).toHaveAccessibleDescription('message');
   });
 
   it('focuses the no button by default', () => {
@@ -37,71 +55,13 @@ describe('AlertDialog', () => {
     expect(no).toHaveFocus();
   });
 
-  it('traps focus when tabbing forward to no', async () => {
+  it('has no focus-trap sentinels: tabbing moves between its buttons', async () => {
     const user = userEvent.setup();
     render(<AlertDialog show />);
     const alertDialog = screen.getByRole('alertdialog');
-    await user.click(alertDialog);
     await user.tab();
-    const no = getByRole(alertDialog, 'button', { name: 'No' });
-    expect(no).toHaveFocus();
-  });
-
-  it('traps focus when tabbing backward to yes', async () => {
-    const user = userEvent.setup();
-    function Test() {
-      return (
-        <>
-          <AlertDialog show />
-          <button type="button">test</button>
-        </>
-      );
-    }
-    vi.mocked(isHotkey).mockReturnValue(true);
-    render(<Test />);
-    const alertDialog = screen.getByRole('alertdialog');
-    await user.click(alertDialog);
-    await user.tab({ shift: true });
-    const yes = getByRole(alertDialog, 'button', { name: 'Yes' });
-    expect(yes).toHaveFocus();
-  });
-
-  it('traps focus when tabbing forward from no to yes', async () => {
-    const user = userEvent.setup();
-    render(<AlertDialog show />);
-    await user.tab();
-    const alertDialog = screen.getByRole('alertdialog');
-    const yes = getByRole(alertDialog, 'button', { name: 'Yes' });
-    expect(yes).toHaveFocus();
-  });
-
-  it('traps focus when tabbing backward from no to yes', async () => {
-    const user = userEvent.setup();
-    render(<AlertDialog show />);
-    await user.tab({ shift: true });
-    const alertDialog = screen.getByRole('alertdialog');
-    const yes = getByRole(alertDialog, 'button', { name: 'Yes' });
-    expect(yes).toHaveFocus();
-  });
-
-  it('traps focus when tabbing forward from yes to no', async () => {
-    const user = userEvent.setup();
-    render(<AlertDialog show />);
-    await user.tab();
-    await user.tab();
-    const alertDialog = screen.getByRole('alertdialog');
-    const no = getByRole(alertDialog, 'button', { name: 'No' });
-    expect(no).toHaveFocus();
-  });
-
-  it('traps focus when tabbing backward from yes to no', async () => {
-    const user = userEvent.setup();
-    render(<AlertDialog show />);
-    await user.tab();
-    await user.tab({ shift: true });
-    const alertDialog = screen.getByRole('alertdialog');
-    const no = getByRole(alertDialog, 'button', { name: 'No' });
-    expect(no).toHaveFocus();
+    expect(getByRole(alertDialog, 'button', { name: 'Yes' })).toHaveFocus();
+    expect(alertDialog.querySelectorAll('[tabindex]')).toHaveLength(0);
   });
 
   it('calls onNo when the no button is clicked', async () => {
@@ -116,10 +76,19 @@ describe('AlertDialog', () => {
 
   it('calls onNo when escape is pressed', async () => {
     const onNo = vi.fn();
+    const user = userEvent.setup();
     render(<AlertDialog show onNo={onNo} />);
-    const alertDialog = screen.getByRole('alertdialog');
-    fireEvent.keyUp(alertDialog, { key: 'esc', keyCode: 27 });
-    expect(onNo).toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onNo).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onNo when the browser cancels the dialog', () => {
+    const onNo = vi.fn();
+    render(<AlertDialog show onNo={onNo} />);
+    const cancel = new Event('cancel', { cancelable: true });
+    screen.getByRole('alertdialog').dispatchEvent(cancel);
+    expect(onNo).toHaveBeenCalledTimes(1);
+    expect(cancel.defaultPrevented).toBe(true);
   });
 
   it('calls onYes when the yes button is clicked', async () => {
@@ -130,5 +99,27 @@ describe('AlertDialog', () => {
     const yes = getByRole(alertDialog, 'button', { name: 'Yes' });
     await user.click(yes);
     expect(onYes).toHaveBeenCalled();
+  });
+
+  it('closes the dialog and returns focus to the control that opened it', async () => {
+    const user = userEvent.setup();
+    render(<Opener />);
+    const opener = screen.getByRole('button', { name: 'open' });
+    await user.click(opener);
+    const alertDialog = screen.getByRole('alertdialog');
+    await user.click(getByRole(alertDialog, 'button', { name: 'Yes' }));
+    expect(HTMLDialogElement.prototype.close).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
+  it('returns focus to the opener when escape is pressed', async () => {
+    const user = userEvent.setup();
+    render(<Opener />);
+    const opener = screen.getByRole('button', { name: 'open' });
+    await user.click(opener);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(opener).toHaveFocus();
   });
 });

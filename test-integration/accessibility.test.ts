@@ -51,4 +51,16 @@ describe('Accessibility relationships', () => {
     expect(activeOption).toHaveRole('option');
     expect(activeOption).toHaveAttribute('aria-selected', 'true');
   });
+
+  it('makes every combobox option a direct child of its listbox', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.typeName('Goblin');
+    await dmApp.createCreatureForm.assertCreatureExists('Goblin');
+
+    const options = screen.getAllByRole('option', { hidden: true });
+    expect(options.length).toBeGreaterThan(0);
+    options.forEach((option) => {
+      expect(option.parentElement).toHaveRole('listbox');
+    });
+  });
 });
