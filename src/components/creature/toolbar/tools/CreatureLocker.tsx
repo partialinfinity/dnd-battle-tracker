@@ -1,4 +1,5 @@
-import LockedIcon from '../../../icons/LockedIcon';
+import { Lock, LockOpen } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import type { Creature } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
@@ -24,7 +25,7 @@ function CreatureLocker({
       type="button"
       aria-pressed={ariaPressed}
     >
-      <LockedIcon locked={locked} />
+      {locked ? <Lock {...iconProps} /> : <LockOpen {...iconProps} />}
       {text}
     </button>
   );

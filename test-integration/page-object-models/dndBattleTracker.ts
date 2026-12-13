@@ -8,6 +8,7 @@ import {
   findByRole,
   findAllByRole,
   queryAllByRole,
+  queryByRole,
   type RenderResult,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -43,7 +44,9 @@ export default class DndBattleTracker {
 
   async assertUnselectedCreatureList(expectedCreatureNames: string[]) {
     const main = await screen.findByRole('main');
-    const creatures = await findAllByRole(main, 'checkbox');
+    const checkboxes = await findAllByRole(main, 'checkbox');
+    // Unselected creatures are checkboxes holding the creature's name; the Select tool is not.
+    const creatures = checkboxes.filter((checkbox) => queryByRole(checkbox, 'heading'));
     const creatureNames = creatures.map((creature) => getByRole(creature, 'heading').textContent);
     return expect(creatureNames).toEqual(expectedCreatureNames);
   }

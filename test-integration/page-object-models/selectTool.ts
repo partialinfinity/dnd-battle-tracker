@@ -13,15 +13,15 @@ export default class SelectTool {
 
   async assertPressed(name: string) {
     const toolbar = await this.findToolbar(name);
-    const selectTool = await findByRole(toolbar, 'button', { name: 'Unselect' });
+    const selectTool = await findByRole(toolbar, 'checkbox', { name: 'Select' });
     expect(selectTool).toBeVisible();
-    expect(selectTool).toHaveAttribute('aria-pressed', 'true');
+    expect(selectTool).toBeChecked();
   }
 
   async assertNotPressed(name: string) {
     const toolbar = await this.findToolbar(name);
-    const selectTool = await findByRole(toolbar, 'button', { name: 'Select' });
+    const selectTool = await findByRole(toolbar, 'checkbox', { name: 'Select' });
     expect(selectTool).toBeVisible();
-    expect(selectTool).toHaveAttribute('aria-pressed', 'false');
+    expect(selectTool).not.toBeChecked();
   }
 }

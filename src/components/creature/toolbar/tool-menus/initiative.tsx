@@ -1,5 +1,6 @@
 import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
-import InitiativeIcon from '../../../icons/InitiativeIcon';
+import { Swords } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import InitiativeTool from '../tools/InitiativeTool';
 import TieBreakerTool from '../tools/TieBreakerTool';
 
@@ -66,7 +67,7 @@ export function InitiativeButton({
       aria-controls={toolMenuId}
       aria-expanded={toolMenuExpanded}
     >
-      <InitiativeIcon />
+      <Swords {...iconProps} />
       Initiative
     </button>
   );

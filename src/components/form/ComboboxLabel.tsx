@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function ComboboxLabel(
   expanded: boolean,
@@ -7,11 +8,7 @@ export default function ComboboxLabel(
   dropdownId: string,
   onClick: () => void,
 ) {
-  const style: CSSProperties = {
-    transform: expanded ? 'rotate(180deg) translate(0, -3px)' : undefined,
-    forcedColorAdjust: 'auto',
-    marginLeft: '5px',
-  };
+  const Chevron = expanded ? ChevronUp : ChevronDown;
 
   return (
     <>
@@ -21,19 +18,12 @@ export default function ComboboxLabel(
         type="button"
         tabIndex={-1}
         aria-label={ariaLabel}
+        title={ariaLabel}
         aria-expanded={expanded}
         aria-controls={dropdownId}
         onClick={onClick}
       >
-        <svg width="18" height="16" aria-hidden="true" focusable="false" style={style}>
-          <polygon
-            className="arrow"
-            strokeWidth="0"
-            fillOpacity="0.75"
-            fill="currentColor"
-            points="3,6 15,6 9,14"
-          />
-        </svg>
+        <Chevron size={16} strokeWidth={1.75} aria-hidden="true" style={{ marginLeft: '5px' }} />
       </button>
     </>
   );

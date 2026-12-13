@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import Input from '../form/Input';
 import ExternalLink from './ExternalLink';
-import RulesSearchIcon from '../icons/RulesSearchIcon';
+import { Search } from 'lucide-react';
+import { iconProps } from '../glyphs/iconProps';
 
 export default function RulesSearchBar({
   rulesSearchOpened,
@@ -50,7 +51,7 @@ export default function RulesSearchBar({
       anchorRef={anchorRef}
       onClick={onSearch}
     >
-      <RulesSearchIcon />
+      <Search {...iconProps} />
     </ExternalLink>
   );
 

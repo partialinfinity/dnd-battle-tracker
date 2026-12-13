@@ -1,5 +1,6 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
-import CrossIcon from '../../../icons/CrossIcon';
+import { Check } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
 export default function AcTool({
@@ -17,7 +18,7 @@ export default function AcTool({
       rightSubmit={(ac) => addArmorClassToCreature(id, ac as number)}
       rightControls={{
         rightTitle: 'Add/Edit AC',
-        RightSubmitIcon: <CrossIcon />,
+        RightSubmitIcon: <Check {...iconProps} />,
       }}
       inputId={`ac-${id}`}
     />

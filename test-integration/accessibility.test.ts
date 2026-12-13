@@ -2,6 +2,21 @@ import { fireEvent, screen } from '@testing-library/react';
 import DmApp from './page-object-models/dmApp';
 
 describe('Accessibility relationships', () => {
+  it('gives every icon-only button a tooltip and an accessible name', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+
+    const iconOnly = Array.from(document.querySelectorAll('button')).filter(
+      (button) => !button.textContent?.trim(),
+    );
+
+    expect(iconOnly.length).toBeGreaterThan(0);
+    const untitled = iconOnly.filter((button) => !button.title).map((button) => button.outerHTML);
+    expect(untitled).toEqual([]);
+    iconOnly.forEach((button) => expect(button).toHaveAccessibleName());
+  });
+
   it('does not reuse creature wrapper ids', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1');
@@ -21,10 +36,10 @@ describe('Accessibility relationships', () => {
     await dmApp.createCreatureForm.addCreature('goblin');
 
     const toolbar = await screen.findByRole('toolbar', { name: 'goblin toolbar' });
-    const selectButton = await screen.findByRole('button', { name: 'Select' });
+    const selectCheckbox = await screen.findByRole('checkbox', { name: 'Select' });
     const conditionsButton = await screen.findByRole('button', { name: 'Conditions' });
 
-    expect(selectButton.id).not.toBe(conditionsButton.id);
+    expect(selectCheckbox.id).not.toBe(conditionsButton.id);
 
     await dmApp.creatureToolbar.selectTool('goblin', 'Conditions');
 

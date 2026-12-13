@@ -1,5 +1,6 @@
 import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
-import AcIcon from '../../../icons/AcIcon';
+import { Shield } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import AcTool from '../tools/AcTool';
 
 export function AcToolMenu({ creature, creatureManagement }: ToolMenuProps) {
@@ -42,7 +43,7 @@ export function AcButton({
       aria-expanded={toolMenuExpanded}
       aria-disabled={ariaDisabled}
     >
-      <AcIcon />
+      <Shield {...iconProps} />
       AC
     </button>
   );

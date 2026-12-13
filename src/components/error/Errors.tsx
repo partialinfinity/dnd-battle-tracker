@@ -1,4 +1,5 @@
-import CrossIcon from '../icons/CrossIcon';
+import { X } from 'lucide-react';
+import { iconProps } from '../glyphs/iconProps';
 import type { BattleError } from '../../domain/types';
 
 export default function Errors({
@@ -28,7 +29,7 @@ export default function Errors({
         onClick={dismissErrors}
         type="button"
       >
-        <CrossIcon fill="black" rotate />
+        <X {...iconProps} />
       </button>
     </div>
   );

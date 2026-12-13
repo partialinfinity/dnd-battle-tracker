@@ -1,8 +1,7 @@
 import type { ToolButtonProps } from '../toolbar';
 import { useEffect } from 'react';
-import CheckedIcon from '../../../icons/CheckedIcon';
-import UncheckedIcon from '../../../icons/UncheckedIcon';
 
+// Selecting a creature: a plain checkbox, labelled Select.
 export default function SelectTool({
   creature,
   creatureManagement,
@@ -18,13 +17,21 @@ export default function SelectTool({
   const toolbarClass = 'creature-toolbar';
   const buttonClass = `${toolbarClass}-button`;
   const textButtonClass = `${buttonClass} ${buttonClass}__text`;
-  const iconButtonClass = `${buttonClass} ${buttonClass}__icon`;
   const mediumButtonClass = `${buttonClass}__medium`;
   const focusedButtonClass = focused ? `${buttonClass}__focused` : '';
+  const checkboxId = `${toolMenuId}-select`;
 
-  const onClickSelect = () => {
+  const onChange = () => {
     toggleSelect(id);
     onClick();
+  };
+
+  // Enter selects too, as it did when Select was a button.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      onChange();
+    }
   };
 
   useEffect(() => {
@@ -32,18 +39,23 @@ export default function SelectTool({
   }, [buttonRef, selected]);
 
   return (
-    <button
-      className={`${textButtonClass} ${iconButtonClass} ${mediumButtonClass} ${focusedButtonClass}`}
-      type="button"
-      ref={buttonRef}
-      onFocus={onFocus}
-      onClick={onClickSelect}
-      tabIndex={tabIndex}
-      id={`${toolMenuId}-select`}
-      aria-pressed={selected ? 'true' : 'false'}
+    <label
+      className={`button ${textButtonClass} ${mediumButtonClass} ${focusedButtonClass} creature-toolbar-select`}
+      htmlFor={checkboxId}
     >
-      {selected ? <CheckedIcon /> : <UncheckedIcon />}
-      <div className={`${buttonClass}--text`}>{selected ? 'Unselect' : 'Select'}</div>
-    </button>
+      <input
+        type="checkbox"
+        className="creature-toolbar-checkbox"
+        // The toolbar focuses each control through this ref.
+        ref={buttonRef as unknown as React.RefObject<HTMLInputElement | null>}
+        onFocus={onFocus}
+        onChange={onChange}
+        onKeyDown={onKeyDown}
+        tabIndex={tabIndex}
+        id={checkboxId}
+        checked={!!selected}
+      />
+      <span className={`${buttonClass}--text`}>Select</span>
+    </label>
   );
 }

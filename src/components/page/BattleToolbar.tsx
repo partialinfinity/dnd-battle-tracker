@@ -1,9 +1,8 @@
 import { useRef } from 'react';
 import Timer from './Timer';
-import StartBattleIcon from '../icons/StartBattleIcon';
-import PageNavigationIcon from '../icons/PageNavigationIcon';
+import { ArrowRight, Swords, X } from 'lucide-react';
+import { iconProps } from '../glyphs/iconProps';
 import BattleMenu from './battle-toolbar/BattleMenu';
-import CheckedIcon from '../icons/CheckedIcon';
 import type { SharingState } from '../../domain/types';
 
 type BattleToolbarProps = {
@@ -52,8 +51,8 @@ function BattleToolbar({
   const buttonClass = 'battle-toolbar--button';
   const creaturesAdded = creatureCount > 0;
   const buttonClasses = creaturesAdded ? buttonClass : `${buttonClass} button__disabled`;
-  const nextButtonLabel = round0 ? <StartBattleIcon /> : <PageNavigationIcon />;
   const nextButtonTitle = round0 ? 'Start battle' : 'Next turn';
+  const nextButtonIcon = round0 ? <Swords {...iconProps} /> : <ArrowRight {...iconProps} />;
   const currentTurnDefaultClasses = 'battle-toolbar--stat-value battle-toolbar--stat-value__button';
   const currentTurnClasses = round0
     ? `${currentTurnDefaultClasses} battle-toolbar--stat-value__button-disabled`
@@ -132,7 +131,8 @@ function BattleToolbar({
           aria-disabled={!creaturesAdded}
           type="button"
         >
-          {nextButtonLabel}
+          {nextButtonIcon}
+          <span className="battle-toolbar--button-text">{nextButtonTitle}</span>
         </button>
       )}
       {selectedCreatures && (
@@ -143,7 +143,7 @@ function BattleToolbar({
           onClick={unselectAll}
           type="button"
         >
-          <CheckedIcon />
+          <X {...iconProps} />
         </button>
       )}
     </header>

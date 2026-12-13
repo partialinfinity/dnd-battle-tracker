@@ -1,9 +1,15 @@
 import React, { type ReactNode, type RefObject } from 'react';
-import SaveLoadIcon from '../../icons/SaveLoadIcon';
-import ShareIcon from '../../icons/ShareIcon';
-import RulesSearchMenuIcon from '../../icons/RulesSearchMenuIcon';
-import RemoveIcon from '../../icons/RemoveIcon';
-import ThemeIcon from '../../icons/ThemeIcon';
+import {
+  BookOpenText,
+  CircleStop,
+  Download,
+  Pause,
+  Radio,
+  SunMoon,
+  Trash,
+  Upload,
+} from 'lucide-react';
+import { iconProps } from '../../glyphs/iconProps';
 import { themeSettingLabel, type ThemeSetting } from '../../../theme/themeSetting';
 import { isSaveLoadSupported } from '../../../state/SaveManager';
 import type { BattleManagement } from '../../app/BattleManagerContext';
@@ -20,7 +26,7 @@ export type MenuItem = {
 };
 
 const searchRules = (onClick: () => void, rulesSearchOpen: boolean): MenuItem => ({
-  icon: <RulesSearchMenuIcon opened={rulesSearchOpen} />,
+  icon: <BookOpenText {...iconProps} />,
   label: rulesSearchOpen ? 'Close search' : 'Search rules',
   ref: React.createRef(),
   onClick,
@@ -33,7 +39,7 @@ const sharingElsewhereItems = (): MenuItem[] => {
   const { host } = new URL(__HOSTED_URL__);
   return [
     {
-      icon: <ShareIcon enabled={false} />,
+      icon: <Radio {...iconProps} />,
       label: `Sharing is available at ${host}`,
       ref: React.createRef(),
       onClick: () => window.open(__HOSTED_URL__, '_blank', 'noopener,noreferrer'),
@@ -44,10 +50,10 @@ const sharingElsewhereItems = (): MenuItem[] => {
 const shareItem = (
   label: string,
   onClick: () => void,
-  enabled: boolean,
+  icon: ReactNode,
   extra: Pick<MenuItem, 'confirm' | 'message'> = {},
 ): MenuItem => ({
-  icon: <ShareIcon enabled={enabled} />,
+  icon,
   label,
   ref: React.createRef(),
   onClick,
@@ -55,7 +61,7 @@ const shareItem = (
 });
 
 const stopSharingItem = (battleManager: BattleManagement) =>
-  shareItem('Stop sharing', battleManager.stopSharing, false, {
+  shareItem('Stop sharing', battleManager.stopSharing, <CircleStop {...iconProps} />, {
     confirm: true,
     message: (
       <>
@@ -70,17 +76,17 @@ const stopSharingItem = (battleManager: BattleManagement) =>
 const sharingItems = (battleManager: BattleManagement, sharing: SharingState) => {
   if (sharing === 'sharing') {
     return [
-      shareItem('Suspend sharing', battleManager.suspendSharing, true),
+      shareItem('Suspend sharing', battleManager.suspendSharing, <Pause {...iconProps} />),
       stopSharingItem(battleManager),
     ];
   }
   if (sharing === 'suspended') {
     return [
-      shareItem('Resume sharing', battleManager.resumeSharing, true),
+      shareItem('Resume sharing', battleManager.resumeSharing, <Radio {...iconProps} />),
       stopSharingItem(battleManager),
     ];
   }
-  return [shareItem('Start sharing', battleManager.startSharing, false)];
+  return [shareItem('Start sharing', battleManager.startSharing, <Radio {...iconProps} />)];
 };
 
 export const dmItems = (
@@ -98,13 +104,13 @@ export const dmItems = (
   const saveLoadItems: MenuItem[] = isSaveLoadSupported()
     ? [
         {
-          icon: <SaveLoadIcon />,
+          icon: <Download {...iconProps} />,
           label: 'Save battle',
           ref: React.createRef(),
           onClick: battleManager.saveBattle,
         },
         {
-          icon: <SaveLoadIcon load />,
+          icon: <Upload {...iconProps} />,
           label: 'Load battle',
           ref: React.createRef(),
           onClick: selectFile,
@@ -114,7 +120,7 @@ export const dmItems = (
 
   // Cycles System, Light and Dark; its label shows the current setting.
   const themeItem: MenuItem = {
-    icon: <ThemeIcon />,
+    icon: <SunMoon {...iconProps} />,
     label: `Theme: ${themeSettingLabel(theme.setting)}`,
     ref: React.createRef(),
     onClick: theme.cycle,
@@ -123,7 +129,7 @@ export const dmItems = (
   const menuItems2: MenuItem[] = [
     themeItem,
     {
-      icon: <RemoveIcon />,
+      icon: <Trash {...iconProps} />,
       label: 'Reset battle',
       ref: React.createRef(),
       onClick: battleManager.resetBattle,

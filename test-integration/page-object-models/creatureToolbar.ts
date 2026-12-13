@@ -5,8 +5,15 @@ function findNoteTool(name: string) {
   return screen.findByRole('combobox', { name: `add note for ${name}` });
 }
 
-function getRoleForTool(_tool: string) {
-  return 'button';
+// Select is a checkbox, named Select whether or not it is checked.
+const isSelect = (tool: string) => tool === 'Select' || tool === 'Unselect';
+
+function getRoleForTool(tool: string) {
+  return isSelect(tool) ? 'checkbox' : 'button';
+}
+
+function getToolName(tool: string) {
+  return isSelect(tool) ? 'Select' : tool;
 }
 
 export default class CreatureToolbar {
@@ -165,7 +172,9 @@ export default class CreatureToolbar {
 
   async selectTool(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, 'button', { name: tool });
+    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
+      name: getToolName(tool),
+    });
     return this.user.click(toolbarButton);
   }
 
@@ -206,31 +215,41 @@ export default class CreatureToolbar {
 
   async assertToolVisible(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
+    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
+      name: getToolName(tool),
+    });
     return expect(toolbarButton).toBeVisible();
   }
 
   async assertToolNotFocused(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
+    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
+      name: getToolName(tool),
+    });
     return expect(toolbarButton).not.toHaveFocus();
   }
 
   async assertToolFocused(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
+    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
+      name: getToolName(tool),
+    });
     return expect(toolbarButton).toHaveFocus();
   }
 
   async assertToolTabable(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
+    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
+      name: getToolName(tool),
+    });
     return expect(toolbarButton).toHaveAttribute('tabindex', '0');
   }
 
   async assertToolNotTabable(name: string, tool: string) {
     const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), { name: tool });
+    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
+      name: getToolName(tool),
+    });
     return expect(toolbarButton).toHaveAttribute('tabindex', '-1');
   }
 

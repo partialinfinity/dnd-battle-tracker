@@ -1,5 +1,6 @@
 import { useState, useContext } from 'react';
-import CrossIcon from '../../../../icons/CrossIcon';
+import { Plus } from 'lucide-react';
+import { iconProps } from '../../../../glyphs/iconProps';
 import Input from '../../../../form/Input';
 import { maxSpellsPerDay } from '../../../../../domain/spellcasting';
 import ComboboxList from '../../../../form/ComboboxList';
@@ -118,7 +119,7 @@ export default function SpellList({
   const { spellList } = useContext(SrdContext)!;
   const spellRightControls = {
     rightTitle: 'Add spell',
-    RightSubmitIcon: <CrossIcon />,
+    RightSubmitIcon: <Plus {...iconProps} />,
   };
 
   const handleSubmit = () => addSpell(creatureId, name);

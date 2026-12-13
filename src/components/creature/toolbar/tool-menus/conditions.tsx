@@ -1,5 +1,6 @@
 import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
-import ConditionsIcon from '../../../icons/ConditionsIcon';
+import { Activity } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import ConditionsTool from '../tools/ConditionsTool';
 
 export function ConditionsToolMenu({ creature, creatureManagement, toolMenuId }: ToolMenuProps) {
@@ -49,7 +50,7 @@ export function ConditionsButton({
       aria-disabled={ariaDisabled}
       id={`${toolMenuId}-conditions`}
     >
-      <ConditionsIcon />
+      <Activity {...iconProps} />
       Conditions
     </button>
   );

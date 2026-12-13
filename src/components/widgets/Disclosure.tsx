@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 export default function Disclosure({
   id,
@@ -16,10 +17,7 @@ export default function Disclosure({
     setExpanded(!expanded);
   };
 
-  const iconStyle: CSSProperties = {
-    transform: expanded ? 'rotate(0deg) translate(0, -2px)' : 'rotate(-90deg) translate(0, -2px)',
-    forcedColorAdjust: 'auto',
-  };
+  const Chevron = expanded ? ChevronDown : ChevronRight;
 
   return (
     <>
@@ -31,15 +29,7 @@ export default function Disclosure({
           onClick={toggleExpanded}
           className="button__help"
         >
-          <svg width="18" height="16" aria-hidden="true" focusable="false" style={iconStyle}>
-            <polygon
-              className="arrow"
-              strokeWidth="0"
-              fillOpacity="0.75"
-              fill="currentColor"
-              points="3,6 15,6 9,14"
-            />
-          </svg>
+          <Chevron size={16} strokeWidth={1.75} aria-hidden="true" />
           {name}
         </button>
       </dt>

@@ -1,5 +1,6 @@
 import type { ToolButtonProps } from '../toolbar';
-import KillStabilizeIcon from '../../../icons/KillStabilizeIcon';
+import { HeartCrack, HeartPulse } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 
 export default function StatusTool({
   creature,
@@ -37,7 +38,7 @@ export default function StatusTool({
       tabIndex={tabIndex}
       aria-pressed={!alive}
     >
-      <KillStabilizeIcon alive={alive} />
+      {alive ? <HeartCrack {...iconProps} /> : <HeartPulse {...iconProps} />}
       {statusToolTitle}
     </button>
   );

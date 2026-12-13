@@ -161,28 +161,28 @@ export default class CreateCreatureForm {
     return fireEvent.keyDown(srdSearch, { key: 'enter', keyCode: 13 });
   }
 
+  // Roll each is a switch: per creature turns it on, as group turns it off.
+  async setRollEach(name: string, on: boolean) {
+    const rollEachSwitch = await screen.findByRole('switch', { name });
+    if ((rollEachSwitch.getAttribute('aria-checked') === 'true') !== on) {
+      await this.user.click(rollEachSwitch);
+    }
+  }
+
   async setRollInitiativePerCreature() {
-    const initiativeRollButton = await screen.findByRole('button', {
-      name: 'Roll initiative per creature',
-    });
-    return this.user.click(initiativeRollButton);
+    return this.setRollEach('Roll initiative for each', true);
   }
 
   async setRollHpPerCreature() {
-    const hpRollButton = await screen.findByRole('button', { name: 'Roll HP per creature' });
-    return this.user.click(hpRollButton);
+    return this.setRollEach('Roll HP for each', true);
   }
 
   async setRollInitiativeAsGroup() {
-    const initiativeRollButton = await screen.findByRole('button', {
-      name: 'Roll initiative as group',
-    });
-    return this.user.click(initiativeRollButton);
+    return this.setRollEach('Roll initiative for each', false);
   }
 
   async setRollHpAsGroup() {
-    const hpRollButton = await screen.findByRole('button', { name: 'Roll HP as group' });
-    return this.user.click(hpRollButton);
+    return this.setRollEach('Roll HP for each', false);
   }
 
   async addCreature(

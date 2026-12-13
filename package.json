@@ -5,6 +5,7 @@
   "dependencies": {
     "file-saver": "^2.0.5",
     "is-hotkey": "^0.2.0",
+    "lucide-react": "^1.91.0",
     "partyserver": "^0.5.10",
     "partysocket": "^1.3.0",
     "react": "^19.3.1",

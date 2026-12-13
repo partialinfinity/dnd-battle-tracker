@@ -5,7 +5,8 @@ import CreatureLocker from '../tools/CreatureLocker';
 import CreatureSharer from '../tools/CreatureSharer';
 import CreatureHitPointsSharer from '../tools/CreatureHitPointsSharer';
 import CreatureRemover from '../tools/CreatureRemover';
-import CreatureMenuIcon from '../../../icons/CreatureMenuIcon';
+import { Ellipsis } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 
 export function CreatureMenuToolMenu({ creature, creatureManagement, active }: ToolMenuProps) {
   const { statBlock, name, selected } = creature;
@@ -66,6 +67,7 @@ export function CreatureMenuButton({
   return (
     <button
       aria-label="Creature Menu"
+      title="Creature Menu"
       className={`${textButtonClass} ${iconButtonClass} ${mediumButtonClass} ${focusedButtonClass}`}
       type="button"
       ref={buttonRef}
@@ -76,8 +78,7 @@ export function CreatureMenuButton({
       aria-controls={toolMenuId}
       aria-expanded={toolMenuExpanded}
     >
-      <CreatureMenuIcon />
-      <div className={`${buttonClass}--text`}>Menu</div>
+      <Ellipsis {...iconProps} />
     </button>
   );
 }

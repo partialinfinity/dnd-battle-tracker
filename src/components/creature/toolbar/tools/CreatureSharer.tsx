@@ -1,4 +1,5 @@
-import ShareIcon from '../../../icons/ShareIcon';
+import { Eye, EyeOff } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import type { Creature } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
@@ -14,8 +15,8 @@ function CreatureSharer({
   const { shared, name, id } = creature;
   const disabled = active && shared;
 
-  const text = shared ? 'Unshare' : 'Share';
-  const buttonAriaLabel = shared ? `Unshare ${name}` : `Share ${name}`;
+  const text = shared ? 'Shown to Players' : 'Hidden from Players';
+  const buttonAriaLabel = `${name} ${shared ? 'shown to' : 'hidden from'} Players`;
   const ariaPressed = shared ? 'true' : 'false';
   const ariaDisabled = disabled ? 'true' : 'false';
   const onClick = () => {
@@ -36,7 +37,7 @@ function CreatureSharer({
       onClick={onClick}
       type="button"
     >
-      <ShareIcon enabled={shared} />
+      {shared ? <Eye {...iconProps} /> : <EyeOff {...iconProps} />}
       {text}
     </button>
   );

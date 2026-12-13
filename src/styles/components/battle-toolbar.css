@@ -105,6 +105,16 @@
     color: var(--accent-contrast);
   }
 
+  /* A primary action always shows its text beside the icon. */
+  .battle-toolbar--button__primary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-4);
+    font-weight: 600;
+  }
+
   .battle-toolbar--button__primary:hover {
     background-color: color-mix(in oklab, var(--accent) 85%, var(--text));
     color: var(--accent-contrast);

@@ -1,6 +1,6 @@
 import CreatureToolbarInput from './CreatureToolbarInput';
-import CrossIcon from '../../../icons/CrossIcon';
-import MinusIcon from '../../../icons/MinusIcon';
+import { Minus, Plus } from 'lucide-react';
+import { iconProps } from '../../../glyphs/iconProps';
 import { hotkeys } from '../../../../hotkeys/hotkeys';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
@@ -39,14 +39,14 @@ export default function HealthPointsTool({
         leftControls={{
           leftTitle: 'Damage',
           leftEnabled: enableDamage,
-          LeftSubmitIcon: <MinusIcon />,
+          LeftSubmitIcon: <Minus {...iconProps} />,
         }}
         rightSubmit={(health) => healCreature(id, health as number)}
         rightHotkey={hotkeys.healCreature}
         rightControls={{
           rightTitle: 'Heal',
           rightEnabled: enableHeal,
-          RightSubmitIcon: <CrossIcon />,
+          RightSubmitIcon: <Plus {...iconProps} />,
         }}
         inputId={`damage-${id}`}
       />
