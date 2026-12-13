@@ -1,0 +1,54 @@
+@layer components {
+  /* Alert Dialog */
+  .alert-dialog {
+    position: fixed;
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    max-width: none;
+    max-height: none;
+    color: inherit;
+    transform: translate(-50%, -50%);
+    width: 50%;
+    z-index: 4;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-2);
+    border-radius: var(--radius);
+    margin: 60px 0 10px 0;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  @media only screen and (max-width: 825px) {
+    .alert-dialog {
+      width: 100%;
+      border-left: none;
+      border-right: none;
+      border-radius: 0;
+    }
+  }
+
+  .alert-dialog--header {
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    color: var(--text);
+  }
+
+  .alert-dialog--buttons {
+    margin-top: 20px;
+    width: 100%;
+    display: flex;
+    justify-content: end;
+    column-gap: 10px;
+  }
+
+  .alert-dialog--button {
+    width: 88px;
+    font-size: var(--font-size-sm);
+  }
+
+  .alert-dialog::backdrop {
+    background-color: var(--scrim);
+  }
+}

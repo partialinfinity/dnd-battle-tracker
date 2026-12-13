@@ -126,7 +126,7 @@ function BattleToolbar({
       {!playerSession && !selectedCreatures && (
         <button
           title={nextButtonTitle}
-          className={buttonClasses}
+          className={`${buttonClasses} battle-toolbar--button__primary`}
           onClick={nextOnClick}
           ref={nextButton}
           aria-disabled={!creaturesAdded}

@@ -25,7 +25,11 @@ const config: PlaywrightTestConfig = {
      * For example in `await expect(locator).toHaveText();`
      */
     timeout: 10000,
+    // Screenshot states fail above 1% of pixels different.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' },
   },
+  // Reference images are made in CI on Linux only, so one image per state.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}{ext}',
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

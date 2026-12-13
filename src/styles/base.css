@@ -1,0 +1,218 @@
+@layer base {
+  :root {
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg);
+    color: var(--text);
+    font-size: var(--font-size-base);
+  }
+
+  .dnd-battle-tracker {
+    position: relative;
+    min-height: 100vh;
+  }
+
+  input {
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-size: var(--font-size-base);
+    color: var(--text);
+  }
+
+  /* Icons take the colour of their text until they are swapped (stage 4). */
+  .dnd-battle-tracker svg [fill]:not([fill='none']) {
+    fill: currentColor;
+  }
+
+  .dnd-battle-tracker svg [stroke]:not([stroke='none']) {
+    stroke: currentColor;
+  }
+
+  /* Buttons: one ghost style everywhere, tinted on hover, a ring on keyboard
+     focus, and a small press. */
+  button,
+  .button {
+    cursor: pointer;
+    border-radius: var(--radius-pill);
+    padding: 0px;
+    height: 44px;
+    min-height: 44px;
+    width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    font-family: var(--font-body);
+    color: var(--text);
+    border: 1px solid transparent;
+    box-shadow: none;
+    background-color: transparent;
+    transition:
+      background-color var(--duration-fast) var(--ease-enter),
+      color var(--duration-fast) var(--ease-enter),
+      transform var(--duration-fast) var(--ease-enter);
+  }
+
+  button:hover,
+  .button:hover {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  button:focus-visible,
+  .button:focus-visible {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  button:active:not([aria-disabled='true']),
+  .button:active:not([aria-disabled='true']) {
+    transform: scale(var(--press-scale));
+  }
+
+  button[aria-disabled='true'],
+  .button[aria-disabled='true'] {
+    opacity: 0.45;
+  }
+
+  button[aria-disabled='true']:hover,
+  .button[aria-disabled='true']:hover {
+    background-color: transparent;
+    color: var(--text);
+    cursor: not-allowed;
+  }
+
+  .button__help {
+    height: auto;
+    width: auto;
+    margin: 0;
+    margin-top: var(--space-4);
+    padding: var(--space-1) var(--space-2) var(--space-1) 2px;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .button__help svg {
+    color: var(--accent);
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration-color: color-mix(in oklab, var(--accent) 40%, transparent);
+  }
+
+  a:hover {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+
+  a:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+  }
+
+  h1 a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .main-footer-wrapper {
+    padding-top: 68px;
+    display: flex;
+    align-items: center;
+    flex-flow: column;
+  }
+
+  .main {
+    display: flex;
+    align-items: center;
+    flex-flow: column;
+    width: 100%;
+  }
+
+  .main__error {
+    padding-top: 0px;
+  }
+
+  .main-title {
+    margin-top: var(--space-5);
+    color: var(--text);
+    font-size: var(--font-size-title);
+    text-align: center;
+  }
+
+  /* A short accent rule under the page title. */
+  .main-title::after {
+    content: '';
+    display: block;
+    width: 72px;
+    height: 2px;
+    margin: 10px auto 0;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  .sub-title {
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  .main-title__short {
+    margin-bottom: 0px;
+  }
+
+  .form--input {
+    border: 1px solid var(--border-strong);
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .form--input:focus {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .form--label {
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .input__no-spinner::-webkit-inner-spin-button,
+  .input__no-spinner::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .input__no-spinner {
+    -moz-appearance: textfield;
+  }
+
+  label {
+    cursor: pointer;
+  }
+}

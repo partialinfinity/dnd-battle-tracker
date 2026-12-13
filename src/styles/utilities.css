@@ -1,0 +1,71 @@
+@layer utilities {
+  .hidden {
+    display: none;
+  }
+
+  .aria-announcements {
+    position: absolute;
+    left: -10000px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .avoid-break {
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .loading-spinner {
+    animation-name: spin;
+    animation-duration: 360ms;
+    animation-iteration-count: infinite;
+    animation-timing-function: linear;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /*
+   * Reduced motion: no translate, scale, height change or smooth scroll.
+   * Things that appear or leave fade over 120ms, and loops stop. Colour and
+   * opacity crossfades stay.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-property: color, background-color, border-color, outline-color, opacity !important;
+    }
+
+    .loading-spinner {
+      animation: none;
+    }
+
+    /* Anything that enters with an animation fades in instead. */
+    .rules-search-bar__entrance-animation,
+    .creature-toolbar--entrance {
+      animation: motion-fade var(--duration-fast) linear both;
+    }
+
+    button:active:not([aria-disabled='true']),
+    .button:active:not([aria-disabled='true']) {
+      transform: none;
+    }
+  }
+
+  @keyframes motion-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

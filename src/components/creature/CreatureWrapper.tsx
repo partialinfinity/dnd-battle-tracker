@@ -198,7 +198,7 @@ class CreatureWrapper extends Component<Props, State> {
           aria-label={creatureAriaLabel}
           data-creature-id={id}
           style={{
-            backgroundImage: `linear-gradient(to right, #EBE1AD ${leftPercentage}%, lightgrey ${rightPercentage}%)`,
+            backgroundImage: `linear-gradient(to right, var(--hp-fill) ${leftPercentage}%, var(--hp-empty) ${rightPercentage}%)`,
           }}
         >
           <div className={getColumnClasses(showExpanded, multiColumn)}>

@@ -45,7 +45,7 @@ export default function Info() {
           Report a bug or suggest a feature
         </ExternalLink>
       </p>
-      {getVersionInfo()}
+      <p className="info--version">{getVersionInfo()}</p>
     </>
   );
 }

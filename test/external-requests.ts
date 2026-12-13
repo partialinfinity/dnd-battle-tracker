@@ -8,10 +8,6 @@ import {
 // The only external requests the app may make in tests, each answered with a stub.
 const emptyList = { contentType: 'application/json', body: '{"count":0,"results":[]}' };
 const stubs: { url: string | RegExp; response: { contentType?: string; body: string } }[] = [
-  {
-    url: 'https://fonts.googleapis.com/css2?family=IM+Fell+Great+Primer+SC&family=Open+Sans&display=swap',
-    response: { body: '' },
-  },
   { url: 'https://www.dnd5eapi.co/api/monsters', response: emptyList },
   { url: 'https://www.dnd5eapi.co/api/spells', response: emptyList },
 ];

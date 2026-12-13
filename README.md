@@ -78,7 +78,7 @@ The D&D Battle Tracker simply aims to automate the process of tracking combat us
 * This application (D&D Battle Tracker) was created by [Paul Ladyman](https://github.com/Paul-Ladyman) and is offered for use under the terms of the [MIT license](LICENSE). This fork keeps his copyright notice and license.
 * Dungeons & Dragons 5th Edition content (e.g. monster stats) provided by [dnd5eapi](https://www.dnd5eapi.co/) under the terms of the [Systems Reference Document and Open-Gaming License](https://dnd.wizards.com/resources/systems-reference-document). The dnd5eapi itself is used under the terms of the [MIT license](https://github.com/5e-bits/5e-srd-api/blob/main/LICENSE.md)
 * All icons taken from [game-icons.net](https://game-icons.net/) under the terms of the [Creative Commons 3.0 BY license](https://creativecommons.org/licenses/by/3.0/). See below for individual credits.
-* Fonts provided by [Google Fonts](https://fonts.google.com/) under the terms of the [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0). See below for individual credits.
+* Fonts ship with the app under the terms of the [SIL Open Font License 1.1](https://openfontlicense.org/) (see `src/assets/fonts`). See below for individual credits.
 * [Critical Role](https://www.youtube.com/channel/UCpXBGqwsBkpvcYjsJBQ7LEQ) for the original author's inspiration.
 * This application is not affiliated with, endorsed, sponsored, or specifically approved by Wizards of the Coast LLC.
 
@@ -111,8 +111,8 @@ The D&D Battle Tracker simply aims to automate the process of tracking combat us
 
 ### Fonts
 
-* [Open Sans](https://fonts.google.com/specimen/Open+Sans) font by Steve Matteson
-* [IM Fell Great Primer SC](https://fonts.google.com/specimen/IM+Fell+Great+Primer+SC) font by Igino Marini
+* [Fraunces](https://github.com/undercasetype/Fraunces) font by Undercase Type
+* [Source Sans 3](https://github.com/adobe-fonts/source-sans) font by Paul D. Hunt for Adobe
 
 ## Development
 
@@ -167,7 +167,7 @@ End to end tests (Playwright) run against `wrangler dev`, which serves `dist/` w
 
 ## Architecture
 
-The app is a React single-page app that runs in the browser. A Cloudflare Worker serves it as static assets, and runs the sharing relay: one Durable Object per Battle ID, which forwards the Dungeon Master's Shared Battle to Players' Player Sessions and stores nothing about it (`worker/index.ts`, [ADR 0001](docs/adr/0001-storage-free-relay-with-secret-derived-battle-id.md)). The Dungeon Master's device builds the Shared Battle, so hidden Creatures never leave it. The browser keeps the Battle in `localStorage`, saves and loads it as JSON files, and caches the app with a service worker so it works offline. Creature and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly, and fonts come from Google Fonts.
+The app is a React single-page app that runs in the browser. A Cloudflare Worker serves it as static assets, and runs the sharing relay: one Durable Object per Battle ID, which forwards the Dungeon Master's Shared Battle to Players' Player Sessions and stores nothing about it (`worker/index.ts`, [ADR 0001](docs/adr/0001-storage-free-relay-with-secret-derived-battle-id.md)). The Dungeon Master's device builds the Shared Battle, so hidden Creatures never leave it. The browser keeps the Battle in `localStorage`, saves and loads it as JSON files, and caches the app with a service worker so it works offline. Creature and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly. The fonts ship with the app.
 
 ```mermaid
 flowchart LR

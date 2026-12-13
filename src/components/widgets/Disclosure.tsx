@@ -18,7 +18,6 @@ export default function Disclosure({
 
   const iconStyle: CSSProperties = {
     transform: expanded ? 'rotate(0deg) translate(0, -2px)' : 'rotate(-90deg) translate(0, -2px)',
-    color: '#822000',
     forcedColorAdjust: 'auto',
   };
 

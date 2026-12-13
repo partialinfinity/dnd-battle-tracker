@@ -1,0 +1,25 @@
+/*
+ * The app's styles: plain CSS on design tokens (ADR 0002). Cascade layers
+ * order the files, so a later layer wins whatever its selectors' specificity.
+ * Within the components layer, the files keep the order of the old App.css.
+ */
+@layer reset, tokens, base, components, utilities;
+
+@import './fonts.css';
+@import './reset.css';
+@import './tokens.css';
+@import './base.css';
+@import './components/battle-toolbar.css';
+@import './components/input.css';
+@import './components/combobox.css';
+@import './components/creature-toolbar.css';
+@import './components/create-creature-form.css';
+@import './components/creatures.css';
+@import './components/footer.css';
+@import './components/errors.css';
+@import './components/rules-search.css';
+@import './components/tabs.css';
+@import './components/spellcasting.css';
+@import './components/welcome.css';
+@import './components/alert-dialog.css';
+@import './utilities.css';

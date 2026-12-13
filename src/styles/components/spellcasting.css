@@ -1,0 +1,148 @@
+@layer components {
+  /* Spell Slot Toolbar */
+  @media only screen and (min-width: 1175px) {
+    .spell-slot-grid {
+      display: flex;
+      flex-direction: row;
+    }
+  }
+
+  @media only screen and (max-width: 1175px) {
+    button[role='tab'] {
+      min-width: auto;
+    }
+
+    .spellcasting-container {
+      padding-left: 10px;
+    }
+
+    .spell-slot-row {
+      margin-bottom: 22px;
+    }
+  }
+
+  .spell-slot-row {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .spell-slot {
+    width: 56px;
+    margin-right: 22px;
+  }
+
+  .spell-slot input:invalid {
+    border-color: var(--danger);
+  }
+
+  .spell-slot__max label {
+    text-decoration: line-through wavy;
+    text-decoration-color: var(--accent);
+  }
+
+  .spellcasting-spell-input {
+    width: 32%;
+    margin-bottom: 22px;
+  }
+
+  .spell-list {
+    column-count: 3;
+    column-gap: 22px;
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .spell {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+
+  .spell .input {
+    border-bottom-left-radius: 0;
+    width: 44px;
+  }
+
+  .spell .input-wrapper {
+    border-bottom-left-radius: 0;
+    width: 44px;
+  }
+
+  .spell label {
+    width: 100%;
+    margin-right: 4px;
+    border-bottom: 1px solid var(--border);
+    height: 44px;
+    align-content: end;
+    overflow: hidden;
+    text-transform: capitalize;
+  }
+
+  @media only screen and (max-width: 1175px) {
+    .spell-list {
+      column-count: 2;
+    }
+
+    .spellcasting-spell-input {
+      width: 48%;
+    }
+  }
+
+  @media only screen and (max-width: 600px) {
+    .spell-list {
+      column-count: 1;
+    }
+
+    .spellcasting-spell-input {
+      width: 100%;
+    }
+  }
+
+  .spell-meter--container {
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 10px;
+  }
+
+  .spell-meters__wide .spell-meter--container {
+    justify-content: space-between;
+  }
+
+  .spell-meter--label {
+    text-transform: capitalize;
+    margin-right: 44px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .spell-meters__slim .spell-meter--label {
+    width: 100px;
+  }
+
+  .spell-meter--label__full {
+    text-decoration: line-through wavy;
+    text-decoration-color: var(--accent);
+  }
+
+  .spell-meter {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .spell-meter > * {
+    height: 22px;
+    width: 22px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    margin-right: 10px;
+    background-color: transparent;
+  }
+
+  .spell-meter__slot {
+    border: 1px solid var(--accent);
+  }
+
+  .spell-meter__filled {
+    background-color: var(--accent);
+  }
+}

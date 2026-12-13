@@ -67,7 +67,7 @@ describe('Battle Menu navigation', () => {
     await dmApp.battleMenu.selectMenuItem('Reset battle');
     await dmApp.alert.clickNo();
     await dmApp.battleMenu.navigate(2, false);
-    await dmApp.battleMenu.assertMenuItemFocused('Save battle');
+    await dmApp.battleMenu.assertMenuItemFocused('Load battle');
   });
 
   it('wraps navigation when navigating backwards with the keyboard', async () => {
@@ -75,7 +75,7 @@ describe('Battle Menu navigation', () => {
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Search rules');
     await dmApp.battleMenu.navigate(2, false);
-    await dmApp.battleMenu.assertMenuItemFocused('Load battle');
+    await dmApp.battleMenu.assertMenuItemFocused('Theme: System');
   });
 
   it('navigates to the first menu item when the home key is pressed', async () => {

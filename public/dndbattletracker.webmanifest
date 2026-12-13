@@ -11,6 +11,6 @@
   ],
   "start_url": "/",
   "display": "fullscreen",
-  "theme_color": "black",
-  "background_color": "#822000"
+  "theme_color": "#f4efe8",
+  "background_color": "#f4efe8"
 }

@@ -1,0 +1,179 @@
+@layer components {
+  /* Battle toolbar */
+  .battle-toolbar {
+    display: flex;
+    justify-content: space-around;
+    border-bottom: 1px solid var(--border);
+    height: 54px;
+    width: 100%;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    background-color: var(--surface);
+    position: fixed;
+    top: 0;
+    z-index: 3;
+    box-shadow: var(--shadow-1);
+  }
+
+  /*
+   * Remove sticky bar bahviour for landscape screens bigger than 600px.
+   * On screen keyboards and the sticky bar leave a very small viewport.
+   */
+  @media only screen and (max-width: 600px) and (orientation: landscape) {
+    .main-footer-wrapper {
+      padding-top: 0px;
+    }
+
+    .battle-toolbar {
+      position: relative;
+    }
+  }
+
+  .battle-toolbar--stat {
+    display: flex;
+    align-items: center;
+    flex-flow: column;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 2px;
+    max-width: 25%;
+  }
+
+  /* Remove most unimportant battle bar info for screens smaller than 825px */
+  @media only screen and (max-width: 825px) {
+    .battle-toolbar--stat__extra2 {
+      display: none;
+    }
+
+    .battle-toolbar--stat {
+      max-width: 33%;
+    }
+
+    .battle-toolbar--stat__wide {
+      max-width: fit-content;
+    }
+  }
+
+  /* Remove second-most unimportant battle bar info for screens smaller than 300px */
+  @media only screen and (max-width: 300px) and (orientation: portrait) {
+    .battle-toolbar--stat__extra1 {
+      display: none;
+    }
+
+    .battle-toolbar--stat {
+      max-width: 50%;
+    }
+
+    .battle-toolbar--stat__wide {
+      max-width: fit-content;
+    }
+  }
+
+  .battle-toolbar--stat-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    text-transform: capitalize;
+    text-overflow: ellipsis;
+    text-align: center;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+
+  .battle-toolbar--stat-value__button {
+    min-height: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+    padding: 0 8px;
+    margin: 0;
+    display: block;
+  }
+
+  .battle-toolbar--button {
+    margin-top: 5px;
+  }
+
+  /* Next turn (Start battle) is the page's one filled button. */
+  .battle-toolbar--button__primary,
+  .battle-toolbar--button__primary:focus-visible {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .battle-toolbar--button__primary:hover {
+    background-color: color-mix(in oklab, var(--accent) 85%, var(--text));
+    color: var(--accent-contrast);
+  }
+
+  .battle-toolbar--button__primary[aria-disabled='true']:hover {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .battle-toolbar--button__option {
+    margin-top: 10px;
+  }
+
+  .battle-toolbar--options-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 40px;
+  }
+
+  .battle-toolbar--options-dropdown,
+  .battle-menu {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-2);
+    background: var(--surface);
+    color: var(--text);
+    overflow: hidden;
+    margin-top: 10px;
+  }
+
+  .battle-toolbar--options-dropdown {
+    padding: 10px 10px;
+  }
+
+  .battle-menu {
+    list-style: none;
+    position: absolute;
+    padding: 0;
+  }
+
+  .battle-menu--button {
+    margin-top: 5px;
+  }
+
+  .battle-menu--button__open {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .battle-menu--item {
+    display: flex;
+    align-items: center;
+    column-gap: 20px;
+    cursor: pointer;
+    padding: 10px 20px 10px 10px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+    outline: none;
+  }
+
+  .battle-menu--item:last-child {
+    border-bottom: none;
+  }
+
+  .battle-menu--item:hover,
+  .battle-menu--item:focus {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}

@@ -1,15 +1,12 @@
 /* eslint-disable */
-const cacheName = 'dndbattletracker-v1';
+const cacheName = 'dndbattletracker-v2';
 
-const contentToCache = [
-  '/',
-  '/favicon.png',
-  'https://fonts.googleapis.com/css2?family=IM+Fell+Great+Primer+SC&family=Open+Sans&display=swap',
-];
+const contentToCache = ['/', '/favicon.png'];
 
-// The app's own scripts and styles, as the entry page references them. The
-// first page load happens before this worker controls the page, so these are
-// cached here for the app to work offline after that first load.
+// The app's own scripts and styles, as the entry page references them, and
+// the fonts its styles load. The first page load happens before this worker
+// controls the page, so these are cached here for the app to work offline
+// after that first load.
 async function entryAssets(cache) {
   const entry = await cache.match('/');
   const html = await entry.text();
@@ -20,12 +17,29 @@ async function entryAssets(cache) {
     .map((url) => url.pathname);
 }
 
+async function fontAssets(cache, assets) {
+  const fonts = await Promise.all(
+    assets
+      .filter((asset) => asset.endsWith('.css'))
+      .map(async (stylesheet) => {
+        const css = await (await cache.match(stylesheet)).text();
+        const stylesheetURL = new URL(stylesheet, location.origin);
+        return [...css.matchAll(/url\(\s*['"]?([^'")]+\.woff2)['"]?\s*\)/g)]
+          .map(([, url]) => new URL(url, stylesheetURL))
+          .filter((url) => url.origin === location.origin)
+          .map((url) => url.pathname);
+      }),
+  );
+  return [...new Set(fonts.flat())];
+}
 self.addEventListener('install', (e) => {
   e.waitUntil(
     (async () => {
       const cache = await caches.open(cacheName);
       await cache.addAll(contentToCache);
-      await cache.addAll(await entryAssets(cache));
+      const assets = await entryAssets(cache);
+      await cache.addAll(assets);
+      await cache.addAll(await fontAssets(cache, assets));
     })(),
   );
 });

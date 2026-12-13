@@ -1,0 +1,17 @@
+@layer components {
+  /* Welcome */
+
+  .welcome {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: 1.17em;
+    margin-top: 40px;
+    padding: 10px;
+  }
+
+  .welcome svg {
+    margin: 0 5px;
+    top: 8px;
+    position: relative;
+  }
+}

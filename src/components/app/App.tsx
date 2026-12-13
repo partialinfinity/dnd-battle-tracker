@@ -3,6 +3,7 @@ import DungeonMasterAppWrapper from './DungeonMasterAppWrapper';
 import ErrorBoundary from '../error/ErrorBoundary';
 import Loading from './Loading';
 import { parseBattleId } from '../../sharing/battleId';
+import { useThemeSetting } from '../../theme/themeSetting';
 
 const PlayerAppWrapper = lazy(() => import('./PlayerAppWrapper'));
 
@@ -17,6 +18,8 @@ function sharedBattleLink() {
 }
 
 export default function App() {
+  // The saved theme applies to the Dungeon Master app and the Player Session.
+  useThemeSetting();
   const link = sharedBattleLink();
 
   return (

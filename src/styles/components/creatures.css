@@ -1,0 +1,266 @@
+@layer components {
+  /* Creatures */
+
+  .creature-list {
+    width: 80%;
+    margin-top: 60px;
+    margin-bottom: 40px;
+  }
+
+  .unselected-creature {
+    width: fit-content;
+    height: fit-content;
+    display: flex;
+    align-items: center;
+    margin-top: var(--space-5);
+    cursor: pointer;
+    padding: 12px;
+  }
+
+  .unselected-creature svg {
+    margin-right: 10px;
+  }
+
+  /* Cards: borderless, on a soft shadow. The inline HP bar reads --hp-fill\n     and --hp-empty. */
+  .creature-wrapper {
+    border: 2px solid transparent;
+    box-shadow: var(--shadow-2);
+    border-radius: var(--radius);
+    margin: var(--card-gap) 0 0 0;
+    padding: var(--pad);
+    box-sizing: border-box;
+    color: var(--text);
+  }
+
+  .creature-wrapper__selected-creatures {
+    margin-top: var(--space-5);
+  }
+
+  .creature-wrapper__first {
+    margin-top: 0;
+  }
+
+  /* A placeholder for the Active Creature until stage 6: an accent ring. */
+  .creature-wrapper__active {
+    border-color: var(--accent);
+  }
+
+  .creature-wrapper__active .creature-name {
+    color: var(--accent);
+  }
+
+  .creature-wrapper__error {
+    border-color: var(--danger);
+  }
+
+  /* Ensure the creature boxes take up 100% of the screen width for smaller screens. */
+  @media only screen and (max-width: 825px) {
+    .creature-list {
+      width: 100%;
+    }
+
+    .creature-wrapper {
+      border-radius: 0;
+    }
+  }
+
+  @media only screen and (max-width: 280px) {
+    .creature-wrapper {
+      padding: 10px 0;
+    }
+  }
+
+  .creature-title {
+    display: flex;
+  }
+
+  .creature-header {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .creature-expander-button {
+    padding: 2px 4px;
+    width: auto;
+    height: auto;
+    align-items: baseline;
+  }
+
+  .creature-expander-icon {
+    margin-left: 10px;
+    padding-top: 8px;
+  }
+
+  .creature-name {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: var(--font-size-name);
+    color: var(--text);
+    text-align: left;
+    text-transform: capitalize;
+    align-items: center;
+  }
+
+  .expanded-creature {
+    padding-left: 4px;
+  }
+
+  @media only screen and (max-width: 825px) {
+    .expanded-creature--name {
+      white-space: unset;
+      overflow: unset;
+    }
+  }
+
+  .expanded-creature--status {
+    margin-top: 5px;
+  }
+
+  .expanded-creature--stat {
+    margin-bottom: var(--space-2);
+    color: var(--text);
+  }
+
+  .expanded-creature--stat b {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .expanded-creature--confirm-remove-button {
+    width: auto;
+    padding: 6px;
+    padding-right: 10px;
+  }
+
+  .expanded-creature--separator {
+    background: var(--border);
+    height: 1px;
+    margin-bottom: 20px;
+    margin-top: 20px;
+    width: 85%;
+  }
+
+  @media only screen and (max-width: 825px) {
+    .expanded-creature--separator {
+      width: 100%;
+    }
+  }
+
+  .creature--columns__wide {
+    column-count: 2;
+  }
+
+  .creature--columns__normal {
+    column-count: 1;
+  }
+
+  .creature--columns {
+    margin-bottom: 15px;
+  }
+
+  @media only screen and (max-width: 600px) {
+    .creature--columns__wide {
+      column-count: 1;
+    }
+  }
+
+  .collapsed-creature {
+    width: 100%;
+    padding-left: 4px;
+  }
+
+  .collapsed-creature--status {
+    display: flex;
+    margin-top: 5px;
+    color: var(--text-muted);
+  }
+
+  /* A bit more margin when creature title tools are on a newline */
+  @media only screen and (max-width: 600px) {
+    .collapsed-creature--status {
+      margin-top: 10px;
+    }
+  }
+
+  .collapsed-creature--status__margin {
+    margin-left: 5px;
+  }
+
+  .collapsed-creature--name__dead {
+    text-decoration: line-through wavy;
+    text-decoration-color: var(--text-muted);
+    opacity: 0.55;
+  }
+
+  .collapsed-creature--notes {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 2px;
+    max-width: 45%;
+  }
+
+  /* Creature note list */
+
+  .creature-note-list {
+    width: 75%;
+  }
+
+  .creature-note-list--item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .creature-note-list--label {
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    width: 85%;
+    margin-bottom: 10px;
+  }
+
+  @media only screen and (max-width: 825px) {
+    .creature-note-list--label {
+      width: 100%;
+    }
+  }
+
+  .creature-note-list--note {
+    margin-top: 10px;
+    color: var(--text);
+  }
+
+  .creature-note-list--note::first-letter {
+    text-transform: uppercase;
+  }
+
+  .creature-note-list--timer {
+    margin-left: 10px;
+    white-space: nowrap;
+    font-style: italic;
+  }
+
+  /* Health points */
+
+  .health-points--fine {
+    color: var(--ok);
+  }
+
+  .health-points--damaged {
+    color: var(--text);
+  }
+
+  .health-points--injured {
+    color: var(--danger);
+  }
+
+  .health-points--fine,
+  .health-points--damaged,
+  .health-points--injured {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+}
