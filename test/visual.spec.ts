@@ -202,26 +202,31 @@ for (const theme of themes) {
       },
     );
 
-    test('(8) the Player Session suspended, greyed out', async ({ page, newContext }) => {
-      const player = await joinPlayerSession(page, newContext, theme);
-      await page.getByRole('banner').getByRole('button', { name: /^Shar/ }).click();
-      await page.locator('#share-popover').getByRole('button', { name: 'Suspend' }).click();
-      await expect(player.getByRole('banner')).toContainText('Waiting');
-      await expect(player.locator('main')).toHaveClass(/player-main__stale/);
-      // Let the colours finish crossfading to grey.
-      await player.waitForTimeout(100);
-      await player.evaluate(() =>
-        Promise.all(
-          document
-            .getAnimations()
-            .filter((animation) => animation instanceof CSSTransition)
-            .map(({ finished }) => finished),
-        ),
-      );
+    test(
+      '(8) the Player Session suspended on a phone, greyed out',
+      { tag: '@phone' },
+      async ({ page, newContext }) => {
+        const player = await joinPlayerSession(page, newContext, theme, devices['Pixel 7']);
+        await page.getByRole('banner').getByRole('button', { name: /^Shar/ }).click();
+        await page.locator('#share-popover').getByRole('button', { name: 'Suspend' }).click();
+        await expect(player.getByRole('banner')).toContainText('Waiting');
+        await expect(player.locator('main')).toHaveClass(/player-main__stale/);
+        // Let the colours finish crossfading to grey.
+        await player.waitForTimeout(100);
+        await player.evaluate(() =>
+          Promise.all(
+            document
+              .getAnimations()
+              .filter((animation) => animation instanceof CSSTransition)
+              .map(({ finished }) => finished),
+          ),
+        );
 
-      await expectScreenshot(player, `player-suspended-${theme}.png`, BATTLE_ID);
-      await expectAccessible(player);
-    });
+        await expectScreenshot(player, `player-suspended-phone-${theme}.png`, BATTLE_ID);
+        await expectAccessible(player);
+      },
+    );
+
     test(
       '(9) a battle mid-round on a phone, + Add Creature open',
       { tag: '@phone' },
