@@ -4,7 +4,8 @@ import { woundLevel, type WoundLevel } from './health';
 
 /**
  * What a Player Session shows: the client's status, or what's wrong with its
- * link: no battle in it, or a link from before end-to-end encryption.
+ * link: no battle in it, a link from before end-to-end encryption, or (as the
+ * client's 'unreadable') a Battle Key that is not one.
  */
 export type PlayerViewStatus = PlayerStatus | 'badlink' | 'outdated';
 

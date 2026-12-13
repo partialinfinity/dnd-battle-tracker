@@ -97,8 +97,8 @@ export function connectPlayer({
       return message.type === 'dungeon-master-away' ? message : null;
     }
     if (!(data instanceof ArrayBuffer)) return null;
-    const battleKeyReady = await key;
-    const text = battleKeyReady && (await openMessage(battleKeyReady, new Uint8Array(data)));
+    const openingKey = await key;
+    const text = openingKey && (await openMessage(openingKey, new Uint8Array(data)));
     if (!text) {
       update({ status: 'unreadable' });
       return null;

@@ -31,6 +31,7 @@ export function displayShareLink(page: string, battleId: BattleId): string {
   return `${host}${pathname}?battle=${displayBattleId(battleId)}#•••`;
 }
 
+/** What an address says: a Player Session to join, a problem with its link, or null. */
 export function readShareLink(href: string): ShareLinkReading | null {
   const url = new URL(href);
   const battle = url.searchParams.get('battle');

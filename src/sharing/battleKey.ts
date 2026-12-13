@@ -33,7 +33,7 @@ export async function deriveBattleKeyText(secret: string): Promise<string> {
 
 /** The Battle Key, ready to seal and open messages, or null if it isn't one. */
 export async function importBattleKey(text: string): Promise<CryptoKey | null> {
-  if (!KEY_TEXT_PATTERN.test(text)) return null;
+  if (!isBattleKeyText(text)) return null;
   return crypto.subtle.importKey('raw', fromBase64Url(text), 'AES-GCM', false, [
     'encrypt',
     'decrypt',
@@ -45,6 +45,7 @@ export function isBattleKeyText(text: string): boolean {
   return KEY_TEXT_PATTERN.test(text);
 }
 
+/** The text, sealed: a fresh IV, then its AES-256-GCM ciphertext and tag. */
 export async function sealMessage(key: CryptoKey, text: string): Promise<Uint8Array<ArrayBuffer>> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const ciphertext = await crypto.subtle.encrypt(

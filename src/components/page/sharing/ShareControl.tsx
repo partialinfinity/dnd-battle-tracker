@@ -101,6 +101,8 @@ export default function ShareControl({
   const name = offline ? OFFLINE_NAME : status.name;
   const off = offline || sharing === 'notShared';
   const shared = !offline && sharing !== 'notShared' && !!battleId;
+  const link =
+    shared && battleKey ? buildShareLink(window.location.href, battleId, battleKey) : null;
 
   // The state is announced politely as it changes, the first render aside.
   const lastName = useRef(name);
@@ -227,16 +229,13 @@ export default function ShareControl({
                   <p className="share-popover--text">Sharing started. Send Players this link.</p>
                 )}
                 {/* The link opens and copies whole, but its Battle Key is never shown. */}
-                {battleKey && (
+                {link && (
                   <div className="share-link">
-                    <ExternalLink
-                      url={buildShareLink(window.location.href, battleId, battleKey)}
-                      className="share-link--url"
-                    >
+                    <ExternalLink url={link} className="share-link--url">
                       {displayShareLink(window.location.href, battleId)}
                     </ExternalLink>
                     <CopyLink
-                      url={buildShareLink(window.location.href, battleId, battleKey)}
+                      url={link}
                       onCopied={() => setAnnouncement('Link copied')}
                       focusTarget
                     />
