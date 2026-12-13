@@ -11,8 +11,19 @@ globalThis.__HOSTED_URL__ = 'https://dnd-battle-tracker.example';
 window.HTMLElement.prototype.scrollIntoView = () => {};
 window.scrollTo = () => {};
 
+// jsdom has no modal dialogs. The stub opens and closes the dialog, and records
+// the calls so tests can assert a dialog was shown modally.
+HTMLDialogElement.prototype.showModal = vi.fn(function showModal(this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+});
+HTMLDialogElement.prototype.close = vi.fn(function close(this: HTMLDialogElement) {
+  this.removeAttribute('open');
+});
+
 beforeAll(() => server.listen());
 beforeEach(() => {
+  vi.mocked(HTMLDialogElement.prototype.showModal).mockClear();
+  vi.mocked(HTMLDialogElement.prototype.close).mockClear();
   server.resetHandlers();
   window.localStorage.clear();
 });
