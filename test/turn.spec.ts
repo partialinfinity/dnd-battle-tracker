@@ -66,3 +66,23 @@ test('under reduced motion the rail marker only fades', async ({ page }) => {
   expect(await markerOffset(page)).toBeLessThan(1);
   await expect(page.locator('.turn-banner')).toHaveCSS('animation-name', 'motion-fade');
 });
+
+test("the Player's rail marker travels too", async ({ page, newContext }) => {
+  await openMidRound(page, 'no-preference');
+  await page.getByRole('banner').getByRole('button', { name: /^Shar/ }).click();
+  const popover = page.locator('#share-popover');
+  await popover.getByRole('button', { name: 'Start sharing', exact: true }).click();
+  const link = (await popover.getByRole('link').getAttribute('href'))!;
+  await page.keyboard.press('Escape');
+
+  const player = await (await newContext()).newPage();
+  await player.goto(link);
+  await expect(player.locator('.turn-banner')).toBeVisible();
+  await expect.poll(() => markerOffset(player)).toBeLessThan(1);
+
+  await page.getByRole('button', { name: 'Next turn' }).click();
+  await expect
+    .poll(() => markerMotion(player), { intervals: [10] })
+    .toEqual({ transitions: ['transform'], fades: false });
+  await expect.poll(() => markerOffset(player)).toBeLessThan(1);
+});

@@ -12,7 +12,6 @@ export default function InitiativeField({
   name,
   initiative,
   modifier,
-  disabled,
   onCommit,
   onEntered,
 }: {
@@ -20,8 +19,6 @@ export default function InitiativeField({
   name: string;
   initiative: number | null | undefined;
   modifier: number | null | undefined;
-  /** Why the field can't change: the Creature is selected. */
-  disabled?: string;
   onCommit: (initiative: number) => void;
   onEntered: () => void;
 }) {
@@ -93,8 +90,7 @@ export default function InitiativeField({
         aria-invalid={invalid || undefined}
         placeholder={initiativePlaceholder(modifier)}
         value={text}
-        readOnly={!!disabled}
-        title={disabled ?? 'A number or dice, like 1d20+2'}
+        title="A number or dice, like 1d20+2"
         onChange={(e) => {
           committed.current = false;
           setText(e.target.value);

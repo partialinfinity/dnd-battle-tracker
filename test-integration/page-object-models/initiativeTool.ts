@@ -101,7 +101,7 @@ export default class InitiativeTool {
     expect(screen.queryByRole('button', { name: `Move ${name} up the tie` })).toBeNull();
   }
 
-  /** The Active Creature's Init chip, or a selected Creature's field, can't change. */
+  /** The Active Creature's Init chip can't change. */
   async assertDisabled(name: string) {
     const field = this.findField(name);
     if (field) return expect(field).toHaveAttribute('readonly');

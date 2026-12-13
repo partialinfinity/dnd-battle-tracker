@@ -53,4 +53,12 @@ describe('AC chip', () => {
     await dmApp.acTool.setCreatureAc('goblin', 'abc');
     await dmApp.acTool.assertAc('goblin', '10');
   });
+
+  it('still edits while the creature is selected', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Select');
+    await dmApp.acTool.setCreatureAc('goblin', '13');
+    await dmApp.acTool.assertAc('goblin', '13');
+  });
 });

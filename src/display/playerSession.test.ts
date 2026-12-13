@@ -14,9 +14,11 @@ describe('Session status', () => {
     expect(sessionStatus(status)).toMatchObject({ pill, tone, stale });
   });
 
-  it('has no notice while Live or connecting', () => {
+  it('has a notice for everything but Live', () => {
     expect(sessionStatus('live').notice).toBeNull();
-    expect(sessionStatus('connecting').notice).toBeNull();
+    for (const status of ['connecting', 'waiting', 'stopped', 'unreachable', 'badlink'] as const)
+      expect(sessionStatus(status).notice).not.toBeNull();
+    expect(sessionStatus('connecting').notice?.title).toBe('Joining the battle');
   });
 
   it('offers Retry only when the battle cannot be reached', () => {

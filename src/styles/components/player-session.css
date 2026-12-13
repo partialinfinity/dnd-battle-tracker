@@ -189,10 +189,11 @@
   /* ---------- The view ---------- */
   /*
    * Paused or Ended: the last view, greyed out. The accent colours turn to
-   * greys that keep their contrast, crossfading over 300ms; an element with a
-   * transition of its own keeps it.
+   * greys that keep their contrast, crossfading over 300ms. The rule has no
+   * specificity, so an element with a transition of its own (the rail marker's
+   * slide, the cards' crossfade) keeps it.
    */
-  .player-main :where(*) {
+  :where(.player-main *) {
     transition-property: color, background-color, border-color;
     transition-duration: 300ms;
     transition-timing-function: ease;

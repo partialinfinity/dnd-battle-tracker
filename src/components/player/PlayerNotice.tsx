@@ -1,9 +1,10 @@
-import { Link2Off, Pause, RotateCcw, Square, Unplug } from 'lucide-react';
+import { Link2Off, LoaderCircle, Pause, RotateCcw, Square, Unplug } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { iconProps } from '../glyphs/iconProps';
 import { sessionStatus, type PlayerViewStatus } from '../../display/playerSession';
 
 const icons: Partial<Record<PlayerViewStatus, ReactNode>> = {
+  connecting: <LoaderCircle {...iconProps} size={18} />,
   waiting: <Pause {...iconProps} size={18} />,
   stopped: <Square {...iconProps} size={18} />,
   unreachable: <Unplug {...iconProps} size={18} />,
