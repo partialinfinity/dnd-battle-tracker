@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Page } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
-import { test, expect } from './external-requests';
+import { test, expect, type NewContext } from './external-requests';
 import visualBattle, { midRoundBattle, roundZeroBattle } from './fixtures/visualBattle';
 
 // The redesign's screenshot and axe states, each in the light and the dark
@@ -56,7 +56,7 @@ async function expectAccessible(page: Page) {
   expect(serious).toEqual([]);
 }
 
-async function expectScreenshot(page: Page, name: string) {
+async function expectScreenshot(page: Page, name: string, mask: string[] = []) {
   if (!compareScreenshots) return;
   const reference = test.info().snapshotPath(name, { kind: 'screenshot' });
   if (!updating && !existsSync(reference)) {
@@ -68,10 +68,36 @@ async function expectScreenshot(page: Page, name: string) {
     animations: 'disabled',
     caret: 'hide',
     // The build time changes with every build.
-    mask: [page.locator('.info--version')],
+    mask: [page.locator('.info--version'), ...mask.map((selector) => page.locator(selector))],
   });
 }
 
+// The mid-round battle's Player Session: the Dungeon Master starts sharing it
+// and a Player joins from the link, in a context of their own.
+async function joinPlayerSession(
+  page: Page,
+  newContext: NewContext,
+  colorScheme: (typeof themes)[number],
+  device = {},
+) {
+  await open(page, '', colorScheme, { battle: midRoundBattle });
+  await page.getByRole('banner').getByRole('button', { name: /^Shar/ }).click();
+  const popover = page.locator('#share-popover');
+  await popover.getByRole('button', { name: 'Start sharing', exact: true }).click();
+  const link = (await popover.getByRole('link').getAttribute('href'))!;
+  await page.keyboard.press('Escape');
+
+  const context = await newContext({ ...device, colorScheme, reducedMotion: 'reduce' });
+  const player = await context.newPage();
+  await player.goto(link);
+  const shown = midRoundBattle.creatures.filter(({ shared }) => shared).length;
+  await expect(player.locator('[data-creature-id]')).toHaveCount(shown);
+  await player.evaluate(() => document.fonts.ready);
+  return player;
+}
+
+// Each sharing gets a new Battle ID.
+const BATTLE_ID = ['.player-toolbar--session'];
 for (const theme of themes) {
   test.describe(`${theme} theme`, () => {
     test('(1) a battle in round 0, entering initiative', async ({ page }) => {
@@ -158,6 +184,29 @@ for (const theme of themes) {
       await expectAccessible(page);
     });
 
+    test(
+      '(7) the Player Session live on a phone',
+      { tag: '@phone' },
+      async ({ page, newContext }) => {
+        const player = await joinPlayerSession(page, newContext, theme, devices['Pixel 7']);
+        await expect(player.getByRole('banner')).toContainText('Live');
+        await expect(player.getByRole('region', { name: 'Now and up next' })).toContainText('Now');
+
+        await expectScreenshot(player, `player-live-phone-${theme}.png`, BATTLE_ID);
+        await expectAccessible(player);
+      },
+    );
+
+    test('(8) the Player Session suspended, greyed out', async ({ page, newContext }) => {
+      const player = await joinPlayerSession(page, newContext, theme);
+      await page.getByRole('banner').getByRole('button', { name: /^Shar/ }).click();
+      await page.locator('#share-popover').getByRole('button', { name: 'Suspend' }).click();
+      await expect(player.getByRole('banner')).toContainText('Paused');
+      await expect(player.locator('main')).toHaveClass(/player-main__stale/);
+
+      await expectScreenshot(player, `player-suspended-${theme}.png`, BATTLE_ID);
+      await expectAccessible(player);
+    });
     test(
       '(9) a battle mid-round on a phone, + Add Creature open',
       { tag: '@phone' },

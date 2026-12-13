@@ -133,6 +133,10 @@ test('+ Add Creature opens a bottom sheet on a phone', { tag: '@phone' }, async 
   await expect(sheet).toBeVisible();
   const name = sheet.getByRole('combobox', { name: /Name/ });
   await expect(name).toBeFocused();
+  // Measure once the sheet has finished rising.
+  await sheet.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+  );
   // Name across the top, then Init / HP and AC / Qty in two columns.
   const init = (await sheet.getByRole('textbox', { name: /Initiative/ }).boundingBox())!;
   const hp = (await sheet.getByRole('combobox', { name: /HP/ }).boundingBox())!;

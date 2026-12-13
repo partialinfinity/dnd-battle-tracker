@@ -4,11 +4,11 @@ import { connectPlayer } from '../../sharing/playerClient';
 import type { PlayerSession, PlayerSessionState } from '../../sharing/playerClient';
 import { relayAddress } from '../../sharing/relayAddress';
 
-// A Player Session of one Shared Battle. A link that holds no Battle ID can't
-// reach a battle, so it says so straight away, with nothing to retry.
+// A Player Session of one Shared Battle. A link that holds no Battle ID is a
+// bad link: it says so straight away, with nothing to retry.
 export default function PlayerAppWrapper({ battleId }: { battleId: string | null }) {
   const [session, setSession] = useState<PlayerSessionState>({
-    status: battleId ? 'connecting' : 'unreachable',
+    status: 'connecting',
     battle: null,
   });
   const connection = useRef<PlayerSession | null>(null);
@@ -23,7 +23,7 @@ export default function PlayerAppWrapper({ battleId }: { battleId: string | null
   return (
     <PlayerApp
       battleId={battleId}
-      status={session.status}
+      status={battleId ? session.status : 'badlink'}
       battle={session.battle}
       onRetry={battleId ? () => connection.current?.retry() : null}
     />

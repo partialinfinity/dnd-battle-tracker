@@ -1,0 +1,386 @@
+/*
+ * The Player Session (#90, Mirror + Spotlight): the Dungeon Master's toolbar
+ * and cards with every control taken out, a status pill, a Now / Up next line
+ * that stays in view, and a greyed last view when sharing pauses or ends.
+ */
+
+@layer components {
+  /* ---------- Toolbar ---------- */
+  .player-toolbar {
+    align-items: center;
+    gap: var(--space-3);
+    justify-content: flex-start;
+    padding-right: var(--space-3);
+    padding-left: var(--space-2);
+    box-sizing: border-box;
+  }
+
+  .player-toolbar--brand {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.15;
+  }
+
+  .player-toolbar--title {
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .player-toolbar--session {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .player-toolbar .battle-toolbar--stat {
+    flex: none;
+    margin-top: 0;
+  }
+
+  /* The status pill: a pulsing green dot while Live. */
+  .session-pill {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .session-pill--dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: var(--text-muted);
+  }
+
+  .session-pill__live .session-pill--dot {
+    background-color: var(--ok);
+    animation: share-pulse 1.6s ease-in-out infinite;
+  }
+
+  .session-pill__wait {
+    color: var(--wait);
+  }
+
+  .session-pill__wait .session-pill--dot {
+    background-color: var(--wait);
+  }
+
+  .session-pill__bad {
+    border-color: color-mix(in oklab, var(--danger) 45%, transparent);
+    color: var(--danger);
+  }
+
+  .session-pill__bad .session-pill--dot {
+    background-color: var(--danger);
+  }
+
+  /* ---------- Notice bar ---------- */
+  /* The Dungeon Master's bar, centred, coloured by what it says. */
+  .sharing-notice:has(.player-notice) {
+    align-self: stretch;
+  }
+
+  .sharing-notice--bar.player-notice {
+    width: auto;
+    max-width: 720px;
+    margin: var(--space-2) auto 0;
+    color: var(--text);
+  }
+
+  .player-notice__wait {
+    border-left-color: var(--wait);
+  }
+
+  .player-notice__end {
+    border-left-color: var(--text-muted);
+  }
+
+  @media only screen and (max-width: 620px) {
+    .sharing-notice--bar.player-notice {
+      margin: 0;
+    }
+  }
+
+  .player-notice--text {
+    flex: 1;
+    margin: 0;
+  }
+
+  .player-notice__wait svg {
+    color: var(--wait);
+  }
+
+  .player-notice__bad svg {
+    color: var(--danger);
+  }
+
+  /* ---------- Now / Up next ---------- */
+  .now-line {
+    position: sticky;
+    top: 65px;
+    z-index: 2;
+    align-self: stretch;
+    margin-top: -3px;
+    border-bottom: 1px solid var(--border);
+    background-color: var(--accent-soft);
+  }
+
+  .now-line--text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 var(--space-1);
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    overflow: hidden;
+    font-size: var(--font-size-sm);
+  }
+
+  .now-line--key {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--accent);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .now-line--now,
+  .now-line--next {
+    display: inline-block;
+    animation: now-tick var(--duration-base) var(--ease-enter) both;
+  }
+
+  .now-line--now .now-line--name {
+    font-size: 1rem;
+  }
+
+  .now-line--dot {
+    color: var(--text-muted);
+  }
+
+  @keyframes now-tick {
+    from {
+      opacity: 0;
+      transform: translateY(60%);
+    }
+  }
+
+  /* ---------- The view ---------- */
+  /*
+   * Paused or Ended: the last view, greyed out. The accent colours turn to
+   * greys that keep their contrast, crossfading over 300ms; an element with a
+   * transition of its own keeps it.
+   */
+  .player-main :where(*) {
+    transition-property: color, background-color, border-color;
+    transition-duration: 300ms;
+    transition-timing-function: ease;
+  }
+
+  .player-main__stale {
+    --accent: var(--text-muted);
+    --accent-soft: var(--surface-2);
+    --danger: var(--text-muted);
+    --ok: var(--text-muted);
+    --wait: var(--text-muted);
+    --hp-fill: var(--surface-2);
+  }
+
+  .player-empty {
+    margin: var(--space-5) 0;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  /* ---------- Skeletons ---------- */
+  .player-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: var(--card-gap, var(--space-3));
+    width: 100%;
+    max-width: 760px;
+    margin: var(--space-4) auto 0;
+  }
+
+  .player-skeleton--card {
+    height: 92px;
+    border-radius: var(--radius);
+    background:
+      linear-gradient(
+          100deg,
+          transparent 30%,
+          color-mix(in oklab, var(--surface) 70%, transparent) 50%,
+          transparent 70%
+        )
+        0 0 / 300% 100% no-repeat,
+      var(--surface-2);
+    animation:
+      motion-fade var(--duration-base) var(--ease-enter) both,
+      skeleton-shimmer 1.4s linear infinite;
+  }
+
+  @keyframes skeleton-shimmer {
+    from {
+      background-position:
+        100% 0,
+        0 0;
+    }
+
+    to {
+      background-position:
+        -50% 0,
+        0 0;
+    }
+  }
+
+  /* ---------- Card ---------- */
+  .player-card--header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .player-card--name {
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .player-card--state {
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+  }
+
+  .player-card--initiative {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  /* Health: a taller bar holding only the word, its fill in four steps. */
+  .player-health {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    margin-top: var(--space-2);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      to right,
+      var(--hp-fill) calc(var(--health-step) * 25%),
+      var(--hp-empty) calc(var(--health-step) * 25%)
+    );
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    font-weight: 700;
+  }
+
+  .player-card--extras {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .player-card--notes {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+  }
+
+  .player-card--notes li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+
+  .player-card--notes svg {
+    flex: none;
+    color: var(--text-muted);
+    transform: translateY(2px);
+  }
+
+  /* A phone: the title shrinks; Time has already dropped from the toolbar. */
+  @media only screen and (max-width: 620px) {
+    .player-toolbar {
+      gap: var(--space-2);
+    }
+
+    .player-toolbar--title {
+      font-size: 0.95rem;
+    }
+
+    .player-card--name {
+      font-size: 1.2rem;
+    }
+  }
+
+  /* Narrow screens: the cards keep a gutter and their rounded corners. */
+  @media only screen and (max-width: 825px) {
+    .player-main .creature-list {
+      padding-right: var(--space-2);
+    }
+
+    .player-main .creature-wrapper {
+      border-radius: var(--radius);
+    }
+
+    .player-main .turn-banner {
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .player-main .creature-wrapper__active {
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+  }
+
+  /* Reduced motion: names fade, skeletons hold still, the crossfade stays. */
+  @media (prefers-reduced-motion: reduce) {
+    .now-line--now,
+    .now-line--next {
+      animation: motion-fade var(--duration-fast) linear both;
+    }
+
+    .player-skeleton--card {
+      animation: motion-fade var(--duration-fast) linear both;
+    }
+
+    .session-pill__live .session-pill--dot {
+      animation: none;
+    }
+  }
+}

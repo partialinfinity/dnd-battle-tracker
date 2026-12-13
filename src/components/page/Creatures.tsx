@@ -7,6 +7,7 @@ import React, {
   type ForwardedRef,
 } from 'react';
 import { Play } from 'lucide-react';
+import PlayerCard from '../player/PlayerCard';
 import CreatureWrapper, { type CreatureListProps } from '../creature/CreatureWrapper';
 import UnselectedCreature from '../creature/UnselectedCreature';
 import { getTurnPositionsByOrder, type TurnPosition } from '../../state/turnPositions';
@@ -219,21 +220,28 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
           >
             <TurnRail position={position} />
             {position === 'active' && <TurnBanner key={`${round}:${id}`} />}
-            <CreatureWrapper
-              creature={creature}
-              selectedCreatures={selectedCreatures}
-              first={i === 0}
-              active={active}
-              focused={focused}
-              current={currentId === id}
-              tie={tiePosition(creatures as Creature[], id)}
-              onInitiativeEntered={onInitiativeEntered}
-              round={round}
-              secondsElapsed={secondsElapsed}
-              {...(props.playerSession
-                ? { playerSession: true as const }
-                : { creatureManagement: props.creatureManagement })}
-            />
+            {props.playerSession ? (
+              <PlayerCard
+                creature={creature}
+                active={active}
+                next={position === 'next'}
+                first={i === 0}
+              />
+            ) : (
+              <CreatureWrapper
+                creature={creature}
+                selectedCreatures={selectedCreatures}
+                first={i === 0}
+                active={active}
+                focused={focused}
+                current={currentId === id}
+                tie={tiePosition(creatures as Creature[], id)}
+                onInitiativeEntered={onInitiativeEntered}
+                round={round}
+                secondsElapsed={secondsElapsed}
+                creatureManagement={props.creatureManagement}
+              />
+            )}
           </div>
         );
       })}

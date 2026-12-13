@@ -203,12 +203,7 @@ class CreatureWrapper extends Component<Props, State> {
           onInitiativeEntered={onInitiativeEntered}
         />
         {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
-          <HitPointsBar
-            hp={healthPoints}
-            maxHp={maxHealthPoints}
-            tempHp={temporaryHealthPoints}
-            playerSession={!!playerSession}
-          />
+          <HitPointsBar hp={healthPoints} maxHp={maxHealthPoints} tempHp={temporaryHealthPoints} />
         )}
         <div className="card-row">
           <ConditionChips

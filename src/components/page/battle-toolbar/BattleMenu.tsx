@@ -32,12 +32,10 @@ export default function BattleMenu({
   const selectFile = () => fileSelector?.click();
   const [themeSetting, setThemeSetting] = useThemeSetting();
   // The Dungeon Master app provides the battle manager.
+  const theme = { setting: themeSetting, set: setThemeSetting };
   const items = playerSession
-    ? playerItems(rulesSearchOpen, toggleRulesSearch)
-    : dmItems(battleManager!, rulesSearchOpen, toggleRulesSearch, selectFile, {
-        setting: themeSetting,
-        set: setThemeSetting,
-      });
+    ? playerItems(rulesSearchOpen, toggleRulesSearch, theme)
+    : dmItems(battleManager!, rulesSearchOpen, toggleRulesSearch, selectFile, theme);
 
   const [_, setFocusedItem] = useNavigableList({
     items,

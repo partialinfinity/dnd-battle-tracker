@@ -1,5 +1,15 @@
 import React, { type ReactNode, type RefObject } from 'react';
-import { BookOpenText, Download, Monitor, Moon, Sun, SunMoon, Trash, Upload } from 'lucide-react';
+import {
+  BookOpenText,
+  Download,
+  Info,
+  Monitor,
+  Moon,
+  Sun,
+  SunMoon,
+  Trash,
+  Upload,
+} from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import { themeSettingLabel, type ThemeSetting } from '../../../theme/themeSetting';
 import { isSaveLoadSupported } from '../../../state/SaveManager';
@@ -92,6 +102,27 @@ export const dmItems = (
   ];
 };
 
-export const playerItems = (rulesSearchOpen: boolean, toggleRulesSearch: () => void) => [
+// About opens the footer's Info and brings it into view.
+const openAbout = () => {
+  const button = document.querySelector<HTMLButtonElement>('button[aria-controls="info"]');
+  if (!button) return;
+  if (button.getAttribute('aria-expanded') !== 'true') button.click();
+  button.scrollIntoView({ block: 'center' });
+  button.focus();
+};
+
+/** A Player's menu: the rules, About, and the theme. No Dungeon Master tools. */
+export const playerItems = (
+  rulesSearchOpen: boolean,
+  toggleRulesSearch: () => void,
+  theme: { setting: ThemeSetting; set: (setting: ThemeSetting) => void },
+): MenuItem[] => [
   searchRules(toggleRulesSearch, rulesSearchOpen),
+  {
+    icon: <Info {...iconProps} />,
+    label: 'About D&D Battle Tracker',
+    ref: React.createRef(),
+    onClick: openAbout,
+  },
+  ...themeItems(theme),
 ];
