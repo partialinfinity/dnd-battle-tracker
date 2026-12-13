@@ -68,6 +68,17 @@ export type ControllerView = {
 };
 
 /**
+ * What a Controller may ask of the Dungeon Master: a named edit to one
+ * Creature they Control, never replacement state (ADR 0004). The closed list;
+ * the Dungeon Master applies nothing else.
+ */
+export type ControllerIntent =
+  | { op: 'damage'; creatureId: number; amount: number }
+  | { op: 'heal'; creatureId: number; amount: number };
+
+/** Every op on the closed list. */
+export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = ['damage', 'heal'];
+/**
  * Each Controller's part, by Player ID: their ControllerView sealed under a
  * key derived from their Player key (controllerViews.ts), in base64url. Null
  * while their Player key isn't known.

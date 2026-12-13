@@ -1,4 +1,4 @@
-import { useState, useEffect, useEffectEvent, useRef } from 'react';
+import { useState, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import isHotkey from 'is-hotkey';
 import Creatures from '../page/Creatures';
 import Footer from '../page/footer/Footer';
@@ -15,7 +15,9 @@ import NamePill from '../player/NamePill';
 import { sessionStatus, type PlayerViewStatus } from '../../display/playerSession';
 import { withControllerView } from '../../display/controlledBattle';
 import useControlNotice from '../player/useControlNotice';
-import type { ControllerView, SharedBattle } from '../../sharing/protocol';
+import type { ControllerIntent, ControllerView, SharedBattle } from '../../sharing/protocol';
+import usePendingIntents from '../player/usePendingIntents';
+import { controllerManagement } from '../player/controllerMode';
 
 const noBattle: Omit<SharedBattle, 'battleId'> = {
   round: 0,
@@ -36,6 +38,7 @@ function PlayerApp({
   player = null,
   view = null,
   viewAwaited = false,
+  onIntent,
 }: {
   battleId: string | null;
   /** The Shared Battle's whole link, for Players to pass on. */
@@ -49,6 +52,8 @@ function PlayerApp({
   view?: ControllerView | null;
   /** They hold Control, but their part hasn't opened yet. */
   viewAwaited?: boolean;
+  /** Sends a Controller's edit to the Dungeon Master: false when it couldn't go. */
+  onIntent?: (intent: ControllerIntent) => boolean;
 }) {
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
   const creaturesRef = useRef<CreaturesHandle>(null);
@@ -82,6 +87,22 @@ function PlayerApp({
   const secondsElapsed = getSecondsElapsed(round);
   const { showsBattle, stale } = sessionStatus(status);
   const battleShown = showsBattle && !!battle;
+
+  // A Controller's own cards send intents, and say so until the next Shared
+  // Battle; with the Dungeon Master away, they're paused (ADR 0004).
+  const live = status === 'live';
+  const [pending, markPending] = usePendingIntents(battle, live);
+  const management = useMemo(
+    () =>
+      controllerManagement((intent) => {
+        if (onIntent?.(intent)) markPending(intent.creatureId, 'HP');
+      }),
+    [onIntent, markPending],
+  );
+  const controllerMode = useMemo(
+    () => ({ management, paused: !live, pending }),
+    [management, live, pending],
+  );
 
   return (
     <>
@@ -125,6 +146,7 @@ function PlayerApp({
               round={round}
               secondsElapsed={secondsElapsed}
               controlled={controlled}
+              controllerMode={controllerMode}
               playerSession
             />
           )}

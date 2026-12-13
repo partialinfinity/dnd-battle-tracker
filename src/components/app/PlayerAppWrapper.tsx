@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import PlayerApp from './PlayerApp';
 import { connectPlayer } from '../../sharing/playerClient';
 import type { PlayerSession, PlayerSessionState } from '../../sharing/playerClient';
 import { relayAddress } from '../../sharing/relayAddress';
 import { shareLink } from '../../sharing/shareLink';
 import type { ShareLinkReading } from '../../sharing/shareLink';
-import { loadPlayerIdentity, saveDisplayName } from '../../sharing/playerIdentity';
+import { loadPlayerIdentity, saveDisplayName, takeNextCounter } from '../../sharing/playerIdentity';
 import type { PlayerIdentity } from '../../sharing/playerIdentity';
+import type { ControllerIntent } from '../../sharing/protocol';
 
 // A Player Session of one Shared Battle. A link that can't join one shows its
 // problem straight away, with nothing to retry. The Player joins once, with
@@ -42,11 +43,21 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
         const { playerKey, counter, displayName } = latestIdentity.current!;
         return { playerKey, counter, displayName: displayName ?? '' };
       },
+      takeNextCounter: () => {
+        const counter = takeNextCounter(battleId);
+        latestIdentity.current = { ...latestIdentity.current!, counter };
+        return counter;
+      },
       onChange: setSession,
     });
     connection.current = current;
     return () => current.close();
   }, [battleId, battleKey, joined]);
+
+  const sendIntent = useCallback(
+    (intent: ControllerIntent) => connection.current?.sendIntent(intent) ?? false,
+    [],
+  );
 
   const chooseDisplayName = (displayName: string) => {
     if (!battleId) return;
@@ -64,6 +75,7 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
       battle={session.battle}
       view={session.view}
       viewAwaited={session.viewAwaited}
+      onIntent={sendIntent}
       onRetry={join ? () => connection.current?.retry() : null}
       player={identity && { displayName: identity.displayName, onChooseName: chooseDisplayName }}
     />

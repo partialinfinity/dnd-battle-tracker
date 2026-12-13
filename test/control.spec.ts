@@ -7,12 +7,16 @@ import { joinBattle } from './fixtures/player';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-async function addCreature(page: Page, name: string, initiative: number) {
+async function addCreature(page: Page, name: string, initiative: number, hp?: number) {
   const form = page.getByRole('form', { name: 'Add Creature' });
   await form.getByRole('combobox', { name: 'create creature form. Name (required)' }).fill(name);
   await form
     .getByRole('textbox', { name: 'create creature form. Initiative (optional)' })
     .fill(String(initiative));
+  if (hp !== undefined)
+    await form
+      .getByRole('combobox', { name: 'create creature form. HP (optional)' })
+      .fill(String(hp));
   await form.getByRole('button', { name: 'Add creature', exact: true }).click();
 }
 
@@ -160,4 +164,78 @@ test('The Dungeon Master grants Control, and the Controller sees their Creatures
     'The Dungeon Master took back Control of Owl',
   );
   await expect(card(alice, 'Grey shape')).toContainText('Yours');
+});
+
+test('A Controller damages their Creature, and nothing reaches it while paused or after Control ends', async ({
+  page,
+  newContext,
+}) => {
+  await page.goto('');
+  await addCreature(page, 'Wellby', 20);
+  await addCreature(page, 'Wolf', 10, 11);
+  const link = await startSharing(page);
+
+  const alice = await joinAs(newContext, link, 'Alice');
+  // What Alice's page sends the relay, to replay later.
+  const sent: Buffer[] = [];
+  let relayUrl = '';
+  alice.on('websocket', (socket) => {
+    relayUrl = socket.url();
+    socket.on('framesent', ({ payload }) => {
+      if (typeof payload !== 'string') sent.push(payload);
+    });
+  });
+  await alice.reload();
+  await expect(playersButton(page)).toHaveAccessibleName('Players 1');
+  await page.getByRole('button', { name: 'Grant Control of Wolf to a Player' }).click();
+  await page.getByRole('menuitemradio', { name: /^Alice/ }).click();
+  const wolf = card(alice, 'Wolf');
+  await expect(wolf).toContainText('Yours');
+
+  const dmHp = card(page, 'Wolf').getByRole('img', { name: /hit points/ });
+  await expect(dmHp).toHaveAccessibleName('11 of 11 hit points');
+  const field = wolf.getByRole('textbox', { name: 'Damage or heal Wolf: amount or dice' });
+  await field.fill('7');
+  await field.press('Enter');
+  await expect(dmHp).toHaveAccessibleName('4 of 11 hit points');
+  await expect(wolf.getByRole('img', { name: /hit points/ })).toHaveAccessibleName(
+    '4 of 11 hit points',
+  );
+  await expect(wolf).not.toContainText('Sending HP…');
+
+  // Suspended: Alice's card is paused, and sends nothing.
+  await page.getByRole('banner').getByRole('button', { name: /^Shar/ }).click();
+  await page
+    .locator('#share-popover')
+    .getByRole('button', { name: 'Suspend', exact: true })
+    .click();
+  await page.keyboard.press('Escape');
+  await expect(wolf).toContainText('Paused: the Dungeon Master is away');
+  await expect(wolf.getByRole('button', { name: 'Damage Wolf' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await page.getByRole('banner').getByRole('button', { name: /^Shar/ }).click();
+  await page.locator('#share-popover').getByRole('button', { name: 'Resume', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(wolf).not.toContainText('Paused');
+
+  // Revoke Control, then replay Alice's last frame: nothing changes.
+  await page.getByRole('button', { name: 'Wolf Controlled by Alice' }).click();
+  await page.getByRole('menuitemradio', { name: /^Revoke Control/ }).click();
+  await expect(card(alice, 'Wolf')).not.toContainText('Yours');
+  const last = [...sent.at(-1)!];
+  await alice.evaluate(
+    ([url, bytes]) =>
+      new Promise<void>((resolve) => {
+        const socket = new WebSocket(url as string, 'dnd-battle-tracker');
+        socket.onopen = () => {
+          socket.send(new Uint8Array(bytes as number[]));
+          setTimeout(resolve, 500);
+        };
+      }),
+    [relayUrl, last],
+  );
+  await page.waitForTimeout(500);
+  await expect(dmHp).toHaveAccessibleName('4 of 11 hit points');
 });

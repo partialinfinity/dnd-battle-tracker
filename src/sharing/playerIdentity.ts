@@ -76,3 +76,14 @@ export function saveDisplayName(battleId: string, displayName: string): PlayerId
   write(battleId, identity);
   return identity;
 }
+
+/**
+ * The counter for the next message, saved before it is sent, so a reload
+ * never reuses one the Dungeon Master has seen (ADR 0004).
+ */
+export function takeNextCounter(battleId: string): number {
+  const identity = loadPlayerIdentity(battleId);
+  const counter = identity.counter + 1;
+  write(battleId, { ...identity, counter });
+  return counter;
+}

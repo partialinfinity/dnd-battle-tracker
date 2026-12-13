@@ -297,6 +297,28 @@
     font-weight: 600;
   }
 
+  .control-ribbon--status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+    font-weight: 600;
+  }
+
+  .control-ribbon--status__paused {
+    color: var(--text-muted);
+  }
+
+  /* Paused: the Controller's tools grey out until the Dungeon Master is back. */
+  .creature-wrapper__paused .creature-toolbar,
+  .creature-wrapper__paused .card-header--chips,
+  .creature-wrapper__paused .card-row {
+    opacity: 0.5;
+  }
+
+  .creature-wrapper__paused .creature-toolbar * {
+    cursor: not-allowed;
+  }
   .control-notice {
     max-width: 760px;
     margin: 0 auto;

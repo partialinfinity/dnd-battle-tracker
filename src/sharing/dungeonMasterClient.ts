@@ -9,8 +9,8 @@ import { deriveProof } from './battleId';
 import type { Secret } from './secret';
 import { deriveBattleKey, sealMessage } from './battleKey';
 import { inOrder } from './inOrder';
-import { openPlayerFrame } from './playerMessages';
-import type { OpenedPlayerFrame } from './playerMessages';
+import { deriveIntentKey, openIntent, openPlayerFrame } from './playerMessages';
+import type { OpenedHello, OpenedIntent } from './playerMessages';
 import { projectControllerViews, projectSharedBattle } from './projection';
 import { deriveViewKey, sealView } from './controllerViews';
 import type { PlayerId } from './playerIdentity';
@@ -52,7 +52,10 @@ export type DungeonMasterOptions = {
   secret: Secret;
   onStatus: (status: DungeonMasterStatus) => void;
   /** A Player's frame that opened: a hello. */
-  onPlayerFrame?: (frame: OpenedPlayerFrame) => void;
+  /** A Player's hello: who they are, and their key. */
+  onHello?: (hello: OpenedHello) => void;
+  /** A Controller's intent, past both seals. Whether to apply it is the caller's to decide. */
+  onIntent?: (playerId: PlayerId, opened: OpenedIntent) => void;
 };
 
 export type DungeonMasterConnection = {
@@ -82,7 +85,8 @@ export function connectDungeonMaster({
   battleId,
   secret,
   onStatus,
-  onPlayerFrame = () => {},
+  onHello = () => {},
+  onIntent = () => {},
 }: DungeonMasterOptions): DungeonMasterConnection {
   let latest: Outgoing | null = null;
   let latestJson = '';
@@ -101,7 +105,11 @@ export function connectDungeonMaster({
   const hearing = inOrder();
   // Each Controller's view key, from their Player key, learned from their
   // hello: held in memory only, never saved (ADR 0004).
-  const viewKeys = new Map<PlayerId, { playerKey: string; viewKey: Promise<CryptoKey> }>();
+  // What each Player's hello gave: the keys for their part and their intents.
+  const playerKeys = new Map<
+    PlayerId,
+    { playerKey: string; viewKey: Promise<CryptoKey>; intentKey: Promise<CryptoKey> }
+  >();
 
   const socket = new PartySocket({
     host,
@@ -150,7 +158,7 @@ export function connectDungeonMaster({
   async function sealParts(views: Record<PlayerId, ControllerView>): Promise<ControllerParts> {
     const parts = await Promise.all(
       Object.entries(views).map(async ([playerId, view]) => {
-        const known = viewKeys.get(playerId);
+        const known = playerKeys.get(playerId);
         return [playerId, known ? await sealView(await known.viewKey, view) : null] as const;
       }),
     );
@@ -219,18 +227,30 @@ export function connectDungeonMaster({
     }
   }
 
-  // A Player's frame that doesn't open is dropped without a word.
+  // A Player's frame that doesn't open is dropped without a word: so is an
+  // intent from a Player whose hello hasn't arrived, or that their key didn't seal.
   async function hearPlayer(bytes: Uint8Array) {
     const frame = await openPlayerFrame(await key, bytes);
     if (!frame || closed) return;
-    if (frame.type === 'hello') learnKey(frame);
-    onPlayerFrame(frame);
+    if (frame.type === 'hello') {
+      learnKey(frame);
+      onHello(frame);
+      return;
+    }
+    const known = playerKeys.get(frame.playerId);
+    if (!known) return;
+    const opened = await openIntent(await known.intentKey, frame.inner);
+    if (opened && !closed) onIntent(frame.playerId, opened);
   }
 
   // A Controller's part goes out sealed as soon as their key is known.
-  function learnKey({ playerId, playerKey }: OpenedPlayerFrame) {
-    if (viewKeys.get(playerId)?.playerKey === playerKey) return;
-    viewKeys.set(playerId, { playerKey, viewKey: deriveViewKey(playerKey) });
+  function learnKey({ playerId, playerKey }: OpenedHello) {
+    if (playerKeys.get(playerId)?.playerKey === playerKey) return;
+    playerKeys.set(playerId, {
+      playerKey,
+      viewKey: deriveViewKey(playerKey),
+      intentKey: deriveIntentKey(playerKey),
+    });
     if (latest?.type === 'battle' && Object.hasOwn(latest.views, playerId)) queue(latest);
   }
 

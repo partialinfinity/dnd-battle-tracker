@@ -1,4 +1,4 @@
-import { loadPlayerIdentity, playerIdOf, saveDisplayName } from './playerIdentity';
+import { loadPlayerIdentity, playerIdOf, saveDisplayName, takeNextCounter } from './playerIdentity';
 
 const BATTLE = 'B'.repeat(52);
 const OTHER_BATTLE = 'C'.repeat(52);
@@ -38,5 +38,12 @@ describe('A Player identity', () => {
   it("has a Player ID that is its key's SHA-256", async () => {
     // SHA-256 of 32 zero bytes, in base64url.
     expect(await playerIdOf('A'.repeat(43))).toBe('Zmh6rfhivXdsj8GLjp-OIAiXFIVu4jOzkCpZHQ1fKSU');
+  });
+
+  it('counts up before each message, and keeps the count on reload', () => {
+    const { counter } = loadPlayerIdentity(BATTLE);
+    expect(takeNextCounter(BATTLE)).toBe(counter + 1);
+    expect(takeNextCounter(BATTLE)).toBe(counter + 2);
+    expect(loadPlayerIdentity(BATTLE).counter).toBe(counter + 2);
   });
 });

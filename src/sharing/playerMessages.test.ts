@@ -1,7 +1,14 @@
 import { deriveBattleKey, sealMessage } from './battleKey';
+import { toBase64Url } from './base64url';
 import { generateSecret } from './secret';
 import { generatePlayerKey, playerIdOf } from './playerIdentity';
-import { openPlayerFrame, sealHello } from './playerMessages';
+import {
+  deriveIntentKey,
+  openIntent,
+  openPlayerFrame,
+  sealHello,
+  sealIntent,
+} from './playerMessages';
 
 const battleKey = () => deriveBattleKey(generateSecret());
 
@@ -66,5 +73,67 @@ describe('A hello', () => {
             body.playerKey === 'K' ? { ...body, playerKey: generatePlayerKey() } : body,
           );
     expect(await openPlayerFrame(key, await sealMessage(key, message))).toBeNull();
+  });
+});
+
+describe('An intent', () => {
+  const damage = { op: 'damage', creatureId: 4, amount: 7 } as const;
+
+  async function sealed(counter = 5) {
+    const key = await battleKey();
+    const playerKey = generatePlayerKey();
+    const playerId = await playerIdOf(playerKey);
+    const intentKey = await deriveIntentKey(playerKey);
+    const bytes = await sealIntent(key, { playerId, intentKey, counter, intent: damage });
+    return { key, playerKey, playerId, intentKey, bytes };
+  }
+
+  it('opens twice: the Battle Key gives the Player ID, their Player key the counter and intent', async () => {
+    const { key, playerKey, playerId, bytes } = await sealed();
+    const frame = await openPlayerFrame(key, bytes);
+    expect(frame).toEqual({ type: 'intent', playerId, inner: expect.any(String) });
+    const opened = await openIntent(
+      await deriveIntentKey(playerKey),
+      frame!.type === 'intent' ? frame!.inner : '',
+    );
+    expect(opened).toEqual({ counter: 5, intent: damage });
+  });
+
+  it("can't be read past the outer seal by anyone without their Player key", async () => {
+    const { key, bytes } = await sealed();
+    const frame = await openPlayerFrame(key, bytes);
+    const inner = frame!.type === 'intent' ? frame!.inner : '';
+    expect(inner).not.toContain('damage');
+    expect(await openIntent(await deriveIntentKey(generatePlayerKey()), inner)).toBeNull();
+  });
+
+  it('shows the relay nothing, not even the Player ID', async () => {
+    const { playerId, bytes } = await sealed();
+    expect(new TextDecoder().decode(bytes)).not.toContain(playerId);
+  });
+
+  it.each([
+    ['a negative counter', { counter: -1, intent: damage }],
+    ['a fractional counter', { counter: 1.5, intent: damage }],
+    ['no intent', { counter: 1 }],
+    ['an intent with no Creature', { counter: 1, intent: { op: 'damage', amount: 7 } }],
+    ['an intent with no op', { counter: 1, intent: { creatureId: 4, amount: 7 } }],
+  ])('is dropped with %s inside', async (_, body) => {
+    const playerKey = generatePlayerKey();
+    const intentKey = await deriveIntentKey(playerKey);
+    const inner = await sealMessage(intentKey, JSON.stringify(body));
+    const text = toBase64Url(inner);
+    expect(await openIntent(intentKey, text)).toBeNull();
+  });
+
+  it('is dropped at the outer seal without a Player ID or an inner seal', async () => {
+    const key = await battleKey();
+    for (const body of [
+      { type: 'intent', inner: 'abc' },
+      { type: 'intent', playerId: 'x' },
+    ]) {
+      const bytes = await sealMessage(key, JSON.stringify(body));
+      expect(await openPlayerFrame(key, bytes)).toBeNull();
+    }
   });
 });

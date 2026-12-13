@@ -9,13 +9,14 @@ import { importBattleKey, openMessage } from './battleKey';
 import type { BattleKeyText } from './battleKey';
 import type { BattleId } from './battleId';
 import { inOrder } from './inOrder';
-import { sealHello } from './playerMessages';
+import { deriveIntentKey, sealHello, sealIntent } from './playerMessages';
 import { playerIdOf } from './playerIdentity';
 import type { PlayerId } from './playerIdentity';
 import { deriveViewKey, openView } from './controllerViews';
 import type { PlayerHello } from './playerMessages';
 import { RELAY_PARTY, RELAY_PREFIX, RELAY_PROTOCOL } from './protocol';
 import type {
+  ControllerIntent,
   ControllerParts,
   ControllerView,
   DungeonMasterMessage,
@@ -49,6 +50,8 @@ export type PlayerOptions = {
   battleKey: BattleKeyText;
   /** The hello to send now: the Player's identity and display name as they are. */
   hello: () => PlayerHello;
+  /** Counts up, and saves, before each intent (ADR 0004). */
+  takeNextCounter: () => number;
   onChange: (state: PlayerSessionState) => void;
 };
 
@@ -57,6 +60,12 @@ export type PlayerSession = {
   retry: () => void;
   /** Introduce the Player again, after a new display name. */
   sayHello: () => void;
+  /**
+   * Ask the Dungeon Master for an edit to a Creature the Player Controls. Only
+   * while live: with the Dungeon Master away, nothing is sent or kept. False
+   * when it wasn't sent.
+   */
+  sendIntent: (intent: ControllerIntent) => boolean;
   close: () => void;
 };
 
@@ -69,6 +78,7 @@ export function connectPlayer({
   battleId,
   battleKey,
   hello,
+  takeNextCounter,
   onChange,
 }: PlayerOptions): PlayerSession {
   let state: PlayerSessionState = {
@@ -78,11 +88,15 @@ export function connectPlayer({
     viewAwaited: false,
   };
   // Who this Player is, to find and open their own part.
-  let me: Promise<{ playerId: PlayerId; viewKey: CryptoKey }> | undefined;
+  let me: Promise<{ playerId: PlayerId; viewKey: CryptoKey; intentKey: CryptoKey }> | undefined;
   const myself = () => {
     me ??= (async () => {
       const { playerKey } = hello();
-      return { playerId: await playerIdOf(playerKey), viewKey: await deriveViewKey(playerKey) };
+      return {
+        playerId: await playerIdOf(playerKey),
+        viewKey: await deriveViewKey(playerKey),
+        intentKey: await deriveIntentKey(playerKey),
+      };
     })();
     return me;
   };
@@ -92,6 +106,8 @@ export function connectPlayer({
   let helloDue = false;
   const key = importBattleKey(battleKey);
   const handling = inOrder();
+  // Intents leave in counter order: a later one overtaking would drop the earlier.
+  const sending = inOrder();
 
   const update = (next: Partial<PlayerSessionState>) => {
     state = { ...state, ...next };
@@ -214,6 +230,17 @@ export function connectPlayer({
     },
     sayHello() {
       sayHello();
+    },
+    sendIntent(intent) {
+      if (state.status !== 'live' || socket.readyState !== WebSocket.OPEN) return false;
+      const counter = takeNextCounter();
+      sending(async () => {
+        const [sealingKey, { playerId, intentKey }] = await Promise.all([key, myself()]);
+        if (!sealingKey) return;
+        const sealed = await sealIntent(sealingKey, { playerId, intentKey, counter, intent });
+        if (socket.readyState === WebSocket.OPEN) socket.send(sealed);
+      });
+      return true;
     },
     close() {
       clearTimeout(giveUpTimer);

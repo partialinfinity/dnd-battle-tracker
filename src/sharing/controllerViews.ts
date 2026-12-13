@@ -12,19 +12,26 @@ const VIEW_INFO = 'dnd-battle-tracker controller view v1';
 
 const encoder = new TextEncoder();
 
-/** The key a Controller's parts are sealed under, from their Player key. */
-export async function deriveViewKey(playerKey: PlayerKeyText): Promise<CryptoKey> {
+/** An AES-256-GCM key from a Player key, with HKDF-SHA-256: one for each use. */
+export async function deriveFromPlayerKey(
+  playerKey: PlayerKeyText,
+  info: string,
+): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey('raw', fromBase64Url(playerKey), 'HKDF', false, [
     'deriveKey',
   ]);
   return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: encoder.encode(VIEW_INFO) },
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: encoder.encode(info) },
     material,
     { name: 'AES-GCM', length: 256 },
     false,
     ['encrypt', 'decrypt'],
   );
 }
+
+/** The key a Controller's parts are sealed under, from their Player key. */
+export const deriveViewKey = (playerKey: PlayerKeyText) =>
+  deriveFromPlayerKey(playerKey, VIEW_INFO);
 
 export async function sealView(viewKey: CryptoKey, view: ControllerView): Promise<string> {
   return toBase64Url(await sealMessage(viewKey, JSON.stringify(view)));

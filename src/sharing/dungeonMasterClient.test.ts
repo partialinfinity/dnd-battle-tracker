@@ -2,7 +2,7 @@ import { connectDungeonMaster } from './dungeonMasterClient';
 import { deriveBattleKey, sealMessage } from './battleKey';
 import { generateSecret } from './secret';
 import { generatePlayerKey, playerIdOf } from './playerIdentity';
-import { sealHello } from './playerMessages';
+import { deriveIntentKey, sealHello, sealIntent } from './playerMessages';
 import { deriveViewKey, openView } from './controllerViews';
 import type { Battle } from './projection';
 
@@ -125,16 +125,17 @@ describe('What the Dungeon Master receives', () => {
   };
   const SECRET = generateSecret();
 
-  const connectHearing = (onPlayerFrame = vi.fn()) => {
+  const connectHearing = (onHello = vi.fn(), onIntent = vi.fn()) => {
     connectDungeonMaster({
       host: 'relay.example',
       protocol: 'wss',
       battleId: 'B'.repeat(52),
       secret: SECRET,
       onStatus: () => {},
-      onPlayerFrame,
+      onHello,
+      onIntent,
     });
-    return { socket: sockets[sockets.length - 1], onPlayerFrame };
+    return { socket: sockets[sockets.length - 1], onHello, onIntent };
   };
 
   const receive = (socket: InstanceType<typeof FakeSocket>, data: unknown) =>
@@ -148,7 +149,7 @@ describe('What the Dungeon Master receives', () => {
   });
 
   it("hears a Player's hello, sent as a binary frame, with the Player ID worked out", async () => {
-    const { socket, onPlayerFrame } = connectHearing();
+    const { socket, onHello: onPlayerFrame } = connectHearing();
     const { key } = await realBattleKey();
     const playerKey = generatePlayerKey();
     const sealed = await sealHello(key, { playerKey, counter: 2, displayName: 'Alice' });
@@ -163,12 +164,67 @@ describe('What the Dungeon Master receives', () => {
   });
 
   it("drops a Player's frame that doesn't open, without a word", async () => {
-    const { socket, onPlayerFrame } = connectHearing();
+    const { socket, onHello: onPlayerFrame } = connectHearing();
     const { actual, key } = await realBattleKey();
     receive(socket, new Uint8Array(64).buffer);
     receive(socket, (await actual.sealMessage(key, '{"type":"battle"}')).buffer);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(onPlayerFrame).not.toHaveBeenCalled();
+  });
+
+  async function alice() {
+    const { key } = await realBattleKey();
+    const playerKey = generatePlayerKey();
+    const playerId = await playerIdOf(playerKey);
+    const intentKey = await deriveIntentKey(playerKey);
+    const intent = (counter: number) =>
+      sealIntent(key, {
+        playerId,
+        intentKey,
+        counter,
+        intent: { op: 'damage', creatureId: 0, amount: 7 },
+      });
+    const hello = () => sealHello(key, { playerKey, counter: 0, displayName: 'Alice' });
+    return { playerId, intent, hello };
+  }
+
+  it("opens a Controller's intent once their hello has given their key", async () => {
+    const { socket, onIntent } = connectHearing();
+    const { playerId, intent, hello } = await alice();
+    receive(socket, (await hello()).buffer);
+    receive(socket, (await intent(3)).buffer);
+    await vi.waitFor(() =>
+      expect(onIntent).toHaveBeenCalledWith(playerId, {
+        counter: 3,
+        intent: { op: 'damage', creatureId: 0, amount: 7 },
+      }),
+    );
+  });
+
+  it('drops an intent from a Player whose hello has not arrived, without a word', async () => {
+    const { socket, onIntent } = connectHearing();
+    const { intent } = await alice();
+    receive(socket, (await intent(3)).buffer);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(onIntent).not.toHaveBeenCalled();
+  });
+
+  it("drops an intent that names one Player but was sealed by another's key", async () => {
+    const { socket, onIntent } = connectHearing();
+    const forger = await alice();
+    const victim = await alice();
+    receive(socket, (await victim.hello()).buffer);
+    const { key } = await realBattleKey();
+    const forged = await sealIntent(key, {
+      playerId: victim.playerId,
+      intentKey: await deriveIntentKey(generatePlayerKey()),
+      counter: 9,
+      intent: { op: 'damage', creatureId: 0, amount: 7 },
+    });
+    receive(socket, forged.buffer);
+    receive(socket, (await forger.intent(1)).buffer);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(onIntent).not.toHaveBeenCalled();
   });
 });
 

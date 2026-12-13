@@ -65,9 +65,8 @@ describe("A Controller's own Creature", () => {
     expect(yours).toHaveTextContent('HP hidden from others');
     expect(yours).toHaveTextContent('AC 13');
     expect(yours).toHaveTextContent(/9\s*\/\s*11/);
-    // Read-only in this slice, and never selectable.
+    // Never selectable.
     expect(within(yours).queryByRole('checkbox')).toBeNull();
-    expect(within(yours).queryByRole('toolbar')).toBeNull();
   });
 
   it("leaves everyone else's Creatures as the Player card", () => {

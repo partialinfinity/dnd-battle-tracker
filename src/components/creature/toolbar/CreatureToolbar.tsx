@@ -56,10 +56,16 @@ export default function CreatureToolbar({
   creature,
   creatureManagement,
   active,
+  controller,
 }: {
   creature: Creature;
   creatureManagement: CreatureManagement;
   active: boolean;
+  /**
+   * On a Controller's own card: only the tools their intents cover, greyed
+   * out while paused (ADR 0004).
+   */
+  controller?: { paused: boolean };
 }) {
   const { id, name, selected, healthPoints, maxHealthPoints, temporaryHealthPoints, notes } =
     creature;
@@ -175,7 +181,7 @@ export default function CreatureToolbar({
       >
         <HitPointsField
           name={name}
-          disabled={selected}
+          disabled={selected || controller?.paused}
           controlProps={(control) => toolProps(control)}
           refuse={(change) => {
             if (healthPoints === null || healthPoints === undefined) {
@@ -194,24 +200,29 @@ export default function CreatureToolbar({
             else creatureManagement.healCreature(id, amount);
           }}
         >
-          {menuButton('hp', 'hp-menu', 'Hit point options', <ChevronDown {...iconProps} />, {
-            showLabel: false,
-          })}
+          {!controller &&
+            menuButton('hp', 'hp-menu', 'Hit point options', <ChevronDown {...iconProps} />, {
+              showLabel: false,
+            })}
         </HitPointsField>
-        {menuButton('conditions', 'conditions', 'Conditions', <Activity {...iconProps} />)}
-        {menuButton('notes', 'notes', 'Notes', <NotebookPen {...iconProps} />, {
-          badge:
-            notes.length > 0 ? (
-              <span className="creature-toolbar-button--badge" title="Has notes" />
-            ) : undefined,
-        })}
-        {menuButton(
-          'spellcasting',
-          'spellcasting',
-          'Spellcasting',
-          <WandSparkles {...iconProps} />,
+        {!controller && (
+          <>
+            {menuButton('conditions', 'conditions', 'Conditions', <Activity {...iconProps} />)}
+            {menuButton('notes', 'notes', 'Notes', <NotebookPen {...iconProps} />, {
+              badge:
+                notes.length > 0 ? (
+                  <span className="creature-toolbar-button--badge" title="Has notes" />
+                ) : undefined,
+            })}
+            {menuButton(
+              'spellcasting',
+              'spellcasting',
+              'Spellcasting',
+              <WandSparkles {...iconProps} />,
+            )}
+            {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}
+          </>
         )}
-        {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}
       </div>
       <div
         role="menu"
