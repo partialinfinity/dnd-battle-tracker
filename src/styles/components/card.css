@@ -1,0 +1,211 @@
+/*
+ * The stacked Creature card (#71, layout A): a header row (select · name and
+ * markers · stat block · AC and Init chips), the HP bar, the conditions as
+ * chips, and the creature toolbar at the bottom.
+ */
+
+/* Registered so the HP bar drains and fills, and its lost part lags. */
+@property --hp-left {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+
+@property --hp-lag {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+
+@layer components {
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px var(--space-2);
+  }
+
+  .card-header--name {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .card-header--chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-checkbox {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0 var(--space-1) 0 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .card-checkbox:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .card-marker {
+    display: inline-flex;
+    color: var(--text-muted);
+  }
+
+  .card-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+  }
+
+  .card-icon-button:hover,
+  .card-icon-button:focus-visible {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* AC and Init: pills that turn into a small input when clicked. */
+  .stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  button.stat-chip[aria-disabled='true'] {
+    opacity: 1;
+    cursor: not-allowed;
+  }
+
+  .stat-chip--label {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  .stat-chip--value {
+    color: var(--text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-chip__editing {
+    outline: 2px solid var(--accent);
+  }
+
+  .stat-chip--input {
+    width: 3.4em;
+    padding: 2px 4px;
+    border: 0;
+    background: transparent;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .stat-chip--input:focus-visible {
+    outline: none;
+  }
+
+  /* The HP bar: the hit points left are filled; the lost part is shaded by
+     health (turn.css), with what was just lost lagging behind. */
+  .hp-bar {
+    --hp-lost: color-mix(in oklab, var(--hp-empty), var(--danger) 35%);
+    display: flex;
+    align-items: center;
+    height: 26px;
+    margin-top: var(--space-2);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      to right,
+      var(--hp-fill) var(--hp-left),
+      var(--hp-lost) var(--hp-left) var(--hp-lag),
+      var(--hp-empty) var(--hp-lag)
+    );
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    transition:
+      --hp-left var(--duration-base) var(--ease-enter),
+      --hp-lag 400ms var(--ease-enter) 300ms;
+  }
+
+  .hp-bar--max {
+    color: var(--text-muted);
+  }
+
+  .hp-bar--temp {
+    color: var(--ok);
+    font-weight: 600;
+  }
+
+  .condition-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .condition-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 2px 1px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  /* A Player's chips have no ×. */
+  .condition-chip:not(:has(button)) {
+    padding-right: 10px;
+  }
+
+  .condition-chip--remove {
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    color: var(--text-muted);
+  }
+
+  .collapsed-creature--notes {
+    margin-top: var(--space-2);
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A phone: the name and stat-block link on the first line, the chips on
+     the second, under the name. */
+  @media only screen and (max-width: 620px) {
+    .card-header--name {
+      flex-basis: calc(100% - 30px);
+    }
+
+    .card-header--chips {
+      margin-left: 26px;
+    }
+  }
+}

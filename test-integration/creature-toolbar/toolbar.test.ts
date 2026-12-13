@@ -1,5 +1,17 @@
 import DmApp from '../page-object-models/dmApp';
 
+// The toolbar's controls, in order. Tabbing into it lands in the HP field.
+const tools = (name: string) => [
+  `Damage ${name}`,
+  'Hit points',
+  `Heal ${name}`,
+  'Hit point options',
+  'Conditions',
+  'Notes',
+  'Spellcasting',
+  'More',
+];
+
 describe('Creature toolbar', () => {
   test('a creature has a toolbar', async () => {
     const dmApp = new DmApp();
@@ -7,159 +19,125 @@ describe('Creature toolbar', () => {
     await dmApp.creatureToolbar.assertToolbarVisible('goblin');
   });
 
-  it('contains the select tool', async () => {
+  it('has the HP field, Conditions, Notes, Spellcasting and More', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolVisible('goblin', 'Select');
+    for (const tool of tools('goblin')) {
+      await dmApp.creatureToolbar.assertToolVisible('goblin', tool);
+    }
   });
 
-  it('contains the creature menu button', async () => {
+  it('has a select checkbox on the card', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolVisible('goblin', 'Creature Menu');
-  });
-
-  it('contains the kill creature button', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolVisible('goblin', 'Kill');
-  });
-
-  it('contains the initiative button', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolVisible('goblin', 'Initiative');
-  });
-
-  it('contains the conditions button', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolVisible('goblin', 'Conditions');
-  });
-
-  it('contains the notes button', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolVisible('goblin', 'Notes');
-  });
-
-  it('contains the HP button', async () => {
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolVisible('goblin', 'HP');
+    await dmApp.selectTool.assertNotPressed('goblin');
   });
 });
 
 describe('Creature toolbar navigation', () => {
-  it('does not focus any toolbar button when a creature is added', async () => {
+  it('does not focus any toolbar control when a creature is added', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolNotFocused('goblin', 'Select');
-    await dmApp.creatureToolbar.assertToolNotFocused('goblin', 'Creature Menu');
-    await dmApp.creatureToolbar.assertToolNotFocused('goblin', 'Kill');
-    await dmApp.creatureToolbar.assertToolNotFocused('goblin', 'Initiative');
-    await dmApp.creatureToolbar.assertToolNotFocused('goblin', 'Conditions');
-    await dmApp.creatureToolbar.assertToolNotFocused('goblin', 'Notes');
-    await dmApp.creatureToolbar.assertToolNotFocused('goblin', 'HP');
+    for (const tool of tools('goblin')) {
+      await dmApp.creatureToolbar.assertToolNotFocused('goblin', tool);
+    }
   });
 
-  it('makes only the first button tabable when a creature is added', async () => {
+  it('makes only the HP field tabable when a creature is added', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.assertToolTabable('goblin', 'Select');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Creature Menu');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Kill');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Initiative');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Conditions');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Notes');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'HP');
+    await dmApp.creatureToolbar.assertOnlyTabable(tools('goblin'), 'goblin', 'Hit points');
   });
 
-  it('moves the tab index to the selected button', async () => {
+  it('moves the tab index to the control used', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Select');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Creature Menu');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Kill');
-    await dmApp.creatureToolbar.assertToolTabable('goblin', 'Initiative');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Conditions');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Notes');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'HP');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Notes');
+    await dmApp.creatureToolbar.assertOnlyTabable(tools('goblin'), 'goblin', 'Notes');
   });
 
-  it('allows the buttons to be navigated forwards with the keyboard', async () => {
+  it('allows the controls to be navigated forwards with the keyboard', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Hit point options');
     await dmApp.creatureToolbar.navigate('goblin', 2);
-    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Kill');
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Notes');
   });
 
-  it('moves the tab index to the button being navigated to', async () => {
+  it('moves the tab index to the control navigated to', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Hit point options');
     await dmApp.creatureToolbar.navigate('goblin', 2);
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Creature Menu');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Initiative');
-    await dmApp.creatureToolbar.assertToolTabable('goblin', 'Kill');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'HP');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Conditions');
-    await dmApp.creatureToolbar.assertToolNotTabable('goblin', 'Notes');
+    await dmApp.creatureToolbar.assertOnlyTabable(tools('goblin'), 'goblin', 'Notes');
   });
 
   it('wraps navigation when navigating forwards with the keyboard', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
+    await dmApp.creatureToolbar.selectTool('goblin', 'More');
     await dmApp.creatureToolbar.navigate('goblin', 1);
-    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Select');
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Damage goblin');
   });
 
-  it('allows the buttons to be navigated backwards with the keyboard', async () => {
+  it('allows the controls to be navigated backwards with the keyboard', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     await dmApp.creatureToolbar.selectTool('goblin', 'Conditions');
     await dmApp.creatureToolbar.navigate('goblin', 2, false);
-    await dmApp.creatureToolbar.assertToolFocused('goblin', 'HP');
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Heal goblin');
   });
 
   it('wraps navigation when navigating backwards with the keyboard', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Select');
+    await dmApp.user.click(await dmApp.creatureToolbar.findTool('goblin', 'Damage goblin'));
     await dmApp.creatureToolbar.navigate('goblin', 1, false);
-    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Spellcasting');
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'More');
   });
 
-  it('navigates to the first button when the home key is pressed', async () => {
+  it('moves through the HP field when it is empty', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
+    await dmApp.user.click(await dmApp.creatureToolbar.findTool('goblin', 'Hit points'));
+    await dmApp.creatureToolbar.navigate('goblin', 1);
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Heal goblin');
+  });
+
+  it('leaves the arrow keys to the HP field when something is typed in it', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin', null, '10');
+    await dmApp.hpTool.enterAmount('goblin', '12');
+    await dmApp.creatureToolbar.navigate('goblin', 1);
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Hit points');
+  });
+
+  it('navigates to the first control when the home key is pressed', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Notes');
     await dmApp.creatureToolbar.navigateHome('goblin');
-    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Select');
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Damage goblin');
   });
 
-  it('navigates to the last button when the end key is pressed', async () => {
+  it('navigates to the last control when the end key is pressed', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Initiative');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Notes');
     await dmApp.creatureToolbar.navigateEnd('goblin');
-    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Spellcasting');
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'More');
   });
 
   it("navigates two creature's toolbars independently", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin 1');
     await dmApp.createCreatureForm.addCreature('goblin 2');
-    await dmApp.creatureToolbar.selectTool('goblin 2', 'Creature Menu');
-    await dmApp.creatureToolbar.selectTool('goblin 1', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin 2', 'Conditions');
+    await dmApp.creatureToolbar.selectTool('goblin 1', 'Conditions');
     await dmApp.creatureToolbar.navigate('goblin 1', 1);
-    await dmApp.creatureToolbar.assertToolNotFocused('goblin 2', 'Initiative');
-    await dmApp.creatureToolbar.assertToolFocused('goblin 1', 'Initiative');
+    await dmApp.creatureToolbar.assertToolNotFocused('goblin 2', 'Notes');
+    await dmApp.creatureToolbar.assertToolFocused('goblin 1', 'Notes');
   });
-
   it('does not open the tool menu when navigating', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
@@ -176,7 +154,7 @@ describe('Creature toolbar navigation', () => {
   it('closes the tool menu when the toolbar loses focus', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'More');
     await dmApp.createCreatureForm.addCreature('goblin 2');
     await dmApp.creatureToolbar.assertToolMenuNotVisible('goblin');
   });
@@ -184,7 +162,7 @@ describe('Creature toolbar navigation', () => {
   it('closes the tool menu via the keyboard shortcut', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'More');
     await dmApp.creatureToolbar.closeToolbarByKeyboard('goblin');
     await dmApp.creatureToolbar.assertToolMenuNotVisible('goblin');
   });
@@ -192,21 +170,21 @@ describe('Creature toolbar navigation', () => {
   it('returns focus to the toolbar if the tool menu is closed via the keyboard shortcut', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'More');
     await dmApp.menuTool.lockCreature('goblin');
     await dmApp.creatureToolbar.closeToolbarByKeyboard('goblin');
-    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'More');
   });
 
   it('maintains the latest button focus if the tool menu is closed via the keyboard shortcut', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'More');
     await dmApp.menuTool.lockCreature('goblin');
     await dmApp.creatureToolbar.closeToolbarByKeyboard('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'HP');
+    await dmApp.creatureToolbar.selectTool('goblin', 'Hit point options');
     await dmApp.creatureToolbar.closeToolbarByKeyboard('goblin');
-    await dmApp.creatureToolbar.assertToolFocused('goblin', 'HP');
+    await dmApp.creatureToolbar.assertToolFocused('goblin', 'Hit point options');
   });
 
   it('allows the notes dropdown to be closed without closing the tool menu', async () => {

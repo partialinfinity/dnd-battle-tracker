@@ -12,6 +12,16 @@
     overflow: hidden;
   }
 
+  /* Read by screen readers, not shown. */
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .avoid-break {
     -webkit-column-break-inside: avoid;
     page-break-inside: avoid;
@@ -52,7 +62,8 @@
     /* Anything that enters with an animation fades in instead. */
     .rules-search-bar__entrance-animation,
     .creature-toolbar--entrance,
-    .turn-banner {
+    .turn-banner,
+    .hp-field--message {
       animation: motion-fade var(--duration-fast) linear both;
     }
 

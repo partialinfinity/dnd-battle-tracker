@@ -7,6 +7,24 @@ export default class ConditionsTool {
     this.user = user;
   }
 
+  findConditionChips(name: string) {
+    return screen.queryByRole('list', { name: `${name} conditions` });
+  }
+
+  async assertConditionChip(name: string, condition: string) {
+    expect(this.findConditionChips(name)).toHaveTextContent(condition);
+  }
+
+  async assertNoConditionChip(name: string, condition: string) {
+    const chips = this.findConditionChips(name);
+    if (chips) expect(chips).not.toHaveTextContent(condition);
+  }
+
+  async removeConditionChip(name: string, condition: string) {
+    const remove = await screen.findByRole('button', { name: `Remove ${condition} from ${name}` });
+    return this.user.click(remove);
+  }
+
   async selectCondition(name: string, condition: string) {
     const toolMenu = screen.queryByRole('menu', { name: `${name} tool menu` }) as HTMLElement;
     const conditionOption = queryByRole(toolMenu, 'checkbox', { name: condition }) as HTMLElement;

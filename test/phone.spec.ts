@@ -47,21 +47,20 @@ test(
   async ({ page }) => {
     await page.goto('');
     await addCreature(page, 'Wellby', 20);
-    const conditions = page
-      .getByRole('toolbar', { name: 'Wellby toolbar' })
-      .getByRole('button', { name: 'Conditions' });
+    // The card shows its toolbar once it is clicked.
+    await page.getByRole('checkbox', { name: 'Select Wellby' }).focus();
+    await page.keyboard.press('Tab');
+    const toolbar = page.getByRole('toolbar', { name: 'Wellby toolbar' });
+    await expect(toolbar).toBeVisible();
+    const conditions = toolbar.getByRole('button', { name: 'Conditions' });
     const icon = await conditions.locator('svg').boundingBox();
-    // The label is the button's own text: measure the text itself.
-    const label = await conditions.evaluate((button) => {
-      const text = [...button.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!;
-      const range = document.createRange();
-      range.selectNodeContents(text);
-      const { y } = range.getBoundingClientRect();
-      return { y };
-    });
+    const label = await conditions.locator('.creature-toolbar-button--label').boundingBox();
     expect(icon).not.toBeNull();
     expect(label).not.toBeNull();
     expect(label!.y).toBeGreaterThanOrEqual(icon!.y + icon!.height - 1);
+    // The HP field takes a row of its own, above the other tools.
+    const hpField = await toolbar.getByRole('group', { name: 'Wellby hit points' }).boundingBox();
+    expect(icon!.y).toBeGreaterThanOrEqual(hpField!.y + hpField!.height);
   },
 );
 

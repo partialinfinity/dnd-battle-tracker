@@ -1,6 +1,4 @@
-import type { ToolButtonProps, ToolMenuProps } from '../toolbar';
-import { Activity } from 'lucide-react';
-import { iconProps } from '../../../glyphs/iconProps';
+import type { ToolMenuProps } from '../toolbar';
 import ConditionsTool from '../tools/ConditionsTool';
 
 export function ConditionsToolMenu({ creature, creatureManagement, toolMenuId }: ToolMenuProps) {
@@ -16,42 +14,5 @@ export function ConditionsToolMenu({ creature, creatureManagement, toolMenuId }:
         toolMenuId={toolMenuId}
       />
     </div>
-  );
-}
-
-export function ConditionsButton({
-  creature,
-  onFocus,
-  onClick,
-  tabIndex,
-  buttonRef,
-  focused,
-  toolMenuId,
-  toolMenuExpanded,
-}: ToolButtonProps) {
-  const { selected } = creature;
-  const ariaDisabled = selected ? 'true' : 'false';
-  const toolbarClass = 'creature-toolbar';
-  const buttonClass = `${toolbarClass}-button`;
-  const textButtonClass = `${buttonClass} ${buttonClass}__text`;
-  const mediumButtonClass = `${buttonClass}__medium`;
-  const focusedButtonClass = focused ? `${buttonClass}__focused` : '';
-  return (
-    <button
-      className={`${textButtonClass} ${mediumButtonClass} ${focusedButtonClass}`}
-      type="button"
-      ref={buttonRef}
-      onFocus={onFocus}
-      onClick={() => !selected && onClick()}
-      tabIndex={tabIndex}
-      aria-haspopup="true"
-      aria-controls={toolMenuId}
-      aria-expanded={toolMenuExpanded}
-      aria-disabled={ariaDisabled}
-      id={`${toolMenuId}-conditions`}
-    >
-      <Activity {...iconProps} />
-      Conditions
-    </button>
   );
 }

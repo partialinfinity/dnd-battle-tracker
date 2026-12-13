@@ -5,16 +5,9 @@ function findNoteTool(name: string) {
   return screen.findByRole('combobox', { name: `add note for ${name}` });
 }
 
-// Select is a checkbox, named Select whether or not it is checked.
+// Select is the checkbox in the card's header, named Select and the Creature's
+// name whether or not it is checked.
 const isSelect = (tool: string) => tool === 'Select' || tool === 'Unselect';
-
-function getRoleForTool(tool: string) {
-  return isSelect(tool) ? 'checkbox' : 'button';
-}
-
-function getToolName(tool: string) {
-  return isSelect(tool) ? 'Select' : tool;
-}
 
 export default class CreatureToolbar {
   user: UserEvent;
@@ -24,6 +17,32 @@ export default class CreatureToolbar {
 
   findToolbar(name: string) {
     return screen.findByRole('toolbar', { name: `${name} toolbar` });
+  }
+
+  /** A control of the Creature's toolbar by its accessible name. */
+  async findTool(name: string, tool: string) {
+    if (isSelect(tool)) return screen.findByRole('checkbox', { name: `Select ${name}` });
+    const toolbar = await this.findToolbar(name);
+    if (tool === 'Hit points') {
+      return findByRole(toolbar, 'textbox', { name: `Damage or heal ${name}: amount or dice` });
+    }
+    return findByRole(toolbar, 'button', { name: tool });
+  }
+
+  /** Of the toolbar's controls, only the one given is in the tab order. */
+  async assertOnlyTabable(tools: string[], name: string, tabable: string) {
+    for (const tool of tools) {
+      const control = await this.findTool(name, tool);
+      expect(control).toHaveAttribute('tabindex', tool === tabable ? '0' : '-1');
+    }
+  }
+
+  /** Opens the HP menu and presses Down or Stabilize. */
+  async downOrStabilize(name: string, action: 'Down' | 'Stabilize') {
+    const menuButton = await this.findTool(name, 'Hit point options');
+    if (menuButton.getAttribute('aria-expanded') !== 'true') await this.user.click(menuButton);
+    const toolMenu = await screen.findByRole('menu', { name: `${name} tool menu` });
+    return this.user.click(await findByRole(toolMenu, 'button', { name: action }));
   }
 
   async typeNote(name: string, note: string) {
@@ -171,10 +190,7 @@ export default class CreatureToolbar {
   }
 
   async selectTool(name: string, tool: string) {
-    const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
-      name: getToolName(tool),
-    });
+    const toolbarButton = await this.findTool(name, tool);
     return this.user.click(toolbarButton);
   }
 
@@ -214,42 +230,27 @@ export default class CreatureToolbar {
   }
 
   async assertToolVisible(name: string, tool: string) {
-    const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
-      name: getToolName(tool),
-    });
+    const toolbarButton = await this.findTool(name, tool);
     return expect(toolbarButton).toBeVisible();
   }
 
   async assertToolNotFocused(name: string, tool: string) {
-    const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
-      name: getToolName(tool),
-    });
+    const toolbarButton = await this.findTool(name, tool);
     return expect(toolbarButton).not.toHaveFocus();
   }
 
   async assertToolFocused(name: string, tool: string) {
-    const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
-      name: getToolName(tool),
-    });
+    const toolbarButton = await this.findTool(name, tool);
     return expect(toolbarButton).toHaveFocus();
   }
 
   async assertToolTabable(name: string, tool: string) {
-    const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
-      name: getToolName(tool),
-    });
+    const toolbarButton = await this.findTool(name, tool);
     return expect(toolbarButton).toHaveAttribute('tabindex', '0');
   }
 
   async assertToolNotTabable(name: string, tool: string) {
-    const toolbar = await this.findToolbar(name);
-    const toolbarButton = await findByRole(toolbar, getRoleForTool(tool), {
-      name: getToolName(tool),
-    });
+    const toolbarButton = await this.findTool(name, tool);
     return expect(toolbarButton).toHaveAttribute('tabindex', '-1');
   }
 

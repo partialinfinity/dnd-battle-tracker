@@ -2,9 +2,10 @@ import { Component } from 'react';
 import CollapsedCreature from './CollapsedCreature';
 import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
-import HealthPoints from './HealthPoints';
-import CreatureHeader from './CreatureHeader';
-import { getHitPointsBar, shouldShowHitPoints } from '../../display/displayLogic';
+import CardHeader from './card/CardHeader';
+import HitPointsBar from './card/HitPointsBar';
+import ConditionChips from './card/ConditionChips';
+import { shouldShowHitPoints } from '../../display/displayLogic';
 import { healthState } from '../../display/health';
 import type {
   Creature,
@@ -30,6 +31,8 @@ type Props = {
   round: number;
   secondsElapsed: number;
   focused: boolean;
+  /** The card last clicked or reached by keyboard: it shows its toolbar. */
+  current?: boolean;
 } & CreatureListProps;
 
 type State = { expanded: boolean };
@@ -102,7 +105,7 @@ class CreatureWrapper extends Component<Props, State> {
    * is updated.
    */
   shouldComponentUpdate(nextProps: Props, nextState: State) {
-    const { creature, active, focused, hasError, round } = this.props;
+    const { creature, active, focused, hasError, round, current } = this.props;
 
     const { expanded } = this.state;
 
@@ -111,6 +114,7 @@ class CreatureWrapper extends Component<Props, State> {
       nextProps.active !== active ||
       nextProps.focused !== focused ||
       nextProps.hasError !== hasError ||
+      nextProps.current !== current ||
       nextState.expanded !== expanded ||
       nextProps.round !== round;
 
@@ -133,16 +137,17 @@ class CreatureWrapper extends Component<Props, State> {
       round,
       secondsElapsed,
       focused,
+      current,
     } = this.props;
 
     const {
       id,
       hitPointsShared,
-      healthPoints: creatureHealthPoints,
+      healthPoints,
       maxHealthPoints,
       temporaryHealthPoints,
       notes,
-      conditions: creatureConditions,
+      conditions,
       alive,
       totalSpellSlots,
       usedSpellSlots,
@@ -152,91 +157,66 @@ class CreatureWrapper extends Component<Props, State> {
     const { expanded } = this.state;
 
     const showExpanded = active || expanded;
-    const errorClassModifier = hasError ? 'creature-wrapper__error' : '';
-    const activeClassModifier = active ? 'creature-wrapper__active' : '';
-    const selectedCreaturesModifier = selectedCreatures
-      ? 'creature-wrapper__selected-creatures'
-      : '';
-    const firstModifier = first ? 'creature-wrapper__first' : '';
-    const classes = `creature-wrapper ${activeClassModifier} ${errorClassModifier} ${selectedCreaturesModifier} ${firstModifier}`;
+    const modifiers = [
+      active && 'creature-wrapper__active',
+      current && 'creature-wrapper__current',
+      hasError && 'creature-wrapper__error',
+      selectedCreatures && 'creature-wrapper__selected-creatures',
+      first && 'creature-wrapper__first',
+    ].filter(Boolean);
+    const classes = ['creature-wrapper', ...modifiers].join(' ');
     const creatureAriaLabel = getCreatureAriaLabel(creature, active, expanded);
 
-    const healthPoints = (
-      <HealthPoints
-        short={!showExpanded}
-        hp={creatureHealthPoints}
-        maxHp={maxHealthPoints}
-        tempHp={temporaryHealthPoints}
-        className={showExpanded ? 'expanded-creature--stat' : ''}
-        playerSession={playerSession}
-      />
-    );
-    const showHitPoints = shouldShowHitPoints(
-      creatureHealthPoints,
-      hitPointsShared,
-      !!playerSession,
-    );
-
+    const showHitPoints = shouldShowHitPoints(healthPoints, hitPointsShared, !!playerSession);
     const health = healthState({
       alive,
-      hp: creatureHealthPoints,
+      hp: healthPoints,
       maxHp: maxHealthPoints,
       showHitPoints,
-      conditions: creatureConditions,
+      conditions,
     });
 
-    const multiColumn = isMultiColumn(
-      creatureConditions,
-      notes,
-      totalSpellSlots,
-      usedSpellSlots,
-      spells,
-    );
-
-    const [leftPercentage, rightPercentage] = getHitPointsBar(
-      creatureHealthPoints,
-      maxHealthPoints as number,
-      alive,
-      showHitPoints,
-    );
+    const multiColumn = isMultiColumn(conditions, notes, totalSpellSlots, usedSpellSlots, spells);
 
     return (
-      <>
-        <section
-          className={classes}
-          aria-label={creatureAriaLabel}
-          data-creature-id={id}
-          data-health={health}
-          style={{
-            backgroundImage: `linear-gradient(to right, var(--hp-fill) ${leftPercentage}%, var(--hp-empty) ${rightPercentage}%)`,
-          }}
-        >
-          <div className={getColumnClasses(showExpanded, multiColumn)}>
-            <CreatureHeader
-              creature={creature}
-              active={active}
-              expanded={expanded}
-              expandHandler={this.expandCreatureHandler}
-              focused={focused}
-              multiColumn={multiColumn}
-            />
-            {showExpanded ? (
-              <ExpandedCreature
-                creature={creature}
-                round={round}
-                secondsElapsed={secondsElapsed}
-                healthPoints={healthPoints}
-                showHealth={showHitPoints}
-              />
-            ) : (
-              <CollapsedCreature
-                creature={creature}
-                healthPoints={healthPoints}
-                showHealth={showHitPoints}
-              />
-            )}
-          </div>
-        </section>
+      <section
+        className={classes}
+        aria-label={creatureAriaLabel}
+        data-creature-id={id}
+        data-health={health}
+      >
+        <CardHeader
+          creature={creature}
+          active={active}
+          expanded={expanded}
+          expandHandler={this.expandCreatureHandler}
+          focused={focused}
+          multiColumn={multiColumn}
+          creatureManagement={creatureManagement}
+        />
+        {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
+          <HitPointsBar
+            hp={healthPoints}
+            maxHp={maxHealthPoints}
+            tempHp={temporaryHealthPoints}
+            playerSession={!!playerSession}
+          />
+        )}
+        <ConditionChips
+          name={creature.name}
+          conditions={conditions}
+          onRemove={
+            creatureManagement &&
+            ((condition) => creatureManagement.removeNoteFromCreature(id, condition, true))
+          }
+        />
+        <div className={getColumnClasses(showExpanded, multiColumn)}>
+          {showExpanded ? (
+            <ExpandedCreature creature={creature} round={round} secondsElapsed={secondsElapsed} />
+          ) : (
+            <CollapsedCreature creature={creature} />
+          )}
+        </div>
         {!playerSession && (
           <CreatureToolbar
             // The Dungeon Master's creature list shows their own Creatures.
@@ -245,7 +225,7 @@ class CreatureWrapper extends Component<Props, State> {
             active={active}
           />
         )}
-      </>
+      </section>
     );
   }
 }

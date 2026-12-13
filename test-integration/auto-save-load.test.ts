@@ -94,7 +94,7 @@ describe('Auto save/load', () => {
   it('does not reset the the saved state when a battle is reset with locked creatures', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Creature Menu');
+    await dmApp.creatureToolbar.selectTool('goblin', 'More');
     await dmApp.menuTool.lockCreature('goblin');
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.selectMenuItem('Reset battle');
