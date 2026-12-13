@@ -1,6 +1,11 @@
 import { partialCreature } from '../../test/fixtures/partialCreature';
 import type { Battle } from '../domain/types';
-import { nextInitiative, getInitiative, sortByInitiative } from './InitiativeManager';
+import {
+  nextInitiative,
+  previousInitiative,
+  getInitiative,
+  sortByInitiative,
+} from './InitiativeManager';
 import defaultState from '../../test/fixtures/battle';
 
 const droop = partialCreature({
@@ -422,5 +427,65 @@ describe('sortByInitiative', () => {
 
     const result = sortByInitiative(expectedCreatures, undefined, 0);
     expect(result).toEqual([expectedCreatures, undefined]);
+  });
+});
+
+describe('previousInitiative', () => {
+  const turnsTaken = (count: number) => {
+    let state: Battle = defaultState;
+    for (let i = 0; i < count; i += 1) state = nextInitiative(state);
+    return { ...state, ariaAnnouncements: [] };
+  };
+
+  it('does nothing before the battle has started', () => {
+    expect(previousInitiative(defaultState)).toBe(defaultState);
+  });
+
+  it('makes the previous Creature active and focused, and announces it', () => {
+    const state = previousInitiative(turnsTaken(2));
+    expect(state).toMatchObject({
+      round: 1,
+      activeCreature: 0,
+      focusedCreature: 0,
+      turn: 0,
+      turns: [0],
+      ariaAnnouncements: ["back to Wellby's go"],
+    });
+  });
+
+  it('steps back into the round before', () => {
+    const state = previousInitiative(turnsTaken(4));
+    expect(state).toMatchObject({ round: 1, activeCreature: 2, turn: 2, turns: [0, 1, 2] });
+  });
+
+  it('returns the battle to not started from the first turn, keeping the Creatures', () => {
+    const state = previousInitiative(turnsTaken(1));
+    expect(state).toMatchObject({
+      round: 0,
+      activeCreature: null,
+      focusedCreature: undefined,
+      turn: null,
+      turns: [],
+      creatures: defaultState.creatures,
+      ariaAnnouncements: ['battle not started'],
+    });
+  });
+
+  it('changes nothing about the Creatures: conditions, notes and HP stay', () => {
+    const hurt = turnsTaken(2);
+    const changed: Battle = {
+      ...hurt,
+      creatures: hurt.creatures.map((creature) => ({
+        ...creature,
+        healthPoints: 1,
+        notes: [{ text: 'Marked', appliedAtRound: 1, appliedAtSeconds: 6, id: 0 }],
+      })),
+    };
+    expect(previousInitiative(changed).creatures).toEqual(changed.creatures);
+  });
+
+  it('moves forward again after stepping back', () => {
+    const state = nextInitiative(previousInitiative(turnsTaken(3)));
+    expect(state).toMatchObject({ round: 1, turn: 2, turns: [0, 1, 2] });
   });
 });

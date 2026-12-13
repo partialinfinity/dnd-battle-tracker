@@ -151,3 +151,100 @@ describe('nextTurn', () => {
     expect((error as MissingInitiativeError).creature).toEqual(creatures.get(3));
   });
 });
+
+describe('previousTurn', () => {
+  const start = () => new Encounter(new Creatures(defaultState.creatures));
+
+  it('does nothing before the battle has started', () => {
+    const encounter = start();
+    expect(encounter.previousTurn()).toBe(encounter);
+  });
+
+  it('steps back to the previous Creature within a round', () => {
+    const previous = start().nextTurn().nextTurn().nextTurn().previousTurn();
+    expect(previous.round).toBe(1);
+    expect(previous.turn).toBe(1);
+    expect(previous.turns).toEqual([0, 1]);
+  });
+
+  it('steps back from the first Creature of a round to the last one of the round before', () => {
+    const previous = start().nextTurn().nextTurn().nextTurn().nextTurn().previousTurn();
+    expect(previous.round).toBe(1);
+    expect(previous.turn).toBe(2);
+    expect(previous.turns).toEqual([0, 1, 2]);
+  });
+
+  it('steps back from the first Creature of round 1 to the battle not started', () => {
+    const previous = start().nextTurn().previousTurn();
+    expect(previous.round).toBe(0);
+    expect(previous.turn).toBeNull();
+    expect(previous.turns).toEqual([]);
+    expect(previous.creatures.count()).toBe(3);
+  });
+
+  it('steps back as far as the start, one Creature at a time', () => {
+    let encounter = start();
+    for (let i = 0; i < 7; i += 1) encounter = encounter.nextTurn();
+    const turns: [number, number | null][] = [];
+    while (encounter.round > 0) {
+      encounter = encounter.previousTurn();
+      turns.push([encounter.round, encounter.turn]);
+    }
+    expect(turns).toEqual([
+      [2, 2],
+      [2, 1],
+      [2, 0],
+      [1, 2],
+      [1, 1],
+      [1, 0],
+      [0, null],
+    ]);
+  });
+
+  it('moves forward again as before after stepping back', () => {
+    const forward = start().nextTurn().nextTurn().previousTurn().nextTurn().nextTurn();
+    expect(forward.round).toBe(1);
+    expect(forward.turn).toBe(2);
+    expect(forward.turns).toEqual([0, 1, 2]);
+  });
+
+  it('skips Creatures removed from the battle', () => {
+    const encounter = start().nextTurn().nextTurn().nextTurn();
+    const withoutGoblin = new Encounter(
+      new Creatures(defaultState.creatures.filter(({ id }) => id !== 1)),
+      encounter.round,
+      encounter.turn,
+      encounter.turns,
+    );
+    const previous = withoutGoblin.previousTurn();
+    expect(previous.turn).toBe(0);
+    expect(previous.turns).toEqual([0]);
+  });
+
+  it('leaves out removed Creatures when it rebuilds the round before', () => {
+    const encounter = start().nextTurn().nextTurn().nextTurn().nextTurn();
+    const withoutGoblin = new Encounter(
+      new Creatures(defaultState.creatures.filter(({ id }) => id !== 2)),
+      encounter.round,
+      encounter.turn,
+      encounter.turns,
+    );
+    const previous = withoutGoblin.previousTurn();
+    expect(previous.round).toBe(1);
+    expect(previous.turn).toBe(1);
+    expect(previous.turns).toEqual([0, 1]);
+  });
+
+  it('then takes a Creature added mid-round in its turn', () => {
+    const encounter = start().nextTurn().nextTurn().previousTurn();
+    const withDroop = new Encounter(
+      new Creatures([...defaultState.creatures, { ...droop, initiative: 1 }]),
+      encounter.round,
+      encounter.turn,
+      encounter.turns,
+    );
+    const turns = [withDroop.nextTurn(), withDroop.nextTurn().nextTurn()].map(({ turn }) => turn);
+    expect(turns).toEqual([1, 2]);
+    expect(withDroop.nextTurn().nextTurn().nextTurn().turn).toBe(3);
+  });
+});

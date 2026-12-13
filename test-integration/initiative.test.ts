@@ -1,3 +1,4 @@
+import { fireEvent } from '@testing-library/react';
 import DmApp from './page-object-models/dmApp';
 
 describe('Start battle', () => {
@@ -91,5 +92,66 @@ describe('Next turn', () => {
     await dmApp.assertCreatureActive('goblin 3');
     await dmApp.assertCreatureInactive('goblin 2');
     await dmApp.assertCreatureInactive('goblin 1');
+  });
+});
+
+describe('Previous turn', () => {
+  const threeGoblins = async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('goblin 1', '1');
+    await dmApp.createCreatureForm.addCreature('goblin 2', '2');
+    await dmApp.createCreatureForm.addCreature('goblin 3', '3');
+    return dmApp;
+  };
+
+  test('is disabled before the battle starts', async () => {
+    const dmApp = await threeGoblins();
+    await dmApp.battleToolbar.assertPreviousTurnDisabled();
+    await dmApp.battleToolbar.previousTurn();
+    await dmApp.battleToolbar.assertRound(0);
+  });
+
+  test('makes the previous creature in the initiative order active', async () => {
+    const dmApp = await threeGoblins();
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.battleToolbar.nextTurn();
+    await dmApp.battleToolbar.assertPreviousTurnDisabled(false);
+    await dmApp.battleToolbar.previousTurn();
+    await dmApp.assertCreatureActive('goblin 3');
+    await dmApp.assertCreatureInactive('goblin 2');
+    await dmApp.battleToolbar.assertRound(1);
+  });
+
+  test('steps back into the round before', async () => {
+    const dmApp = await threeGoblins();
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.battleToolbar.advanceTurns(3);
+    await dmApp.battleToolbar.assertRound(2);
+    await dmApp.battleToolbar.previousTurn();
+    await dmApp.assertCreatureActive('goblin 1');
+    await dmApp.battleToolbar.assertRound(1);
+  });
+
+  test('returns to the battle not started from the first turn, keeping the creatures', async () => {
+    const dmApp = await threeGoblins();
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.battleToolbar.previousTurn();
+    await dmApp.battleToolbar.assertRound(0);
+    await dmApp.battleToolbar.assertStartMissing(0);
+    await DmApp.assertCreatureList(['goblin 3', 'goblin 2', 'goblin 1']);
+  });
+
+  test('steps back with Mod+Shift+Comma', async () => {
+    const dmApp = await threeGoblins();
+    await dmApp.battleToolbar.startBattle();
+    await dmApp.battleToolbar.nextTurn();
+    fireEvent.keyDown(window, {
+      key: ',',
+      keyCode: 188,
+      which: 188,
+      ctrlKey: true,
+      shiftKey: true,
+    });
+    await dmApp.assertCreatureActive('goblin 3');
   });
 });

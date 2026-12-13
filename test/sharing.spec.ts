@@ -500,3 +500,23 @@ test("A Player's menu holds the rules, About and the theme, and no Dungeon Maste
   await page.getByRole('menuitem', { name: 'About D&D Battle Tracker' }).click();
   await expect(page.getByRole('button', { name: 'Info' })).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('The Player follows the Dungeon Master stepping back a turn', async ({ page, newContext }) => {
+  await openDungeonMaster(page);
+  await addCreature(page, 'Wellby', { initiative: 20 });
+  await addCreature(page, 'Goblin', { initiative: 10 });
+  const player = await joinAsPlayer(newContext, await startSharing(page));
+  await expect(creature(player.page, 'Goblin')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Start battle' }).click();
+  await page.getByRole('button', { name: 'Next turn' }).click();
+  await expect(playerTurn(player.page)).toHaveText('Goblin');
+
+  await page.getByRole('button', { name: 'Previous turn' }).click();
+  await expect(currentTurn(page)).toHaveText('Wellby');
+  await expect(playerTurn(player.page)).toHaveText('Wellby');
+
+  await page.getByRole('button', { name: 'Previous turn' }).click();
+  await expect(nowLine(player.page)).toContainText("Getting ready · The battle hasn't started");
+});

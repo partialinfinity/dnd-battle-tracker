@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import Timer from './Timer';
-import { ArrowRight, Swords } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Swords } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import BattleMenu from './battle-toolbar/BattleMenu';
 import { START_BUTTON_ID } from './initiativeFocus';
@@ -17,12 +17,15 @@ type BattleToolbarProps = {
   | {
       playerSession: true;
       nextInitiative?: undefined;
+      previousInitiative?: undefined;
       missingInitiative?: undefined;
       shareControl?: undefined;
     }
   | {
       playerSession?: false;
       nextInitiative: () => void;
+      /** Steps back to the previous Creature's turn. */
+      previousInitiative?: () => void;
       /** How many Creatures still have no initiative. */
       missingInitiative?: number;
       /** The Share button, where the app shares at all. */
@@ -36,6 +39,7 @@ function BattleToolbar({
   secondsElapsed,
   creatureCount,
   nextInitiative,
+  previousInitiative,
   missingInitiative,
   playerSession,
   shareControl,
@@ -62,6 +66,10 @@ function BattleToolbar({
 
   const nextOnClick = () => {
     if (creaturesAdded) nextInitiative?.();
+  };
+
+  const previousOnClick = () => {
+    if (!round0) previousInitiative?.();
   };
 
   const turnOnClick = () => {
@@ -105,22 +113,36 @@ function BattleToolbar({
       </section>
       {shareControl}
       {!playerSession && (
-        <button
-          title={nextButtonTitle}
-          aria-label={nextButtonTitle}
-          className={`${buttonClasses} battle-toolbar--button__primary`}
-          onClick={nextOnClick}
-          ref={nextButton}
-          id={START_BUTTON_ID}
-          aria-disabled={!creaturesAdded}
-          type="button"
-        >
-          {nextButtonIcon}
-          <span className="battle-toolbar--button-text">{nextButtonTitle}</span>
-          <span className="battle-toolbar--button-text__short" aria-hidden="true">
-            {nextButtonShort}
-          </span>
-        </button>
+        <div className="battle-toolbar--turn-controls">
+          {previousInitiative && (
+            <button
+              title="Previous turn"
+              aria-label="Previous turn"
+              className={`battle-toolbar--button battle-toolbar--button__previous${round0 ? ' button__disabled' : ''}`}
+              onClick={previousOnClick}
+              aria-disabled={round0}
+              type="button"
+            >
+              <ChevronLeft {...iconProps} />
+            </button>
+          )}
+          <button
+            title={nextButtonTitle}
+            aria-label={nextButtonTitle}
+            className={`${buttonClasses} battle-toolbar--button__primary`}
+            onClick={nextOnClick}
+            ref={nextButton}
+            id={START_BUTTON_ID}
+            aria-disabled={!creaturesAdded}
+            type="button"
+          >
+            {nextButtonIcon}
+            <span className="battle-toolbar--button-text">{nextButtonTitle}</span>
+            <span className="battle-toolbar--button-text__short" aria-hidden="true">
+              {nextButtonShort}
+            </span>
+          </button>
+        </div>
       )}
     </header>
   );

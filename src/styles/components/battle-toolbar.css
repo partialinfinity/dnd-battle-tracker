@@ -125,6 +125,26 @@
     color: var(--accent-contrast);
   }
 
+  /* Previous turn and Next turn sit together. */
+  .battle-toolbar--turn-controls {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  /* Previous turn: icon-only, quieter than Next turn. */
+  .battle-toolbar--button__previous {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+    color: var(--text-muted);
+  }
+
+  .battle-toolbar--button__previous:not([aria-disabled='true']):hover {
+    color: var(--accent);
+  }
   .battle-toolbar--button__option {
     margin-top: 10px;
   }
@@ -223,6 +243,27 @@
 
     .battle-toolbar--button__primary {
       padding: 0 var(--space-3);
+    }
+  }
+
+  /* Narrow phones: Previous turn slims down, and below 340px Next keeps only its arrow. */
+  @media only screen and (max-width: 400px) {
+    .battle-toolbar--turn-controls {
+      gap: 0;
+    }
+
+    .battle-toolbar--button__previous {
+      width: 28px;
+    }
+
+    .battle-toolbar--button__primary {
+      padding: 0 var(--space-2);
+    }
+  }
+
+  @media only screen and (max-width: 340px) {
+    .battle-toolbar--button-text__short {
+      display: none;
     }
   }
 }

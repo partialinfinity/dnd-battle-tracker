@@ -36,6 +36,23 @@ export default class BattleToolbar {
     return Promise.all(advances);
   }
 
+  async previousTurn() {
+    const battleToolbar = await screen.findByRole('banner');
+    return this.user.click(getByRole(battleToolbar, 'button', { name: 'Previous turn' }));
+  }
+
+  async assertPreviousTurnDisabled(disabled = true) {
+    const battleToolbar = await screen.findByRole('banner');
+    const previous = getByRole(battleToolbar, 'button', { name: 'Previous turn' });
+    expect(previous).toHaveAttribute('aria-disabled', String(disabled));
+  }
+
+  async assertRound(round: number) {
+    const battleToolbar = await screen.findByRole('banner');
+    expect(getByRole(battleToolbar, 'region', { name: 'round' })).toHaveTextContent(
+      `Round:${round}`,
+    );
+  }
   async assertTimeElapsed(time: string) {
     const battleToolbar = await screen.findByRole('banner');
     const timeElapsed = getByRole(battleToolbar, 'region', { name: 'time elapsed' });
