@@ -26,6 +26,9 @@ function battle(): Battle {
   return grantControl(state, 0, alice);
 }
 
+const apply = (state: Battle, intent: ControllerIntent) =>
+  applyControllerIntent(state, 'alice-id', intent);
+
 const hp = (state: Battle, id: number) => state.creatures.find((c) => c.id === id)?.healthPoints;
 
 describe("A Controller's damage and heal", () => {
@@ -180,8 +183,6 @@ describe('Replay: an intent with a counter at or below the high-water mark', () 
 });
 
 describe("A Controller's stats and state", () => {
-  const apply = (state: Battle, intent: ControllerIntent) =>
-    applyControllerIntent(state, 'alice-id', intent);
   const wolfIn = (state: Battle) => state.creatures.find(({ id }) => id === 0)!;
 
   it('sets initiative, and in round 0 the order re-sorts as the Dungeon Master edit does', () => {
@@ -317,8 +318,6 @@ describe("A Controller's stats and state", () => {
 });
 
 describe("A Controller's conditions", () => {
-  const apply = (state: Battle, intent: ControllerIntent) =>
-    applyControllerIntent(state, 'alice-id', intent);
   const conditionsOf = (state: Battle, id: number) =>
     state.creatures.find((c) => c.id === id)!.conditions.map(({ text }) => text);
 
@@ -363,5 +362,135 @@ describe("A Controller's conditions", () => {
       ['Owl', 0, false],
       ['Goblin', 0, true],
     ]);
+  });
+});
+
+describe("A Controller's spellcasting", () => {
+  const wolfIn = (state: Battle) => state.creatures.find(({ id }) => id === 0)!;
+
+  it('sets total and used slots for a level', () => {
+    let state = apply(battle(), {
+      op: 'setTotalSpellSlots',
+      creatureId: 0,
+      level: '2nd',
+      slots: 3,
+    });
+    state = apply(state, { op: 'setUsedSpellSlots', creatureId: 0, level: '2nd', slots: 1 });
+    expect(wolfIn(state).totalSpellSlots).toEqual({ '2nd': 3 });
+    expect(wolfIn(state).usedSpellSlots).toEqual({ '2nd': 1 });
+  });
+
+  it('adds a spell, and sets its uses per day and uses', () => {
+    let state = apply(battle(), { op: 'addSpell', creatureId: 0, spell: ' Hunter’s Mark ' });
+    state = apply(state, {
+      op: 'setSpellTotalUses',
+      creatureId: 0,
+      spellKey: 'hunter’smark',
+      uses: 2,
+    });
+    state = apply(state, { op: 'setSpellUses', creatureId: 0, spellKey: 'hunter’smark', uses: 1 });
+    expect(wolfIn(state).spells).toEqual({
+      'hunter’smark': { label: 'Hunter’s Mark', total: 2, used: 1 },
+    });
+  });
+
+  it.each([
+    [
+      'more slots than the level has',
+      { op: 'setTotalSpellSlots', creatureId: 0, level: '2nd', slots: 4 },
+    ],
+    ['negative slots', { op: 'setTotalSpellSlots', creatureId: 0, level: '1st', slots: -1 }],
+    ['fractional slots', { op: 'setTotalSpellSlots', creatureId: 0, level: '1st', slots: 1.5 }],
+    [
+      'a level that is not one',
+      { op: 'setTotalSpellSlots', creatureId: 0, level: '10th', slots: 1 },
+    ],
+    [
+      'a level named like a built-in',
+      { op: 'setUsedSpellSlots', creatureId: 0, level: 'toString', slots: 0 },
+    ],
+    ['a level that is not text', { op: 'setTotalSpellSlots', creatureId: 0, level: 2, slots: 1 }],
+    [
+      'more used slots than the total',
+      { op: 'setUsedSpellSlots', creatureId: 0, level: '1st', slots: 1 },
+    ],
+    ['a blank spell', { op: 'addSpell', creatureId: 0, spell: '  ' }],
+    ['a spell name too long', { op: 'addSpell', creatureId: 0, spell: 'S'.repeat(101) }],
+    ['a spell that is not text', { op: 'addSpell', creatureId: 0, spell: 7 }],
+    [
+      'uses for a spell it lacks',
+      { op: 'setSpellTotalUses', creatureId: 0, spellKey: 'shield', uses: 1 },
+    ],
+    [
+      'uses for a key named like a built-in',
+      { op: 'setSpellUses', creatureId: 0, spellKey: 'constructor', uses: 0 },
+    ],
+  ])('refuses %s', (_, intent) => {
+    const state = battle();
+    expect(apply(state, intent as unknown as ControllerIntent)).toBe(state);
+  });
+});
+
+describe("A Controller's spell uses, out of range", () => {
+  const withShield = () => {
+    const added = apply(battle(), { op: 'addSpell', creatureId: 0, spell: 'Shield' });
+    return apply(added, { op: 'setSpellTotalUses', creatureId: 0, spellKey: 'shield', uses: 2 });
+  };
+
+  it('refuses more uses per day than 5', () => {
+    const state = withShield();
+    expect(
+      apply(state, { op: 'setSpellTotalUses', creatureId: 0, spellKey: 'shield', uses: 6 }),
+    ).toBe(state);
+  });
+
+  it('refuses more uses than its uses per day', () => {
+    const state = withShield();
+    expect(apply(state, { op: 'setSpellUses', creatureId: 0, spellKey: 'shield', uses: 3 })).toBe(
+      state,
+    );
+  });
+});
+
+describe("A Controller's notes", () => {
+  const notesOf = (state: Battle, id: number) =>
+    state.creatures.find((c) => c.id === id)!.notes.map(({ id: noteId, text }) => [noteId, text]);
+  const withOwlNote = (): Battle => {
+    const state = battle();
+    const note = { id: 5, text: 'Watching', appliedAtRound: 0, appliedAtSeconds: 0 };
+    return {
+      ...state,
+      creatures: state.creatures.map((c) => (c.id === 1 ? { ...c, notes: [note] } : c)),
+    };
+  };
+
+  it('adds a note, changes it by its id, and removes it', () => {
+    let state = apply(battle(), {
+      op: 'addNote',
+      creatureId: 0,
+      text: 'Hunter’s Mark on Goblin 2',
+    });
+    expect(notesOf(state, 0)).toEqual([[0, 'Hunter’s Mark on Goblin 2']]);
+    state = apply(state, { op: 'updateNote', creatureId: 0, noteId: 0, text: 'Mark moved' });
+    expect(notesOf(state, 0)).toEqual([[0, 'Mark moved']]);
+    state = apply(state, { op: 'removeNote', creatureId: 0, noteId: 0 });
+    expect(notesOf(state, 0)).toEqual([]);
+  });
+
+  it("does nothing with another Creature's note id", () => {
+    const state = withOwlNote();
+    expect(apply(state, { op: 'removeNote', creatureId: 0, noteId: 5 })).toBe(state);
+    expect(apply(state, { op: 'updateNote', creatureId: 0, noteId: 5, text: 'Mine' })).toBe(state);
+    expect(notesOf(state, 1)).toEqual([[5, 'Watching']]);
+  });
+
+  it.each([
+    ['a blank note', { op: 'addNote', creatureId: 0, text: ' ' }],
+    ['a note too long', { op: 'addNote', creatureId: 0, text: 'N'.repeat(1001) }],
+    ['a note that is not text', { op: 'addNote', creatureId: 0, text: { html: '<b>' } }],
+    ['a note id that is not a number', { op: 'removeNote', creatureId: 0, noteId: '0' }],
+  ])('refuses %s', (_, intent) => {
+    const state = apply(battle(), { op: 'addNote', creatureId: 0, text: 'Kept' });
+    expect(apply(state, intent as unknown as ControllerIntent)).toBe(state);
   });
 });

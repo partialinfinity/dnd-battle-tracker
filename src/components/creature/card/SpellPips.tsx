@@ -9,10 +9,13 @@ import type { DisplayedCreature } from '../../../domain/types';
 export default function SpellPips({
   creature,
   onChange,
+  disabled = false,
 }: {
   creature: DisplayedCreature;
   /** Sets how many of a level's slots, or a spell's uses, are spent. Absent for Players. */
   onChange?: (pips: PipGroup, used: number) => void;
+  /** Greyed out, with why: a Controller's card while the Dungeon Master is away. */
+  disabled?: string | false;
 }) {
   const groups = spellPipGroups(creature);
   if (groups.length === 0) return null;
@@ -38,8 +41,11 @@ export default function SpellPips({
                 type="button"
                 className={className}
                 aria-label={pipName(pips, i)}
-                title={available ? 'Use' : 'Restore'}
-                onClick={() => onChange(pips, available ? pips.used + 1 : pips.used - 1)}
+                title={disabled || (available ? 'Use' : 'Restore')}
+                aria-disabled={disabled ? 'true' : undefined}
+                onClick={() => {
+                  if (!disabled) onChange(pips, available ? pips.used + 1 : pips.used - 1);
+                }}
               />
             );
           })}

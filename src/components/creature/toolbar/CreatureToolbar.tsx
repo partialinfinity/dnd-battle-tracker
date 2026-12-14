@@ -214,21 +214,17 @@ export default function CreatureToolbar({
           })}
         </HitPointsField>
         {menuButton('conditions', 'conditions', 'Conditions', <Activity {...iconProps} />)}
-        {!controller && (
-          <>
-            {menuButton('notes', 'notes', 'Notes', <NotebookPen {...iconProps} />, {
-              badge:
-                notes.length > 0 ? (
-                  <span className="creature-toolbar-button--badge" title="Has notes" />
-                ) : undefined,
-            })}
-            {menuButton(
-              'spellcasting',
-              'spellcasting',
-              'Spellcasting',
-              <WandSparkles {...iconProps} />,
-            )}
-          </>
+        {menuButton('notes', 'notes', 'Notes', <NotebookPen {...iconProps} />, {
+          badge:
+            notes.length > 0 ? (
+              <span className="creature-toolbar-button--badge" title="Has notes" />
+            ) : undefined,
+        })}
+        {menuButton(
+          'spellcasting',
+          'spellcasting',
+          'Spellcasting',
+          <WandSparkles {...iconProps} />,
         )}
         {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}
       </div>
