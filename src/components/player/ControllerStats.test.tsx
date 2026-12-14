@@ -284,7 +284,7 @@ describe('A Controller releases Control', () => {
     const { onIntent } = renderController();
     await openMenu(user, 'More');
     await user.click(within(card()).getByRole('button', { name: 'Release Control…' }));
-    const confirm = within(card()).getByRole('alertdialog', { name: 'Release Control of Wolf?' });
+    const confirm = within(card()).getByRole('group', { name: 'Release Control of Wolf?' });
     expect(confirm).toHaveTextContent(
       "Release Control of Wolf? You can't undo this: only the Dungeon Master can give it back",
     );
@@ -299,7 +299,7 @@ describe('A Controller releases Control', () => {
     await openMenu(user, 'More');
     await user.click(within(card()).getByRole('button', { name: 'Release Control…' }));
     await user.click(within(card()).getByRole('button', { name: 'Keep it' }));
-    expect(within(card()).queryByRole('alertdialog')).toBeNull();
+    expect(within(card()).queryByRole('group', { name: 'Release Control of Wolf?' })).toBeNull();
     expect(within(card()).getByRole('button', { name: 'Release Control…' })).toBeInTheDocument();
     expect(onIntent).not.toHaveBeenCalled();
   });

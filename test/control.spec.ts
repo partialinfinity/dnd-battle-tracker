@@ -379,7 +379,7 @@ test('A Controller releases Control, and the Dungeon Master gives it back', asyn
 
   await wolf.getByRole('button', { name: 'More' }).click();
   await wolf.getByRole('button', { name: 'Release Control…' }).click();
-  await expect(wolf.getByRole('alertdialog')).toContainText(
+  await expect(wolf.getByRole('group', { name: 'Release Control of Wolf?' })).toContainText(
     "You can't undo this: only the Dungeon Master can give it back",
   );
   await wolf.getByRole('button', { name: 'Release Control', exact: true }).click();

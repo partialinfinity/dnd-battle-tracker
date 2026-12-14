@@ -67,14 +67,15 @@ export type Creature = {
  * A Player who Controls at least one Creature, as the Battle saves them. Their
  * Player key is never saved: it comes back in their next hello (ADR 0004).
  */
-/** Who released Control of a Creature, and how far their counter had come. */
-export type ReleasedControl = { playerId: string } & SavedController;
 
 export type SavedController = {
   displayName: string;
   /** The highest counter heard from them: anything at or below it is a replay. */
   highWaterMark: number;
 };
+
+/** Who released Control of a Creature, and how far their counter had come. */
+export type ReleasedControl = { playerId: string } & SavedController;
 
 /** A Condition as the creature list shows it: a Player's has no link or id. */
 export type DisplayedCondition = Omit<Condition, 'url' | 'id'> & { url?: string; id?: string };

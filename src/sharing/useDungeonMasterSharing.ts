@@ -14,7 +14,7 @@ import { heardFrom, rosterView } from './roster';
 import type { Roster } from './roster';
 import type { PlayerId } from './playerIdentity';
 import {
-  dismissRelease,
+  dismissRelease as dismissReleaseIn,
   giveBackControl,
   grantControl,
   rememberHello,
@@ -209,8 +209,8 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     [setBattle],
   );
 
-  const dismissReleased = useCallback(
-    (creatureId: number) => setBattle((prev) => dismissRelease(prev, creatureId)),
+  const dismissRelease = useCallback(
+    (creatureId: number) => setBattle((prev) => dismissReleaseIn(prev, creatureId)),
     [setBattle],
   );
 
@@ -222,7 +222,7 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
       grant,
       revoke,
       giveBack,
-      dismissRelease: dismissReleased,
+      dismissRelease,
       start,
       suspend,
       resume,
@@ -235,7 +235,7 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
       grant,
       revoke,
       giveBack,
-      dismissReleased,
+      dismissRelease,
       start,
       suspend,
       resume,

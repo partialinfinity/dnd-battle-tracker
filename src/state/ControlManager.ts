@@ -17,8 +17,24 @@ export function controlledCounts(creatures: readonly Creature[]): Map<PlayerId, 
   return counts;
 }
 
-/** The saved Controllers, keeping only Players who still Control a Creature. */
+/**
+ * The saved Controllers, keeping only Players who still Control a Creature,
+ * and the releases, keeping only those of Creatures still in the Battle.
+ */
 export function pruneControllers(battle: Battle): Battle {
+  return pruneSavedControllers(pruneReleases(battle));
+}
+
+function pruneReleases(battle: Battle): Battle {
+  const { releases } = battle;
+  if (!releases) return battle;
+  const ids = new Set(battle.creatures.map(({ id }) => String(id)));
+  const kept = Object.entries(releases).filter(([creatureId]) => ids.has(creatureId));
+  if (kept.length === Object.keys(releases).length) return battle;
+  return { ...battle, releases: Object.fromEntries(kept) };
+}
+
+function pruneSavedControllers(battle: Battle): Battle {
   const { controllers } = battle;
   if (!controllers) return battle;
   const holding = controlledCounts(battle.creatures);
@@ -79,11 +95,9 @@ export function releaseControl(battle: Battle, creatureId: number, controllerId:
 export function giveBackControl(battle: Battle, creatureId: number, heardCounter: number): Battle {
   const release = battle.releases?.[creatureId];
   if (!release) return battle;
-  const { playerId, displayName, highWaterMark } = release;
   return grantControl(battle, creatureId, {
-    playerId,
-    displayName,
-    highWaterMark: Math.max(highWaterMark, heardCounter),
+    ...release,
+    highWaterMark: Math.max(release.highWaterMark, heardCounter),
   });
 }
 

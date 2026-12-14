@@ -199,6 +199,11 @@ describe('A release, as the Dungeon Master sees it', () => {
     expect(stopSharing(released()).releases).toBeUndefined();
   });
 
+  it('goes with its Creature, removed or reset away', () => {
+    expect(removeCreature(released(), 0).releases).toEqual({});
+    expect(resetBattle(released()).releases).toBeUndefined();
+  });
+
   it('only for its Controller: anyone else changes nothing', () => {
     const state = grantControl(battle([creature(0)]), 0, alice);
     expect(releaseControl(state, 0, 'bob-id')).toBe(state);

@@ -91,8 +91,9 @@ export default function ControllerMoreMenu({
       </div>
       {confirming && (
         <div
+          // In place, not a modal dialog: the rest of the card stays as it was.
           className="release-confirm"
-          role="alertdialog"
+          role="group"
           aria-labelledby={`release-${id}`}
           aria-describedby={`release-${id}-what`}
         >
@@ -123,7 +124,7 @@ export default function ControllerMoreMenu({
             </button>
           </div>
         </div>
-      )}{' '}
+      )}
     </div>
   );
 }
