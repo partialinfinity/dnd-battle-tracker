@@ -26,6 +26,9 @@ function battle(): Battle {
   return grantControl(state, 0, alice);
 }
 
+const apply = (state: Battle, intent: ControllerIntent) =>
+  applyControllerIntent(state, 'alice-id', intent);
+
 const hp = (state: Battle, id: number) => state.creatures.find((c) => c.id === id)?.healthPoints;
 
 describe("A Controller's damage and heal", () => {
@@ -180,8 +183,6 @@ describe('Replay: an intent with a counter at or below the high-water mark', () 
 });
 
 describe("A Controller's stats and state", () => {
-  const apply = (state: Battle, intent: ControllerIntent) =>
-    applyControllerIntent(state, 'alice-id', intent);
   const wolfIn = (state: Battle) => state.creatures.find(({ id }) => id === 0)!;
 
   it('sets initiative, and in round 0 the order re-sorts as the Dungeon Master edit does', () => {
@@ -317,8 +318,6 @@ describe("A Controller's stats and state", () => {
 });
 
 describe("A Controller's conditions", () => {
-  const apply = (state: Battle, intent: ControllerIntent) =>
-    applyControllerIntent(state, 'alice-id', intent);
   const conditionsOf = (state: Battle, id: number) =>
     state.creatures.find((c) => c.id === id)!.conditions.map(({ text }) => text);
 
@@ -367,8 +366,6 @@ describe("A Controller's conditions", () => {
 });
 
 describe("A Controller's spellcasting", () => {
-  const apply = (state: Battle, intent: ControllerIntent) =>
-    applyControllerIntent(state, 'alice-id', intent);
   const wolfIn = (state: Battle) => state.creatures.find(({ id }) => id === 0)!;
 
   it('sets total and used slots for a level', () => {
@@ -428,19 +425,34 @@ describe("A Controller's spellcasting", () => {
       'uses for a key named like a built-in',
       { op: 'setSpellUses', creatureId: 0, spellKey: 'constructor', uses: 0 },
     ],
-    [
-      'more uses per day than 5',
-      { op: 'setSpellTotalUses', creatureId: 0, spellKey: 'shield', uses: 6 },
-    ],
   ])('refuses %s', (_, intent) => {
     const state = battle();
     expect(apply(state, intent as unknown as ControllerIntent)).toBe(state);
   });
 });
 
+describe("A Controller's spell uses, out of range", () => {
+  const withShield = () => {
+    const added = apply(battle(), { op: 'addSpell', creatureId: 0, spell: 'Shield' });
+    return apply(added, { op: 'setSpellTotalUses', creatureId: 0, spellKey: 'shield', uses: 2 });
+  };
+
+  it('refuses more uses per day than 5', () => {
+    const state = withShield();
+    expect(
+      apply(state, { op: 'setSpellTotalUses', creatureId: 0, spellKey: 'shield', uses: 6 }),
+    ).toBe(state);
+  });
+
+  it('refuses more uses than its uses per day', () => {
+    const state = withShield();
+    expect(apply(state, { op: 'setSpellUses', creatureId: 0, spellKey: 'shield', uses: 3 })).toBe(
+      state,
+    );
+  });
+});
+
 describe("A Controller's notes", () => {
-  const apply = (state: Battle, intent: ControllerIntent) =>
-    applyControllerIntent(state, 'alice-id', intent);
   const notesOf = (state: Battle, id: number) =>
     state.creatures.find((c) => c.id === id)!.notes.map(({ id: noteId, text }) => [noteId, text]);
   const withOwlNote = (): Battle => {

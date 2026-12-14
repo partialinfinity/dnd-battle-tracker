@@ -139,12 +139,6 @@ export function stabilizeOneCreature(state: Battle, creatureId: number): Battle 
 /** The longest name a Creature can be given. */
 export const MAX_CREATURE_NAME_LENGTH = 100;
 
-/** The longest name a spell can be given. */
-export const MAX_SPELL_NAME_LENGTH = 100;
-
-/** The longest note. */
-export const MAX_NOTE_LENGTH = 1000;
-
 /** Renames a Creature, trimmed: never blank, nor longer than MAX_CREATURE_NAME_LENGTH. */
 export function renameCreature(state: Battle, creatureId: number, name: string): Battle {
   const trimmed = name.trim();

@@ -17,8 +17,6 @@ import {
   downOneCreature,
   healCreature,
   removeNoteFromCreature,
-  MAX_NOTE_LENGTH,
-  MAX_SPELL_NAME_LENGTH,
   renameCreature,
   updateNoteForCreature,
   stabilizeOneCreature,
@@ -47,6 +45,13 @@ const isCount = (value: unknown): value is number =>
 
 const isLevel = (value: unknown): value is SpellLevel =>
   typeof value === 'string' && isSpellLevel(value);
+
+// The Dungeon Master's spell and note forms set no limits: a Controller's
+// text has its own (ADR 0004).
+/** The longest name a Controller can give a spell. */
+export const MAX_SPELL_NAME_LENGTH = 100;
+/** The longest note a Controller can write. */
+export const MAX_NOTE_LENGTH = 1000;
 
 /** Text as a form would take it: trimmed, not blank, and not too long. */
 const textWithin = (value: unknown, max: number): string | null => {
@@ -125,11 +130,11 @@ const APPLY: {
     hasSpell(creature, spellKey) && isCount(uses)
       ? addSpellUses(battle, creatureId, spellKey, uses)
       : battle,
-  // A note is found by its id, on this Creature only.
   addNote: (battle, { creatureId, text }) => {
     const note = textWithin(text, MAX_NOTE_LENGTH);
     return note ? addNoteToCreature(battle, creatureId, note, false) : battle;
   },
+  // A note is found by its id, on this Creature only.
   updateNote: (battle, { creatureId, noteId, text }, creature) => {
     const note = textWithin(text, MAX_NOTE_LENGTH);
     return note && hasNote(creature, noteId)
