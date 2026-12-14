@@ -354,4 +354,11 @@
       max-width: none;
     }
   }
+
+  /* A Controller's More menu, for a Creature with an Alias. */
+  .creature-tool-menu--hint {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
 }

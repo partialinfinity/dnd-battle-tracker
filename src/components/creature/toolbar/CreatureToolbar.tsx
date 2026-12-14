@@ -134,6 +134,8 @@ export default function CreatureToolbar({
 
   const disabled = selected ? 'true' : 'false';
   const away = !!controller?.away;
+  // Whatever menu is open closes when the Dungeon Master goes away.
+  if (away && openMenu) setOpenMenu(null);
 
   const menuButton = (
     menu: Menu,

@@ -4,6 +4,7 @@ import { monsterUrlFrom5eApiIndex } from '../client/dndBeyond';
 import { isSpellLevel, maxSpellSlots } from '../domain/spellcasting';
 import conditionsData from '../domain/conditions';
 import Creatures from '../domain/creatures';
+import type DomainCreature from '../domain/creature';
 import type { MonsterStats } from '../client/dnd5eapi';
 import type { Battle, Creature, DiceRoll, Note, Spells, SpellSlots } from '../domain/types';
 
@@ -108,26 +109,33 @@ export function stabilizeCreature(state: Battle, creatureId: number): Battle {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-/** Downs one Creature: never the Dungeon Master's selection, which it leaves as it is. */
+// One Creature alone: never the Dungeon Master's selection, which it leaves as it is.
+function updateOneCreature(
+  state: Battle,
+  creatureId: number,
+  update: (creature: DomainCreature) => DomainCreature,
+  announcement: string,
+): Battle {
+  const creatures = new Creatures(state.creatures).updateCreature(creatureId, update);
+  const { name } = findCreature(state.creatures, creatureId);
+  const ariaAnnouncements = updateAnnouncements(state, [name], announcement);
+  return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
+}
+
+/** Downs one Creature, as a Controller does: never the selection. */
 export function downOneCreature(state: Battle, creatureId: number): Battle {
-  const creatures = new Creatures(state.creatures).updateCreature(creatureId, (creature) =>
-    creature.kill(state.round),
+  return updateOneCreature(
+    state,
+    creatureId,
+    (creature) => creature.kill(state.round),
+    'killed/made unconscious',
   );
-  const { name } = findCreature(state.creatures, creatureId);
-  const ariaAnnouncements = updateAnnouncements(state, [name], 'killed/made unconscious');
-  return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
-/** Stabilizes one Creature: never the Dungeon Master's selection, which it leaves as it is. */
+/** Stabilizes one Creature, as a Controller does: never the selection. */
 export function stabilizeOneCreature(state: Battle, creatureId: number): Battle {
-  const creatures = new Creatures(state.creatures).updateCreature(creatureId, (creature) =>
-    creature.stabilize(),
-  );
-  const { name } = findCreature(state.creatures, creatureId);
-  const ariaAnnouncements = updateAnnouncements(state, [name], 'stabilized');
-  return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
+  return updateOneCreature(state, creatureId, (creature) => creature.stabilize(), 'stabilized');
 }
-
 /** The longest name a Creature can be given. */
 export const MAX_CREATURE_NAME_LENGTH = 100;
 

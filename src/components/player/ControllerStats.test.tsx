@@ -38,17 +38,18 @@ function renderController({
 }: { status?: PlayerViewStatus; creature?: ControlledCreature; round?: number } = {}) {
   const onIntent = vi.fn<(intent: ControllerIntent) => boolean>(() => true);
   const view: ControllerView = { creatures: [creature] };
-  render(
+  const app = (now: PlayerViewStatus) => (
     <PlayerApp
       battleId="B"
       onRetry={null}
       view={view}
       onIntent={onIntent}
-      status={status}
+      status={now}
       battle={shared(round)}
-    />,
+    />
   );
-  return { onIntent };
+  const { rerender } = render(app(status));
+  return { onIntent, setStatus: (now: PlayerViewStatus) => rerender(app(now)) };
 }
 
 const card = () => screen.getByRole('region', { name: /^Wolf/ });
@@ -152,5 +153,14 @@ describe("A Controller's stats", () => {
       'true',
     );
     expect(onIntent).not.toHaveBeenCalled();
+  });
+
+  it('closes an open menu when the Dungeon Master goes away', async () => {
+    const user = userEvent.setup();
+    const { setStatus } = renderController();
+    await openMenu(user, 'More');
+    expect(within(card()).getByRole('textbox', { name: 'Name for Wolf' })).toBeInTheDocument();
+    setStatus('waiting');
+    expect(within(card()).queryByRole('textbox', { name: 'Name for Wolf' })).toBeNull();
   });
 });

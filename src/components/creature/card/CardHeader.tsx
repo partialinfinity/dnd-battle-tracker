@@ -12,7 +12,7 @@ import ExternalLink from '../../page/ExternalLink';
 import { getRawName } from '../../../state/CreatureManager';
 import type { DisplayedCreature, Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
-import { AWAY } from '../../player/controllerMode';
+import { AWAY, controllerEdits, type ControllerMode } from '../../player/controllerMode';
 
 const markerIcon = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
@@ -76,7 +76,7 @@ export default function CardHeader({
    * On a Controller's own card: the AC and Init chips send their edits,
    * greyed out while the Dungeon Master is away (ADR 0004).
    */
-  controller?: { edits: CreatureManagement; away: boolean };
+  controller?: ControllerMode;
 }) {
   const { id, name, armorClass, initiative } = creature;
   const dmCreature = creatureManagement ? (creature as Creature) : null;
@@ -88,7 +88,7 @@ export default function CardHeader({
     if (selected) checkboxRef.current?.focus();
   }, [selected]);
 
-  const edits = creatureManagement ?? controller?.edits;
+  const edits = creatureManagement ?? (controller && controllerEdits(controller));
   const readOnly = !edits;
   const away = controller?.away ? AWAY : undefined;
   const initiativeBlocked = away ?? (active ? ACTIVE_INITIATIVE : undefined);

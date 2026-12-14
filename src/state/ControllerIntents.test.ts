@@ -199,6 +199,22 @@ describe("A Controller's stats and state", () => {
     ]);
   });
 
+  it('sets initiative after round 0 without re-sorting, as the Dungeon Master chip does', () => {
+    const state = battle();
+    const started = {
+      ...state,
+      round: 1,
+      activeCreature: 1,
+      creatures: state.creatures.map((c) => ({ ...c, initiative: c.id === 0 ? 5 : 10 })),
+    };
+    const set = apply(started, { op: 'setInitiative', creatureId: 0, initiative: 18 });
+    expect(set.creatures.map(({ name, initiative }) => [name, initiative])).toEqual([
+      ['Wolf', 18],
+      ['Owl', 10],
+    ]);
+    expect(set.activeCreature).toBe(1);
+  });
+
   it("doesn't touch initiative ties", () => {
     const state = battle();
     const tied = {

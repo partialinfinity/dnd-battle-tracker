@@ -218,7 +218,7 @@ class CreatureWrapper extends Component<Props, State> {
           round={round}
           tie={tie}
           onInitiativeEntered={onInitiativeEntered}
-          controller={edits && controller ? { edits, away: controller.away } : undefined}
+          controller={edits ? controller : undefined}
         />
         {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
           <HitPointsBar hp={healthPoints} maxHp={maxHealthPoints} tempHp={temporaryHealthPoints} />
