@@ -83,7 +83,8 @@ jobs:
         with:
           name: dist
           path: dist
-        # Cloudflare's version history shows the release each Worker version is.      - name: Deploy production
+      # Cloudflare's version history shows the release each Worker version is.
+      - name: Deploy production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
