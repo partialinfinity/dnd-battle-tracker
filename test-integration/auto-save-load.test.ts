@@ -39,6 +39,7 @@ describe('Auto save/load', () => {
       JSON.stringify({
         ...defaultState,
         battleTrackerVersion: '0.1.0',
+        saveFormatVersion: undefined,
       }),
     );
     const dmApp = new DmApp();

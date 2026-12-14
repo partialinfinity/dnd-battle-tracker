@@ -66,6 +66,7 @@ const visualBattle: Battle = {
   errors: [],
   sharing: 'notShared',
   battleTrackerVersion: packageInfo.version,
+  saveFormatVersion: 5,
 };
 
 export default visualBattle;

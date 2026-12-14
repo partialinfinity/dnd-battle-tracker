@@ -121,7 +121,14 @@ export type Battle = {
    * Dungeon Master dismisses it.
    */
   releases?: Record<number, ReleasedControl>;
+  /** The build that last wrote this Battle. Information only: loading never checks it. */
   battleTrackerVersion: string;
+  /**
+   * The shape of a saved Battle. A save loads only into a battle tracker with
+   * the same number. Saves from before this field use their
+   * battleTrackerVersion's major version instead.
+   */
+  saveFormatVersion: number;
   loaded?: boolean;
   autoSaveError?: boolean;
 };

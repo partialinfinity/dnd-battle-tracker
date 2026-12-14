@@ -37,6 +37,7 @@ describe('newBattleState', () => {
       battleSecret: undefined,
       sharing: 'notShared',
       battleTrackerVersion: '1.0.0',
+      saveFormatVersion: 5,
     };
 
     expect(newBattleState()).toEqual(expected);

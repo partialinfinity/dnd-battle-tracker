@@ -5,13 +5,8 @@ import { addError } from './ErrorManager';
 import now from '../util/date';
 import { isBattleId } from '../sharing/battleId';
 import { isSecret } from '../sharing/secret';
+import { loadedSaveFormat } from './saveFormat';
 import type { Battle, SharingState } from '../domain/types';
-
-function versionCompatibility(version: string, loadedVersion: unknown) {
-  const majorVersion = version.split('.')[0];
-  const loadedMajorVersion = typeof loadedVersion === 'string' && loadedVersion.split('.')[0];
-  return majorVersion === loadedMajorVersion;
-}
 
 const SHARING_STATES: unknown[] = ['notShared', 'sharing', 'suspended'] satisfies SharingState[];
 
@@ -67,15 +62,10 @@ function loadState(defaultState: Battle, getState: () => string | null, auto: bo
     };
   }
 
-  const { battleTrackerVersion } = defaultState;
+  const { battleTrackerVersion, saveFormatVersion } = defaultState;
   const { battleTrackerVersion: loadedBattleTrackerVersion } = loadedState;
 
-  const versionsAreCompatible = versionCompatibility(
-    battleTrackerVersion,
-    loadedBattleTrackerVersion,
-  );
-
-  if (!versionsAreCompatible) {
+  if (loadedSaveFormat(loadedState) !== saveFormatVersion) {
     const loadedVersion = loadedBattleTrackerVersion
       ? `version ${loadedBattleTrackerVersion}`
       : 'a different version';
@@ -88,8 +78,11 @@ function loadState(defaultState: Battle, getState: () => string | null, auto: bo
     };
   }
 
+  // The next save is written by this build, so the Battle records it.
   return {
     ...loadSharing(loadedState, auto),
+    battleTrackerVersion,
+    saveFormatVersion,
     errors: [],
     ariaAnnouncements: ['battle loaded'],
     loaded: true,

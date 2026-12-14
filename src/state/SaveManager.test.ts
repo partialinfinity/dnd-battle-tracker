@@ -174,7 +174,7 @@ describe('load', () => {
   it('sets an error in app state if the loaded battle is from a previous major version', async () => {
     expect.assertions(1);
 
-    const { ariaAnnouncements, ...state } = defaultState;
+    const { ariaAnnouncements, saveFormatVersion, ...state } = defaultState;
     const fileContents = { ...state, battleTrackerVersion: '0.1.0' };
     vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
@@ -194,7 +194,7 @@ describe('load', () => {
   it('sets an error in app state if the loaded battle is from a subsequent major version', async () => {
     expect.assertions(1);
 
-    const { ariaAnnouncements, ...state } = defaultState;
+    const { ariaAnnouncements, saveFormatVersion, ...state } = defaultState;
     const fileContents = { ...state, battleTrackerVersion: '2.0.0' };
     vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
@@ -214,7 +214,7 @@ describe('load', () => {
   it('sets an error in app state if the loaded battle is from an unknown version', async () => {
     expect.assertions(1);
 
-    const { ariaAnnouncements, ...state } = defaultState;
+    const { ariaAnnouncements, saveFormatVersion, ...state } = defaultState;
     const fileContents = { ...state, battleTrackerVersion: undefined };
     vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
@@ -229,6 +229,62 @@ describe('load', () => {
     };
 
     expect(results).toEqual(expectedState);
+  });
+
+  it('loads a battle saved before the save format version by its major version', async () => {
+    const { ariaAnnouncements, saveFormatVersion, ...state } = defaultState;
+    const fileContents = { ...state, battleTrackerVersion: '5.127.4' };
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
+
+    const results = await load(defaultState, file);
+
+    expect(results).toEqual({
+      ...defaultState,
+      loaded: true,
+      ariaAnnouncements: ['battle loaded'],
+    });
+  });
+
+  it('loads a battle with the same save format whatever version of the battle tracker saved it', async () => {
+    const { ariaAnnouncements, ...state } = defaultState;
+    const fileContents = { ...state, battleTrackerVersion: '2026.12.14-1+a1b2c3d' };
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
+
+    const results = await load(defaultState, file);
+
+    expect(results.errors).toEqual([]);
+    expect(results.loaded).toBe(true);
+  });
+
+  it('records the current battle tracker version and save format on the loaded battle', async () => {
+    const { ariaAnnouncements, saveFormatVersion, ...state } = defaultState;
+    const fileContents = { ...state, battleTrackerVersion: '5.127.4' };
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
+
+    const results = await load(defaultState, file);
+
+    expect(results.battleTrackerVersion).toBe('5.0.0');
+    expect(results.saveFormatVersion).toBe(5);
+  });
+
+  it('sets an error in app state if the loaded battle has a different save format', async () => {
+    const { ariaAnnouncements, ...state } = defaultState;
+    const fileContents = {
+      ...state,
+      battleTrackerVersion: '2027.01.05-1+a1b2c3d',
+      saveFormatVersion: 6,
+    };
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
+
+    const results = await load(defaultState, file);
+
+    expect(results).toEqual({
+      ...defaultState,
+      ariaAnnouncements: ['failed to load battle'],
+      errors: [
+        'Failed to load battle. The saved battle was from version 2027.01.05-1+a1b2c3d of the battle tracker and is not compatible with the current version, 5.0.0.',
+      ],
+    });
   });
 
   it('sets an error in app state if the loaded file contents are not JSON', async () => {
@@ -324,7 +380,7 @@ describe('autoLoad', () => {
   it('sets an error in app state if the loaded battle is from a previous major version', async () => {
     expect.assertions(1);
 
-    const { ariaAnnouncements, ...state } = defaultState;
+    const { ariaAnnouncements, saveFormatVersion, ...state } = defaultState;
     const autoSave = { ...state, battleTrackerVersion: '0.1.0' };
     vi.mocked(getLocalState).mockReturnValue(JSON.stringify(autoSave));
 
@@ -344,7 +400,7 @@ describe('autoLoad', () => {
   it('sets an error in app state if the loaded battle is from a subsequent major version', async () => {
     expect.assertions(1);
 
-    const { ariaAnnouncements, ...state } = defaultState;
+    const { ariaAnnouncements, saveFormatVersion, ...state } = defaultState;
     const autoSave = { ...state, battleTrackerVersion: '2.0.0' };
     vi.mocked(getLocalState).mockReturnValue(JSON.stringify(autoSave));
 
@@ -364,7 +420,7 @@ describe('autoLoad', () => {
   it('sets an error in app state if the loaded battle is from an unknown version', async () => {
     expect.assertions(1);
 
-    const { ariaAnnouncements, ...state } = defaultState;
+    const { ariaAnnouncements, saveFormatVersion, ...state } = defaultState;
     const autoSave = { ...state, battleTrackerVersion: undefined };
     vi.mocked(getLocalState).mockReturnValue(JSON.stringify(autoSave));
 
