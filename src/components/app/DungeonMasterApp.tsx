@@ -40,6 +40,8 @@ import { createCreatureManagement, type UpdateBattle } from './creatureManagemen
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
 
+const NO_RELEASES = {};
+
 function DungeonMasterApp({
   state,
   setState,
@@ -154,13 +156,21 @@ function DungeonMasterApp({
   const srd = useMemo(() => ({ spellList }), [spellList]);
 
   // Control is granted only while the Battle is shared, Suspended included.
-  const { players, grant, revoke } = sharingControls;
+  const { players, grant, revoke, giveBack, dismissRelease } = sharingControls;
   const shared = __SHARING__ && sharing !== 'notShared';
   const control = useMemo<ControlManagement | null>(() => {
     if (!shared) return null;
     const counts = controlledCounts(state.creatures);
-    return { players, grant, revoke, controlledCount: (id) => counts.get(id) ?? 0 };
-  }, [shared, players, grant, revoke, state.creatures]);
+    return {
+      players,
+      grant,
+      revoke,
+      controlledCount: (id) => counts.get(id) ?? 0,
+      releases: state.releases ?? NO_RELEASES,
+      giveBack,
+      dismissRelease,
+    };
+  }, [shared, players, grant, revoke, giveBack, dismissRelease, state.creatures, state.releases]);
 
   const onScrollActiveInitiative = () => {
     if (creaturesRef.current) {

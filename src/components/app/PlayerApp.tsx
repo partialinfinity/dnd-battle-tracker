@@ -88,7 +88,7 @@ function PlayerApp({
     view,
   );
   // Until a battle arrives, what the Player holds isn't known yet.
-  const controlNotice = useControlNotice(view, viewAwaited || battle === null);
+  const [controlNotice, markReleased] = useControlNotice(view, viewAwaited || battle === null);
   const secondsElapsed = getSecondsElapsed(round);
   const { showsBattle, stale } = sessionStatus(status);
   const battleShown = showsBattle && !!battle;
@@ -101,9 +101,10 @@ function PlayerApp({
     (intent: ControllerIntent) => {
       const sent = onIntent?.(intent) ?? false;
       if (sent) markPending(intent.creatureId, SENDING[intent.op]);
+      if (sent && intent.op === 'releaseControl') markReleased(intent.creatureId);
       return sent;
     },
-    [onIntent, markPending],
+    [onIntent, markPending, markReleased],
   );
   const controllerMode = useMemo(() => ({ send, away: !live, pending }), [send, live, pending]);
 

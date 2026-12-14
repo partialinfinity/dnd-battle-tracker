@@ -361,4 +361,58 @@
     color: var(--text-muted);
     font-size: var(--font-size-sm);
   }
+
+  /* On the Dungeon Master's card, beside the pill: a Controller released Control. */
+  .release-ribbon {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 var(--space-1) 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    font-size: var(--font-size-sm);
+  }
+
+  .release-ribbon--give-back {
+    width: auto;
+    min-height: 28px;
+    padding: 0 var(--space-2);
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .release-ribbon--dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  /* A Controller's More menu: Release Control, confirmed in place. */
+  .release-confirm p {
+    margin: 0 0 var(--space-2);
+  }
+
+  .release-confirm--buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .release-confirm--release {
+    color: var(--accent);
+    font-weight: 600;
+  }
 }

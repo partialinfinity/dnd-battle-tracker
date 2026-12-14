@@ -33,6 +33,7 @@ export const SENDING: Record<ControllerIntent['op'], string> = {
   addNote: 'Notes',
   updateNote: 'Notes',
   removeNote: 'Notes',
+  releaseControl: 'Release',
 };
 
 /** What a tool on a greyed-out card says, in place of acting. */

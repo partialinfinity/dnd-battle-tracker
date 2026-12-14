@@ -22,6 +22,7 @@ import {
   stabilizeOneCreature,
 } from './CreatureManager';
 import { enterInitiative } from './InitiativeEntry';
+import { releaseControl } from './ControlManager';
 import { isConditionName } from '../domain/conditions';
 import { isSpellLevel } from '../domain/spellcasting';
 import type { Battle, Creature, SpellLevel } from '../domain/types';
@@ -141,6 +142,9 @@ const APPLY: {
       ? updateNoteForCreature(battle, creatureId, noteId, note)
       : battle;
   },
+  // The sender Controls it, as checked above: Control ends, and the Dungeon Master is told.
+  releaseControl: (battle, { creatureId }, { controllerId }) =>
+    controllerId ? releaseControl(battle, creatureId, controllerId) : battle,
   removeNote: (battle, { creatureId, noteId }, creature) =>
     hasNote(creature, noteId)
       ? removeNoteFromCreature(battle, creatureId, { text: '', id: noteId }, false)

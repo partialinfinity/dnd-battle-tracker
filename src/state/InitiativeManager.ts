@@ -1,4 +1,5 @@
 import Creatures from '../domain/creatures';
+import { forgetReleases } from './ControlManager';
 import Encounter from '../domain/Encounter';
 import MissingInitiativeError from '../domain/MissingInitiativeError';
 import type CreatureModel from '../domain/creature';
@@ -69,7 +70,8 @@ export function nextInitiative(state: Battle): Battle {
     const activeCreatureIndex = creatures.getIndex(turn);
 
     return {
-      ...state,
+      // A release is seen this turn or not at all.
+      ...forgetReleases(state),
       creatures: creatures.serialize(),
       round,
       activeCreature: activeCreatureIndex,

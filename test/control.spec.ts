@@ -360,3 +360,49 @@ test("A Controller spends a spell slot and adds a note, which the Dungeon Master
   await wolf.getByRole('button', { name: 'Add Note' }).click();
   await expect(card(page, 'Wolf')).toContainText('Hunter’s Mark on Goblin 2');
 });
+
+test('A Controller releases Control, and the Dungeon Master gives it back', async ({
+  page,
+  newContext,
+}) => {
+  await page.goto('');
+  await addCreature(page, 'Wellby', 15);
+  await addCreature(page, 'Wolf', 10, 11);
+  const link = await startSharing(page);
+
+  const alice = await joinAs(newContext, link, 'Alice');
+  await expect(playersButton(page)).toHaveAccessibleName('Players 1');
+  await page.getByRole('button', { name: 'Grant Control of Wolf to a Player' }).click();
+  await page.getByRole('menuitemradio', { name: /^Alice/ }).click();
+  const wolf = card(alice, 'Wolf');
+  await expect(wolf).toContainText('Yours');
+
+  await wolf.getByRole('button', { name: 'More' }).click();
+  await wolf.getByRole('button', { name: 'Release Control…' }).click();
+  await expect(wolf.getByRole('alertdialog')).toContainText(
+    "You can't undo this: only the Dungeon Master can give it back",
+  );
+  await wolf.getByRole('button', { name: 'Release Control', exact: true }).click();
+  await expect(card(alice, 'Wolf')).not.toContainText('Yours');
+  await expect(alice.getByRole('status', { name: 'Control' })).toHaveText(
+    'You released Control of Wolf',
+  );
+
+  const released = () =>
+    card(page, 'Wolf').getByRole('status').filter({ hasText: 'released Control' });
+  const ribbon = released();
+  await expect(ribbon).toContainText('Alice released Control');
+  await expect(playersButton(page)).toHaveAccessibleName('Players 1');
+  await ribbon.getByRole('button', { name: 'Give back Control of Wolf to Alice' }).click();
+  await expect(card(alice, 'Wolf')).toContainText('Yours');
+  await expect(page.getByRole('button', { name: 'Wolf Controlled by Alice' })).toBeVisible();
+  await expect(released()).toHaveCount(0);
+
+  // Released again: the ribbon stays until the next turn.
+  await card(alice, 'Wolf').getByRole('button', { name: 'More' }).click();
+  await card(alice, 'Wolf').getByRole('button', { name: 'Release Control…' }).click();
+  await card(alice, 'Wolf').getByRole('button', { name: 'Release Control', exact: true }).click();
+  await expect(released()).toContainText('Alice released Control');
+  await page.getByRole('button', { name: 'Start battle' }).click();
+  await expect(released()).toHaveCount(0);
+});

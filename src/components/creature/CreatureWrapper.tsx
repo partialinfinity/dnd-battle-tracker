@@ -182,9 +182,10 @@ class CreatureWrapper extends Component<Props, State> {
     const classes = ['creature-wrapper', ...modifiers].join(' ');
     const creatureAriaLabel = getCreatureAriaLabel(creature, active, expanded);
 
+    // A Controller sees their own Creature's numbers.
     const showHitPoints = shouldShowHitPoints(
       healthPoints,
-      hitPointsShownToPlayers,
+      hitPointsShownToPlayers || !!controller,
       !!playerSession,
     );
     const health = healthState({

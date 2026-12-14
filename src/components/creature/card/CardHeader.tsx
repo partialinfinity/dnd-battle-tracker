@@ -4,6 +4,7 @@ import { Drama, EyeOff, Lock, ScrollText, Shield } from 'lucide-react';
 import CreatureHeader from '../CreatureHeader';
 import StatChip from './StatChip';
 import ControllerPill from './ControllerPill';
+import ReleaseRibbon from './ReleaseRibbon';
 import InitiativeField from './InitiativeField';
 import TieControls, { type TiePosition } from './TieControls';
 import { initiativeFieldId } from '../../page/initiativeFocus';
@@ -135,6 +136,7 @@ export default function CardHeader({
         )}
         {dmCreature && <StatBlockLink name={name} statBlock={dmCreature.statBlock} />}
         {dmCreature && <ControllerPill creature={dmCreature} />}
+        {dmCreature && <ReleaseRibbon creatureId={id} name={name} />}
         {dmCreature?.alias && (
           <p className="card-alias">
             <Drama {...markerIcon} size={14} />

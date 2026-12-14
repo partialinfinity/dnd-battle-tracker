@@ -67,6 +67,9 @@ export type Creature = {
  * A Player who Controls at least one Creature, as the Battle saves them. Their
  * Player key is never saved: it comes back in their next hello (ADR 0004).
  */
+/** Who released Control of a Creature, and how far their counter had come. */
+export type ReleasedControl = { playerId: string } & SavedController;
+
 export type SavedController = {
   displayName: string;
   /** The highest counter heard from them: anything at or below it is a replay. */
@@ -111,6 +114,12 @@ export type Battle = {
   sharing: SharingState;
   /** Saved Controllers by Player ID: only Players who Control a Creature. */
   controllers?: Record<string, SavedController>;
+  /**
+   * Creatures whose Controller released Control this turn, by Creature id:
+   * who they were, to give it back. Each goes at the next turn or when the
+   * Dungeon Master dismisses it.
+   */
+  releases?: Record<number, ReleasedControl>;
   battleTrackerVersion: string;
   loaded?: boolean;
   autoSaveError?: boolean;

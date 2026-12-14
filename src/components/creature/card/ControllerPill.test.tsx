@@ -25,6 +25,9 @@ function renderPill(creature: Creature) {
     controlledCount: (playerId) => ({ a: 2, b: 1 })[playerId] ?? 0,
     grant: vi.fn(),
     revoke: vi.fn(),
+    releases: {},
+    giveBack: vi.fn(),
+    dismissRelease: vi.fn(),
   };
   render(
     <ControlContext.Provider value={control}>
