@@ -75,6 +75,7 @@ const battle: Battle = {
   errors: [],
   sharing: 'notShared',
   battleTrackerVersion: '5.0.0',
+  saveFormatVersion: 5,
 };
 
 export default battle;
