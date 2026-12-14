@@ -198,6 +198,8 @@ class CreatureWrapper extends Component<Props, State> {
     const multiColumn = isMultiColumn(conditions, notes, totalSpellSlots, usedSpellSlots, spells);
     // A Controller's own Creature, as their part carries it: its edits send.
     const edits = playerSession && controller ? controllerEdits(controller) : null;
+    // The card's chips change the Creature; a Controller's, not while the Dungeon Master is away.
+    const chipEdits = creatureManagement ?? (controller?.away ? undefined : (edits ?? undefined));
 
     return (
       <section
@@ -228,8 +230,7 @@ class CreatureWrapper extends Component<Props, State> {
             name={creature.name}
             conditions={conditions}
             onRemove={
-              creatureManagement &&
-              ((condition) => creatureManagement.removeNoteFromCreature(id, condition, true))
+              chipEdits && ((condition) => chipEdits.removeNoteFromCreature(id, condition, true))
             }
           />
           <SpellPips

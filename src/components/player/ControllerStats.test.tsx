@@ -164,3 +164,50 @@ describe("A Controller's stats", () => {
     expect(within(card()).queryByRole('textbox', { name: 'Name for Wolf' })).toBeNull();
   });
 });
+
+describe("A Controller's conditions", () => {
+  const poisoned = {
+    text: 'Poisoned',
+    appliedAtRound: 1,
+    appliedAtSeconds: 0,
+    url: 'https://www.dndbeyond.com/sources/basic-rules/appendix-a-conditions#Poisoned',
+    id: 'poisoned-1',
+  };
+
+  it('adds a condition from Conditions, and says it is on its way', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await openMenu(user, 'Conditions');
+    await user.click(within(card()).getByRole('checkbox', { name: 'Poisoned' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'addCondition',
+      creatureId: 1,
+      condition: 'Poisoned',
+    });
+    expect(ribbon()).toHaveTextContent('Sending Conditions…');
+  });
+
+  it('removes one from Conditions, or from its chip on the card', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ creature: { ...wolf, conditions: [poisoned] } });
+    await user.click(within(card()).getByRole('button', { name: 'Remove Poisoned from Wolf' }));
+    await openMenu(user, 'Conditions');
+    await user.click(within(card()).getByRole('checkbox', { name: 'Poisoned' }));
+    const removing = { op: 'removeCondition', creatureId: 1, condition: 'Poisoned' };
+    expect(onIntent.mock.calls).toEqual([[removing], [removing]]);
+  });
+
+  it("can't remove a condition from its chip, or open Conditions, while the Dungeon Master is away", async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({
+      status: 'waiting',
+      creature: { ...wolf, conditions: [poisoned] },
+    });
+    expect(within(card()).queryByRole('button', { name: 'Remove Poisoned from Wolf' })).toBeNull();
+    const conditions = within(card()).getByRole('button', { name: 'Conditions' });
+    expect(conditions).toHaveAttribute('aria-disabled', 'true');
+    await user.click(conditions);
+    expect(within(card()).queryByRole('checkbox', { name: 'Poisoned' })).toBeNull();
+    expect(onIntent).not.toHaveBeenCalled();
+  });
+});

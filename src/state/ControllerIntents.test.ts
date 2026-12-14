@@ -315,3 +315,48 @@ describe("A Controller's stats and state", () => {
     expect(apply(aliased, { op: 'setName', creatureId: 0, name: 'Grey Wolf' })).toBe(aliased);
   });
 });
+
+describe("A Controller's conditions", () => {
+  const apply = (state: Battle, intent: ControllerIntent) =>
+    applyControllerIntent(state, 'alice-id', intent);
+  const conditionsOf = (state: Battle, id: number) =>
+    state.creatures.find((c) => c.id === id)!.conditions.map(({ text }) => text);
+
+  it('adds a known condition to their Creature, and removes it', () => {
+    const added = apply(battle(), { op: 'addCondition', creatureId: 0, condition: 'Poisoned' });
+    expect(conditionsOf(added, 0)).toEqual(['Poisoned']);
+    const removed = apply(added, { op: 'removeCondition', creatureId: 0, condition: 'Poisoned' });
+    expect(conditionsOf(removed, 0)).toEqual([]);
+  });
+
+  it.each([
+    ['an unknown condition', 'Sleepy'],
+    ['a condition that is not text', 7],
+    ['a name inherited by every object', 'toString'],
+  ])('refuses %s', (_, condition) => {
+    const state = battle();
+    const intent = { op: 'addCondition', creatureId: 0, condition } as unknown as ControllerIntent;
+    expect(apply(state, intent)).toBe(state);
+  });
+
+  it("does nothing when removing a condition their Creature doesn't have", () => {
+    const state = battle();
+    expect(apply(state, { op: 'removeCondition', creatureId: 0, condition: 'Poisoned' })).toBe(
+      state,
+    );
+  });
+
+  it('adds to their Creature alone while the Dungeon Master has others selected', () => {
+    const state = battle();
+    const selecting = {
+      ...state,
+      creatures: [...state.creatures, { ...owl, id: 2, name: 'Goblin', selected: true }],
+    };
+    const added = apply(selecting, { op: 'addCondition', creatureId: 0, condition: 'Poisoned' });
+    expect(added.creatures.map((c) => [c.name, c.conditions.length, !!c.selected])).toEqual([
+      ['Wolf', 1, false],
+      ['Owl', 0, false],
+      ['Goblin', 0, true],
+    ]);
+  });
+});

@@ -4,6 +4,7 @@
 
 import type { BattleId } from './battleId';
 import type { SpellSlots, Spells } from '../domain/types';
+import type { ConditionName } from '../domain/conditions';
 
 /** A Player ID: the Player key's SHA-256, in base64url. */
 export type PlayerId = string;
@@ -84,7 +85,9 @@ export type ControllerIntent =
   | { op: 'setAc'; creatureId: number; ac: number }
   | { op: 'setName'; creatureId: number; name: string }
   | { op: 'kill'; creatureId: number }
-  | { op: 'stabilize'; creatureId: number };
+  | { op: 'stabilize'; creatureId: number }
+  | { op: 'addCondition'; creatureId: number; condition: ConditionName }
+  | { op: 'removeCondition'; creatureId: number; condition: ConditionName };
 
 /** Every op on the closed list. */
 export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
@@ -97,6 +100,8 @@ export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
   'setName',
   'kill',
   'stabilize',
+  'addCondition',
+  'removeCondition',
 ];
 /**
  * Each Controller's part, by Player ID: their ControllerView sealed under a

@@ -1,4 +1,5 @@
 import { createCreatureManagement, type CreatureManagement } from '../app/creatureManagement';
+import { isConditionName } from '../../domain/conditions';
 import type { ControllerIntent } from '../../sharing/protocol';
 
 /** How a Controller's own cards act: the Dungeon Master's card, sending intents (ADR 0004). */
@@ -22,6 +23,8 @@ export const SENDING: Record<ControllerIntent['op'], string> = {
   setName: 'Name',
   kill: 'Down',
   stabilize: 'Stabilize',
+  addCondition: 'Conditions',
+  removeCondition: 'Conditions',
 };
 
 /** What a tool on a greyed-out card says, in place of acting. */
@@ -48,5 +51,16 @@ export function controllerEdits({ send }: ControllerMode): CreatureManagement {
     addArmorClassToCreature: (creatureId, ac) => send({ op: 'setAc', creatureId, ac }),
     killCreature: (creatureId) => send({ op: 'kill', creatureId }),
     stabilizeCreature: (creatureId) => send({ op: 'stabilize', creatureId }),
+    // Conditions only: notes aren't on a Controller's list yet.
+    addNoteToCreature: (creatureId, text, isCondition) => {
+      if (isCondition && isConditionName(text)) {
+        send({ op: 'addCondition', creatureId, condition: text });
+      }
+    },
+    removeNoteFromCreature: (creatureId, { text }, isCondition) => {
+      if (isCondition && isConditionName(text)) {
+        send({ op: 'removeCondition', creatureId, condition: text });
+      }
+    },
   };
 }

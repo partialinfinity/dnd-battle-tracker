@@ -290,3 +290,42 @@ test('A Controller sets their initiative, re-sorting the order, and downs their 
     );
   }
 });
+
+test('A Controller adds a condition to their Creature alone, which every screen shows', async ({
+  page,
+  newContext,
+}) => {
+  await page.goto('');
+  await addCreature(page, 'Wolf', 10, 11);
+  await addCreature(page, 'Goblin', 5, 7);
+  const link = await startSharing(page);
+
+  const alice = await joinAs(newContext, link, 'Alice');
+  const bob = await joinAs(newContext, link, 'Bob');
+  await expect(playersButton(page)).toHaveAccessibleName('Players 2');
+  await page.getByRole('button', { name: 'Grant Control of Wolf to a Player' }).click();
+  await page.getByRole('menuitemradio', { name: /^Alice/ }).click();
+  const wolf = card(alice, 'Wolf');
+  await expect(wolf).toContainText('Yours');
+
+  await page.getByRole('checkbox', { name: 'Select Goblin' }).check();
+  await wolf.getByRole('button', { name: 'Conditions' }).click();
+  await wolf.getByRole('checkbox', { name: 'Poisoned' }).click();
+
+  for (const screen of [alice, bob]) {
+    await expect(card(screen, 'Wolf').getByRole('list', { name: 'Wolf conditions' })).toContainText(
+      'Poisoned',
+    );
+  }
+  // Selecting, the Dungeon Master sees the Wolf as a row: unselect to see its card.
+  await expect(page.getByRole('toolbar', { name: 'Selected Creatures' })).toContainText(
+    '1 selected',
+  );
+  await expect(card(page, 'Goblin').getByRole('list', { name: 'Goblin conditions' })).toHaveCount(
+    0,
+  );
+  await page.getByRole('checkbox', { name: 'Select Goblin' }).uncheck();
+  await expect(card(page, 'Wolf').getByRole('list', { name: 'Wolf conditions' })).toContainText(
+    'Poisoned',
+  );
+});
