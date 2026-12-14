@@ -178,3 +178,124 @@ describe('Replay: an intent with a counter at or below the high-water mark', () 
     expect(refused.controllers!['alice-id'].highWaterMark).toBe(4);
   });
 });
+
+describe("A Controller's stats and state", () => {
+  const apply = (state: Battle, intent: ControllerIntent) =>
+    applyControllerIntent(state, 'alice-id', intent);
+  const wolfIn = (state: Battle) => state.creatures.find(({ id }) => id === 0)!;
+
+  it('sets initiative, and in round 0 the order re-sorts as the Dungeon Master edit does', () => {
+    const state = battle();
+    const set = apply(
+      {
+        ...state,
+        creatures: state.creatures.map((c) => ({ ...c, initiative: c.id === 0 ? 5 : 10 })),
+      },
+      { op: 'setInitiative', creatureId: 0, initiative: 18 },
+    );
+    expect(set.creatures.map(({ name, initiative }) => [name, initiative])).toEqual([
+      ['Wolf', 18],
+      ['Owl', 10],
+    ]);
+  });
+
+  it("doesn't touch initiative ties", () => {
+    const state = battle();
+    const tied = {
+      ...state,
+      creatures: state.creatures.map((c) => ({
+        ...c,
+        initiativeTieBreaker: c.id === 0 ? 3 : null,
+      })),
+    };
+    const set = apply(tied, { op: 'setInitiative', creatureId: 0, initiative: 12 });
+    expect(wolfIn(set).initiativeTieBreaker).toBe(3);
+  });
+
+  it("can't change the Active Creature's initiative during its turn, as for the Dungeon Master", () => {
+    const state = { ...battle(), round: 1, activeCreature: 0 };
+    expect(apply(state, { op: 'setInitiative', creatureId: 0, initiative: 3 })).toBe(state);
+  });
+
+  it('sets max HP, temp HP and AC as the HP menu and AC chip do', () => {
+    let state = apply(battle(), { op: 'setMaxHp', creatureId: 0, maxHp: 20 });
+    state = apply(state, { op: 'setTempHp', creatureId: 0, tempHp: 5 });
+    state = apply(state, { op: 'setAc', creatureId: 0, ac: 0 });
+    const { maxHealthPoints, healthPoints, temporaryHealthPoints, armorClass } = wolfIn(state);
+    expect([maxHealthPoints, healthPoints, temporaryHealthPoints, armorClass]).toEqual([
+      20, 20, 5, 0,
+    ]);
+  });
+
+  it('renames a Creature with no Alias, trimmed', () => {
+    expect(
+      wolfIn(apply(battle(), { op: 'setName', creatureId: 0, name: '  Grey Wolf ' })).name,
+    ).toBe('Grey Wolf');
+  });
+
+  it('downs and stabilizes their Creature', () => {
+    const downed = apply(battle(), { op: 'kill', creatureId: 0 });
+    expect([wolfIn(downed).alive, wolfIn(downed).healthPoints]).toEqual([false, 0]);
+    const stabilized = apply(downed, { op: 'stabilize', creatureId: 0 });
+    expect(wolfIn(stabilized).alive).toBe(true);
+  });
+
+  it('downs only their Creature while the Dungeon Master has others selected, and keeps the selection', () => {
+    const state = battle();
+    const goblins = [
+      { ...owl, id: 2, name: 'Goblin #1', selected: true },
+      { ...owl, id: 3, name: 'Goblin #2', selected: true },
+    ];
+    const selecting = { ...state, creatures: [...state.creatures, ...goblins] };
+    const downed = apply(selecting, { op: 'kill', creatureId: 0 });
+    expect(downed.creatures.map(({ name, alive, selected }) => [name, alive, !!selected])).toEqual([
+      ['Wolf', false, false],
+      ['Owl', true, false],
+      ['Goblin #1', true, true],
+      ['Goblin #2', true, true],
+    ]);
+    const stabilized = apply(downed, { op: 'stabilize', creatureId: 0 });
+    expect(stabilized.creatures.filter(({ selected }) => selected)).toHaveLength(2);
+  });
+
+  it('goes to whoever wrote last', () => {
+    const first = apply(battle(), { op: 'setAc', creatureId: 0, ac: 12 });
+    const second = apply(first, { op: 'setAc', creatureId: 0, ac: 15 });
+    expect(wolfIn(second).armorClass).toBe(15);
+  });
+
+  it.each([
+    [
+      'initiative that is not a whole number',
+      { op: 'setInitiative', creatureId: 0, initiative: 1.5 },
+    ],
+    ['max HP of 0', { op: 'setMaxHp', creatureId: 0, maxHp: 0 }],
+    ['temp HP of 0', { op: 'setTempHp', creatureId: 0, tempHp: 0 }],
+    ['a negative AC', { op: 'setAc', creatureId: 0, ac: -1 }],
+    ['an AC that is not a number', { op: 'setAc', creatureId: 0, ac: '15' }],
+    ['a blank name', { op: 'setName', creatureId: 0, name: '   ' }],
+    ['a name too long', { op: 'setName', creatureId: 0, name: 'W'.repeat(101) }],
+    ['a name that is not text', { op: 'setName', creatureId: 0, name: 7 }],
+  ])('refuses %s, as the form would', (_, intent) => {
+    const state = battle();
+    expect(apply(state, intent as ControllerIntent)).toBe(state);
+  });
+
+  it('refuses temp HP for a Creature with no HP, as the HP menu does', () => {
+    const state = battle();
+    const noHp = {
+      ...state,
+      creatures: state.creatures.map((c) => (c.id === 0 ? { ...c, healthPoints: null } : c)),
+    };
+    expect(apply(noHp, { op: 'setTempHp', creatureId: 0, tempHp: 3 })).toBe(noHp);
+  });
+
+  it('refuses a new name for a Creature with an Alias', () => {
+    const state = battle();
+    const aliased = {
+      ...state,
+      creatures: state.creatures.map((c) => (c.id === 0 ? { ...c, alias: 'Grey shape' } : c)),
+    };
+    expect(apply(aliased, { op: 'setName', creatureId: 0, name: 'Grey Wolf' })).toBe(aliased);
+  });
+});

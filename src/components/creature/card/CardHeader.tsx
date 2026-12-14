@@ -12,6 +12,7 @@ import ExternalLink from '../../page/ExternalLink';
 import { getRawName } from '../../../state/CreatureManager';
 import type { DisplayedCreature, Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
+import { AWAY } from '../../player/controllerMode';
 
 const markerIcon = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
@@ -56,6 +57,7 @@ export default function CardHeader({
   round = 0,
   tie = null,
   onInitiativeEntered,
+  controller,
 }: {
   creature: DisplayedCreature;
   active: boolean;
@@ -70,6 +72,11 @@ export default function CardHeader({
   tie?: TiePosition | null;
   /** After Enter or Tab commits the round-0 initiative field. */
   onInitiativeEntered?: () => void;
+  /**
+   * On a Controller's own card: the AC and Init chips send their edits,
+   * greyed out while the Dungeon Master is away (ADR 0004).
+   */
+  controller?: { edits: CreatureManagement; away: boolean };
 }) {
   const { id, name, armorClass, initiative } = creature;
   const dmCreature = creatureManagement ? (creature as Creature) : null;
@@ -81,8 +88,10 @@ export default function CardHeader({
     if (selected) checkboxRef.current?.focus();
   }, [selected]);
 
-  const readOnly = !creatureManagement;
-  const initiativeBlocked = active ? ACTIVE_INITIATIVE : undefined;
+  const edits = creatureManagement ?? controller?.edits;
+  const readOnly = !edits;
+  const away = controller?.away ? AWAY : undefined;
+  const initiativeBlocked = away ?? (active ? ACTIVE_INITIATIVE : undefined);
 
   return (
     <div className="card-header">
@@ -141,8 +150,9 @@ export default function CardHeader({
           value={armorClass}
           icon={<Shield size={16} strokeWidth={1.75} aria-hidden="true" />}
           readOnly={readOnly}
+          blockedReason={away}
           min={0}
-          onCommit={(value) => creatureManagement?.addArmorClassToCreature(id, value)}
+          onCommit={(value) => edits?.addArmorClassToCreature(id, value)}
         />
         {dmCreature && creatureManagement && round === 0 ? (
           <InitiativeField
@@ -164,7 +174,7 @@ export default function CardHeader({
             value={initiative}
             readOnly={readOnly}
             blockedReason={initiativeBlocked}
-            onCommit={(value) => creatureManagement?.addInitiativeToCreature(id, value)}
+            onCommit={(value) => edits?.addInitiativeToCreature(id, value)}
           />
         )}
         {tie && (

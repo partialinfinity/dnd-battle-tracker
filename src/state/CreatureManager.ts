@@ -108,6 +108,42 @@ export function stabilizeCreature(state: Battle, creatureId: number): Battle {
   return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
 }
 
+/** Downs one Creature: never the Dungeon Master's selection, which it leaves as it is. */
+export function downOneCreature(state: Battle, creatureId: number): Battle {
+  const creatures = new Creatures(state.creatures).updateCreature(creatureId, (creature) =>
+    creature.kill(state.round),
+  );
+  const { name } = findCreature(state.creatures, creatureId);
+  const ariaAnnouncements = updateAnnouncements(state, [name], 'killed/made unconscious');
+  return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
+}
+
+/** Stabilizes one Creature: never the Dungeon Master's selection, which it leaves as it is. */
+export function stabilizeOneCreature(state: Battle, creatureId: number): Battle {
+  const creatures = new Creatures(state.creatures).updateCreature(creatureId, (creature) =>
+    creature.stabilize(),
+  );
+  const { name } = findCreature(state.creatures, creatureId);
+  const ariaAnnouncements = updateAnnouncements(state, [name], 'stabilized');
+  return { ...state, creatures: creatures.serialize(), ariaAnnouncements };
+}
+
+/** The longest name a Creature can be given. */
+export const MAX_CREATURE_NAME_LENGTH = 100;
+
+/** Renames a Creature, trimmed: never blank, nor longer than MAX_CREATURE_NAME_LENGTH. */
+export function renameCreature(state: Battle, creatureId: number, name: string): Battle {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > MAX_CREATURE_NAME_LENGTH) return state;
+  const creature = findCreature(state.creatures, creatureId);
+  return updateCreature(
+    state,
+    creatureId,
+    { name: trimmed },
+    `${creature.name} is now called ${trimmed}`,
+  );
+}
+
 export function damageCreature(state: Battle, creatureId: number, damage: number): Battle {
   if (damage < 0) {
     return state;

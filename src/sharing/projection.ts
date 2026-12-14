@@ -111,6 +111,8 @@ function controlledCreature(creature: Creature): ControlledCreature {
   return {
     id,
     name: alias || name,
+    // That it has one, never the name behind it: a Controller can't rename it.
+    ...(alias ? { aliased: true as const } : {}),
     initiative,
     initiativeTieBreaker,
     healthPoints,

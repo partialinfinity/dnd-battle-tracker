@@ -18,7 +18,7 @@ import type {
   SpellSlots,
 } from '../../domain/types';
 import type { CreatureManagement } from '../app/creatureManagement';
-import { noEdits, type ControllerMode } from '../player/controllerMode';
+import { controllerEdits, type ControllerMode } from '../player/controllerMode';
 
 /** A Player Session shows the creature list without the Dungeon Master's tools. */
 export type CreatureListProps =
@@ -196,6 +196,8 @@ class CreatureWrapper extends Component<Props, State> {
     });
 
     const multiColumn = isMultiColumn(conditions, notes, totalSpellSlots, usedSpellSlots, spells);
+    // A Controller's own Creature, as their part carries it: its edits send.
+    const edits = playerSession && controller ? controllerEdits(controller) : null;
 
     return (
       <section
@@ -216,6 +218,7 @@ class CreatureWrapper extends Component<Props, State> {
           round={round}
           tie={tie}
           onInitiativeEntered={onInitiativeEntered}
+          controller={edits && controller ? { edits, away: controller.away } : undefined}
         />
         {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
           <HitPointsBar hp={healthPoints} maxHp={maxHealthPoints} tempHp={temporaryHealthPoints} />
@@ -255,11 +258,10 @@ class CreatureWrapper extends Component<Props, State> {
             active={active}
           />
         )}
-        {playerSession && controller && (
+        {edits && controller && (
           <CreatureToolbar
-            // A Controller's own Creature, as their part carries it.
             creature={creature as Creature}
-            creatureManagement={noEdits}
+            creatureManagement={edits}
             active={active}
             controller={controller}
           />

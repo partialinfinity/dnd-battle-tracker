@@ -43,7 +43,10 @@ export type SharedBattle = {
  */
 export type ControlledCreature = {
   id: number;
+  /** The Alias, when it has one. */
   name: string;
+  /** It has an Alias, so its Controller can't rename it. */
+  aliased?: true;
   initiative?: number | null;
   initiativeTieBreaker?: number | null;
   healthPoints?: number | null;
@@ -74,10 +77,27 @@ export type ControllerView = {
  */
 export type ControllerIntent =
   | { op: 'damage'; creatureId: number; amount: number }
-  | { op: 'heal'; creatureId: number; amount: number };
+  | { op: 'heal'; creatureId: number; amount: number }
+  | { op: 'setInitiative'; creatureId: number; initiative: number }
+  | { op: 'setMaxHp'; creatureId: number; maxHp: number }
+  | { op: 'setTempHp'; creatureId: number; tempHp: number }
+  | { op: 'setAc'; creatureId: number; ac: number }
+  | { op: 'setName'; creatureId: number; name: string }
+  | { op: 'kill'; creatureId: number }
+  | { op: 'stabilize'; creatureId: number };
 
 /** Every op on the closed list. */
-export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = ['damage', 'heal'];
+export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
+  'damage',
+  'heal',
+  'setInitiative',
+  'setMaxHp',
+  'setTempHp',
+  'setAc',
+  'setName',
+  'kill',
+  'stabilize',
+];
 /**
  * Each Controller's part, by Player ID: their ControllerView sealed under a
  * key derived from their Player key (controllerViews.ts), in base64url. Null

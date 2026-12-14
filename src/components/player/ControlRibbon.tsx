@@ -1,4 +1,5 @@
 import { EyeOff, Gamepad2, Pause, Send } from 'lucide-react';
+import { AWAY } from './controllerMode';
 import { iconProps } from '../glyphs/iconProps';
 import type { DisplayedCreature } from '../../domain/types';
 
@@ -13,8 +14,8 @@ export default function ControlRibbon({
   away = false,
 }: {
   creature: DisplayedCreature;
-  /** What was sent and not yet seen applied: "HP". */
-  pending?: string;
+  /** What was sent and not yet seen applied: "HP", "AC". */
+  pending?: readonly string[];
   /** The Dungeon Master is away or Suspended. */
   away?: boolean;
 }) {
@@ -37,16 +38,16 @@ export default function ControlRibbon({
           HP hidden from others
         </span>
       )}
-      {pending && !away && (
+      {pending && pending.length > 0 && !away && (
         <span className="control-ribbon--status">
           <Send {...iconProps} size={12} />
-          Sending {pending}…
+          Sending {pending.join(', ')}…
         </span>
       )}
       {away && (
         <span className="control-ribbon--status control-ribbon--status__away">
           <Pause {...iconProps} size={12} />
-          Paused: the Dungeon Master is away
+          {AWAY}
         </span>
       )}
     </div>

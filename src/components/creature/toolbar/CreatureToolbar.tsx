@@ -11,7 +11,7 @@ import { MoreToolMenu } from './tool-menus/more';
 import type { ToolMenuProps } from './toolbar';
 import type { Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
-import type { ControllerMode } from '../../player/controllerMode';
+import { AWAY, type ControllerMode } from '../../player/controllerMode';
 
 type Menu = 'hp' | 'conditions' | 'notes' | 'spellcasting' | 'more';
 
@@ -133,6 +133,7 @@ export default function CreatureToolbar({
   });
 
   const disabled = selected ? 'true' : 'false';
+  const away = !!controller?.away;
 
   const menuButton = (
     menu: Menu,
@@ -147,14 +148,16 @@ export default function CreatureToolbar({
       {...toolProps(tool)}
       id={`${toolMenuId}-${menu}`}
       aria-label={showLabel ? undefined : label}
-      title={showLabel ? undefined : label}
       aria-haspopup="true"
       aria-controls={toolMenuId}
       aria-expanded={openMenu === menu}
       // A selected Creature is changed with the others selected. The HP menu's
-      // Down and Stabilize, and More, act on all of them.
-      aria-disabled={menu === 'more' || menu === 'hp' ? undefined : disabled}
+      // Down and Stabilize, and More, act on all of them. On a Controller's
+      // card, nothing opens while the Dungeon Master is away.
+      aria-disabled={away ? 'true' : menu === 'more' || menu === 'hp' ? undefined : disabled}
+      title={away ? AWAY : showLabel ? undefined : label}
       onClick={() => {
+        if (away) return;
         if (selected && menu !== 'more' && menu !== 'hp') return;
         toggleMenu(menu);
       }}
@@ -204,10 +207,9 @@ export default function CreatureToolbar({
             return true;
           }}
         >
-          {!controller &&
-            menuButton('hp', 'hp-menu', 'Hit point options', <ChevronDown {...iconProps} />, {
-              showLabel: false,
-            })}
+          {menuButton('hp', 'hp-menu', 'Hit point options', <ChevronDown {...iconProps} />, {
+            showLabel: false,
+          })}
         </HitPointsField>
         {!controller && (
           <>
@@ -224,9 +226,9 @@ export default function CreatureToolbar({
               'Spellcasting',
               <WandSparkles {...iconProps} />,
             )}
-            {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}
           </>
         )}
+        {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}
       </div>
       <div
         role="menu"
@@ -241,6 +243,7 @@ export default function CreatureToolbar({
             creatureManagement={creatureManagement}
             active={active}
             toolMenuId={toolMenuId}
+            controller={controller}
           />
         )}
       </div>

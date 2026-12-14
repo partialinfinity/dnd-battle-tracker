@@ -3,8 +3,18 @@
 // target Creature alone, and only while its sender holds Control of it.
 // Anything else leaves the Battle exactly as it was.
 
-import { damageCreature, healCreature } from './CreatureManager';
-import type { Battle } from '../domain/types';
+import {
+  addArmorClassToCreature,
+  addHitPointsToCreature,
+  addTemporaryHealthToCreature,
+  damageCreature,
+  downOneCreature,
+  healCreature,
+  renameCreature,
+  stabilizeOneCreature,
+} from './CreatureManager';
+import { enterInitiative } from './InitiativeEntry';
+import type { Battle, Creature } from '../domain/types';
 import type { ControllerIntent, PlayerId } from '../sharing/protocol';
 import type { OpenedIntent } from '../sharing/playerMessages';
 
@@ -12,18 +22,40 @@ import type { OpenedIntent } from '../sharing/playerMessages';
 const isAmount = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 1;
 
+/** As the AC chip reads it: a whole number of at least 0. */
+const isArmorClass = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0;
+
 type Op = ControllerIntent['op'];
 type IntentOf<O extends Op> = Extract<ControllerIntent, { op: O }>;
 
 /**
  * Each op on the closed list: its arguments checked as the Dungeon Master's
- * form checks them, then the same state manager as their button.
+ * form checks them, then the same state manager as their button. Set ops go
+ * to whoever wrote last.
  */
-const APPLY: { [O in Op]: (battle: Battle, intent: IntentOf<O>) => Battle } = {
+const APPLY: {
+  [O in Op]: (battle: Battle, intent: IntentOf<O>, creature: Creature) => Battle;
+} = {
   damage: (battle, { creatureId, amount }) =>
     isAmount(amount) ? damageCreature(battle, creatureId, amount) : battle,
   heal: (battle, { creatureId, amount }) =>
     isAmount(amount) ? healCreature(battle, creatureId, amount) : battle,
+  setInitiative: (battle, { creatureId, initiative }) =>
+    Number.isSafeInteger(initiative) ? enterInitiative(battle, creatureId, initiative) : battle,
+  setMaxHp: (battle, { creatureId, maxHp }) =>
+    isAmount(maxHp) ? addHitPointsToCreature(battle, creatureId, maxHp) : battle,
+  setTempHp: (battle, { creatureId, tempHp }, creature) =>
+    isAmount(tempHp) && creature.healthPoints !== null && creature.healthPoints !== undefined
+      ? addTemporaryHealthToCreature(battle, creatureId, tempHp)
+      : battle,
+  setAc: (battle, { creatureId, ac }) =>
+    isArmorClass(ac) ? addArmorClassToCreature(battle, creatureId, ac) : battle,
+  // Not with an Alias: the name is what the Alias stands in front of.
+  setName: (battle, { creatureId, name }, creature) =>
+    typeof name === 'string' && !creature.alias ? renameCreature(battle, creatureId, name) : battle,
+  kill: (battle, { creatureId }) => downOneCreature(battle, creatureId),
+  stabilize: (battle, { creatureId }) => stabilizeOneCreature(battle, creatureId),
 };
 
 export function applyControllerIntent(
@@ -36,8 +68,12 @@ export function applyControllerIntent(
 
   // Its own ops only: never one it inherits, such as toString.
   if (!Object.hasOwn(APPLY, intent.op)) return battle;
-  const apply = APPLY[intent.op] as (battle: Battle, intent: ControllerIntent) => Battle;
-  return apply(battle, intent);
+  const apply = APPLY[intent.op] as (
+    battle: Battle,
+    intent: ControllerIntent,
+    creature: Creature,
+  ) => Battle;
+  return apply(battle, intent, creature);
 }
 
 /**
