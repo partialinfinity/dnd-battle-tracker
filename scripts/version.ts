@@ -28,10 +28,12 @@ export function releaseDate(now: Date): string {
 
 /** The next release number on a day, one past the highest of its tags (refs/tags/ or bare). */
 export function nextBuild(date: string, tags: string[]): number {
-  const pattern = new RegExp(`^v${date.replaceAll('.', '\\.')}-(\\d+)$`);
+  const prefix = `v${date}-`;
   const builds = tags
-    .map((tag) => pattern.exec(tag.trim().replace(/^refs\/tags\//, ''))?.[1])
-    .filter((build) => build !== undefined)
+    .map((tag) => tag.trim().replace(/^refs\/tags\//, ''))
+    .filter((tag) => tag.startsWith(prefix))
+    .map((tag) => tag.slice(prefix.length))
+    .filter((build) => /^\d+$/.test(build))
     .map(Number);
   return Math.max(0, ...builds) + 1;
 }
