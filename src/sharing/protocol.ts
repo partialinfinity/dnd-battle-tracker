@@ -87,7 +87,15 @@ export type ControllerIntent =
   | { op: 'kill'; creatureId: number }
   | { op: 'stabilize'; creatureId: number }
   | { op: 'addCondition'; creatureId: number; condition: ConditionName }
-  | { op: 'removeCondition'; creatureId: number; condition: ConditionName };
+  | { op: 'removeCondition'; creatureId: number; condition: ConditionName }
+  | { op: 'setTotalSpellSlots'; creatureId: number; level: string; slots: number }
+  | { op: 'setUsedSpellSlots'; creatureId: number; level: string; slots: number }
+  | { op: 'addSpell'; creatureId: number; spell: string }
+  | { op: 'setSpellTotalUses'; creatureId: number; spellKey: string; uses: number }
+  | { op: 'setSpellUses'; creatureId: number; spellKey: string; uses: number }
+  | { op: 'addNote'; creatureId: number; text: string }
+  | { op: 'updateNote'; creatureId: number; noteId: number; text: string }
+  | { op: 'removeNote'; creatureId: number; noteId: number };
 
 /** Every op on the closed list. */
 export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
@@ -102,6 +110,14 @@ export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
   'stabilize',
   'addCondition',
   'removeCondition',
+  'setTotalSpellSlots',
+  'setUsedSpellSlots',
+  'addSpell',
+  'setSpellTotalUses',
+  'setSpellUses',
+  'addNote',
+  'updateNote',
+  'removeNote',
 ];
 /**
  * Each Controller's part, by Player ID: their ControllerView sealed under a

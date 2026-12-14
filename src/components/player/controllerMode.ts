@@ -25,6 +25,14 @@ export const SENDING: Record<ControllerIntent['op'], string> = {
   stabilize: 'Stabilize',
   addCondition: 'Conditions',
   removeCondition: 'Conditions',
+  setTotalSpellSlots: 'Spell slots',
+  setUsedSpellSlots: 'Spell slots',
+  addSpell: 'Spells',
+  setSpellTotalUses: 'Spells',
+  setSpellUses: 'Spells',
+  addNote: 'Notes',
+  updateNote: 'Notes',
+  removeNote: 'Notes',
 };
 
 /** What a tool on a greyed-out card says, in place of acting. */
@@ -51,16 +59,27 @@ export function controllerEdits({ send }: ControllerMode): CreatureManagement {
     addArmorClassToCreature: (creatureId, ac) => send({ op: 'setAc', creatureId, ac }),
     killCreature: (creatureId) => send({ op: 'kill', creatureId }),
     stabilizeCreature: (creatureId) => send({ op: 'stabilize', creatureId }),
-    // Conditions only: notes aren't on a Controller's list yet.
     addNoteToCreature: (creatureId, text, isCondition) => {
-      if (isCondition && isConditionName(text)) {
-        send({ op: 'addCondition', creatureId, condition: text });
-      }
+      if (!isCondition) send({ op: 'addNote', creatureId, text });
+      else if (isConditionName(text)) send({ op: 'addCondition', creatureId, condition: text });
     },
-    removeNoteFromCreature: (creatureId, { text }, isCondition) => {
-      if (isCondition && isConditionName(text)) {
+    updateNoteForCreature: (creatureId, noteId, text) =>
+      send({ op: 'updateNote', creatureId, noteId, text }),
+    removeNoteFromCreature: (creatureId, { text, id }, isCondition) => {
+      if (!isCondition) {
+        if (typeof id === 'number') send({ op: 'removeNote', creatureId, noteId: id });
+      } else if (isConditionName(text)) {
         send({ op: 'removeCondition', creatureId, condition: text });
       }
     },
+    addTotalSpellSlots: (creatureId, level, slots) =>
+      send({ op: 'setTotalSpellSlots', creatureId, level, slots }),
+    addUsedSpellSlots: (creatureId, level, slots) =>
+      send({ op: 'setUsedSpellSlots', creatureId, level, slots }),
+    addSpell: (creatureId, spell) => send({ op: 'addSpell', creatureId, spell }),
+    addSpellTotalUses: (creatureId, spellKey, uses) =>
+      send({ op: 'setSpellTotalUses', creatureId, spellKey, uses }),
+    addSpellUses: (creatureId, spellKey, uses) =>
+      send({ op: 'setSpellUses', creatureId, spellKey, uses }),
   };
 }

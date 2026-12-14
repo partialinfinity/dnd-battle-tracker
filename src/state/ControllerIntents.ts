@@ -5,6 +5,11 @@
 
 import {
   addArmorClassToCreature,
+  addSpell,
+  addSpellTotalUses,
+  addSpellUses,
+  addTotalSpellSlots,
+  addUsedSpellSlots,
   addNoteToCreature,
   addHitPointsToCreature,
   addTemporaryHealthToCreature,
@@ -12,12 +17,16 @@ import {
   downOneCreature,
   healCreature,
   removeNoteFromCreature,
+  MAX_NOTE_LENGTH,
+  MAX_SPELL_NAME_LENGTH,
   renameCreature,
+  updateNoteForCreature,
   stabilizeOneCreature,
 } from './CreatureManager';
 import { enterInitiative } from './InitiativeEntry';
 import { isConditionName } from '../domain/conditions';
-import type { Battle, Creature } from '../domain/types';
+import { isSpellLevel } from '../domain/spellcasting';
+import type { Battle, Creature, SpellLevel } from '../domain/types';
 import type { ControllerIntent, PlayerId } from '../sharing/protocol';
 import type { OpenedIntent } from '../sharing/playerMessages';
 
@@ -31,6 +40,28 @@ const isArmorClass = (value: unknown): value is number =>
 
 const hasCondition = ({ conditions }: Creature, condition: string) =>
   conditions.some(({ text }) => text === condition);
+
+/** A whole number of at least 0: the pips' and steppers' ranges are the state manager's. */
+const isCount = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0;
+
+const isLevel = (value: unknown): value is SpellLevel =>
+  typeof value === 'string' && isSpellLevel(value);
+
+/** Text as a form would take it: trimmed, not blank, and not too long. */
+const textWithin = (value: unknown, max: number): string | null => {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed && trimmed.length <= max ? trimmed : null;
+};
+
+/** One of the Creature's own spells, never a name every object has. */
+const hasSpell = ({ spells }: Creature, spellKey: unknown): spellKey is string =>
+  typeof spellKey === 'string' && !!spells && Object.hasOwn(spells, spellKey);
+
+/** One of the Creature's own notes, by its id. */
+const hasNote = ({ notes }: Creature, noteId: unknown): noteId is number =>
+  notes.some(({ id }) => id === noteId);
 
 type Op = ControllerIntent['op'];
 type IntentOf<O extends Op> = Extract<ControllerIntent, { op: O }>;
@@ -72,6 +103,42 @@ const APPLY: {
   removeCondition: (battle, { creatureId, condition }, creature) =>
     isConditionName(condition) && hasCondition(creature, condition)
       ? removeNoteFromCreature(battle, creatureId, { text: condition }, true)
+      : battle,
+  setTotalSpellSlots: (battle, { creatureId, level, slots }) =>
+    isLevel(level) && isCount(slots)
+      ? addTotalSpellSlots(battle, creatureId, level, slots)
+      : battle,
+  // Only as many as the level has: its pips are all there is to spend.
+  setUsedSpellSlots: (battle, { creatureId, level, slots }, { totalSpellSlots }) =>
+    isLevel(level) && isCount(slots) && slots <= (totalSpellSlots?.[level] ?? 0)
+      ? addUsedSpellSlots(battle, creatureId, level, slots)
+      : battle,
+  addSpell: (battle, { creatureId, spell }) => {
+    const name = textWithin(spell, MAX_SPELL_NAME_LENGTH);
+    return name ? addSpell(battle, creatureId, name) : battle;
+  },
+  setSpellTotalUses: (battle, { creatureId, spellKey, uses }, creature) =>
+    hasSpell(creature, spellKey) && isCount(uses)
+      ? addSpellTotalUses(battle, creatureId, spellKey, uses)
+      : battle,
+  setSpellUses: (battle, { creatureId, spellKey, uses }, creature) =>
+    hasSpell(creature, spellKey) && isCount(uses)
+      ? addSpellUses(battle, creatureId, spellKey, uses)
+      : battle,
+  // A note is found by its id, on this Creature only.
+  addNote: (battle, { creatureId, text }) => {
+    const note = textWithin(text, MAX_NOTE_LENGTH);
+    return note ? addNoteToCreature(battle, creatureId, note, false) : battle;
+  },
+  updateNote: (battle, { creatureId, noteId, text }, creature) => {
+    const note = textWithin(text, MAX_NOTE_LENGTH);
+    return note && hasNote(creature, noteId)
+      ? updateNoteForCreature(battle, creatureId, noteId, note)
+      : battle;
+  },
+  removeNote: (battle, { creatureId, noteId }, creature) =>
+    hasNote(creature, noteId)
+      ? removeNoteFromCreature(battle, creatureId, { text: '', id: noteId }, false)
       : battle,
 };
 

@@ -25,7 +25,7 @@ In scope:
   - see a hidden Creature, or a hidden turn, that isn't theirs
   - replay their own messages
 
-  Their text (names and notes) is untrusted. It's checked against the same limits as the Dungeon Master's forms and rendered as plain text. Where a form sets no limit, as for a Creature's name, the intent has its own: a name is trimmed, never blank, and at most 100 characters (`MAX_CREATURE_NAME_LENGTH`).
+  Their text (names and notes) is untrusted. It's checked against the same limits as the Dungeon Master's forms and rendered as plain text. Where a form sets no limit, as for a Creature's name, the intent has its own: a name is trimmed, never blank, and at most 100 characters (`MAX_CREATURE_NAME_LENGTH`); a spell's name the same (`MAX_SPELL_NAME_LENGTH`); a note trimmed, never blank, and at most 1,000 (`MAX_NOTE_LENGTH`). A note is found by its id on the target Creature alone.
 - **(g) Link holders, including anyone a Player passes the link to,** can't act as a Controller. Control is bound to a Player ID, whose key lives only in that Controller's `localStorage`. Neither the link nor the battle file carries it. Link holders can appear on the roster, which keeps at most 50 non-Controllers and drops the oldest first. Junk frames are bounded by the relay's limits.
 - **(h) The relay acting alone** gains nothing new. It can drop a Player's frames, which is denial of service. It can't replay them, because of the counter, and it can't forge or read them, because it has no Battle Key.
 

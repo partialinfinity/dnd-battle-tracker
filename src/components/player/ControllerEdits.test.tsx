@@ -90,14 +90,22 @@ describe("A Controller's HP field", () => {
     );
   });
 
-  it('shows the HP field, the HP menu, Conditions and More, and no Battle-wide tools yet', () => {
+  it('shows the HP field and every menu the Dungeon Master has', () => {
     renderController();
     const toolbar = within(card()).getByRole('toolbar', { name: 'Wolf toolbar' });
     expect(
       within(toolbar)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label') ?? b.textContent),
-    ).toEqual(['Damage Wolf', 'Heal Wolf', 'Hit point options', 'Conditions', 'More']);
+    ).toEqual([
+      'Damage Wolf',
+      'Heal Wolf',
+      'Hit point options',
+      'Conditions',
+      'Notes',
+      'Spellcasting',
+      'More',
+    ]);
   });
 });
 

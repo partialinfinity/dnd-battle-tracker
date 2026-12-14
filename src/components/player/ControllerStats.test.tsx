@@ -213,3 +213,67 @@ describe("A Controller's conditions", () => {
     expect(onIntent).not.toHaveBeenCalled();
   });
 });
+
+describe("A Controller's spellcasting and notes", () => {
+  const caster: ControlledCreature = { ...wolf, totalSpellSlots: { '2nd': 3 }, usedSpellSlots: {} };
+
+  it('spends a slot from its pip on the card, and says it is on its way', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ creature: caster });
+    await user.click(
+      within(card()).getByRole('button', { name: '2nd-level slot 1 of 3, available' }),
+    );
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'setUsedSpellSlots',
+      creatureId: 1,
+      level: '2nd',
+      slots: 1,
+    });
+    expect(ribbon()).toHaveTextContent('Sending Spell slots…');
+  });
+
+  it('sets a level’s slots from Spellcasting', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await openMenu(user, 'Spellcasting');
+    await user.click(within(card()).getByRole('button', { name: 'More 1st-level slots' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'setTotalSpellSlots',
+      creatureId: 1,
+      level: '1st',
+      slots: 1,
+    });
+  });
+
+  it('adds a note from Notes', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await openMenu(user, 'Notes');
+    await user.type(
+      within(card()).getByRole('combobox', { name: 'add note for Wolf' }),
+      'Hunter’s Mark on Goblin 2',
+    );
+    await user.click(within(card()).getByRole('button', { name: 'Add Note' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'addNote',
+      creatureId: 1,
+      text: 'Hunter’s Mark on Goblin 2',
+    });
+    expect(ribbon()).toHaveTextContent('Sending Notes…');
+  });
+
+  it('greys out the pips, Spellcasting and Notes while the Dungeon Master is away', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ status: 'waiting', creature: caster });
+    const pip = within(card()).getByRole('button', { name: '2nd-level slot 1 of 3, available' });
+    expect(pip).toHaveAttribute('aria-disabled', 'true');
+    await user.click(pip);
+    for (const menu of ['Spellcasting', 'Notes']) {
+      expect(within(card()).getByRole('button', { name: menu })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    }
+    expect(onIntent).not.toHaveBeenCalled();
+  });
+});

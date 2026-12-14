@@ -237,12 +237,13 @@ class CreatureWrapper extends Component<Props, State> {
           <SpellPips
             creature={creature}
             onChange={
-              creatureManagement &&
+              chipEdits &&
               ((pips, used) =>
                 pips.kind === 'slot'
-                  ? creatureManagement.addUsedSpellSlots(id, pips.key, used)
-                  : creatureManagement.addSpellUses(id, pips.key, used))
+                  ? chipEdits.addUsedSpellSlots(id, pips.key, used)
+                  : chipEdits.addSpellUses(id, pips.key, used))
             }
+            disabled={controller?.away && AWAY}
           />
         </div>
         <div className={getColumnClasses(showExpanded, multiColumn)}>
