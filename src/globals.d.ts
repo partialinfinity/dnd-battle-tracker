@@ -2,6 +2,7 @@
 // (vitest.setup.ts).
 // `var` makes them properties of globalThis too, which is how the tests set them.
 /* eslint-disable no-var */
+declare var __APP_VERSION__: string;
 declare var __BUILD_TIME__: number | string | undefined;
 declare var __SHARING__: boolean;
 declare var __OFFLINE__: boolean;

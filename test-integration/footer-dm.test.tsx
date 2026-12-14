@@ -8,7 +8,6 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DungeonMasterAppWrapper from '../src/components/app/DungeonMasterAppWrapper';
-import packageInfo from '../package.json';
 
 describe('Keyboard shortcuts', () => {
   test('the keyboard shortcuts button is not expanded by default', async () => {
@@ -180,8 +179,7 @@ describe('Info', () => {
     await user.click(button);
     const info = await screen.findByTestId('info');
 
-    const { version } = packageInfo;
-    const versionDetails = await findByText(info, new RegExp(`Version ${version}`));
+    const versionDetails = await findByText(info, /Version test/);
     expect(versionDetails).toBeVisible();
 
     const buildTime = queryByText(info, /built at/);
@@ -196,8 +194,7 @@ describe('Info', () => {
     await user.click(button);
     const info = await screen.findByTestId('info');
 
-    const { version } = packageInfo;
-    const versionDetails = await findByText(info, new RegExp(`Version ${version}`));
+    const versionDetails = await findByText(info, /Version test/);
     expect(versionDetails).toBeVisible();
 
     const buildTime = queryByText(info, /built at/);
@@ -212,9 +209,27 @@ describe('Info', () => {
     await user.click(button);
     const info = await screen.findByTestId('info');
 
-    const { version } = packageInfo;
-    const expectedDetails = new RegExp(`Version ${version} built at 2022-07-09, 13:27:10.123`);
+    const expectedDetails = /Version test built at 2022-07-09, 13:27:10.123/;
     const details = await findByText(info, expectedDetails);
     expect(details).toBeVisible();
+  });
+
+  test('displays the release version and links its commit', async () => {
+    vi.stubGlobal('__APP_VERSION__', '2026.12.14-2+a1b2c3d');
+    vi.stubGlobal('__BUILD_TIME__', 1657373230123);
+    render(<DungeonMasterAppWrapper />);
+    const user = userEvent.setup();
+    const button = await screen.findByRole('button', { name: 'Info' });
+    await user.click(button);
+    const info = await screen.findByTestId('info');
+
+    const commit = await findByRole(info, 'link', { name: 'a1b2c3d' });
+    expect(commit).toHaveAttribute(
+      'href',
+      'https://github.com/partialinfinity/dnd-battle-tracker/commit/a1b2c3d',
+    );
+    expect(commit.parentElement).toHaveTextContent(
+      'Version 2026.12.14-2 (a1b2c3d) built at 2022-07-09, 13:27:10.123.',
+    );
   });
 });

@@ -12,6 +12,10 @@ on:
         description: Deploy the build as this PR's preview and smoke test it
         type: boolean
         default: false
+      version:
+        description: The release version to build (scripts/version.ts). Empty for a PR, which builds a preview version.
+        type: string
+        default: ''
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: false
@@ -53,6 +57,22 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The release version from Deploy, a PR's preview version, or dev+<commit>.
+      - name: Choose the version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -n "$RELEASE_VERSION" ]; then
+            version="$RELEASE_VERSION"
+          elif [ -n "$PR_NUMBER" ]; then
+            version="$(node scripts/version.ts preview "$PR_NUMBER" "$HEAD_SHA")"
+          else
+            version="dev+${HEAD_SHA:0:7}"
+          fi
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "Version: \`$version\`" >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

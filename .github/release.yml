@@ -1,0 +1,10 @@
+# How GitHub groups a release's generated notes (deploy.yml): Dependabot's
+# updates, labelled dependencies, go last.
+changelog:
+  categories:
+    - title: Changes
+      labels: ['*']
+      exclude:
+        labels: [dependencies]
+    - title: Dependencies
+      labels: [dependencies]

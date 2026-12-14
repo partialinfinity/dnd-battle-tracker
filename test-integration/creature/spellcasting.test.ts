@@ -1,6 +1,5 @@
 import DmApp from '../page-object-models/dmApp';
 import defaultState from '../../test/fixtures/battle';
-import packageInfo from '../../package.json';
 
 async function caster() {
   const dmApp = new DmApp();
@@ -70,7 +69,7 @@ describe('Spell pips on the card', () => {
       'battle',
       JSON.stringify({
         ...defaultState,
-        battleTrackerVersion: packageInfo.version,
+        battleTrackerVersion: __APP_VERSION__,
         creatures: [
           {
             ...defaultState.creatures[0],

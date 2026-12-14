@@ -16,5 +16,13 @@
     "skipLibCheck": true,
     "types": ["vite/client", "vitest/globals"]
   },
-  "include": ["src", "test-integration", "test", "vitest.setup.ts", "*.config.ts", "*.config.mts"]
+  "include": [
+    "src",
+    "test-integration",
+    "test",
+    "scripts",
+    "vitest.setup.ts",
+    "*.config.ts",
+    "*.config.mts"
+  ]
 }
