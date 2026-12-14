@@ -197,13 +197,15 @@ describe("A Controller's conditions", () => {
     expect(onIntent.mock.calls).toEqual([[removing], [removing]]);
   });
 
-  it("can't remove a condition from its chip, or open Conditions, while the Dungeon Master is away", async () => {
+  it('greys out the chips and Conditions, and sends nothing from them, while the Dungeon Master is away', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController({
       status: 'waiting',
       creature: { ...wolf, conditions: [poisoned] },
     });
-    expect(within(card()).queryByRole('button', { name: 'Remove Poisoned from Wolf' })).toBeNull();
+    const chip = within(card()).getByRole('button', { name: 'Remove Poisoned from Wolf' });
+    expect(chip).toHaveAttribute('aria-disabled', 'true');
+    await user.click(chip);
     const conditions = within(card()).getByRole('button', { name: 'Conditions' });
     expect(conditions).toHaveAttribute('aria-disabled', 'true');
     await user.click(conditions);

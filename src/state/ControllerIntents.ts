@@ -29,8 +29,8 @@ const isAmount = (value: unknown): value is number =>
 const isArmorClass = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
 
-/** One of the tracker's conditions, by name. */
-const isCondition = (value: unknown) => typeof value === 'string' && isConditionName(value);
+const hasCondition = ({ conditions }: Creature, condition: string) =>
+  conditions.some(({ text }) => text === condition);
 
 type Op = ControllerIntent['op'];
 type IntentOf<O extends Op> = Extract<ControllerIntent, { op: O }>;
@@ -62,11 +62,15 @@ const APPLY: {
     typeof name === 'string' && !creature.alias ? renameCreature(battle, creatureId, name) : battle,
   kill: (battle, { creatureId }) => downOneCreature(battle, creatureId),
   stabilize: (battle, { creatureId }) => stabilizeOneCreature(battle, creatureId),
-  // On one Creature, through ConditionsManager: never the selection.
-  addCondition: (battle, { creatureId, condition }) =>
-    isCondition(condition) ? addNoteToCreature(battle, creatureId, condition, true) : battle,
+  // The Dungeon Master's own condition edit, on one Creature: never the
+  // selection. Only a change: adding one it has, or removing one it hasn't,
+  // leaves the Battle as it was.
+  addCondition: (battle, { creatureId, condition }, creature) =>
+    isConditionName(condition) && !hasCondition(creature, condition)
+      ? addNoteToCreature(battle, creatureId, condition, true)
+      : battle,
   removeCondition: (battle, { creatureId, condition }, creature) =>
-    isCondition(condition) && creature.conditions.some(({ text }) => text === condition)
+    isConditionName(condition) && hasCondition(creature, condition)
       ? removeNoteFromCreature(battle, creatureId, { text: condition }, true)
       : battle,
 };

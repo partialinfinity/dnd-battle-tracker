@@ -80,8 +80,8 @@ const conditionsData = {
 
 export type ConditionName = keyof typeof conditionsData;
 
-export function isConditionName(name: string): name is ConditionName {
-  return Object.hasOwn(conditionsData, name);
+export function isConditionName(name: unknown): name is ConditionName {
+  return typeof name === 'string' && Object.hasOwn(conditionsData, name);
 }
 
 export default conditionsData satisfies Record<string, ConditionData>;

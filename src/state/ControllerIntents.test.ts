@@ -339,6 +339,11 @@ describe("A Controller's conditions", () => {
     expect(apply(state, intent)).toBe(state);
   });
 
+  it('does nothing when adding a condition their Creature already has', () => {
+    const added = apply(battle(), { op: 'addCondition', creatureId: 0, condition: 'Poisoned' });
+    expect(apply(added, { op: 'addCondition', creatureId: 0, condition: 'Poisoned' })).toBe(added);
+  });
+
   it("does nothing when removing a condition their Creature doesn't have", () => {
     const state = battle();
     expect(apply(state, { op: 'removeCondition', creatureId: 0, condition: 'Poisoned' })).toBe(
