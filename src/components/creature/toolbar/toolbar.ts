@@ -1,3 +1,4 @@
+import type { ControllerMode } from '../../player/controllerMode';
 import type { Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
 
@@ -7,4 +8,6 @@ export type ToolMenuProps = {
   creatureManagement: CreatureManagement;
   active: boolean;
   toolMenuId: string;
+  /** On a Controller's own card: only what their intents cover (ADR 0004). */
+  controller?: ControllerMode;
 };

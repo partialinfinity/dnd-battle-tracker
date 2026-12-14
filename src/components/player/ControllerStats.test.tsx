@@ -1,0 +1,166 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import PlayerApp from '../app/PlayerApp';
+import type { PlayerViewStatus } from '../../display/playerSession';
+import type {
+  ControlledCreature,
+  ControllerIntent,
+  ControllerView,
+  SharedBattle,
+} from '../../sharing/protocol';
+
+const wolf: ControlledCreature = {
+  id: 1,
+  name: 'Wolf',
+  initiative: 15,
+  alive: true,
+  conditions: [],
+  notes: [],
+  shownToPlayers: true,
+  hitPointsShownToPlayers: false,
+  healthPoints: 9,
+  maxHealthPoints: 11,
+  temporaryHealthPoints: null,
+  armorClass: 13,
+};
+
+const shared = (round = 1): SharedBattle => ({
+  battleId: 'B',
+  round,
+  creatures: [{ ...wolf, shownToPlayers: true, healthPoints: undefined }],
+  activeCreatureId: null,
+});
+
+function renderController({
+  status = 'live',
+  creature = wolf,
+  round = 1,
+}: { status?: PlayerViewStatus; creature?: ControlledCreature; round?: number } = {}) {
+  const onIntent = vi.fn<(intent: ControllerIntent) => boolean>(() => true);
+  const view: ControllerView = { creatures: [creature] };
+  const app = (now: PlayerViewStatus) => (
+    <PlayerApp
+      battleId="B"
+      onRetry={null}
+      view={view}
+      onIntent={onIntent}
+      status={now}
+      battle={shared(round)}
+    />
+  );
+  const { rerender } = render(app(status));
+  return { onIntent, setStatus: (now: PlayerViewStatus) => rerender(app(now)) };
+}
+
+const card = () => screen.getByRole('region', { name: /^Wolf/ });
+const ribbon = () => card().querySelector('.control-ribbon') as HTMLElement;
+
+async function openMenu(user: ReturnType<typeof userEvent.setup>, label: string) {
+  await user.click(within(card()).getByRole('button', { name: label }));
+}
+
+describe("A Controller's stats", () => {
+  it('sends the AC typed into the AC chip, and says it is on its way', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await user.click(within(card()).getByRole('button', { name: 'AC 13' }));
+    // The chip's input opens focused, its value selected.
+    await user.keyboard('15{Enter}');
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({ op: 'setAc', creatureId: 1, ac: 15 });
+    expect(ribbon()).toHaveTextContent('Sending AC…');
+  });
+
+  it('sends the initiative typed into the Init chip', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await user.click(within(card()).getByRole('button', { name: 'Init 15' }));
+    await user.keyboard('18{Enter}');
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'setInitiative',
+      creatureId: 1,
+      initiative: 18,
+    });
+    expect(ribbon()).toHaveTextContent('Sending Init…');
+  });
+
+  it('sends max HP and temp HP from the HP menu, each named on the ribbon', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await openMenu(user, 'Hit point options');
+    await user.type(within(card()).getByRole('spinbutton', { name: 'add/edit max hp Wolf' }), '20');
+    await user.click(within(card()).getByRole('button', { name: 'Add/Edit Max HP' }));
+    await user.type(within(card()).getByRole('spinbutton', { name: 'add/edit temp hp Wolf' }), '5');
+    await user.click(within(card()).getByRole('button', { name: 'Add/Edit Temp HP' }));
+    expect(onIntent.mock.calls).toEqual([
+      [{ op: 'setMaxHp', creatureId: 1, maxHp: 20 }],
+      [{ op: 'setTempHp', creatureId: 1, tempHp: 5 }],
+    ]);
+    expect(ribbon()).toHaveTextContent('Sending Max HP, Temp HP…');
+  });
+
+  it('stabilizes a downed Creature from the HP menu', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ creature: { ...wolf, alive: false } });
+    await openMenu(user, 'Hit point options');
+    await user.click(within(card()).getByRole('button', { name: 'Stabilize' }));
+    expect(onIntent).toHaveBeenLastCalledWith({ op: 'stabilize', creatureId: 1 });
+    expect(ribbon()).toHaveTextContent('Sending Stabilize…');
+  });
+
+  it('offers only what a Controller may change: no Shown to Players, no Alias, no Lock', async () => {
+    const user = userEvent.setup();
+    renderController();
+    await openMenu(user, 'Hit point options');
+    expect(within(card()).getByRole('button', { name: 'Down' })).toBeInTheDocument();
+    expect(within(card()).queryByRole('button', { name: /HP shown|HP hidden/i })).toBeNull();
+    await openMenu(user, 'More');
+    expect(within(card()).queryByRole('textbox', { name: /alias/i })).toBeNull();
+    expect(within(card()).queryByRole('button', { name: /Lock|Remove|Hide|Show/ })).toBeNull();
+  });
+
+  it('renames a Creature with no Alias from More', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await openMenu(user, 'More');
+    const field = within(card()).getByRole('textbox', { name: 'Name for Wolf' });
+    await user.clear(field);
+    await user.type(field, 'Grey Wolf{Enter}');
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'setName',
+      creatureId: 1,
+      name: 'Grey Wolf',
+    });
+    expect(ribbon()).toHaveTextContent('Sending Name…');
+  });
+
+  it('says the Dungeon Master named a Creature with an Alias, and offers no rename', async () => {
+    const user = userEvent.setup();
+    renderController({ creature: { ...wolf, aliased: true } });
+    await openMenu(user, 'More');
+    expect(within(card()).queryByRole('textbox', { name: 'Name for Wolf' })).toBeNull();
+    expect(card()).toHaveTextContent("The Dungeon Master named it: you can't rename it.");
+  });
+
+  it('greys out the chips, and sends nothing from them, while the Dungeon Master is away', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ status: 'waiting' });
+    const ac = within(card()).getByRole('button', { name: 'AC 13' });
+    expect(ac).toHaveAttribute('aria-disabled', 'true');
+    await user.click(ac);
+    expect(within(card()).queryByRole('textbox', { name: 'AC for Wolf' })).toBeNull();
+    expect(within(card()).getByRole('button', { name: 'Hit point options' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(onIntent).not.toHaveBeenCalled();
+  });
+
+  it('closes an open menu when the Dungeon Master goes away', async () => {
+    const user = userEvent.setup();
+    const { setStatus } = renderController();
+    await openMenu(user, 'More');
+    expect(within(card()).getByRole('textbox', { name: 'Name for Wolf' })).toBeInTheDocument();
+    setStatus('waiting');
+    expect(within(card()).queryByRole('textbox', { name: 'Name for Wolf' })).toBeNull();
+  });
+});

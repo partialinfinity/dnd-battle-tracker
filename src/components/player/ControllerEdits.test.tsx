@@ -90,14 +90,14 @@ describe("A Controller's HP field", () => {
     );
   });
 
-  it('shows no other tools yet, and no HP menu', () => {
+  it('shows the HP field, the HP menu and More, and no Battle-wide tools yet', () => {
     renderController();
     const toolbar = within(card()).getByRole('toolbar', { name: 'Wolf toolbar' });
     expect(
       within(toolbar)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual(['Damage Wolf', 'Heal Wolf']);
+    ).toEqual(['Damage Wolf', 'Heal Wolf', 'Hit point options', 'More']);
   });
 });
 

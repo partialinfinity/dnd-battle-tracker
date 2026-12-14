@@ -2,7 +2,7 @@
 
 Supersedes, in ADR 0001, "only the Dungeon Master may publish" and "hidden Creatures never leave [the Dungeon Master's device]". Supersedes, in ADR 0003, its reliance on that rule for "no ML-DSA". It also narrows 0003's out-of-scope item "revoking one Player". The rest of both ADRs stands. The relay stores nothing and holds no key. Late joiners get a snapshot from the Dungeon Master. The Dungeon Master's device builds the Shared Battle. Reading it stays bearer: anyone holding the link can read it.
 
-The Dungeon Master can grant a Player **Control** of Creatures. The Player who holds Control is the **Controller**, and they can edit those Creatures from their own device. The Dungeon Master's device stays the only authoritative copy, and only it publishes Shared Battles. A Controller never publishes. They send **intents** upstream: named edits from a closed list. The Dungeon Master's client checks each one against Control at the moment it's applied, and applies it with the same state-manager functions its own buttons use. Controllers can't edit while the Dungeon Master is away or the Battle is Suspended. Nothing queues.
+The Dungeon Master can grant a Player **Control** of Creatures. The Player who holds Control is the **Controller**, and they can edit those Creatures from their own device. The Dungeon Master's device stays the only authoritative copy, and only it publishes Shared Battles. A Controller never publishes. They send **intents** upstream: named edits from a closed list. The Dungeon Master's client checks each one against Control at the moment it's applied, and applies it with the same state-manager functions its own buttons use. Two exceptions: Down and Stabilize act on one Creature alone (`downOneCreature`, `stabilizeOneCreature`), because the Dungeon Master's own buttons also change every selected Creature; and a name has no Dungeon Master edit, so `renameCreature` is new. Controllers can't edit while the Dungeon Master is away or the Battle is Suspended. Nothing queues.
 
 ## Design
 
@@ -25,7 +25,7 @@ In scope:
   - see a hidden Creature, or a hidden turn, that isn't theirs
   - replay their own messages
 
-  Their text (names and notes) is untrusted. It's checked against the same limits as the Dungeon Master's forms and rendered as plain text.
+  Their text (names and notes) is untrusted. It's checked against the same limits as the Dungeon Master's forms and rendered as plain text. Where a form sets no limit, as for a Creature's name, the intent has its own: a name is trimmed, never blank, and at most 100 characters (`MAX_CREATURE_NAME_LENGTH`).
 - **(g) Link holders, including anyone a Player passes the link to,** can't act as a Controller. Control is bound to a Player ID, whose key lives only in that Controller's `localStorage`. Neither the link nor the battle file carries it. Link holders can appear on the roster, which keeps at most 50 non-Controllers and drops the oldest first. Junk frames are bounded by the relay's limits.
 - **(h) The relay acting alone** gains nothing new. It can drop a Player's frames, which is denial of service. It can't replay them, because of the counter, and it can't forge or read them, because it has no Battle Key.
 

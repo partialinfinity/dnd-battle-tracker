@@ -9,7 +9,7 @@ import ShowHitPointsTool from '../tools/ShowHitPointsTool';
  * The HP menu, from the ▾ on the HP field: Temp HP, Max HP, Down or
  * Stabilize, and whether Players see the hit points.
  */
-export function HpToolMenu({ creature, creatureManagement }: ToolMenuProps) {
+export function HpToolMenu({ creature, creatureManagement, controller }: ToolMenuProps) {
   const { healthPoints, id, name, alive } = creature;
   const {
     addHitPointsToCreature,
@@ -38,11 +38,13 @@ export function HpToolMenu({ creature, creatureManagement }: ToolMenuProps) {
           {alive ? <HeartCrack {...iconProps} /> : <HeartPulse {...iconProps} />}
           {alive ? 'Down' : 'Stabilize'}
         </button>
-        <ShowHitPointsTool
-          creature={creature}
-          showCreatureHitPoints={showCreatureHitPoints}
-          hideCreatureHitPoints={hideCreatureHitPoints}
-        />
+        {!controller && (
+          <ShowHitPointsTool
+            creature={creature}
+            showCreatureHitPoints={showCreatureHitPoints}
+            hideCreatureHitPoints={hideCreatureHitPoints}
+          />
+        )}
       </div>
     </div>
   );

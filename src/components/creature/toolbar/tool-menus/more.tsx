@@ -4,9 +4,11 @@ import ShowToPlayersTool from '../tools/ShowToPlayersTool';
 import ShowHitPointsTool from '../tools/ShowHitPointsTool';
 import CreatureRemover from '../tools/CreatureRemover';
 import AliasTool from '../tools/AliasTool';
+import ControllerMoreMenu from '../../../player/ControllerMoreMenu';
 
 /** More (⋯): the Alias, Lock, Shown to or Hidden from Players, HP shown or hidden, Remove. */
-export function MoreToolMenu({ creature, creatureManagement, active }: ToolMenuProps) {
+export function MoreToolMenu({ creature, creatureManagement, active, controller }: ToolMenuProps) {
+  if (controller) return <ControllerMoreMenu creature={creature} controller={controller} />;
   const { selected, id, name, alias } = creature;
   const {
     lockCreature,

@@ -11,7 +11,7 @@ export const PENDING_FOR = 4000;
  * the Dungeon Master is away (ADR 0004).
  */
 export default function usePendingIntents(battle: SharedBattle | null, live: boolean) {
-  const [pending, setPending] = useState<ReadonlyMap<number, string>>(new Map());
+  const [pending, setPending] = useState<ReadonlyMap<number, readonly string[]>>(new Map());
   const [heardSince, setHeardSince] = useState({ battle, live });
 
   if (heardSince.battle !== battle || heardSince.live !== live) {
@@ -27,7 +27,11 @@ export default function usePendingIntents(battle: SharedBattle | null, live: boo
 
   const markPending = useCallback(
     (creatureId: number, what: string) =>
-      setPending((previous) => new Map(previous).set(creatureId, what)),
+      setPending((previous) => {
+        const sending = previous.get(creatureId) ?? [];
+        if (sending.includes(what)) return previous;
+        return new Map(previous).set(creatureId, [...sending, what]);
+      }),
     [],
   );
 

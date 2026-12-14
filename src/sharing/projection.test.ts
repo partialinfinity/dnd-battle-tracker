@@ -210,6 +210,13 @@ describe("A Controller's view", () => {
     expect(JSON.stringify(views)).not.toContain('Ghost');
   });
 
+  it('says whether a Creature has an Alias, so its Controller knows it keeps its name', () => {
+    const views = projectControllerViews(
+      battle([controlled(0, 'Ghost', { alias: 'Shape' }), controlled(1, 'Owl', { alias: '' })]),
+    );
+    expect(views['alice-id'].creatures.map(({ aliased }) => aliased)).toEqual([true, undefined]);
+  });
+
   it('carries the real turn while one of their hidden Creatures has it', () => {
     const creatures = [creature(0, 'Wellby'), controlled(1, 'Owl', { shownToPlayers: false })];
     expect(projectControllerViews(battle(creatures, 2, 1))['alice-id'].turn).toEqual({

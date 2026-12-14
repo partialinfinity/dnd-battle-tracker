@@ -239,3 +239,54 @@ test('A Controller damages their Creature, and nothing reaches it while paused o
   await page.waitForTimeout(500);
   await expect(dmHp).toHaveAccessibleName('4 of 11 hit points');
 });
+
+test('A Controller sets their initiative, re-sorting the order, and downs their Creature without touching the selection', async ({
+  page,
+  newContext,
+}) => {
+  await page.goto('');
+  await addCreature(page, 'Wellby', 15);
+  await addCreature(page, 'Wolf', 10, 11);
+  await addCreature(page, 'Goblin A', 5, 7);
+  await addCreature(page, 'Goblin B', 4, 7);
+  const link = await startSharing(page);
+
+  const alice = await joinAs(newContext, link, 'Alice');
+  await expect(playersButton(page)).toHaveAccessibleName('Players 1');
+  await page.getByRole('button', { name: 'Grant Control of Wolf to a Player' }).click();
+  await page.getByRole('menuitemradio', { name: /^Alice/ }).click();
+  const wolf = card(alice, 'Wolf');
+  await expect(wolf).toContainText('Yours');
+
+  const order = (on: Page) =>
+    on
+      .locator('[data-creature-id]')
+      .evaluateAll((cards) => cards.map((c) => c.getAttribute('aria-label')?.split(/[,.]/)[0]));
+  await wolf.getByRole('button', { name: 'Init 10' }).click();
+  await alice.keyboard.type('18');
+  await alice.keyboard.press('Enter');
+  await expect.poll(() => order(page)).toEqual(['Wolf', 'Wellby', 'Goblin A', 'Goblin B']);
+  await expect.poll(() => order(alice)).toEqual(['Wolf', 'Wellby', 'Goblin A', 'Goblin B']);
+
+  // The Dungeon Master has two Goblins selected; Alice downs her Wolf.
+  await page.getByRole('checkbox', { name: 'Select Goblin A' }).check();
+  // While some are selected, the others are rows that select.
+  await page.getByRole('checkbox', { name: 'Goblin B' }).click();
+  const selectionBar = page.getByRole('toolbar', { name: 'Selected Creatures' });
+  await expect(selectionBar).toContainText('2 selected');
+  await wolf.getByRole('button', { name: 'Hit point options' }).click();
+  await wolf.getByRole('button', { name: 'Down' }).click();
+  await expect(wolf.getByRole('img', { name: /hit points/ })).toHaveAccessibleName(
+    '0 of 11 hit points',
+  );
+  await expect(page.getByRole('checkbox', { name: 'Wolf' })).toHaveClass(
+    /collapsed-creature--name__dead/,
+  );
+  await expect(selectionBar).toContainText('2 selected');
+  for (const goblin of ['Goblin A', 'Goblin B']) {
+    await expect(page.getByRole('checkbox', { name: `Select ${goblin}` })).toBeChecked();
+    await expect(card(page, goblin).getByRole('img', { name: /hit points/ })).toHaveAccessibleName(
+      '7 of 7 hit points',
+    );
+  }
+});
