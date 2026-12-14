@@ -83,7 +83,8 @@ jobs:
         with:
           name: dist
           path: dist
-        # Cloudflare's version history shows the release each Worker version is.      - name: Deploy production
+      # Cloudflare's version history shows the release each Worker version is.
+      - name: Deploy production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -139,6 +140,8 @@ jobs:
         run: |
           previous="$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null || true)"
           deployment="$(gh api "repos/$REPO/deployments?environment=production&sha=$GITHUB_SHA&per_page=1" --jq '.[0].id // empty' || true)"
+          # The backticks in the printf formats are Markdown, printed as they are.
+          # shellcheck disable=SC2016
           {
             case "$previous" in
               v5.*) printf 'Versions are now dates: `vYYYY.MM.DD-N`. Previously %s (upstream lineage).\n\n' "${previous#v}" ;;
