@@ -18,7 +18,7 @@ import type {
   SpellSlots,
 } from '../../domain/types';
 import type { CreatureManagement } from '../app/creatureManagement';
-import { controllerEdits, type ControllerMode } from '../player/controllerMode';
+import { AWAY, controllerEdits, type ControllerMode } from '../player/controllerMode';
 
 /** A Player Session shows the creature list without the Dungeon Master's tools. */
 export type CreatureListProps =
@@ -198,6 +198,8 @@ class CreatureWrapper extends Component<Props, State> {
     const multiColumn = isMultiColumn(conditions, notes, totalSpellSlots, usedSpellSlots, spells);
     // A Controller's own Creature, as their part carries it: its edits send.
     const edits = playerSession && controller ? controllerEdits(controller) : null;
+    // The card's chips change the Creature, on a Controller's card by sending.
+    const chipEdits = creatureManagement ?? edits ?? undefined;
 
     return (
       <section
@@ -228,9 +230,9 @@ class CreatureWrapper extends Component<Props, State> {
             name={creature.name}
             conditions={conditions}
             onRemove={
-              creatureManagement &&
-              ((condition) => creatureManagement.removeNoteFromCreature(id, condition, true))
+              chipEdits && ((condition) => chipEdits.removeNoteFromCreature(id, condition, true))
             }
+            disabled={controller?.away && AWAY}
           />
           <SpellPips
             creature={creature}

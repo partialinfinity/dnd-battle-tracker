@@ -5,15 +5,18 @@
 
 import {
   addArmorClassToCreature,
+  addNoteToCreature,
   addHitPointsToCreature,
   addTemporaryHealthToCreature,
   damageCreature,
   downOneCreature,
   healCreature,
+  removeNoteFromCreature,
   renameCreature,
   stabilizeOneCreature,
 } from './CreatureManager';
 import { enterInitiative } from './InitiativeEntry';
+import { isConditionName } from '../domain/conditions';
 import type { Battle, Creature } from '../domain/types';
 import type { ControllerIntent, PlayerId } from '../sharing/protocol';
 import type { OpenedIntent } from '../sharing/playerMessages';
@@ -25,6 +28,9 @@ const isAmount = (value: unknown): value is number =>
 /** As the AC chip reads it: a whole number of at least 0. */
 const isArmorClass = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
+
+const hasCondition = ({ conditions }: Creature, condition: string) =>
+  conditions.some(({ text }) => text === condition);
 
 type Op = ControllerIntent['op'];
 type IntentOf<O extends Op> = Extract<ControllerIntent, { op: O }>;
@@ -56,6 +62,17 @@ const APPLY: {
     typeof name === 'string' && !creature.alias ? renameCreature(battle, creatureId, name) : battle,
   kill: (battle, { creatureId }) => downOneCreature(battle, creatureId),
   stabilize: (battle, { creatureId }) => stabilizeOneCreature(battle, creatureId),
+  // The Dungeon Master's own condition edit, on one Creature: never the
+  // selection. Only a change: adding one it has, or removing one it hasn't,
+  // leaves the Battle as it was.
+  addCondition: (battle, { creatureId, condition }, creature) =>
+    isConditionName(condition) && !hasCondition(creature, condition)
+      ? addNoteToCreature(battle, creatureId, condition, true)
+      : battle,
+  removeCondition: (battle, { creatureId, condition }, creature) =>
+    isConditionName(condition) && hasCondition(creature, condition)
+      ? removeNoteFromCreature(battle, creatureId, { text: condition }, true)
+      : battle,
 };
 
 export function applyControllerIntent(

@@ -213,9 +213,9 @@ export default function CreatureToolbar({
             showLabel: false,
           })}
         </HitPointsField>
+        {menuButton('conditions', 'conditions', 'Conditions', <Activity {...iconProps} />)}
         {!controller && (
           <>
-            {menuButton('conditions', 'conditions', 'Conditions', <Activity {...iconProps} />)}
             {menuButton('notes', 'notes', 'Notes', <NotebookPen {...iconProps} />, {
               badge:
                 notes.length > 0 ? (
