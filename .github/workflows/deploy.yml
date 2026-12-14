@@ -138,6 +138,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
+          # The backticks in the printf formats are Markdown, printed as they are.
+          # shellcheck disable=SC2016
           previous="$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null || true)"
           deployment="$(gh api "repos/$REPO/deployments?environment=production&sha=$GITHUB_SHA&per_page=1" --jq '.[0].id // empty' || true)"
           {
