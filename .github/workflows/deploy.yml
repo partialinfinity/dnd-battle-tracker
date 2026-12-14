@@ -4,11 +4,46 @@ on:
   push:
     branches: [main]
 
+# The whole pipeline runs one push at a time, so two pushes can't work out the
+# same version. A push waiting behind another replaces any push already waiting:
+# its changes go out in the next release.
+concurrency:
+  group: production-pipeline
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # vYYYY.MM.DD-N: one past today's highest release tag (scripts/version.ts).
+      - name: Work out the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          today="$(node scripts/version.ts today)"
+          gh api "repos/$REPO/git/matching-refs/tags/v$today-" --jq '.[].ref' \
+            | node scripts/version.ts release "$today" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   checks:
     name: Checks
+    needs: version
     uses: ./.github/workflows/checks.yml
     # GitHub checks every nested job's permissions against this grant, even the
     # preview job, which is skipped here. Each check job asks only for contents: read.
@@ -16,10 +51,12 @@ jobs:
       contents: read
       pull-requests: write
       deployments: write
+    with:
+      version: ${{ needs.version.outputs.version }}
 
   deploy:
     name: Deploy production
-    needs: checks
+    needs: [version, checks]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,6 +67,9 @@ jobs:
     concurrency:
       group: production
       cancel-in-progress: false
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      APP_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,16 +83,19 @@ jobs:
         with:
           name: dist
           path: dist
-      - name: Deploy production
+        # Cloudflare's version history shows the release each Worker version is.      - name: Deploy production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy
+          RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.version.outputs.tag }}
+        run: npx wrangler deploy --tag "$TAG" --message "$RELEASE_URL"
       - run: npx playwright install --with-deps chromium
       - name: Smoke test production
         env:
           SMOKE_BASE_URL: https://dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
         run: npm run test:smoke
+      - name: Summarize
+        run: echo "Deployed **$TAG** (\`$APP_VERSION\`) to production." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
         with:
@@ -60,16 +103,20 @@ jobs:
           path: playwright-report/
           retention-days: 30
 
+  # Every production deploy is a release. Its tag is created here, after the
+  # deploy and smoke test pass, so a failed deploy uses up no number.
   release:
     name: Release
-    needs: deploy
+    needs: [version, deploy]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    # One at a time, so two pushes of the same version can't both create it.
-    concurrency:
-      group: release
-      cancel-in-progress: false
+      deployments: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      APP_VERSION: ${{ needs.version.outputs.version }}
+      PRODUCTION_URL: https://dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,18 +128,49 @@ jobs:
       - run: npm ci
       - name: Build the Offline Download
         env:
-          HOSTED_URL: https://dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
+          HOSTED_URL: ${{ env.PRODUCTION_URL }}
         run: npm run build:offline
-      # Releasing is bumping the version: a release is created only when its tag is new.
-      - name: Create the release if v<version> is new
+      # The notes are GitHub's, from the PRs since the last release (grouped by
+      # .github/release.yml), then where this release was deployed.
+      - name: Write the release notes
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          tag="v$(node -p "require('./package.json').version")"
-          if gh api "repos/$REPO/git/ref/tags/$tag" --silent 2>/dev/null; then
-            echo "Release $tag already exists"
-          else
-            gh release create "$tag" dist-offline/dnd-battle-tracker.html \
-              --repo "$REPO" --target "$GITHUB_SHA" --generate-notes --latest
-          fi
+          previous="$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null || true)"
+          deployment="$(gh api "repos/$REPO/deployments?environment=production&sha=$GITHUB_SHA&per_page=1" --jq '.[0].id // empty' || true)"
+          {
+            case "$previous" in
+              v5.*) printf 'Versions are now dates: `vYYYY.MM.DD-N`. Previously %s (upstream lineage).\n\n' "${previous#v}" ;;
+            esac
+            gh api -X POST "repos/$REPO/releases/generate-notes" \
+              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+              ${previous:+-f previous_tag_name="$previous"} --jq .body
+            printf '\n\n---\n\nVersion `%s`, deployed to [production](%s) by [this run](%s)' "$APP_VERSION" "$PRODUCTION_URL" "$RUN_URL"
+            if [ -n "$deployment" ]; then
+              printf ' as [deployment %s](%s/%s/deployments/production).\n' "$deployment" "$GITHUB_SERVER_URL" "$REPO"
+            else
+              printf '.\n'
+            fi
+          } > release-notes.md
+          echo "DEPLOYMENT_ID=$deployment" >> "$GITHUB_ENV"
+          cat release-notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release create "$TAG" dist-offline/dnd-battle-tracker.html \
+            --repo "$REPO" --target "$GITHUB_SHA" --title "$TAG" \
+            --notes-file release-notes.md --latest
+      # Best-effort: the deployment's status names the release it is.
+      - name: Label the deployment with the version
+        if: ${{ env.DEPLOYMENT_ID != '' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api -X POST "repos/$REPO/deployments/$DEPLOYMENT_ID/statuses" --silent \
+            -f state=success -f description="$TAG ($APP_VERSION)" \
+            -f environment_url="$PRODUCTION_URL" -f log_url="$RUN_URL"

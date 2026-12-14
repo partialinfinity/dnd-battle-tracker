@@ -64,6 +64,7 @@ export default [
       globals: {
         ...globals.browser,
         // Compile-time constants: vite.config.mts `define`.
+        __APP_VERSION__: 'readonly',
         __BUILD_TIME__: 'readonly',
         __SHARING__: 'readonly',
         __OFFLINE__: 'readonly',
@@ -80,6 +81,24 @@ export default [
       'react/prop-types': 'off',
       'no-unused-vars': ['error', unusedVarsOptions],
       'no-eval': ['error', { allowIndirect: true }],
+    },
+  },
+  {
+    // package.json's version is a placeholder: the app's version is
+    // __APP_VERSION__, worked out by scripts/version.ts.
+    files: ['src/**', 'test/**', 'test-integration/**', 'worker/**', 'scripts/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/package.json'],
+              message: 'The version is __APP_VERSION__ (src/version.ts), not package.json.',
+            },
+          ],
+        },
+      ],
     },
   },
   {
@@ -126,7 +145,7 @@ export default [
     },
   },
   {
-    files: ['*.config.{js,mjs,ts,mts}', 'eslint.config.mjs'],
+    files: ['*.config.{js,mjs,ts,mts}', 'eslint.config.mjs', 'scripts/**'],
     languageOptions: {
       globals: globals.node,
     },

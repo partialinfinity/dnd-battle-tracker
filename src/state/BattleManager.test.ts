@@ -12,7 +12,6 @@ import { resetCreature } from './CreatureManager';
 import defaultState from '../../test/fixtures/battle';
 
 vi.mock('./CreatureManager');
-vi.mock('../../package.json', () => ({ default: { version: '1.0.0' } }));
 
 const sharedIdentity = {
   battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
@@ -36,7 +35,7 @@ describe('newBattleState', () => {
       battleId: undefined,
       battleSecret: undefined,
       sharing: 'notShared',
-      battleTrackerVersion: '1.0.0',
+      battleTrackerVersion: 'test',
       saveFormatVersion: 5,
     };
 
@@ -53,7 +52,7 @@ describe('resetBattle', () => {
       round: 0,
       ariaAnnouncements: ['battle reset'],
       errors: [],
-      battleTrackerVersion: '1.0.0',
+      battleTrackerVersion: 'test',
     };
 
     expect(resetBattle(defaultState)).toMatchObject(expected);

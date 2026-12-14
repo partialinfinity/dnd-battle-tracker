@@ -1,6 +1,6 @@
 import { resetCreature } from './CreatureManager';
 import { clearControl, pruneControllers } from './ControlManager';
-import packageJson from '../../package.json';
+import { appVersion } from '../version';
 import { SAVE_FORMAT_VERSION } from './saveFormat';
 import type { Battle } from '../domain/types';
 import type { Secret } from '../sharing/secret';
@@ -22,7 +22,7 @@ export function newBattleState(): Battle {
     battleId: undefined,
     battleSecret: undefined,
     sharing: 'notShared',
-    battleTrackerVersion: packageJson.version,
+    battleTrackerVersion: appVersion(),
     saveFormatVersion: SAVE_FORMAT_VERSION,
   };
 }

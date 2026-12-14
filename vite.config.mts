@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -8,6 +9,21 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 // there for sharing.
 const HOSTED_URL = process.env.HOSTED_URL || 'https://dnd-battle-tracker.partial.workers.dev';
 const OFFLINE_FILE = 'dnd-battle-tracker.html';
+
+// The app's version (scripts/version.ts). CI sets APP_VERSION for a release
+// or a preview; any other build is dev+<commit>, or dev outside git.
+function appVersion(): string {
+  if (process.env.APP_VERSION) return process.env.APP_VERSION;
+  try {
+    const sha = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return `dev+${sha}`;
+  } catch {
+    return 'dev';
+  }
+}
 
 // The single-file output is named after the HTML entry: rename it once written.
 function renameEntry(fileName: string): Plugin {
@@ -37,6 +53,7 @@ export default defineConfig(({ mode }) => {
   // Compile-time constants. Tests set them as globals instead
   // (vitest.setup.ts), so a test can vary them.
   const define = {
+    __APP_VERSION__: JSON.stringify(appVersion()),
     __BUILD_TIME__: JSON.stringify(Date.now()),
     // On for the hosted build, off for the Offline Download, where the
     // bundler drops the code it guards.
@@ -69,7 +86,11 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       globals: true,
-      include: ['src/**/*.test.{js,jsx,ts,tsx}', 'test-integration/**/*.test.{js,jsx,ts,tsx}'],
+      include: [
+        'src/**/*.test.{js,jsx,ts,tsx}',
+        'test-integration/**/*.test.{js,jsx,ts,tsx}',
+        'scripts/**/*.test.ts',
+      ],
       setupFiles: ['./vitest.setup.ts'],
       unstubGlobals: true,
     },

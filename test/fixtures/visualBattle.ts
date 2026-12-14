@@ -1,4 +1,3 @@
-import packageInfo from '../../package.json';
 import type { Battle, Creature } from '../../src/domain/types';
 
 // A fixed battle for the screenshot and axe states: every roll is already
@@ -65,7 +64,7 @@ const visualBattle: Battle = {
   ariaAnnouncements: [],
   errors: [],
   sharing: 'notShared',
-  battleTrackerVersion: packageInfo.version,
+  battleTrackerVersion: 'test',
   saveFormatVersion: 5,
 };
 

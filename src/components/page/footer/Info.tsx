@@ -1,19 +1,35 @@
 import ExternalLink from '../ExternalLink';
-import packageInfo from '../../../../package.json';
+import { appVersion, commitUrl, splitVersion } from '../../../version';
 
 function isValidDate(date: Date) {
   return !Number.isNaN(Date.parse(date as unknown as string));
 }
 
-function getVersionInfo() {
-  const version = `Version ${packageInfo.version}`;
+function getBuildTime() {
   const buildTime = new Date(parseInt(String(__BUILD_TIME__), 10));
-
-  if (!isValidDate(buildTime)) return version;
+  if (!isValidDate(buildTime)) return '';
 
   const isoBuildTime = buildTime.toISOString();
   const formattedBuildTime = isoBuildTime.replace('T', ', ').replace('Z', '');
-  return `${version} built at ${formattedBuildTime}.`;
+  return ` built at ${formattedBuildTime}.`;
+}
+
+// Version 2026.12.14-2 (a1b2c3d) built at …, the commit linked.
+function VersionInfo() {
+  const { version, sha } = splitVersion(appVersion());
+  return (
+    <p className="info--version">
+      {`Version ${version}`}
+      {sha && (
+        <>
+          {' ('}
+          <ExternalLink url={commitUrl(sha)}>{sha}</ExternalLink>
+          {')'}
+        </>
+      )}
+      {getBuildTime()}
+    </p>
+  );
 }
 
 export default function Info() {
@@ -52,7 +68,7 @@ export default function Info() {
         <ExternalLink url="https://game-icons.net/">game-icons.net</ExternalLink> (
         <ExternalLink url="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</ExternalLink>).
       </p>
-      <p className="info--version">{getVersionInfo()}</p>
+      <VersionInfo />
     </>
   );
 }

@@ -3,6 +3,7 @@ import server from './test-integration/mocks/server';
 
 // The bundle's compile-time constants (vite.config.mts `define`), as globals
 // a test can stub. Tests see the hosted build with sharing off.
+globalThis.__APP_VERSION__ = 'test';
 globalThis.__BUILD_TIME__ = undefined;
 globalThis.__SHARING__ = false;
 globalThis.__OFFLINE__ = false;

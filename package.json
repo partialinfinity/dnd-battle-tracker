@@ -1,6 +1,6 @@
 {
   "name": "dnd-battle-tracker",
-  "version": "5.127.4",
+  "version": "0.0.0",
   "private": true,
   "dependencies": {
     "file-saver": "^2.0.5",
