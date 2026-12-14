@@ -1,4 +1,11 @@
-import { grantControl, revokeControl, rememberHello } from './ControlManager';
+import {
+  dismissRelease,
+  giveBackControl,
+  grantControl,
+  releaseControl,
+  revokeControl,
+  rememberHello,
+} from './ControlManager';
 import { newBattleState, resetBattle, stopSharing } from './BattleManager';
 import { removeCreature } from './CreatureListManager';
 import { nextInitiative } from './InitiativeManager';
@@ -146,5 +153,59 @@ describe('Control through the life of a Battle', () => {
     const stopped = stopSharing(granted);
     expect(stopped.creatures.map(({ controllerId }) => controllerId ?? null)).toEqual([null, null]);
     expect(stopped.controllers).toEqual({});
+  });
+});
+
+describe('A release, as the Dungeon Master sees it', () => {
+  const released = () =>
+    releaseControl(grantControl(battle([creature(0), creature(1)]), 0, alice), 0, 'alice-id');
+
+  it('says who released Control of which Creature', () => {
+    expect(released().releases).toEqual({ 0: alice });
+  });
+
+  it('gives Control straight back to that Player, and goes', () => {
+    const givenBack = giveBackControl(released(), 0, 2);
+    expect(controllerOf(givenBack, 0)).toBe('alice-id');
+    expect(givenBack.controllers).toEqual({
+      'alice-id': { displayName: 'Alice', highWaterMark: 4 },
+    });
+    expect(givenBack.releases).toEqual({});
+  });
+
+  it('gives back with the higher of the release’s mark and what has been heard since', () => {
+    expect(giveBackControl(released(), 0, 9).controllers?.['alice-id'].highWaterMark).toBe(9);
+  });
+
+  it('goes when dismissed, leaving Control as it is', () => {
+    const dismissed = dismissRelease(released(), 0);
+    expect(dismissed.releases).toEqual({});
+    expect(controllerOf(dismissed, 0)).toBeNull();
+  });
+
+  it('goes at the next turn', () => {
+    const state = {
+      ...released(),
+      creatures: released().creatures.map((c, i) => ({ ...c, initiative: 10 - i })),
+    };
+    expect(nextInitiative(state).releases).toBeUndefined();
+  });
+
+  it('goes when the Dungeon Master grants Control of that Creature themselves', () => {
+    expect(grantControl(released(), 0, bob).releases).toEqual({});
+  });
+
+  it('goes when sharing stops: the Player it names is no one any more', () => {
+    expect(stopSharing(released()).releases).toBeUndefined();
+  });
+
+  it('goes with its Creature, removed or reset away', () => {
+    expect(removeCreature(released(), 0).releases).toEqual({});
+    expect(resetBattle(released()).releases).toBeUndefined();
+  });
+
+  it('only for its Controller: anyone else changes nothing', () => {
+    const state = grantControl(battle([creature(0)]), 0, alice);
+    expect(releaseControl(state, 0, 'bob-id')).toBe(state);
   });
 });

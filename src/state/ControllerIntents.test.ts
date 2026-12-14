@@ -1,5 +1,5 @@
 import { applyControllerIntent, receiveControllerIntent } from './ControllerIntents';
-import { grantControl, rememberHello, revokeControl } from './ControlManager';
+import { giveBackControl, grantControl, rememberHello, revokeControl } from './ControlManager';
 import { newBattleState } from './BattleManager';
 import type { Battle, Creature } from '../domain/types';
 import type { ControllerIntent } from '../sharing/protocol';
@@ -492,5 +492,34 @@ describe("A Controller's notes", () => {
   ])('refuses %s', (_, intent) => {
     const state = apply(battle(), { op: 'addNote', creatureId: 0, text: 'Kept' });
     expect(apply(state, intent as unknown as ControllerIntent)).toBe(state);
+  });
+});
+
+describe('A Controller releases Control', () => {
+  it('ends their Control of the Creature, and drops them once they Control nothing', () => {
+    const released = apply(battle(), { op: 'releaseControl', creatureId: 0 });
+    expect(released.creatures[0].controllerId).toBeNull();
+    expect(released.controllers).toEqual({});
+  });
+
+  it('keeps them saved while they still Control another Creature', () => {
+    const both = grantControl(battle(), 1, alice);
+    const released = apply(both, { op: 'releaseControl', creatureId: 0 });
+    expect(released.creatures.map((c) => c.controllerId)).toEqual([null, 'alice-id']);
+    expect(Object.keys(released.controllers ?? {})).toEqual(['alice-id']);
+  });
+
+  it("changes nothing for a Creature the sender doesn't Control", () => {
+    const state = grantControl(battle(), 1, { ...alice, playerId: 'bob-id', displayName: 'Bob' });
+    expect(apply(state, { op: 'releaseControl', creatureId: 1 })).toBe(state);
+  });
+
+  it('is dropped as a replay once Control is given back, however it is sent again', () => {
+    const state = battle();
+    const opened = { counter: 7, intent: { op: 'releaseControl', creatureId: 0 } as const };
+    const released = receiveControllerIntent(state, 'alice-id', opened);
+    const givenBack = giveBackControl(released, 0, 0);
+    expect(givenBack.creatures[0].controllerId).toBe('alice-id');
+    expect(receiveControllerIntent(givenBack, 'alice-id', opened)).toBe(givenBack);
   });
 });

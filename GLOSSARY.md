@@ -31,7 +31,7 @@ The right to edit a Creature from a Player's own device. The Dungeon Master _gra
 _Avoid_: co-control, assign, delegate
 
 **Release Control**:
-A Controller gives up Control of their own Creature. Only the Dungeon Master grants it again.
+A Controller gives up Control of their own Creature. Only the Dungeon Master grants it again: until the next turn, the card's **Give back** grants it straight back to them.
 
 ### The battle
 

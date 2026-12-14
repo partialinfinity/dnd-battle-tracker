@@ -95,7 +95,8 @@ export type ControllerIntent =
   | { op: 'setSpellUses'; creatureId: number; spellKey: string; uses: number }
   | { op: 'addNote'; creatureId: number; text: string }
   | { op: 'updateNote'; creatureId: number; noteId: number; text: string }
-  | { op: 'removeNote'; creatureId: number; noteId: number };
+  | { op: 'removeNote'; creatureId: number; noteId: number }
+  | { op: 'releaseControl'; creatureId: number };
 
 /** Every op on the closed list. */
 export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
@@ -118,6 +119,7 @@ export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
   'addNote',
   'updateNote',
   'removeNote',
+  'releaseControl',
 ];
 /**
  * Each Controller's part, by Player ID: their ControllerView sealed under a

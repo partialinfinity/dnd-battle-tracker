@@ -230,8 +230,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
             {position === 'active' && <TurnBanner key={`${round}:${id}`} />}
             {props.playerSession && controlled?.has(id) && (
               <CreatureWrapper
-                // A Controller sees their own Creature's numbers.
-                creature={{ ...creature, hitPointsShownToPlayers: true }}
+                creature={creature}
                 ribbon={
                   <ControlRibbon
                     creature={creature}

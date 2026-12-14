@@ -13,7 +13,13 @@ import { relayAddress } from './relayAddress';
 import { heardFrom, rosterView } from './roster';
 import type { Roster } from './roster';
 import type { PlayerId } from './playerIdentity';
-import { grantControl, rememberHello, revokeControl } from '../state/ControlManager';
+import {
+  dismissRelease as dismissReleaseIn,
+  giveBackControl,
+  grantControl,
+  rememberHello,
+  revokeControl,
+} from '../state/ControlManager';
 import { receiveControllerIntent } from '../state/ControllerIntents';
 import type { OpenedHello } from './playerMessages';
 import type { Battle } from '../domain/types';
@@ -192,8 +198,48 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     [setBattle],
   );
 
+  // Back to the Player who released it, past anything heard from them since.
+  const giveBack = useCallback(
+    (creatureId: number) =>
+      setBattle((prev) => {
+        const playerId = prev.releases?.[creatureId]?.playerId;
+        const heard = (playerId && counters.current.get(playerId)) || 0;
+        return giveBackControl(prev, creatureId, heard);
+      }),
+    [setBattle],
+  );
+
+  const dismissRelease = useCallback(
+    (creatureId: number) => setBattle((prev) => dismissReleaseIn(prev, creatureId)),
+    [setBattle],
+  );
+
   return useMemo(
-    () => ({ notice, battleKey, players, grant, revoke, start, suspend, resume, stop }),
-    [notice, battleKey, players, grant, revoke, start, suspend, resume, stop],
+    () => ({
+      notice,
+      battleKey,
+      players,
+      grant,
+      revoke,
+      giveBack,
+      dismissRelease,
+      start,
+      suspend,
+      resume,
+      stop,
+    }),
+    [
+      notice,
+      battleKey,
+      players,
+      grant,
+      revoke,
+      giveBack,
+      dismissRelease,
+      start,
+      suspend,
+      resume,
+      stop,
+    ],
   );
 }

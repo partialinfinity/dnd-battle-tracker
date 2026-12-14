@@ -277,3 +277,71 @@ describe("A Controller's spellcasting and notes", () => {
     expect(onIntent).not.toHaveBeenCalled();
   });
 });
+
+describe('A Controller releases Control', () => {
+  it('confirms in place, then sends the release', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await openMenu(user, 'More');
+    await user.click(within(card()).getByRole('button', { name: 'Release Control…' }));
+    const confirm = within(card()).getByRole('group', { name: 'Release Control of Wolf?' });
+    expect(confirm).toHaveTextContent(
+      "Release Control of Wolf? You can't undo this: only the Dungeon Master can give it back",
+    );
+    expect(onIntent).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole('button', { name: 'Release Control' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({ op: 'releaseControl', creatureId: 1 });
+  });
+
+  it('keeps Control when the Player thinks better of it', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await openMenu(user, 'More');
+    await user.click(within(card()).getByRole('button', { name: 'Release Control…' }));
+    await user.click(within(card()).getByRole('button', { name: 'Keep it' }));
+    expect(within(card()).queryByRole('group', { name: 'Release Control of Wolf?' })).toBeNull();
+    expect(within(card()).getByRole('button', { name: 'Release Control…' })).toBeInTheDocument();
+    expect(onIntent).not.toHaveBeenCalled();
+  });
+
+  it('says what other Players can’t see of the Creature', async () => {
+    const user = userEvent.setup();
+    renderController({ creature: { ...wolf, shownToPlayers: false } });
+    await openMenu(user, 'More');
+    expect(card()).toHaveTextContent(
+      'Hidden from other Players: only you and the Dungeon Master see it.',
+    );
+  });
+
+  it('says when only its HP is hidden from other Players', async () => {
+    const user = userEvent.setup();
+    renderController();
+    await openMenu(user, 'More');
+    expect(card()).toHaveTextContent('Its HP is hidden from other Players.');
+  });
+});
+
+describe('After a release', () => {
+  it('tells the Player they released Control, not that the Dungeon Master took it', async () => {
+    const user = userEvent.setup();
+    const onIntent = vi.fn(() => true);
+    const app = (view: ControllerView) => (
+      <PlayerApp
+        battleId="B"
+        onRetry={null}
+        view={view}
+        onIntent={onIntent}
+        status="live"
+        battle={shared()}
+      />
+    );
+    const { rerender } = render(app({ creatures: [wolf] }));
+    await openMenu(user, 'More');
+    await user.click(within(card()).getByRole('button', { name: 'Release Control…' }));
+    await user.click(within(card()).getByRole('button', { name: 'Release Control' }));
+    rerender(app({ creatures: [] }));
+    expect(screen.getByRole('status', { name: 'Control' })).toHaveTextContent(
+      'You released Control of Wolf',
+    );
+  });
+});
