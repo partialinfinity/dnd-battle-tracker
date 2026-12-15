@@ -2,6 +2,16 @@
 
 Every commit lands through a pull request on the fork `partialinfinity/dnd-battle-tracker`. Never commit on, or push to, `main` directly: branch off `origin/main`, push the branch, and open a PR. The exception is throwaway `research/<name>` branches from wayfinder, which are pushed but never PR'd or merged.
 
+PRs are squash-merged, so once a PR merges, a branch stacked on it still carries the original commits and conflicts with `main`. Move the stacked branch onto `main`, leaving those commits behind, then force-push it:
+
+```
+git fetch origin
+git rebase --onto origin/main <old-base> <branch>
+git push --force-with-lease origin <branch>
+```
+
+`<old-base>` is the merged PR's last commit: `gh pr view <number> -R partialinfinity/dnd-battle-tracker --json headRefOid --jq .headRefOid`.
+
 ## Shell
 
 The shell is PowerShell. Inside a double-quoted PowerShell string a backtick escapes the next character (`` `n `` is a newline, `` `t `` a tab, `` `$ `` a literal `$`), so text containing JavaScript or TypeScript template literals is silently mangled. To write or replace code that has backticks or `${...}`, use the Edit or Write tool, or a single-quoted here-string (`@'...'@`, closing `'@` at column 0), never a double-quoted string.
