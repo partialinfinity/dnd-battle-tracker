@@ -14,7 +14,11 @@ export type RightControls = {
   rightTitle?: string;
 };
 
+/** A tooltip and keyboard shortcut for the field itself. */
+export type InputHint = { title: string; 'aria-keyshortcuts': string };
+
 export type InputProps = {
+  hint?: InputHint;
   integer?: boolean;
   spinner?: boolean;
   /** The validation message, shown when the value is invalid. */
@@ -95,6 +99,7 @@ function Input({
   spellCheck = true,
   disabled,
   validate,
+  hint,
 }: InputProps) {
   const { leftEnabled, LeftSubmitIcon, leftTitle } = leftControls;
   const { rightEnabled, RightSubmitIcon, RightControl, rightTitle } = rightControls;
@@ -180,6 +185,7 @@ function Input({
           </span>
         )}
         <input
+          {...hint}
           id={inputId}
           placeholder={placeholder}
           required={required}

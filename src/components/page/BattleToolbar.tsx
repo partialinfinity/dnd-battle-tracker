@@ -4,6 +4,8 @@ import { ArrowRight, ChevronLeft, Swords } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import BattleMenu from './battle-toolbar/BattleMenu';
 import { START_BUTTON_ID } from './initiativeFocus';
+import { hotkeys } from '../../hotkeys/hotkeys';
+import { hotkeyHint } from '../../hotkeys/keyCaps';
 
 type BattleToolbarProps = {
   initiative: string;
@@ -116,7 +118,7 @@ function BattleToolbar({
         <div className="battle-toolbar--turn-controls">
           {previousInitiative && (
             <button
-              title="Previous turn"
+              {...hotkeyHint('Previous turn', hotkeys.previousInitiative)}
               aria-label="Previous turn"
               className={`battle-toolbar--button battle-toolbar--button__previous${round0 ? ' button__disabled' : ''}`}
               onClick={previousOnClick}
@@ -127,7 +129,7 @@ function BattleToolbar({
             </button>
           )}
           <button
-            title={nextButtonTitle}
+            {...hotkeyHint(nextButtonTitle, hotkeys.nextInitiative)}
             aria-label={nextButtonTitle}
             className={`${buttonClasses} battle-toolbar--button__primary`}
             onClick={nextOnClick}

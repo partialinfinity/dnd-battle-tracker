@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 
 type Confirmation = { onNo: () => void; onYes: () => void; message: ReactNode };
 import { hotkeys } from '../../../hotkeys/hotkeys';
+import { ariaKeyShortcuts, hotkeyHint, hotkeyLabel } from '../../../hotkeys/keyCaps';
 import AlertDialog from '../../widgets/AlertDialog';
 import { useThemeSetting } from '../../../theme/themeSetting';
 import { openHelpPanel, useShortcutsAvailable, type HelpPanelName } from '../footer/helpRequest';
@@ -34,8 +35,9 @@ export default function BattleMenu({
   const [themeSetting, setThemeSetting] = useThemeSetting();
   // The Dungeon Master app provides the battle manager.
   const theme = { setting: themeSetting, set: setThemeSetting };
+  const shortcutsAvailable = useShortcutsAvailable();
   const help = {
-    shortcutsAvailable: useShortcutsAvailable(),
+    shortcutsAvailable,
     // By id: a ref can't be read by a function the items are built with.
     open: (panel: HelpPanelName) =>
       openHelpPanel(panel, document.getElementById('battle-menu-button')),
@@ -110,6 +112,13 @@ export default function BattleMenu({
     });
   };
 
+  // Right-aligned, and left out of the item's name.
+  const keycap = (shortcut: string) => (
+    <kbd className="battle-menu--shortcut" aria-hidden="true">
+      {hotkeyLabel(shortcut)}
+    </kbd>
+  );
+
   // What every item does, whether a plain item or a choice.
   const itemProps = (
     i: number,
@@ -135,7 +144,7 @@ export default function BattleMenu({
       <button
         type="button"
         aria-label="Battle Menu"
-        title="Battle Menu"
+        {...hotkeyHint('Battle Menu', hotkeys.battlebar)}
         aria-expanded={ariaExpanded}
         aria-haspopup="true"
         aria-controls="battle-menu"
@@ -153,33 +162,43 @@ export default function BattleMenu({
         style={{ display: menuDisplay }}
         className="battle-menu"
       >
-        {items.map(({ icon, label, ref, onClick, confirm, message, checked, heading }, i) => (
-          <Fragment key={label}>
-            {heading && (
-              <li role="separator" aria-label={heading.label} className="battle-menu--heading">
-                {heading.icon}
-                {heading.label}
-              </li>
-            )}
-            {checked === undefined ? (
-              <li role="menuitem" ref={ref} {...itemProps(i, onClick, confirm, message)}>
-                {icon}
-                {label}
-              </li>
-            ) : (
-              <li
-                role="menuitemradio"
-                aria-checked={checked}
-                ref={ref}
-                {...itemProps(i, onClick, confirm, message)}
-              >
-                {icon}
-                {label}
-                {checked && <Check {...iconProps} size={16} className="battle-menu--check" />}
-              </li>
-            )}
-          </Fragment>
-        ))}
+        {items.map((item, i) => {
+          const { icon, label, ref, onClick, confirm, message, checked, heading } = item;
+          const shortcut = shortcutsAvailable ? item.shortcut : undefined;
+          return (
+            <Fragment key={label}>
+              {heading && (
+                <li role="separator" aria-label={heading.label} className="battle-menu--heading">
+                  {heading.icon}
+                  {heading.label}
+                </li>
+              )}
+              {checked === undefined ? (
+                <li
+                  role="menuitem"
+                  ref={ref}
+                  aria-keyshortcuts={shortcut && ariaKeyShortcuts(shortcut)}
+                  {...itemProps(i, onClick, confirm, message)}
+                >
+                  {icon}
+                  {label}
+                  {shortcut && keycap(shortcut)}
+                </li>
+              ) : (
+                <li
+                  role="menuitemradio"
+                  aria-checked={checked}
+                  ref={ref}
+                  {...itemProps(i, onClick, confirm, message)}
+                >
+                  {icon}
+                  {label}
+                  {checked && <Check {...iconProps} size={16} className="battle-menu--check" />}
+                </li>
+              )}
+            </Fragment>
+          );
+        })}
       </ul>
       <input
         data-testid="load-battle"

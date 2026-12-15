@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Heart, Minus, Plus } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import { readHitPointsEntry, hitPointsMessage } from '../../../display/hitPointsEntry';
+import { hotkeys } from '../../../hotkeys/hotkeys';
+import { hotkeyHint } from '../../../hotkeys/keyCaps';
 
 /** How long the HP field's status line stays. */
 export const HP_MESSAGE_FOR = 3000;
@@ -79,7 +81,7 @@ export default function HitPointsField({
         className="creature-toolbar-button creature-toolbar-button__icon hp-field--button"
         {...controlProps('damage')}
         aria-label={`Damage ${name}`}
-        title="Damage (Enter)"
+        {...hotkeyHint('Damage', hotkeys.damageCreature)}
         aria-disabled={ariaDisabled}
         onClick={() => change('damage')}
       >
@@ -97,7 +99,7 @@ export default function HitPointsField({
         autoComplete="off"
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          // Enter damages, Shift+Enter heals (hotkeys.damageCreature, healCreature).
+          // Enter damages, Shift+Enter heals.
           if (e.key !== 'Enter' || e.altKey || e.ctrlKey || e.metaKey) return;
           e.preventDefault();
           change(e.shiftKey ? 'heal' : 'damage');
@@ -108,7 +110,7 @@ export default function HitPointsField({
         className="creature-toolbar-button creature-toolbar-button__icon hp-field--button"
         {...controlProps('heal')}
         aria-label={`Heal ${name}`}
-        title="Heal (Shift+Enter)"
+        {...hotkeyHint('Heal', hotkeys.healCreature)}
         aria-disabled={ariaDisabled}
         onClick={() => change('heal')}
       >
