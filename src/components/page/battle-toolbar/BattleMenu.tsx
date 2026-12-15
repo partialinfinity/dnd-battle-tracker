@@ -12,6 +12,7 @@ type Confirmation = { onNo: () => void; onYes: () => void; message: ReactNode };
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import AlertDialog from '../../widgets/AlertDialog';
 import { useThemeSetting } from '../../../theme/themeSetting';
+import { openHelpPanel, useShortcutsAvailable, type HelpPanelName } from '../footer/helpRequest';
 
 export default function BattleMenu({
   playerSession,
@@ -33,9 +34,15 @@ export default function BattleMenu({
   const [themeSetting, setThemeSetting] = useThemeSetting();
   // The Dungeon Master app provides the battle manager.
   const theme = { setting: themeSetting, set: setThemeSetting };
+  const help = {
+    shortcutsAvailable: useShortcutsAvailable(),
+    // By id: a ref can't be read by a function the items are built with.
+    open: (panel: HelpPanelName) =>
+      openHelpPanel(panel, document.getElementById('battle-menu-button')),
+  };
   const items = playerSession
-    ? playerItems(rulesSearchOpen, toggleRulesSearch, theme)
-    : dmItems(battleManager!, rulesSearchOpen, toggleRulesSearch, selectFile, theme);
+    ? playerItems(rulesSearchOpen, toggleRulesSearch, theme, help)
+    : dmItems(battleManager!, rulesSearchOpen, toggleRulesSearch, selectFile, theme, help);
 
   const [_, setFocusedItem] = useNavigableList({
     items,

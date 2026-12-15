@@ -90,21 +90,6 @@
     cursor: not-allowed;
   }
 
-  .button__help {
-    height: auto;
-    width: auto;
-    margin: 0;
-    margin-top: var(--space-4);
-    padding: var(--space-1) var(--space-2) var(--space-1) 2px;
-    font-size: var(--font-size-sm);
-    font-weight: 700;
-    color: var(--text-muted);
-  }
-
-  .button__help svg {
-    color: var(--accent);
-  }
-
   a {
     color: var(--accent);
     text-decoration-color: color-mix(in oklab, var(--accent) 40%, transparent);
@@ -175,6 +160,15 @@
 
   .main-title__short {
     margin-bottom: 0px;
+  }
+
+  /* What the app is, under the title of an empty battle. */
+  .main-blurb {
+    margin: var(--space-3) var(--space-4) var(--space-4);
+    max-width: 40rem;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+    text-align: center;
   }
 
   .form--input {

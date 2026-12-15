@@ -173,16 +173,19 @@ for (const theme of themes) {
       await expectAccessible(page);
     });
 
-    test('(5) the Info box', async ({ page }) => {
-      await open(page, '', theme);
-      await page.getByRole('button', { name: 'Info' }).click();
-      const info = page.getByTestId('info');
-      await expect(info).toBeVisible();
-      await info.scrollIntoViewIfNeeded();
+    for (const [button, name] of [
+      ['About', 'about'],
+      ['Shortcuts', 'shortcuts'],
+    ]) {
+      test(`(5) the ${button} panel`, async ({ page }) => {
+        await open(page, '', theme);
+        await page.getByRole('button', { name: button }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
 
-      await expectScreenshot(page, `info-${theme}.png`);
-      await expectAccessible(page);
-    });
+        await expectScreenshot(page, `${name}-${theme}.png`);
+        await expectAccessible(page);
+      });
+    }
 
     test("(6) the Offline Download's battle screen", async ({ page }) => {
       await open(page, offlineDownload, theme);

@@ -1,10 +1,10 @@
 # [D&D Battle Tracker](https://dnd-battle-tracker.partial.workers.dev/)
 
-> This repository is a fork of [Paul-Ladyman/dnd-battle-tracker](https://github.com/Paul-Ladyman/dnd-battle-tracker), the original D&D Battle Tracker created by [Paul Ladyman](https://github.com/Paul-Ladyman). All credit for the original application, its design and its features goes to him. This fork is maintained by partialinfinity. It hosts the app on Cloudflare, rebuilt sharing, and is giving the app a modern redesign.
-
 D&D Battle Tracker is an initiative and combat tracker tool for Dungeons & Dragons 5th Edition (D&D 5e). Track the initiative and status of all creatures involved in combat with this D&D combat tracker!
 
-Bug reports, feature ideas and general feedback are welcome through this fork's [GitHub issues](https://github.com/partialinfinity/dnd-battle-tracker/issues/new).
+This project is maintained by partialinfinity. D&D Battle Tracker is a fast, modern combat tracker that works offline, shares battles privately with your players, and lets them manage their own creatures.
+
+Bug reports, feature ideas and general feedback are welcome through [GitHub issues](https://github.com/partialinfinity/dnd-battle-tracker/issues/new).
 
 ## Use
 
@@ -14,11 +14,11 @@ First, [access the live D&D Battle Tracker](https://dnd-battle-tracker.partial.w
 
 You can also download a specific release of D&D Battle Tracker and open it in your favourite browser, with no internet connection or server. This will be necessary if you have downloaded an in-progress battle that is no longer compatible with the live application:
 
-* [Latest release of this fork](https://github.com/partialinfinity/dnd-battle-tracker/releases/latest)
-* [Releases of this fork](https://github.com/partialinfinity/dnd-battle-tracker/releases)
+* [Latest release](https://github.com/partialinfinity/dnd-battle-tracker/releases/latest)
+* [All releases](https://github.com/partialinfinity/dnd-battle-tracker/releases)
 * [Earlier releases by the original author](https://github.com/Paul-Ladyman/dnd-battle-tracker/releases)
 
-For this fork's releases, download the file `dnd-battle-tracker.html` under Assets and open it in a browser, for example by double-clicking it. It is the whole app in one file. Sharing a battle with players isn't available in the downloaded file: use the live application for that.
+For this project's releases, download the file `dnd-battle-tracker.html` under Assets and open it in a browser, for example by double-clicking it. It is the whole app in one file. Sharing a battle with players isn't available in the downloaded file: use the live application for that.
 
 For the original author's releases, download the file `dnd-battle-tracker.zip` under Assets, unzip it and open the file `index.html` in a browser. For older releases you can download and open the `dnd-battle-tracker.html` file directly.
 
@@ -75,7 +75,7 @@ The D&D Battle Tracker simply aims to automate the process of tracking combat us
 
 ## License and Credits
 
-* This application (D&D Battle Tracker) was created by [Paul Ladyman](https://github.com/Paul-Ladyman) and is offered for use under the terms of the [MIT license](LICENSE). This fork keeps his copyright notice and license.
+* This project is a fork of [Paul-Ladyman/dnd-battle-tracker](https://github.com/Paul-Ladyman/dnd-battle-tracker), the original D&D Battle Tracker created by [Paul Ladyman](https://github.com/Paul-Ladyman). All credit for the original application, its design and its features goes to him. It is offered for use under the terms of the [MIT license](LICENSE), and this project keeps his copyright notice and license.
 * This work includes material from the [System Reference Document 5.2](https://www.dndbeyond.com/srd) ("SRD 5.2") by Wizards of the Coast LLC. The SRD 5.2 is licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/legalcode). Monsters and spells are provided by [dnd5eapi](https://www.dnd5eapi.co/), used under the terms of its [MIT license](https://github.com/5e-bits/5e-srd-api/blob/main/LICENSE.md), and monster initiative bonuses by [Open5e](https://open5e.com/).
 * All icons taken from [game-icons.net](https://game-icons.net/) under the terms of the [Creative Commons 3.0 BY license](https://creativecommons.org/licenses/by/3.0/). See below for individual credits.
 * Fonts ship with the app under the terms of the [SIL Open Font License 1.1](https://openfontlicense.org/) (see `src/assets/fonts`). See below for individual credits.

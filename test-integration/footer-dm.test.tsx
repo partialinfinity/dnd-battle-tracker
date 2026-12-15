@@ -1,146 +1,158 @@
 import {
   findByRole,
-  findByText,
   getByRole,
   queryByText,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DungeonMasterAppWrapper from '../src/components/app/DungeonMasterAppWrapper';
+import DmApp from './page-object-models/dmApp';
 
-describe('Keyboard shortcuts', () => {
-  test('the keyboard shortcuts button is not expanded by default', async () => {
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+// Renders the app and opens a panel from its footer button.
+async function openPanel(button: 'Shortcuts' | 'About') {
+  render(<DungeonMasterAppWrapper />);
+  const user = userEvent.setup();
+  const opener = await screen.findByRole('button', { name: button });
+  await user.click(opener);
+  const panel = await screen.findByRole('dialog');
+  return { user, opener, panel };
+}
+
+// A device where only these media queries match.
+const matchOnly = (query: string) =>
+  vi.stubGlobal('matchMedia', (asked: string) => ({
+    matches: asked === query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+
+describe('The footer panels', () => {
+  test('are closed by default', async () => {
     render(<DungeonMasterAppWrapper />);
-    const button = await screen.findByRole('button', { name: 'Keyboard shortcuts' });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await screen.findByRole('button', { name: 'About' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('the keyboard shortcuts are hidden by default', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const shortcuts = await screen.findByTestId('keyboard-shortcuts');
-    expect(shortcuts).toBeInTheDocument();
-    expect(shortcuts).toHaveStyle({ display: 'none' });
+  test('open as a dialog with focus inside', async () => {
+    const { panel } = await openPanel('About');
+    expect(panel).toHaveAccessibleName('About D&D Battle Tracker');
+    expect(getByRole(panel, 'button', { name: 'Close' })).toHaveFocus();
   });
 
-  test('the keyboard shortcuts button is expanded when clicked', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Keyboard shortcuts' });
-    await user.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'true');
+  test.each([
+    [
+      'the Close button',
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.click(screen.getByRole('button', { name: 'Close' }));
+      },
+    ],
+    [
+      'Escape',
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.keyboard('{Escape}');
+      },
+    ],
+  ])('close with %s, returning focus to their button', async (_, close) => {
+    const { user, opener } = await openPanel('About');
+    await close(user);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(opener).toHaveFocus();
   });
 
-  test('the keyboard shortcuts are displayed as a list', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Keyboard shortcuts' });
-    await user.click(button);
-    const shortcuts = await screen.findByTestId('keyboard-shortcuts');
-    const list = await findByRole(shortcuts, 'list');
-    expect(list).toBeInTheDocument();
-    expect(list.childNodes.length).toBeGreaterThan(0);
+  test('keep Tab inside', async () => {
+    const { user, panel } = await openPanel('About');
+    await user.tab({ shift: true });
+    expect(panel).toContainElement(document.activeElement as HTMLElement);
+    await user.tab();
+    expect(getByRole(panel, 'button', { name: 'Close' })).toHaveFocus();
   });
 
-  test('the keyboard shortcuts are displayed when the button is clicked', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Keyboard shortcuts' });
-    await user.click(button);
-    const shortcuts = await screen.findByTestId('keyboard-shortcuts');
-    expect(shortcuts).toBeInTheDocument();
-    expect(shortcuts).toHaveStyle({ display: 'block' });
-  });
-
-  test('the keyboard shortcuts button is not expanded when clicked again', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Keyboard shortcuts' });
-    await user.click(button);
-    await user.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('the keyboard shortcuts are hidden when the button is clicked', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Keyboard shortcuts' });
-    await user.click(button);
-    await user.click(button);
-    const shortcuts = await screen.findByTestId('keyboard-shortcuts');
-    expect(shortcuts).toBeInTheDocument();
-    expect(shortcuts).toHaveStyle({ display: 'none' });
+  test('open from the battle menu, returning focus to it', async () => {
+    const dmApp = new DmApp();
+    await dmApp.battleMenu.toggle();
+    await dmApp.battleMenu.selectMenuItem('Keyboard shortcuts');
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName('Keyboard shortcuts');
+    await userEvent.setup().keyboard('{Escape}');
+    await dmApp.battleMenu.assertButtonFocused();
   });
 });
 
-describe('Info', () => {
-  test('the info button is not expanded by default', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const button = await screen.findByRole('button', { name: 'Info' });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
+describe('Keyboard shortcuts', () => {
+  test('are grouped, with Windows keys and no "mod"', async () => {
+    const { panel } = await openPanel('Shortcuts');
+    for (const name of ['Turns', 'Creatures', 'Menus']) {
+      expect(getByRole(panel, 'heading', { name })).toBeInTheDocument();
+    }
+    expect(panel).toHaveTextContent('Next turnCtrlShift.');
+    expect(panel).toHaveTextContent('Remove a note in the Notes listDelete or Backspace');
+    expect(panel).not.toHaveTextContent(/mod/i);
   });
 
-  test('the info section is hidden by default', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const info = await screen.findByTestId('info');
-    expect(info).toBeInTheDocument();
-    expect(info).toHaveStyle({ display: 'none' });
+  test('show a Mac its own keys', async () => {
+    vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    const { panel } = await openPanel('Shortcuts');
+    expect(panel).toHaveTextContent('Next turn⌘Command⇧Shift.');
+    expect(panel).toHaveTextContent('Move to the battle menu⌥Option⇧ShiftL');
+    expect(panel).not.toHaveTextContent(/Ctrl|Backspace/);
   });
 
-  test('the info button is expanded when clicked', async () => {
+  test('open on ?', async () => {
+    render(<DungeonMasterAppWrapper />);
+    await screen.findByRole('button', { name: 'About' });
+    await userEvent.setup().keyboard('?');
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName('Keyboard shortcuts');
+  });
+
+  test('stay closed when ? is typed into a field', async () => {
     render(<DungeonMasterAppWrapper />);
     const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Info' });
-    await user.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const name = await screen.findByRole('combobox', {
+      name: 'create creature form. Name (required)',
+    });
+    await user.type(name, '?');
+    expect(name).toHaveValue('?');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('the info section is displayed when the button is clicked', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Info' });
-    await user.click(button);
-    const info = await screen.findByTestId('info');
-    expect(info).toBeInTheDocument();
-    expect(info).toHaveStyle({ display: 'block' });
+  test('are not offered to a touch-only device', async () => {
+    matchOnly('(pointer: coarse) and (not (any-pointer: fine))');
+    const dmApp = new DmApp();
+    expect(await screen.findByRole('button', { name: 'About' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Shortcuts' })).toBeNull();
+    await dmApp.battleMenu.toggle();
+    await dmApp.battleMenu.assertMenuItemNotVisible('Keyboard shortcuts');
+    await dmApp.battleMenu.assertMenuItem('About D&D Battle Tracker');
   });
+});
 
-  test('the info button is not expanded when clicked again', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Info' });
-    await user.click(button);
-    await user.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'false');
+describe('The blurb', () => {
+  test('sits under the title until a Creature is added', async () => {
+    const dmApp = new DmApp();
+    const blurb = /is an initiative and combat tracker tool/;
+    expect(await screen.findByText(blurb)).toBeInTheDocument();
+    await dmApp.createCreatureForm.addCreature('goblin');
+    expect(screen.queryByText(blurb)).toBeNull();
   });
+});
 
-  test('the info section is hidden when the button is clicked', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Info' });
-    await user.click(button);
-    await user.click(button);
-    const info = await screen.findByTestId('info');
-    expect(info).toBeInTheDocument();
-    expect(info).toHaveStyle({ display: 'none' });
-  });
+describe('About', () => {
+  test('says who maintains the project, and that it is a fork', async () => {
+    const { panel } = await openPanel('About');
 
-  test('credits the original author and links to the fork', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Info' }));
-    const info = await screen.findByTestId('info');
-
-    expect(info).toHaveTextContent(
-      'Track the initiative and status of every creature in combat with this D&D 5e combat tracker.',
-    );
-    expect(info).toHaveTextContent(
-      'D&D Battle Tracker was created by Paul Ladyman (original project). Thank you, Paul! This fork is maintained by partialinfinity.',
+    expect(panel).toHaveTextContent('This project is maintained by partialinfinity.');
+    expect(panel).toHaveTextContent(
+      'This project is a fork of the original D&D Battle Tracker by Paul Ladyman. Thank you, Paul!',
     );
 
     const links: [string, string][] = [
       ['Paul Ladyman', 'https://github.com/Paul-Ladyman'],
-      ['original project', 'https://github.com/Paul-Ladyman/dnd-battle-tracker'],
+      ['the original D&D Battle Tracker', 'https://github.com/Paul-Ladyman/dnd-battle-tracker'],
       ['README', 'https://github.com/partialinfinity/dnd-battle-tracker#readme'],
       ['Releases', 'https://github.com/partialinfinity/dnd-battle-tracker/releases'],
       [
@@ -149,18 +161,14 @@ describe('Info', () => {
       ],
     ];
     links.forEach(([name, href]) => {
-      expect(getByRole(info, 'link', { name })).toHaveAttribute('href', href);
+      expect(getByRole(panel, 'link', { name })).toHaveAttribute('href', href);
     });
-    expect(info).not.toHaveTextContent(/Ko-fi/i);
   });
 
   test('credits the icons and their licences', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Info' }));
-    const info = await screen.findByTestId('info');
+    const { panel } = await openPanel('About');
 
-    expect(info).toHaveTextContent('d20 by Delapouite and dragon head by Lorc');
+    expect(panel).toHaveTextContent('d20 by Delapouite and dragon head by Lorc');
     const links: [string, string][] = [
       ['Lucide', 'https://lucide.dev/'],
       ['ISC license', 'https://lucide.dev/license'],
@@ -168,62 +176,34 @@ describe('Info', () => {
       ['CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'],
     ];
     links.forEach(([name, href]) => {
-      expect(getByRole(info, 'link', { name })).toHaveAttribute('href', href);
+      expect(getByRole(panel, 'link', { name })).toHaveAttribute('href', href);
     });
   });
 
-  test('displays only version details if build time is not set', async () => {
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Info' });
-    await user.click(button);
-    const info = await screen.findByTestId('info');
+  test.each([
+    ['not set', undefined],
+    ['invalid', 'invalid'],
+  ])('displays only version details if build time is %s', async (_, buildTime) => {
+    if (buildTime) vi.stubGlobal('__BUILD_TIME__', buildTime);
+    const { panel } = await openPanel('About');
 
-    const versionDetails = await findByText(info, /Version test/);
-    expect(versionDetails).toBeVisible();
-
-    const buildTime = queryByText(info, /built at/);
-    expect(buildTime).not.toBeInTheDocument();
-  });
-
-  test('displays only version details if build time is invalid', async () => {
-    vi.stubGlobal('__BUILD_TIME__', 'invalid');
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Info' });
-    await user.click(button);
-    const info = await screen.findByTestId('info');
-
-    const versionDetails = await findByText(info, /Version test/);
-    expect(versionDetails).toBeVisible();
-
-    const buildTime = queryByText(info, /built at/);
-    expect(buildTime).not.toBeInTheDocument();
+    expect(panel).toHaveTextContent('Version test');
+    expect(queryByText(panel, /built at/)).toBeNull();
   });
 
   test('displays full build details in UTC if build time is set', async () => {
     vi.stubGlobal('__BUILD_TIME__', 1657373230123);
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Info' });
-    await user.click(button);
-    const info = await screen.findByTestId('info');
+    const { panel } = await openPanel('About');
 
-    const expectedDetails = /Version test built at 2022-07-09, 13:27:10.123/;
-    const details = await findByText(info, expectedDetails);
-    expect(details).toBeVisible();
+    expect(panel).toHaveTextContent('Version test built at 2022-07-09, 13:27:10.123');
   });
 
   test('displays the release version and links its commit', async () => {
     vi.stubGlobal('__APP_VERSION__', '2026.12.14-2+a1b2c3d');
     vi.stubGlobal('__BUILD_TIME__', 1657373230123);
-    render(<DungeonMasterAppWrapper />);
-    const user = userEvent.setup();
-    const button = await screen.findByRole('button', { name: 'Info' });
-    await user.click(button);
-    const info = await screen.findByTestId('info');
+    const { panel } = await openPanel('About');
 
-    const commit = await findByRole(info, 'link', { name: 'a1b2c3d' });
+    const commit = await findByRole(panel, 'link', { name: 'a1b2c3d' });
     expect(commit).toHaveAttribute(
       'href',
       'https://github.com/partialinfinity/dnd-battle-tracker/commit/a1b2c3d',
