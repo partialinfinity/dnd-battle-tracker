@@ -226,6 +226,12 @@ describe('roll result', () => {
     const { result } = roll('500d6 + 1d20');
     expect((result as Error).message).toBe('invalid dice notation: 500d6 + 1d20');
   });
+
+  // A pattern that backtracks exponentially would hang the test run here.
+  test('rejects a long near-miss notation without hanging', () => {
+    const { result } = roll(`d${'00d'.repeat(40)}!`);
+    expect((result as Error).message).toContain('invalid dice notation');
+  });
 });
 
 describe('roll terms', () => {
