@@ -248,7 +248,7 @@ function DungeonMasterApp({
               onOpen={() => setShareOpen(true)}
             />
             <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
-            <Title />
+            <Title blurb={creatures.length === 0} />
             <InitiativeView
               updateBattle={updateBattle}
               creaturesRef={creaturesRef}

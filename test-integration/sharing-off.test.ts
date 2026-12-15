@@ -20,7 +20,7 @@ describe('While sharing is off', () => {
     const dmApp = new DmApp();
     await dmApp.battleMenu.toggle();
     await dmApp.battleMenu.assertMenuItemNotVisible(/sharing/i);
-    await dmApp.battleMenu.assertMenuItemsLength(4);
+    await dmApp.battleMenu.assertMenuItemsLength(6);
   });
 
   it('has no Share button in the hosted app', async () => {

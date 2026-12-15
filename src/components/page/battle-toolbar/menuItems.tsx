@@ -3,6 +3,7 @@ import {
   BookOpenText,
   Download,
   Info,
+  Keyboard,
   Monitor,
   Moon,
   Sun,
@@ -14,6 +15,7 @@ import { iconProps } from '../../glyphs/iconProps';
 import { themeSettingLabel, type ThemeSetting } from '../../../theme/themeSetting';
 import { isSaveLoadSupported } from '../../../state/SaveManager';
 import type { BattleManagement } from '../../app/BattleManagerContext';
+import type { HelpPanelName } from '../footer/helpRequest';
 
 /**
  * An item of the battle menu; confirm asks with message before onClick. A
@@ -55,12 +57,35 @@ const themeItems = (theme: { setting: ThemeSetting; set: (setting: ThemeSetting)
     heading: i === 0 ? { icon: <SunMoon {...iconProps} />, label: 'Theme' } : undefined,
   }));
 
+type HelpItems = { shortcutsAvailable: boolean; open: (panel: HelpPanelName) => void };
+
+// The footer's two panels. A touch-only device gets no Keyboard shortcuts.
+const helpItems = ({ shortcutsAvailable, open }: HelpItems): MenuItem[] => [
+  ...(shortcutsAvailable
+    ? [
+        {
+          icon: <Keyboard {...iconProps} />,
+          label: 'Keyboard shortcuts',
+          ref: React.createRef<HTMLLIElement>(),
+          onClick: () => open('shortcuts'),
+        },
+      ]
+    : []),
+  {
+    icon: <Info {...iconProps} />,
+    label: 'About D&D Battle Tracker',
+    ref: React.createRef(),
+    onClick: () => open('about'),
+  },
+];
+
 export const dmItems = (
   battleManager: BattleManagement,
   rulesSearchOpen: boolean,
   toggleRulesSearch: () => void,
   selectFile: () => void,
   theme: { setting: ThemeSetting; set: (setting: ThemeSetting) => void },
+  help: HelpItems,
 ): MenuItem[] => {
   const saveLoadItems: MenuItem[] = isSaveLoadSupported()
     ? [
@@ -98,31 +123,19 @@ export const dmItems = (
     searchRules(toggleRulesSearch, rulesSearchOpen),
     ...saveLoadItems,
     resetItem,
+    ...helpItems(help),
     ...themeItems(theme),
   ];
 };
 
-// About opens the footer's Info and brings it into view.
-const openAbout = () => {
-  const button = document.querySelector<HTMLButtonElement>('button[aria-controls="info"]');
-  if (!button) return;
-  if (button.getAttribute('aria-expanded') !== 'true') button.click();
-  button.scrollIntoView({ block: 'center' });
-  button.focus();
-};
-
-/** A Player's menu: the rules, About, and the theme. No Dungeon Master tools. */
+/** A Player's menu: the rules, the help panels and the theme. No Dungeon Master tools. */
 export const playerItems = (
   rulesSearchOpen: boolean,
   toggleRulesSearch: () => void,
   theme: { setting: ThemeSetting; set: (setting: ThemeSetting) => void },
+  help: HelpItems,
 ): MenuItem[] => [
   searchRules(toggleRulesSearch, rulesSearchOpen),
-  {
-    icon: <Info {...iconProps} />,
-    label: 'About D&D Battle Tracker',
-    ref: React.createRef(),
-    onClick: openAbout,
-  },
+  ...helpItems(help),
   ...themeItems(theme),
 ];

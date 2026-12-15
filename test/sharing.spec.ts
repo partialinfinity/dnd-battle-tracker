@@ -587,7 +587,7 @@ test("A Player's menu holds the rules, About and the theme, and no Dungeon Maste
   await expect(page.getByRole('menuitemradio', { name: 'Dark theme' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /Save|Load|Reset/ })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'About D&D Battle Tracker' }).click();
-  await expect(page.getByRole('button', { name: 'Info' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('dialog', { name: 'About D&D Battle Tracker' })).toBeVisible();
 });
 
 test('The Player follows the Dungeon Master stepping back a turn', async ({ page, newContext }) => {

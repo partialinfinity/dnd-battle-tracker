@@ -13,4 +13,141 @@
       width: auto;
     }
   }
+
+  .help-buttons {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  .help-button {
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-3);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* The shortcuts and About panels: full-size, full-contrast text. */
+  .help-panel {
+    font-size: var(--font-size-base);
+    line-height: 1.45;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .help-panel--header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .help-panel--heading {
+    margin: 0;
+    font-size: 1.3rem;
+  }
+
+  /* On a phone the panel is a bottom sheet (sheet.css). */
+  @media only screen and (min-width: 621px) {
+    .sheet-scrim:has(+ .help-panel) {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      background-color: var(--scrim);
+      animation: motion-fade var(--duration-base) var(--ease-enter) both;
+    }
+
+    .help-panel {
+      box-sizing: border-box;
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      margin: auto;
+      width: min(34rem, 100vw - 2 * var(--space-4));
+      height: fit-content;
+      max-height: calc(100dvh - 2 * var(--space-5));
+      overflow-y: auto;
+      padding: var(--space-4) var(--space-5);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background-color: var(--surface);
+      box-shadow: var(--shadow-3);
+      animation: motion-fade var(--duration-base) var(--ease-enter) both;
+    }
+
+    .help-panel.sheet__leaving,
+    .sheet-scrim__leaving:has(+ .help-panel) {
+      animation: sheet-fade-out var(--duration-exit) var(--ease-exit) both;
+    }
+  }
+
+  .shortcuts--heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: 1.05rem;
+  }
+
+  .shortcuts--heading svg {
+    color: var(--accent);
+  }
+
+  .shortcuts--list,
+  .about--links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .shortcut {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .shortcut--keys {
+    flex: none;
+    text-align: right;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .shortcut--combo {
+    display: inline-flex;
+    gap: var(--space-1);
+  }
+
+  .shortcut--combo kbd {
+    box-sizing: border-box;
+    min-width: 1.9em;
+    padding: 2px 8px;
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 3px;
+    border-radius: 6px;
+    background-color: var(--surface-2);
+    color: var(--text);
+    font: 600 var(--font-size-sm) var(--font-body);
+    text-align: center;
+  }
+
+  .about--links a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 36px;
+    font-weight: 600;
+  }
+
+  .about--footnote {
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--border);
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+  }
 }

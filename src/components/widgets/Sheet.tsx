@@ -12,6 +12,7 @@ export default function Sheet({
   leaving,
   onDismiss,
   sheetRef,
+  modal,
   children,
 }: {
   id: string;
@@ -22,6 +23,8 @@ export default function Sheet({
   /** A tap on the scrim. */
   onDismiss: () => void;
   sheetRef?: Ref<HTMLDivElement>;
+  /** It dims the page at every width, so nothing behind it is in play. */
+  modal?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -34,6 +37,7 @@ export default function Sheet({
       <div
         id={id}
         role="dialog"
+        aria-modal={modal}
         aria-labelledby={labelledBy}
         className={`sheet ${className} ${leaving ? 'sheet__leaving' : ''}`}
         ref={sheetRef}
