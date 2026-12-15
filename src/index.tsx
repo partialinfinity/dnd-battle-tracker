@@ -4,17 +4,11 @@ import featureFlags from './featureFlags';
 import { applyThemeSetting, getThemeSetting } from './theme/themeSetting';
 import './styles/index.css';
 
-function getUrlParameter(name: string) {
-  const cleanName = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
-  const regex = new RegExp(`[\\?&]${cleanName}=([^&#]*)`);
-  const results = regex.exec(window.location.search);
-  return results === null ? undefined : decodeURIComponent(results[1].replace(/\+/g, ' '));
-}
-
 function setFeatureFlags() {
+  const parameters = new URLSearchParams(window.location.search);
   featureFlags.forEach((flag) => {
-    const value = getUrlParameter(flag);
-    (window as unknown as Record<string, boolean>)[`FLAG_${flag}`] = value === 'true';
+    (window as unknown as Record<string, boolean>)[`FLAG_${flag}`] =
+      parameters.get(flag) === 'true';
   });
 }
 

@@ -11,7 +11,9 @@ function validateLength(notation: string) {
 }
 
 function validateSyntax(notation: string) {
-  return /^(\d|-[d\d]|\+[d\d]|d\d+)+$/g.test(notation);
+  // No two alternatives can start with the same character, so a mismatch
+  // fails in linear time instead of backtracking exponentially.
+  return /^(\d|[+-][d\d]|d\d)+$/.test(notation);
 }
 
 function calculateTotal(total: number, expression: string) {
