@@ -18,11 +18,6 @@ import useControlNotice from '../player/useControlNotice';
 import type { ControllerIntent, ControllerView, SharedBattle } from '../../sharing/protocol';
 import usePendingIntents from '../player/usePendingIntents';
 import { SENDING } from '../player/controllerMode';
-import SrdContext, { type Srd } from './SrdContext';
-import { SpellList } from '../../domain/spellcasting';
-
-// A Player's device loads no SRD: a Controller types a spell's name, unprompted.
-const NO_SRD: Srd = { spellList: new SpellList([]) };
 
 const noBattle: Omit<SharedBattle, 'battleId'> = {
   round: 0,
@@ -143,18 +138,16 @@ function PlayerApp({
             <p className="player-empty">No battle to show yet.</p>
           )}
           {battleShown && (
-            <SrdContext.Provider value={NO_SRD}>
-              <Creatures
-                ref={creaturesRef}
-                creatures={creatures}
-                activeCreatureId={activeCreatureId}
-                round={round}
-                secondsElapsed={secondsElapsed}
-                controlled={controlled}
-                controllerMode={controllerMode}
-                playerSession
-              />
-            </SrdContext.Provider>
+            <Creatures
+              ref={creaturesRef}
+              creatures={creatures}
+              activeCreatureId={activeCreatureId}
+              round={round}
+              secondsElapsed={secondsElapsed}
+              controlled={controlled}
+              controllerMode={controllerMode}
+              playerSession
+            />
           )}
         </main>
         <Footer playerSession />

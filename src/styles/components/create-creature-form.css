@@ -92,6 +92,39 @@
     background-color: var(--accent-soft);
   }
 
+  .create-creature-form--submit:disabled {
+    cursor: progress;
+    opacity: 0.5;
+  }
+
+  /* What the form is doing with the SRD. It takes no room when silent. */
+  .create-creature-form--srd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .create-creature-form--srd p {
+    margin: 0;
+  }
+
+  .create-creature-form--srd p:not(:empty) {
+    margin-top: var(--space-2);
+  }
+
+  .create-creature-form--srd button {
+    width: auto;
+    min-height: 32px;
+    margin-top: var(--space-2);
+    padding: 0 var(--space-1);
+    background: transparent;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
   .create-creature-form--fold {
     display: inline-grid;
     flex: none;

@@ -1,4 +1,4 @@
-import { listSpells, type SpellSummary } from '../srd';
+import type { SpellSummary } from '../srd';
 import type { SpellLevel } from './types';
 
 export class SpellList {
@@ -17,12 +17,6 @@ export class SpellList {
         id: spell.id,
       }));
   }
-}
-
-export async function getSpellList() {
-  // Without the list, searching finds nothing: a spell's name is typed by hand.
-  const spells = await listSpells().catch(() => []);
-  return new SpellList(spells);
 }
 
 export const maxSpellSlots: Record<SpellLevel, number> = {
