@@ -1,6 +1,6 @@
 import { useState, useRef, type ReactNode, type RefObject } from 'react';
 import isHotkey from 'is-hotkey';
-import Input, { type LeftControls, type RightControls } from './Input';
+import Input, { type LeftControls, type RightControls, type InputHint } from './Input';
 import DropdownOption from './DropdownOption';
 import ComboboxLabel from './ComboboxLabel';
 import { hotkeys } from '../../hotkeys/hotkeys';
@@ -40,6 +40,7 @@ export type ComboboxListProps<Item extends ComboboxItem> = {
   required?: boolean;
   validate?: (value: string | number | undefined) => unknown;
   resetOnSubmit?: boolean;
+  inputHint?: InputHint;
 };
 
 export default function ComboboxList<Item extends ComboboxItem>({
@@ -70,6 +71,7 @@ export default function ComboboxList<Item extends ComboboxItem>({
   required,
   validate,
   resetOnSubmit = true,
+  inputHint,
 }: ComboboxListProps<Item>) {
   const ownInputRef = useRef<HTMLInputElement>(null);
   const internalInputRef = inputRef || ownInputRef;
@@ -209,6 +211,7 @@ export default function ComboboxList<Item extends ComboboxItem>({
         spellCheck={spellCheck}
         placeholder={placeholder}
         decoration={decoration}
+        hint={inputHint}
       />
       <ul
         className={dropdownClassName}

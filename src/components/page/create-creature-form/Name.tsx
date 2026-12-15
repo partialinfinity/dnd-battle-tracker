@@ -1,6 +1,8 @@
 import ComboboxList from '../../form/ComboboxList';
 import DragonHeadIcon from '../../glyphs/DragonHeadIcon';
 import type { MonsterSummary } from '../../../srd';
+import { hotkeys } from '../../../hotkeys/hotkeys';
+import { hotkeyHint } from '../../../hotkeys/keyCaps';
 
 export type MonsterOption = MonsterSummary & { text: string };
 
@@ -42,6 +44,7 @@ export default function Name({
       inputAriaLabelItemSelected="create creature form. Name (required)"
       onItemSubmit={onSelectMonster}
       inputRef={inputRef}
+      inputHint={hotkeyHint('Name', hotkeys.createCreature)}
       error={error}
       customClasses="create-creature-form--field create-creature-form--field__name"
       spellCheck={false}

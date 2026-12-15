@@ -4,6 +4,7 @@ import isHotkey from 'is-hotkey';
 import { Plus, X } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import { hotkeys } from '../../../hotkeys/hotkeys';
+import { hotkeyHint } from '../../../hotkeys/keyCaps';
 import Sheet from '../../widgets/Sheet';
 import useMediaQuery, { PHONE_QUERY } from '../../widgets/useMediaQuery';
 import usePresence from '../sharing/usePresence';
@@ -71,6 +72,7 @@ export default function AddCreature({
       type="button"
       ref={buttonRef}
       className="add-creature-button"
+      {...hotkeyHint('Add Creature', hotkeys.createCreature)}
       onClick={openForm}
       aria-expanded={phone ? open : undefined}
       aria-haspopup={phone ? 'dialog' : undefined}

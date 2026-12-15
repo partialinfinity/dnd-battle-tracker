@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import { themeSettingLabel, type ThemeSetting } from '../../../theme/themeSetting';
+import { hotkeys } from '../../../hotkeys/hotkeys';
 import { isSaveLoadSupported } from '../../../state/SaveManager';
 import type { BattleManagement } from '../../app/BattleManagerContext';
 import type { HelpPanelName } from '../footer/helpRequest';
@@ -29,6 +30,8 @@ export type MenuItem = {
   onClick: () => void;
   confirm?: boolean;
   message?: ReactNode;
+  /** The hotkey that does the same, shown beside the label. */
+  shortcut?: string;
   checked?: boolean;
   heading?: { icon: ReactNode; label: string };
 };
@@ -38,6 +41,7 @@ const searchRules = (onClick: () => void, rulesSearchOpen: boolean): MenuItem =>
   label: rulesSearchOpen ? 'Close search' : 'Search rules',
   ref: React.createRef(),
   onClick,
+  shortcut: hotkeys.rulesSearchBar,
 });
 
 const themeIcons: Record<ThemeSetting, ReactNode> = {
@@ -68,6 +72,7 @@ const helpItems = ({ shortcutsAvailable, open }: HelpItems): MenuItem[] => [
           label: 'Keyboard shortcuts',
           ref: React.createRef<HTMLLIElement>(),
           onClick: () => open('shortcuts'),
+          shortcut: hotkeys.showShortcuts,
         },
       ]
     : []),

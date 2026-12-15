@@ -227,6 +227,17 @@
     color: var(--accent);
   }
 
+  .battle-menu--shortcut {
+    margin-left: auto;
+    padding: 1px 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background-color: var(--surface-2);
+    color: var(--text-muted);
+    font: 600 var(--font-size-xs) var(--font-body);
+    white-space: nowrap;
+  }
+
   /* Start battle and Next turn shorten to one word on a phone. */
   .battle-toolbar--button-text__short {
     display: none;

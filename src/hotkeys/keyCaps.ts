@@ -28,10 +28,38 @@ const otherKeys: Record<string, KeyCap> = {
   delete: { cap: 'Delete' },
 };
 
+const single = (key: string) => (key.length === 1 ? key.toUpperCase() : key);
+
 /** A hotkey such as `mod+shift+.` as this computer's keycaps. */
 export function keyCaps(hotkey: string, mac = isMac()): KeyCap[] {
   const names = mac ? macKeys : otherKeys;
+  return hotkey.split('+').map((key) => names[key] ?? shared[key] ?? { cap: single(key) });
+}
+
+/** A hotkey in one string: `Ctrl+Shift+.`, or `⌘⇧.` on a Mac. */
+export function hotkeyLabel(hotkey: string) {
+  const mac = isMac();
+  return keyCaps(hotkey, mac)
+    .map(({ cap }) => cap)
+    .join(mac ? '' : '+');
+}
+
+/** A hotkey as `aria-keyshortcuts` names it. */
+export function ariaKeyShortcuts(hotkey: string) {
+  const names: Record<string, string> = {
+    mod: isMac() ? 'Meta' : 'Control',
+    shift: 'Shift',
+    alt: 'Alt',
+    enter: 'Enter',
+  };
   return hotkey
     .split('+')
-    .map((key) => names[key] ?? shared[key] ?? { cap: key.length === 1 ? key.toUpperCase() : key });
+    .map((key) => names[key] ?? single(key))
+    .join('+');
 }
+
+/** A control's tooltip and screen reader hint for its hotkey. */
+export const hotkeyHint = (label: string, hotkey: string) => ({
+  title: `${label} (${hotkeyLabel(hotkey)})`,
+  'aria-keyshortcuts': ariaKeyShortcuts(hotkey),
+});
