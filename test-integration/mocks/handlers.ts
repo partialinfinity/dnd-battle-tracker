@@ -1,18 +1,18 @@
 import { http, HttpResponse } from 'msw';
 
 export default [
-  http.get('https://www.dnd5eapi.co/api/monsters', () =>
+  http.get('https://www.dnd5eapi.co/api/2024/monsters', () =>
     HttpResponse.json({
       results: [
-        { index: 'goblin', name: 'Goblin', url: '/api/monsters/goblin' },
-        { index: 'hobgoblin', name: 'Hobgoblin', url: '/api/monsters/hobgoblin' },
-        { index: 'mage', name: 'Mage', url: '/api/monsters/mage' },
-        { index: 'mage', name: 'Couatl', url: '/api/monsters/couatl' },
+        { index: 'goblin', name: 'Goblin', url: '/api/2024/monsters/goblin' },
+        { index: 'hobgoblin', name: 'Hobgoblin', url: '/api/2024/monsters/hobgoblin' },
+        { index: 'mage', name: 'Mage', url: '/api/2024/monsters/mage' },
+        { index: 'couatl', name: 'Couatl', url: '/api/2024/monsters/couatl' },
       ],
     }),
   ),
 
-  http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+  http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
     HttpResponse.json({
       index: 'goblin',
       name: 'Goblin',
@@ -27,12 +27,12 @@ export default [
             {
               index: 'leather-armor',
               name: 'Leather Armor',
-              url: '/api/equipment/leather-armor',
+              url: '/api/2024/equipment/leather-armor',
             },
             {
               index: 'shield',
               name: 'Shield',
-              url: '/api/equipment/shield',
+              url: '/api/2024/equipment/shield',
             },
           ],
         },
@@ -40,7 +40,7 @@ export default [
     }),
   ),
 
-  http.get('https://www.dnd5eapi.co/api/monsters/mage', () =>
+  http.get('https://www.dnd5eapi.co/api/2024/monsters/mage', () =>
     HttpResponse.json({
       index: 'mage',
       name: 'Mage',
@@ -58,27 +58,37 @@ export default [
           spell: {
             index: 'mage-armor',
             name: 'Mage Armor',
-            url: '/api/spells/mage-armor',
+            url: '/api/2024/spells/mage-armor',
           },
         },
       ],
-      special_abilities: [
+      actions: [
         {
+          name: 'Spellcasting',
           spellcasting: {
-            slots: {
-              1: 4,
-              2: 3,
-              3: 3,
-              4: 3,
-              5: 1,
-            },
+            spells: [
+              { name: 'Mage Hand', level: 0, usage: { type: 'at will' } },
+              { name: 'Fireball', level: 4, usage: { type: 'per day', times: 2 } },
+            ],
+          },
+        },
+      ],
+      reactions: [
+        {
+          name: 'Protective Magic',
+          usage: { type: 'per day', times: 3, rest_types: [] },
+          spellcasting: {
+            spells: [
+              { name: 'Counterspell', level: 3 },
+              { name: 'Shield', level: 1 },
+            ],
           },
         },
       ],
     }),
   ),
 
-  http.get('https://www.dnd5eapi.co/api/monsters/couatl', () =>
+  http.get('https://www.dnd5eapi.co/api/2024/monsters/couatl', () =>
     HttpResponse.json({
       index: 'couatl',
       name: 'Couatl',
@@ -91,14 +101,14 @@ export default [
           value: 19,
         },
       ],
-      special_abilities: [
+      actions: [
         {
           spellcasting: {
             spells: [
               {
                 name: 'Detect Evil and Good',
                 level: 1,
-                url: '/api/spells/detect-evil-and-good',
+                url: '/api/2024/spells/detect-evil-and-good',
                 usage: {
                   type: 'at will',
                   rest_types: [],
@@ -107,7 +117,7 @@ export default [
               {
                 name: 'Bless',
                 level: 1,
-                url: '/api/spells/bless',
+                url: '/api/2024/spells/bless',
                 usage: {
                   type: 'per day',
                   times: 3,
@@ -117,7 +127,7 @@ export default [
               {
                 name: 'Dream',
                 level: 5,
-                url: '/api/spells/dream',
+                url: '/api/2024/spells/dream',
                 usage: {
                   type: 'per day',
                   times: 1,
@@ -131,26 +141,26 @@ export default [
     }),
   ),
 
-  http.get('https://www.dnd5eapi.co/api/spells', () =>
+  http.get('https://www.dnd5eapi.co/api/2024/spells', () =>
     HttpResponse.json({
       results: [
         {
           index: 'acid-arrow',
           name: 'Acid Arrow',
           level: 2,
-          url: '/api/spells/acid-arrow',
+          url: '/api/2024/spells/acid-arrow',
         },
         {
           index: 'acid-splash',
           name: 'Acid Splash',
           level: 0,
-          url: '/api/spells/acid-splash',
+          url: '/api/2024/spells/acid-splash',
         },
         {
           index: 'aid',
           name: 'Aid',
           level: 2,
-          url: '/api/spells/aid',
+          url: '/api/2024/spells/aid',
         },
       ],
     }),

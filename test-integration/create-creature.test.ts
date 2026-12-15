@@ -31,7 +31,7 @@ describe('SRD search', () => {
 
   it("sets initiative to d20 if a creature's dexterity modifier is 0", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -46,7 +46,7 @@ describe('SRD search', () => {
 
   it("sets initiative to a well-formed dice notation if a creature's dexterity modifier is a negative", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -81,24 +81,12 @@ describe('SRD search', () => {
     await dmApp.createCreatureForm.assertHp('2d6');
   });
 
-  it("selects only a creature's name if it does not specify a URL", async () => {
-    msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters', () =>
-        HttpResponse.json({
-          results: [{ index: 'goblin', name: 'Goblin' }],
-        }),
-      ),
-    );
-    const dmApp = new DmApp();
-    await dmApp.createCreatureForm.selectSrdCreature('Goblin');
-    await dmApp.createCreatureForm.assertName('Goblin');
-    await dmApp.createCreatureForm.assertHp('');
-    await dmApp.createCreatureForm.assertInitiative('');
-  });
-
   it("selects only a creature's name if its data is malformed", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () => new HttpResponse('malformed')),
+      http.get(
+        'https://www.dnd5eapi.co/api/2024/monsters/goblin',
+        () => new HttpResponse('malformed'),
+      ),
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
@@ -110,7 +98,7 @@ describe('SRD search', () => {
   it("selects only a creature's name if fetching its data returns an error", async () => {
     msw.use(
       http.get(
-        'https://www.dnd5eapi.co/api/monsters/goblin',
+        'https://www.dnd5eapi.co/api/2024/monsters/goblin',
         () =>
           new HttpResponse(null, {
             status: 500,
@@ -126,7 +114,7 @@ describe('SRD search', () => {
 
   it("selects a creature's average HP if dice roll HP is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -145,7 +133,7 @@ describe('SRD search', () => {
 
   it("selects a creature's HP dice roll if the average HP is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -164,7 +152,7 @@ describe('SRD search', () => {
 
   it("does not set a creature's HP if it is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -181,7 +169,7 @@ describe('SRD search', () => {
 
   it("does not set initiative if a creature's dexterity it is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -196,7 +184,7 @@ describe('SRD search', () => {
 
   it("does not set AC if a creature's armor_class it is not specified", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -211,7 +199,7 @@ describe('SRD search', () => {
 
   it("does not set AC if a creature's armor_class is malformed", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -227,7 +215,7 @@ describe('SRD search', () => {
 
   it("does not set AC if a creature's armor_class is empty", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -243,7 +231,7 @@ describe('SRD search', () => {
 
   it("does not set AC if a creature's armor_class has no value", async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',
@@ -259,7 +247,7 @@ describe('SRD search', () => {
 
   it('sets AC to the first armor_class available', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters/goblin', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters/goblin', () =>
         HttpResponse.json({
           index: 'goblin',
           name: 'Goblin',

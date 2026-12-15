@@ -32,14 +32,12 @@ import {
 } from './CreatureManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import defaultState from '../../test/fixtures/battle';
-import { monsterUrlFrom5eApiIndex } from '../client/dndBeyond';
 import { maxSpellSlots } from '../domain/spellcasting';
 import type { Battle, Condition, SpellLevel } from '../domain/types';
 
 vi.mock('./ConditionsManager');
-vi.mock('../client/dndBeyond');
 
-// Monster stats as the 5e API sends them, malformed ones included.
+// Only the fields a test is about.
 const creatureStats = (fields: object) => fields as CreatureStats;
 
 const unconsciousCondition = [{ text: 'Unconscious' }] as Condition[];
@@ -48,7 +46,6 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(addCondition).mockReturnValue(unconsciousCondition);
   vi.mocked(removeCondition).mockReturnValue([]);
-  vi.mocked(monsterUrlFrom5eApiIndex).mockReturnValue('https://www.dndbeyond.com/monsters/goblin');
 });
 
 describe('toggleSelect', () => {
@@ -575,19 +572,6 @@ describe('getRawName', () => {
 });
 
 describe('createCreature', () => {
-  test("it keeps a monster's Dexterity modifier for rolling initiative later", () => {
-    const creature = (dexterity: number) =>
-      createCreature(1, {
-        name: 'Goblin',
-        initiative: { result: null },
-        healthPoints: null,
-        stats: { dexterity },
-      });
-    expect(creature(14).initiativeModifier).toBe(2);
-    expect(creature(10).initiativeModifier).toBe(0);
-    expect(creature(7).initiativeModifier).toBe(-2);
-  });
-
   test('it creates a new creature given a name', () => {
     const expectedCreature = {
       name: 'name',
@@ -704,225 +688,36 @@ describe('createCreature', () => {
     expect(createdCreature.maxHealthPoints).toBe(1);
   });
 
-  test("it adds a statBlock URL if the creature's stats include its index", () => {
-    const stats = { index: 'goblin' };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
-    });
-    const createdCreature = createCreature(1, creature);
-    expect(createdCreature.statBlock).toEqual('https://www.dndbeyond.com/monsters/goblin');
+  const fromSrd = (stats: object) =>
+    createCreature(
+      1,
+      creatureStats({ name: 'name', initiative: { result: 13 }, healthPoints: 10, stats }),
+    );
+
+  test('it links an SRD monster to a D&D Beyond search for its name', () => {
+    const createdCreature = fromSrd({ name: 'Goblin Boss', spellsPerDay: [] });
+    expect(createdCreature.statBlock).toEqual(
+      'https://www.dndbeyond.com/monsters?filter-search=Goblin%20Boss&sort=cr',
+    );
   });
 
-  test('it maps the dnd5eapi index to a valid D&D Beyond URL', () => {
-    const stats = { index: 'goblin' };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
-    });
-    createCreature(1, creature);
-    expect(monsterUrlFrom5eApiIndex).toHaveBeenCalledWith('goblin');
+  test("it takes the SRD monster's initiative modifier", () => {
+    const createdCreature = fromSrd({ name: 'name', initiativeModifier: 12, spellsPerDay: [] });
+    expect(createdCreature.initiativeModifier).toBe(12);
   });
 
-  test("it adds total spell slots if the creature's stats include spell slots", () => {
-    const stats = {
-      special_abilities: [
-        {},
-        {
-          spellcasting: {
-            slots: {
-              1: 4,
-              2: 3,
-            },
-          },
-        },
+  test("it adds the SRD monster's spells per day", () => {
+    const createdCreature = fromSrd({
+      name: 'name',
+      spellsPerDay: [
+        { name: 'Spell Name 1', times: 1 },
+        { name: 'Counterspell / Shield', times: 3 },
       ],
-    };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
     });
-    const createdCreature = createCreature(1, creature);
-    const expectedSlots = {
-      '1st': 4,
-      '2nd': 3,
-      '3rd': 0,
-      '4th': 0,
-      '5th': 0,
-      '6th': 0,
-      '7th': 0,
-      '8th': 0,
-      '9th': 0,
-    };
-    expect(createdCreature.totalSpellSlots).toEqual(expectedSlots);
-  });
-
-  test("it adds total spells if the creature's stats include spells", () => {
-    const stats = {
-      special_abilities: [
-        {},
-        {
-          spellcasting: {
-            spells: [
-              {
-                name: 'Spell Name 1',
-                usage: {
-                  type: 'per day',
-                  times: 1,
-                },
-              },
-              {
-                name: 'Spell Name 2',
-                usage: {
-                  type: 'per day',
-                  times: 2,
-                },
-              },
-            ],
-          },
-        },
-      ],
-    };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
+    expect(createdCreature.spells).toEqual({
+      spellname1: { label: 'Spell Name 1', total: 1 },
+      'counterspell/shield': { label: 'Counterspell / Shield', total: 3 },
     });
-    const createdCreature = createCreature(1, creature);
-    const expectedSpells = {
-      spellname1: {
-        label: 'Spell Name 1',
-        total: 1,
-      },
-      spellname2: {
-        label: 'Spell Name 2',
-        total: 2,
-      },
-    };
-    expect(createdCreature.spells).toEqual(expectedSpells);
-  });
-
-  test('it does not add spells that do not have a per day usage', () => {
-    const stats = {
-      special_abilities: [
-        {},
-        {
-          spellcasting: {
-            spells: [
-              {
-                name: 'Spell 1',
-                usage: {
-                  type: 'at will',
-                  times: 1,
-                },
-              },
-              {
-                name: 'Spell 2',
-                usage: {
-                  times: 1,
-                },
-              },
-            ],
-          },
-        },
-      ],
-    };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
-    });
-    const createdCreature = createCreature(1, creature);
-    expect(createdCreature.spells).toEqual({});
-  });
-
-  test('does not add spells without a usage', () => {
-    const stats = {
-      special_abilities: [
-        {},
-        {
-          spellcasting: {
-            spells: [
-              {
-                name: 'Spell 1',
-              },
-            ],
-          },
-        },
-      ],
-    };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
-    });
-    const createdCreature = createCreature(1, creature);
-    expect(createdCreature.spells).toEqual({});
-  });
-
-  test('it does not add spells or slots if the creature has neither', () => {
-    const stats = {
-      special_abilities: [
-        {
-          spellcasting: {},
-        },
-      ],
-    };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
-    });
-    const createdCreature = createCreature(1, creature);
-    expect(createdCreature.totalSpellSlots).toBeNull();
-  });
-
-  test('it does not add spells or slots if the creature does not have spellcasting', () => {
-    const stats = {
-      special_abilities: [{}],
-    };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
-    });
-    const createdCreature = createCreature(1, creature);
-    expect(createdCreature.totalSpellSlots).toBeNull();
-  });
-
-  test("it does not add spells or slots if the creature's special abilities is not a list", () => {
-    const stats = {
-      special_abilities: {},
-    };
-    const creature = creatureStats({
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats,
-    });
-    const createdCreature = createCreature(1, creature);
-    expect(createdCreature.totalSpellSlots).toBeNull();
-  });
-
-  test('it does not add spells or slots if the creature has no special abilities', () => {
-    const creature = {
-      name: 'name',
-      initiative: { result: 13 },
-      healthPoints: 10,
-      stats: {},
-    };
-    const createdCreature = createCreature(1, creature);
     expect(createdCreature.totalSpellSlots).toBeNull();
   });
 });

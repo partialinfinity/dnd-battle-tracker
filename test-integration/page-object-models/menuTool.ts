@@ -92,7 +92,7 @@ export default class MenuTool {
   async assertCreatureStatBlockLink(name: string) {
     const link = screen.getByRole('link', { name: `${name} stat block` });
     expect(link).toBeVisible();
-    const expectedHref = `https://www.dndbeyond.com/monsters/${name.toLowerCase()}`;
+    const expectedHref = `https://www.dndbeyond.com/monsters?filter-search=${name}&sort=cr`;
     return expect(link).toHaveAttribute('href', expectedHref);
   }
 

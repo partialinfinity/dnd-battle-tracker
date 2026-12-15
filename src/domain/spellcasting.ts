@@ -1,26 +1,27 @@
-import { getSpells, type ApiReference } from '../client/dnd5eapi';
+import { listSpells, type SpellSummary } from '../srd';
 import type { SpellLevel } from './types';
 
 export class SpellList {
-  spells: ApiReference[];
+  spells: SpellSummary[];
 
-  constructor(spells: ApiReference[]) {
+  constructor(spells: SpellSummary[]) {
     this.spells = spells;
   }
 
   search(name: string) {
     if (name.length < 2) return [];
     return this.spells
-      .filter((spell) => spell.name && spell.name.toLowerCase().includes(name.toLowerCase()))
+      .filter((spell) => spell.name.toLowerCase().includes(name.toLowerCase()))
       .map((spell) => ({
         text: spell.name,
-        id: spell.index,
+        id: spell.id,
       }));
   }
 }
 
 export async function getSpellList() {
-  const spells = await getSpells();
+  // Without the list, searching finds nothing: a spell's name is typed by hand.
+  const spells = await listSpells().catch(() => []);
   return new SpellList(spells);
 }
 

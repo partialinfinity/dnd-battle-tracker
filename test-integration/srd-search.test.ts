@@ -32,7 +32,7 @@ describe('Creature SRD search', () => {
 
   it('has no creatures if the search returned an empty list', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/monsters', () =>
+      http.get('https://www.dnd5eapi.co/api/2024/monsters', () =>
         HttpResponse.json({
           results: [],
         }),
@@ -44,14 +44,16 @@ describe('Creature SRD search', () => {
   });
 
   it('has no creatures if the search returned malformed JSON', async () => {
-    msw.use(http.get('https://www.dnd5eapi.co/api/monsters', () => HttpResponse.json({})));
+    msw.use(http.get('https://www.dnd5eapi.co/api/2024/monsters', () => HttpResponse.json({})));
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.typeName('goblin');
     dmApp.createCreatureForm.assertCreaturesEmpty();
   });
 
   it('has no creatures if the search returned a malformed response', async () => {
-    msw.use(http.get('https://www.dnd5eapi.co/api/monsters', () => new HttpResponse('malformed')));
+    msw.use(
+      http.get('https://www.dnd5eapi.co/api/2024/monsters', () => new HttpResponse('malformed')),
+    );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.typeName('goblin');
     dmApp.createCreatureForm.assertCreaturesEmpty();
@@ -60,7 +62,7 @@ describe('Creature SRD search', () => {
   it('has no creatures if the search returned an error', async () => {
     msw.use(
       http.get(
-        'https://www.dnd5eapi.co/api/monsters',
+        'https://www.dnd5eapi.co/api/2024/monsters',
         () => new HttpResponse(null, { status: 500 }),
       ),
     );

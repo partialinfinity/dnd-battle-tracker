@@ -1,0 +1,92 @@
+// Everything specific to dnd5eapi: its URLs, its field names, and the
+// initiative bonus it leaves out. It serves the 2024 rules (SRD 5.2).
+
+import initiativeBonuses from './initiativeBonuses.json';
+import type { MonsterStats, MonsterSummary, SpellsPerDay, SpellSummary } from './types';
+
+const API = 'https://www.dnd5eapi.co/api/2024';
+const TIMEOUT = 10_000;
+
+type ApiUsage = { type?: string; times?: number };
+
+type ApiAction = {
+  usage?: ApiUsage;
+  spellcasting?: { spells?: { name: string; usage?: ApiUsage }[] };
+};
+
+type ApiMonster = {
+  index?: string;
+  name?: string;
+  hit_points?: number;
+  hit_points_roll?: string;
+  dexterity?: number;
+  armor_class?: { value?: number }[];
+  special_abilities?: ApiAction[];
+  actions?: ApiAction[];
+  bonus_actions?: ApiAction[];
+  reactions?: ApiAction[];
+};
+
+async function get(path: string): Promise<unknown> {
+  const response = await fetch(`${API}${path}`, { signal: AbortSignal.timeout(TIMEOUT) });
+  if (!response.ok) throw new Error(`SRD request failed: ${response.status} ${path}`);
+  return response.json();
+}
+
+export async function fetchList(
+  resource: 'monsters' | 'spells',
+): Promise<(MonsterSummary | SpellSummary)[]> {
+  const { results } = (await get(`/${resource}`)) as {
+    results?: { index?: string; name?: string }[];
+  };
+  if (!Array.isArray(results)) throw new Error(`SRD ${resource} list is malformed`);
+  return results.flatMap(({ index, name }) => (index && name ? [{ id: index, name }] : []));
+}
+
+const isPerDay = (usage: ApiUsage | undefined): usage is { type: string; times: number } =>
+  usage?.type === 'per day' && typeof usage.times === 'number';
+
+// A spell's limit is its own, or else its action's: an action that limits several
+// spells limits them together.
+function actionSpellsPerDay({ usage, spellcasting }: ApiAction): SpellsPerDay[] {
+  const spells = spellcasting?.spells ?? [];
+  if (spells.length === 0) return [];
+
+  if (spells.some((spell) => spell.usage)) {
+    return spells.flatMap(({ name, usage: own }) =>
+      isPerDay(own) ? [{ name, times: own.times }] : [],
+    );
+  }
+
+  const name = spells.map((spell) => spell.name).join(' / ');
+  return isPerDay(usage) ? [{ name, times: usage.times }] : [];
+}
+
+function initiativeModifier({ index, dexterity }: ApiMonster) {
+  const bonus = (initiativeBonuses as Record<string, number>)[index as string];
+  if (bonus !== undefined) return bonus;
+  return typeof dexterity === 'number' ? Math.floor((dexterity - 10) / 2) : null;
+}
+
+export async function fetchMonster(id: string): Promise<MonsterStats> {
+  const monster = (await get(`/monsters/${encodeURIComponent(id)}`)) as ApiMonster;
+  if (!monster?.index) throw new Error(`SRD monster ${id} is malformed`);
+
+  const actions = [
+    monster.special_abilities,
+    monster.actions,
+    monster.bonus_actions,
+    monster.reactions,
+  ].flatMap((section) => section ?? []);
+  const armorClass = Array.isArray(monster.armor_class) ? monster.armor_class[0]?.value : null;
+
+  return {
+    id: monster.index,
+    name: monster.name ?? '',
+    hitPoints: monster.hit_points || null,
+    hitPointsRoll: monster.hit_points_roll || null,
+    armorClass: armorClass ?? null,
+    initiativeModifier: initiativeModifier(monster),
+    spellsPerDay: actions.flatMap(actionSpellsPerDay),
+  };
+}
