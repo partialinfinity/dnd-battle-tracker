@@ -4,10 +4,9 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import Switch from '../../form/Switch';
 import { hotkeys } from '../../../hotkeys/hotkeys';
-import getMonster from '../../../domain/monster';
 import Name, { type MonsterOption } from './Name';
 import type { RollableHandle } from '../../form/Rollable';
-import type { MonsterStats } from '../../../client/dnd5eapi';
+import { getMonster, type MonsterStats } from '../../../srd';
 import type { NewCreature } from '../../../state/CreatureListManager';
 import Initiative from './Initiative';
 import HitPoints from './HitPoints';
@@ -26,7 +25,6 @@ type FormState = {
   rollEachInitiative: boolean;
   rollEachHp: boolean;
   moreOptions: boolean;
-  dexterityModifier: number;
   stats: MonsterStats | null;
 };
 
@@ -59,7 +57,6 @@ function CreateCreatureForm({
     rollEachInitiative: false,
     rollEachHp: false,
     moreOptions: false,
-    dexterityModifier: 0,
     stats: null,
   };
   const [state, setState] = useState(initialState);
@@ -168,26 +165,25 @@ function CreateCreatureForm({
     });
   };
 
-  const getInitiative = (dexterity: number | undefined, dexterityModifier: number) => {
-    if (dexterity === undefined) return '';
+  const getInitiative = (modifier: number | null) => {
+    if (modifier === null) return '';
 
     const d20 = '1d20';
-    if (dexterityModifier === 0) return d20;
-    const sign = dexterityModifier > 0 ? '+' : '';
-    return `${d20}${sign}${dexterityModifier}`;
+    if (modifier === 0) return d20;
+    const sign = modifier > 0 ? '+' : '';
+    return `${d20}${sign}${modifier}`;
   };
 
-  const onSelectMonster = async (monsterData: MonsterOption) => {
-    const monster = await getMonster(monsterData);
-    const { name, hp, hpRoll, dexterity, dexterityModifier, armorClass, stats } = monster;
+  const onSelectMonster = async ({ id, name }: MonsterOption) => {
+    // Without its stats, the monster is just a name.
+    const stats = await getMonster(id).catch(() => null);
 
     setState((prevState) => ({
       ...prevState,
-      name,
-      healthPoints: hp || hpRoll || '',
-      initiative: getInitiative(dexterity, dexterityModifier),
-      dexterityModifier,
-      armorClass: armorClass || '',
+      name: stats?.name || name,
+      healthPoints: stats?.hitPoints || stats?.hitPointsRoll || '',
+      initiative: getInitiative(stats?.initiativeModifier ?? null),
+      armorClass: stats?.armorClass || '',
       stats,
     }));
   };

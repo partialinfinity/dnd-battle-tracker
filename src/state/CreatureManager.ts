@@ -1,12 +1,12 @@
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
-import { monsterUrlFrom5eApiIndex } from '../client/dndBeyond';
+import { monsterSearchUrl } from '../client/dndBeyond';
 import { isSpellLevel, maxSpellSlots } from '../domain/spellcasting';
 import conditionsData from '../domain/conditions';
 import Creatures from '../domain/creatures';
 import type DomainCreature from '../domain/creature';
-import type { MonsterStats } from '../client/dnd5eapi';
-import type { Battle, Creature, DiceRoll, Note, Spells, SpellSlots } from '../domain/types';
+import type { MonsterStats } from '../srd';
+import type { Battle, Creature, DiceRoll, Note, Spells } from '../domain/types';
 
 /** What the create creature form gives for one Creature. */
 export type CreatureStats = {
@@ -233,38 +233,8 @@ export function getRawName(name: string) {
   return name.replace(/[0-9]|#/g, '').trim();
 }
 
-function getTotalSpellSlots(stats: MonsterStats | null | undefined): SpellSlots | null {
-  const abilities = stats?.special_abilities;
-  const spellcastingAbility = Array.isArray(abilities)
-    ? abilities.find((_) => _.spellcasting)
-    : undefined;
-  const srdSlots = spellcastingAbility?.spellcasting?.slots;
-
-  if (!srdSlots) return null;
-
-  return Object.keys(maxSpellSlots).reduce<SpellSlots>((totalSlots, level, i) => {
-    const slots = Object.values(srdSlots)[i] || 0;
-    return {
-      ...totalSlots,
-      [level]: slots,
-    };
-  }, {});
-}
-
 function getTotalSpells(stats: MonsterStats | null | undefined): Spells {
-  const abilities = stats?.special_abilities;
-  const spellcastingAbility = Array.isArray(abilities)
-    ? abilities.find((_) => _.spellcasting)
-    : undefined;
-  const srdSpells = spellcastingAbility?.spellcasting?.spells;
-
-  if (!srdSpells) return {};
-
-  return srdSpells.reduce<Spells>((spells, spell) => {
-    const { name, usage } = spell;
-    if (usage?.type !== 'per day') return spells;
-
-    const { times } = usage;
+  return (stats?.spellsPerDay ?? []).reduce<Spells>((spells, { name, times }) => {
     const key = name.toLowerCase().replace(/\s/g, '');
     return {
       ...spells,
@@ -276,12 +246,6 @@ function getTotalSpells(stats: MonsterStats | null | undefined): Spells {
   }, {});
 }
 
-// A monster's initiative modifier is its Dexterity modifier.
-function initiativeModifierFrom(stats: MonsterStats | null | undefined) {
-  if (stats?.dexterity === undefined) return null;
-  return Math.floor((stats.dexterity - 10) / 2);
-}
-
 export function createCreature(
   creatureId: number,
   { name, alias, number, initiative, healthPoints, armorClass, stats }: CreatureStats,
@@ -289,8 +253,7 @@ export function createCreature(
   const numbered = (text: string) => (number ? `${text} #${number}` : text);
   const groupedName = numbered(name);
   const trimmedAlias = alias?.trim();
-  const index = stats?.index;
-  const statBlock = index ? monsterUrlFrom5eApiIndex(index) : null;
+  const statBlock = stats ? monsterSearchUrl(stats.name) : null;
   const hp = healthPoints === null || healthPoints > 0 ? healthPoints : 1;
 
   return {
@@ -300,7 +263,7 @@ export function createCreature(
     initiative: initiative.result as number | null,
     initiativeRoll: initiative,
     initiativeTieBreaker: null,
-    initiativeModifier: initiativeModifierFrom(stats),
+    initiativeModifier: stats?.initiativeModifier ?? null,
     healthPoints: hp,
     maxHealthPoints: hp,
     armorClass: (armorClass as number) || null,
@@ -313,7 +276,7 @@ export function createCreature(
     shownToPlayers: true,
     hitPointsShownToPlayers: true,
     statBlock,
-    totalSpellSlots: getTotalSpellSlots(stats),
+    totalSpellSlots: null,
     usedSpellSlots: null,
     spells: getTotalSpells(stats),
     selected: false,

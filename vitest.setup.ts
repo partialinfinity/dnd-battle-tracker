@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import server from './test-integration/mocks/server';
+import { clearSrdCache } from './src/srd';
 
 // The bundle's compile-time constants (vite.config.mts `define`), as globals
 // a test can stub. Tests see the hosted build with sharing off.
@@ -27,5 +28,6 @@ beforeEach(() => {
   vi.mocked(HTMLDialogElement.prototype.close).mockClear();
   server.resetHandlers();
   window.localStorage.clear();
+  clearSrdCache();
 });
 afterAll(() => server.close());

@@ -1,10 +1,10 @@
 import ComboboxList from '../../form/ComboboxList';
 import Rollable, { type RollableHandle } from '../../form/Rollable';
-import type { MonsterStats } from '../../../client/dnd5eapi';
+import type { MonsterStats } from '../../../srd';
 
 function getHpOptions(creatureStats: MonsterStats | null) {
   if (!creatureStats) return [];
-  const { hit_points: hitPoints, hit_points_roll: hitPointsRoll } = creatureStats;
+  const { hitPoints, hitPointsRoll } = creatureStats;
   const hp = hitPoints ? [{ text: hitPoints, id: 'hp', title: 'Select average HP' }] : [];
   const hpRoll = hitPointsRoll
     ? [{ text: hitPointsRoll, id: 'hp-roll', title: 'Select HP dice' }]

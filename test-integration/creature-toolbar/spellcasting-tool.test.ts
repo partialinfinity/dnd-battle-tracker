@@ -43,14 +43,6 @@ describe('Spell slots', () => {
       more: false,
     });
   });
-
-  it('prefills the slots of an SRD monster', async () => {
-    const dmApp = await openSpellcasting('Mage', 'srd');
-    const expected = { '1st': 4, '2nd': 3, '3rd': 3, '4th': 3, '5th': 1 } as Record<string, number>;
-    for (const level of levels) {
-      await dmApp.spellcastingTool.assertSlots('Mage', level, expected[level] ?? 0);
-    }
-  });
 });
 
 describe('Spells per day', () => {
@@ -83,6 +75,12 @@ describe('Spells per day', () => {
     await dmApp.spellcastingTool.assertSpellUses('Couatl', 'Bless', 3);
     await dmApp.spellcastingTool.assertSpellUses('Couatl', 'Dream', 1);
   });
+
+  it('gives spells that share their uses one counter', async () => {
+    const dmApp = await openSpellcasting('Mage', 'srd');
+    await dmApp.spellcastingTool.assertSpells('Mage', ['Fireball', 'Counterspell / Shield']);
+    await dmApp.spellcastingTool.assertSpellUses('Mage', 'Counterspell / Shield', 3);
+  });
 });
 
 describe('SRD spell search', () => {
@@ -102,7 +100,9 @@ describe('SRD spell search', () => {
 
   it('displays no spells if they do not include a name', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/spells', () => HttpResponse.json({ results: [{}] })),
+      http.get('https://www.dnd5eapi.co/api/2024/spells', () =>
+        HttpResponse.json({ results: [{}] }),
+      ),
     );
     const dmApp = await openSpellcasting('goblin');
     await dmApp.spellcastingTool.searchSrdSpell('goblin', 'Acid Arrow');
@@ -110,7 +110,9 @@ describe('SRD spell search', () => {
   });
 
   it('displays no spells if the response is malformed', async () => {
-    msw.use(http.get('https://www.dnd5eapi.co/api/spells', () => new HttpResponse('malformed')));
+    msw.use(
+      http.get('https://www.dnd5eapi.co/api/2024/spells', () => new HttpResponse('malformed')),
+    );
     const dmApp = await openSpellcasting('goblin');
     await dmApp.spellcastingTool.searchSrdSpell('goblin', 'Acid Arrow');
     await dmApp.spellcastingTool.assertNoSrdSpells('goblin');
@@ -118,7 +120,10 @@ describe('SRD spell search', () => {
 
   it('displays no spells if there was an error fetching them', async () => {
     msw.use(
-      http.get('https://www.dnd5eapi.co/api/spells', () => new HttpResponse(null, { status: 500 })),
+      http.get(
+        'https://www.dnd5eapi.co/api/2024/spells',
+        () => new HttpResponse(null, { status: 500 }),
+      ),
     );
     const dmApp = await openSpellcasting('goblin');
     await dmApp.spellcastingTool.searchSrdSpell('goblin', 'Acid Arrow');

@@ -57,11 +57,11 @@ describe('Spell pips on the card', () => {
     await dmApp.spellcastingTool.assertPips('goblin', '1st-level slot', 0, 1);
   });
 
-  it("shows an SRD monster's slots as soon as it is added", async () => {
+  it("shows an SRD monster's spells as soon as it is added", async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addSrdCreature('Mage');
-    await dmApp.spellcastingTool.assertPips('Mage', '1st-level slot', 4, 0);
-    await dmApp.spellcastingTool.assertPips('Mage', '5th-level slot', 1, 0);
+    await dmApp.spellcastingTool.assertPips('Mage', 'Fireball use', 2, 0);
+    await dmApp.spellcastingTool.assertPips('Mage', 'Counterspell / Shield use', 3, 0);
   });
 
   it("loads a battle saved with today's spellcasting unchanged", async () => {

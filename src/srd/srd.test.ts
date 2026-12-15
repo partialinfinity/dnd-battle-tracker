@@ -1,0 +1,164 @@
+import { http, HttpResponse } from 'msw';
+import msw from '../../test-integration/mocks/server';
+import initiativeBonuses from './initiativeBonuses.json';
+import { clearSrdCache, getMonster, listMonsters, listSpells } from '.';
+
+const API = 'https://www.dnd5eapi.co/api/2024';
+const goblins = [{ id: 'goblin', name: 'Goblin' }];
+
+/** Answers a path, counting the requests it gets. */
+function serve(path: string, respond: () => Response) {
+  const count = { requests: 0 };
+  msw.use(
+    http.get(`${API}${path}`, () => {
+      count.requests += 1;
+      return respond();
+    }),
+  );
+  return count;
+}
+
+const list = (results: object[]) => () => HttpResponse.json({ results });
+const goblinList = list([{ index: 'goblin', name: 'Goblin' }]);
+const failure = () => new HttpResponse(null, { status: 500 });
+const monster = (fields: object) => () => HttpResponse.json({ index: 'x', name: 'X', ...fields });
+
+describe('caching', () => {
+  it('shares one request between callers', async () => {
+    const served = serve('/monsters', goblinList);
+
+    const [first, second] = await Promise.all([listMonsters(), listMonsters()]);
+    await listMonsters();
+
+    expect(first).toEqual(goblins);
+    expect(second).toEqual(goblins);
+    expect(served.requests).toBe(1);
+  });
+
+  it('asks again after a failed request', async () => {
+    serve('/monsters', failure);
+    await expect(listMonsters()).rejects.toThrow('500');
+
+    serve('/monsters', goblinList);
+    await expect(listMonsters()).resolves.toEqual(goblins);
+  });
+
+  it('uses what was saved when the SRD is out of reach', async () => {
+    serve('/monsters', goblinList);
+    await listMonsters();
+
+    clearSrdCache();
+    msw.use(http.get(`${API}/monsters`, () => HttpResponse.error()));
+
+    await expect(listMonsters()).resolves.toEqual(goblins);
+  });
+
+  it('refreshes what was saved once per load, without waiting for it', async () => {
+    serve('/monsters', goblinList);
+    await listMonsters();
+    clearSrdCache();
+    const served = serve('/monsters', list([{ index: 'ogre', name: 'Ogre' }]));
+
+    await expect(listMonsters()).resolves.toEqual(goblins);
+    await vi.waitFor(async () =>
+      expect(await listMonsters()).toEqual([{ id: 'ogre', name: 'Ogre' }]),
+    );
+    expect(served.requests).toBe(1);
+  });
+
+  it('works from memory when storage is unavailable', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    const served = serve('/spells', list([{ index: 'aid', name: 'Aid' }]));
+
+    await listSpells();
+    await expect(listSpells()).resolves.toEqual([{ id: 'aid', name: 'Aid' }]);
+    expect(served.requests).toBe(1);
+    vi.restoreAllMocks();
+  });
+});
+
+describe('monsters', () => {
+  it('rejects a response that is not a monster', async () => {
+    serve('/monsters/x', () => HttpResponse.json({ error: 'Not found' }));
+    await expect(getMonster('x')).rejects.toThrow('malformed');
+  });
+
+  it('takes the initiative bonus from the table, not from Dexterity', async () => {
+    serve('/monsters/adult-red-dragon', monster({ index: 'adult-red-dragon', dexterity: 10 }));
+    await expect(getMonster('adult-red-dragon')).resolves.toMatchObject({
+      initiativeModifier: 12,
+    });
+  });
+
+  it('falls back to Dexterity for a monster the table does not have', async () => {
+    serve('/monsters/x', monster({ dexterity: 7 }));
+    await expect(getMonster('x')).resolves.toMatchObject({ initiativeModifier: -2 });
+  });
+
+  it('reads spells per day from every kind of action', async () => {
+    const perDay = (name: string) => ({
+      spellcasting: { spells: [{ name, usage: { type: 'per day', times: 1 } }] },
+    });
+    serve(
+      '/monsters/x',
+      monster({
+        special_abilities: [perDay('A')],
+        actions: [perDay('B')],
+        bonus_actions: [perDay('C')],
+        reactions: [perDay('D')],
+      }),
+    );
+
+    const { spellsPerDay } = await getMonster('x');
+
+    expect(spellsPerDay.map(({ name }) => name)).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  it("applies an action's limit to its spell, shared between several", async () => {
+    const limited = (spells: object[]) => ({
+      usage: { type: 'per day', times: 3 },
+      spellcasting: { spells },
+    });
+    serve(
+      '/monsters/x',
+      monster({
+        bonus_actions: [limited([{ name: 'Misty Step' }])],
+        reactions: [limited([{ name: 'Counterspell' }, { name: 'Shield' }])],
+      }),
+    );
+
+    await expect(getMonster('x')).resolves.toMatchObject({
+      spellsPerDay: [
+        { name: 'Misty Step', times: 3 },
+        { name: 'Counterspell / Shield', times: 3 },
+      ],
+    });
+  });
+
+  it('counts no spells that are cast at will or recharge', async () => {
+    serve(
+      '/monsters/x',
+      monster({
+        actions: [
+          { spellcasting: { spells: [{ name: 'Light', usage: { type: 'at will' } }] } },
+          { usage: { type: 'recharge on roll' }, spellcasting: { spells: [{ name: 'Web' }] } },
+          { spellcasting: {} },
+          {},
+        ],
+      }),
+    );
+
+    await expect(getMonster('x')).resolves.toMatchObject({ spellsPerDay: [] });
+  });
+
+  it('has an initiative bonus for all 341 SRD monsters, shapeshifters included', () => {
+    expect(Object.keys(initiativeBonuses)).toHaveLength(341);
+    // Open5e has one Vampire: each of dnd5eapi's forms takes its bonus.
+    expect([initiativeBonuses['vampire-bat'], initiativeBonuses['vampire-mist']]).toEqual([14, 14]);
+  });
+});
