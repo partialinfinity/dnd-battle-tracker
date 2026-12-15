@@ -21,7 +21,7 @@ import Errors from '../error/Errors';
 import { hotkeys } from '../../hotkeys/hotkeys';
 import BattleManagerContext from './BattleManagerContext';
 import { battleHasErrors, dismissErrors } from '../../state/ErrorManager';
-import { getSpellList, SpellList } from '../../domain/spellcasting';
+import { listSpells } from '../../srd';
 import SrdContext from './SrdContext';
 import { controlledCounts } from '../../state/ControlManager';
 import ControlContext, { type ControlManagement } from './ControlContext';
@@ -49,8 +49,6 @@ function DungeonMasterApp({
   state: Battle;
   setState: React.Dispatch<React.SetStateAction<Battle>>;
 }) {
-  // Searching spells finds none until the SRD's spell list has loaded.
-  const [spellList, setSpellList] = useState(() => new SpellList([]));
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
   // The Share popover: opened by the Dungeon Master, or by itself once sharing
   // starts. Either way it closes on the next turn.
@@ -120,8 +118,10 @@ function DungeonMasterApp({
   const sharingControls = useDungeonMasterSharing(state, setState);
   const selectedCreatureCount = creatures.filter(({ selected }) => selected).length;
 
+  // Loaded ahead of any search, so the spells are saved for use offline. A
+  // failure shows where spells are searched.
   useEffect(() => {
-    getSpellList().then(setSpellList);
+    listSpells().catch(() => {});
   }, []);
 
   const onHotKey = useEffectEvent((e: KeyboardEvent) => hotKeyHandler(e));
@@ -152,8 +152,6 @@ function DungeonMasterApp({
     }),
     [state, setState, updateBattle, sharingControls],
   );
-
-  const srd = useMemo(() => ({ spellList }), [spellList]);
 
   // Control is granted only while the Battle is shared, Suspended included.
   const { players, grant, revoke, giveBack, dismissRelease } = sharingControls;
@@ -223,7 +221,7 @@ function DungeonMasterApp({
   );
 
   return (
-    <SrdContext.Provider value={srd}>
+    <SrdContext.Provider value>
       <ControlContext.Provider value={control}>
         <BattleManagerContext.Provider value={battleManagement}>
           <BattleToolbar

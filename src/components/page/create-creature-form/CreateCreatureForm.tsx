@@ -6,7 +6,9 @@ import Switch from '../../form/Switch';
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import Name, { type MonsterOption } from './Name';
 import type { RollableHandle } from '../../form/Rollable';
-import { getMonster, type MonsterStats } from '../../../srd';
+import { getMonster, listMonsters, type MonsterStats } from '../../../srd';
+import useSrdList from '../../app/useSrdList';
+import SrdStatus, { type Lookup } from './SrdStatus';
 import type { NewCreature } from '../../../state/CreatureListManager';
 import Initiative from './Initiative';
 import HitPoints from './HitPoints';
@@ -27,6 +29,36 @@ type FormState = {
   moreOptions: boolean;
   stats: MonsterStats | null;
 };
+
+/** The fields a monster's stats fill in. */
+const STAT_FIELDS = ['healthPoints', 'initiative', 'armorClass'] as const;
+
+function initiativeRoll(modifier: number | null) {
+  if (modifier === null) return '';
+  if (modifier === 0) return '1d20';
+  return `1d20${modifier > 0 ? '+' : ''}${modifier}`;
+}
+
+/** What a monster's stats put in each field. */
+const statValues = (stats: MonsterStats) => ({
+  healthPoints: stats.hitPoints || stats.hitPointsRoll || '',
+  initiative: initiativeRoll(stats.initiativeModifier),
+  armorClass: stats.armorClass || '',
+});
+
+/** The form without its monster's stats. Values typed over them stay. */
+function withoutStats(form: FormState): FormState {
+  const { stats } = form;
+  if (!stats) return form;
+
+  const filled = statValues(stats);
+  const next: FormState = { ...form, stats: null };
+  for (const field of STAT_FIELDS) {
+    const rolled = field === 'healthPoints' && form[field] === stats.hitPointsRoll;
+    if (form[field] === filled[field] || rolled) next[field] = '';
+  }
+  return next;
+}
 
 /** More than one Creature, or a dice roll for how many. */
 const manyCreatures = (quantity: string) => quantity.includes('d') || parseInt(quantity, 10) > 1;
@@ -61,6 +93,11 @@ function CreateCreatureForm({
   };
   const [state, setState] = useState(initialState);
   const [modified, setModified] = useState(false);
+  const [lookup, setLookup] = useState<Lookup>(null);
+  // Only the latest lookup may fill the form in.
+  const latestLookup = useRef(0);
+  const monsters = useSrdList(listMonsters, state.name.length >= 2);
+  const loadingStats = !!lookup && !lookup.failed;
 
   const nameInput = useRef<HTMLInputElement>(null);
   const initiativeInput = useRef<RollableHandle>(null);
@@ -84,6 +121,7 @@ function CreateCreatureForm({
 
   // The fields clear; the switches and More options stay as they were.
   const resetForm = () => {
+    cancelLookup();
     setState(({ rollEachInitiative, rollEachHp, moreOptions }) => ({
       ...initialState,
       rollEachInitiative,
@@ -107,8 +145,23 @@ function CreateCreatureForm({
     });
   };
 
+  const cancelLookup = () => {
+    latestLookup.current += 1;
+    setLookup(null);
+  };
+
+  // A renamed monster keeps its stats; a cleared name drops them.
   const setName = (newName: string) => {
-    setState((prevState) => ({ ...prevState, name: newName }));
+    cancelLookup();
+    setState((prevState) => ({
+      ...(newName === '' ? withoutStats(prevState) : prevState),
+      name: newName,
+    }));
+  };
+
+  const removeStats = () => {
+    setState(withoutStats);
+    nameInput.current?.focus();
   };
 
   const setHp = (newHp: string | number) => {
@@ -165,27 +218,38 @@ function CreateCreatureForm({
     });
   };
 
-  const getInitiative = (modifier: number | null) => {
-    if (modifier === null) return '';
-
-    const d20 = '1d20';
-    if (modifier === 0) return d20;
-    const sign = modifier > 0 ? '+' : '';
-    return `${d20}${sign}${modifier}`;
-  };
-
   const onSelectMonster = async ({ id, name }: MonsterOption) => {
-    // Without its stats, the monster is just a name.
-    const stats = await getMonster(id).catch(() => null);
-
+    latestLookup.current += 1;
+    const thisLookup = latestLookup.current;
+    setLookup({ monster: name, failed: false });
+    // The last monster's values go now, so anything here later was typed since.
     setState((prevState) => ({
       ...prevState,
-      name: stats?.name || name,
-      healthPoints: stats?.hitPoints || stats?.hitPointsRoll || '',
-      initiative: getInitiative(stats?.initiativeModifier ?? null),
-      armorClass: stats?.armorClass || '',
-      stats,
+      name,
+      healthPoints: '',
+      initiative: '',
+      armorClass: '',
+      stats: null,
     }));
+
+    let stats: MonsterStats;
+    try {
+      stats = await getMonster(id);
+    } catch {
+      if (thisLookup === latestLookup.current) setLookup({ monster: name, failed: true });
+      return;
+    }
+    if (thisLookup !== latestLookup.current) return;
+
+    setLookup(null);
+    setState((prevState) => {
+      const filled = statValues(stats);
+      const next: FormState = { ...prevState, stats };
+      for (const field of STAT_FIELDS) {
+        if (prevState[field] === '') next[field] = filled[field];
+      }
+      return next;
+    });
   };
 
   const {
@@ -202,6 +266,8 @@ function CreateCreatureForm({
 
   const formOnSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // A Creature added now would be missing the stats on their way.
+    if (loadingStats) return;
     setModified(false);
     createCreature();
   };
@@ -224,6 +290,7 @@ function CreateCreatureForm({
           name={name}
           setName={setName}
           onSelectMonster={onSelectMonster}
+          monsters={monsters.items ?? []}
           inputRef={nameInput}
           error="Required"
         />
@@ -247,7 +314,7 @@ function CreateCreatureForm({
           error="Required. Number between 1 and 50 / dice notation"
           inputRef={quantityInput}
         />
-        <Submit />
+        <Submit disabled={loadingStats} />
         {onFold && (
           <button
             type="button"
@@ -260,6 +327,14 @@ function CreateCreatureForm({
           </button>
         )}
       </div>
+      <SrdStatus
+        lookup={lookup}
+        statsFrom={state.stats?.name ?? null}
+        search={
+          name.length < 2 ? null : monsters.failed ? 'failed' : monsters.loading ? 'loading' : null
+        }
+        onRemoveStats={removeStats}
+      />
       <div className="create-creature-form--foot">
         <button
           type="button"

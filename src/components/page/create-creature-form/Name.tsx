@@ -1,7 +1,6 @@
-import { useState, useEffect } from 'react';
 import ComboboxList from '../../form/ComboboxList';
 import DragonHeadIcon from '../../glyphs/DragonHeadIcon';
-import { listMonsters, type MonsterSummary } from '../../../srd';
+import type { MonsterSummary } from '../../../srd';
 
 export type MonsterOption = MonsterSummary & { text: string };
 
@@ -16,30 +15,22 @@ export default function Name({
   name,
   setName,
   onSelectMonster,
+  monsters,
   inputRef,
   error,
 }: {
   name: string;
   setName: (name: string) => void;
   onSelectMonster: (monster: MonsterOption) => void;
+  monsters: MonsterSummary[];
   inputRef: React.RefObject<HTMLInputElement | null>;
   error: string;
 }) {
-  const [monsterData, setMonsterData] = useState<MonsterSummary[]>([]);
-
-  useEffect(() => {
-    listMonsters().then(
-      setMonsterData,
-      // Without the list, there is nothing to search: a name is typed by hand.
-      () => {},
-    );
-  }, []);
-
   return (
     <ComboboxList
       value={name}
       setValue={setName}
-      list={getFilteredMonsters(name, monsterData)}
+      list={getFilteredMonsters(name, monsters)}
       id="create-creature-form-name"
       dropdownId="create-creature-form-name-dropdown"
       dropdownLabel="Select creature"

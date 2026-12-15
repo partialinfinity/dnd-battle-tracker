@@ -153,4 +153,10 @@
     width: min(100%, 24rem);
     margin-bottom: var(--space-3);
   }
+
+  .spellcasting-spell-status {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
 }

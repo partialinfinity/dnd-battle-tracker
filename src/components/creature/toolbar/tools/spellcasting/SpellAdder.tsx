@@ -1,8 +1,11 @@
-import { useState, useContext } from 'react';
+import { useState, useContext, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import { iconProps } from '../../../../glyphs/iconProps';
 import ComboboxList from '../../../../form/ComboboxList';
 import SrdContext from '../../../../app/SrdContext';
+import useSrdList from '../../../../app/useSrdList';
+import { SpellList } from '../../../../../domain/spellcasting';
+import { listSpells } from '../../../../../srd';
 import type { CreatureManagement } from '../../../../app/creatureManagement';
 
 /** Searches the SRD's spells and adds one to the Creature's spells per day. */
@@ -15,8 +18,11 @@ export default function SpellAdder({
   creatureName: string;
 } & Pick<CreatureManagement, 'addSpell'>) {
   const [name, setName] = useState('');
-  // The Dungeon Master app provides the SRD around every creature toolbar.
-  const { spellList } = useContext(SrdContext)!;
+  // A Controller, on a Player's device, types a spell's name unprompted.
+  const loadsSrd = useContext(SrdContext);
+  const searching = name.length >= 2;
+  const spells = useSrdList(loadsSrd ? listSpells : null, searching);
+  const spellList = useMemo(() => new SpellList(spells.items ?? []), [spells.items]);
   const spellRightControls = {
     rightTitle: 'Add spell',
     RightSubmitIcon: <Plus {...iconProps} />,
@@ -43,6 +49,10 @@ export default function SpellAdder({
         formHandler={handleSubmit}
         spellCheck={false}
       />
+      <p role="status" className="spellcasting-spell-status">
+        {searching && spells.failed && "SRD unavailable: type the spell's name."}
+        {searching && spells.loading && 'Loading SRD spells…'}
+      </p>
     </div>
   );
 }
