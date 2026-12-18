@@ -55,6 +55,25 @@ _Avoid_: display name, nickname, player name
 The single-file copy of the Dungeon Master's tool attached to each release, which runs without the internet and can't share a Battle.
 _Avoid_: offline build, release zip, offline mode
 
+### Spells and abilities
+
+**Spell slot**:
+A levelled resource a Creature spends to cast a spell.
+
+**Limited Use**:
+Something a Creature can use only so many times before it refills: a name, a maximum and when it refills (a turn or round, a rest, a day, or a die roll). Per-day spells, recharge abilities and Warlock Pact Magic are all Limited Uses.
+_Avoid_: charge, counter, spells per day (for the general idea)
+
+**Legendary Action**:
+An action, possibly casting a spell, that a Creature takes after another Creature's turn by spending 1 to 3 from its Legendary Action pool. Only the Dungeon Master adds or edits them.
+_Avoid_: legendary spell
+
+**Legendary Action pool**:
+The Legendary Action uses a Creature has, refilled at the start of its turn.
+
+**Legendary Resistance**:
+A Limited Use that lets a Creature succeed on a saving throw it failed.
+
 ### Sharing
 
 **Shared Battle**:
