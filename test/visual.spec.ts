@@ -229,6 +229,44 @@ for (const theme of themes) {
       await expectAccessible(page);
     });
 
+    // Goblin #1, the Active Creature, has spent its Recharge: its turn's prompt asks for a roll.
+    const openRechargePrompt = async (page: Page) => {
+      const breath = {
+        id: 1,
+        name: 'Fire Breath',
+        usedAs: 'limitedUse' as const,
+        limit: { type: 'recharge' as const, from: 5 },
+        total: 1,
+        used: 1,
+        spells: [],
+      };
+      const battle = {
+        ...midRoundBattle,
+        creatures: midRoundBattle.creatures.map((creature) =>
+          creature.id === 1
+            ? { ...creature, spellsAndAbilities: [breath], entryIdCount: 2 }
+            : creature,
+        ),
+        rechargePrompts: [{ creatureId: 1, limitedUseId: 1 }],
+      };
+      await open(page, '', theme, { battle });
+      await expect(page.getByRole('group', { name: 'Recharge Fire Breath' })).toBeVisible();
+    };
+
+    test('(2c) a spent Recharge asking for a roll as its turn starts', async ({ page }) => {
+      await openRechargePrompt(page);
+
+      await expectScreenshot(page, `recharge-prompt-${theme}.png`);
+      await expectAccessible(page);
+    });
+
+    test('(2d) a Recharge prompt on a phone', { tag: '@phone' }, async ({ page }) => {
+      await openRechargePrompt(page);
+
+      await expectScreenshot(page, `phone-recharge-prompt-${theme}.png`);
+      await expectAccessible(page);
+    });
+
     // A fixed Battle ID, Suspended so that nothing connects: the screenshot
     // is the same on every run.
     test('(3) the Share popover open', async ({ page }) => {

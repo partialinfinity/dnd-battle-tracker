@@ -21,14 +21,16 @@ import type {
   SpellOrAbility,
   SpellSlots,
   SpellDraft,
+  AbilityDraft,
   SpellChange,
 } from '../domain/types';
 import { textWithin } from '../util/text';
 
-const findCreature = (state: Battle, creatureId: number) =>
+export const findCreature = (state: Battle, creatureId: number) =>
   state.creatures.find(({ id }) => id === creatureId);
 
-function updateCreature(
+/** A Creature changed, and the change announced. */
+export function updateCreature(
   state: Battle,
   creatureId: number,
   update: Partial<Creature>,
@@ -95,6 +97,11 @@ function checkedDescription(value: unknown): string | null | undefined {
   return textWithin(value, MAX_DESCRIPTION_LENGTH) ?? undefined;
 }
 
+function withoutDescription<T extends { description?: string | null }>(item: T) {
+  const { description: _none, ...plain } = item;
+  return plain;
+}
+
 /** A spell with this description, or none. */
 function withDescription(spell: Spell, description: string | null): Spell {
   if (description) return { ...spell, description };
@@ -123,7 +130,7 @@ function namesUsedAs(
   return new Set(
     entries.flatMap((entry) => {
       if (entry.usedAs !== usedAs) return [];
-      const spells = entry.usedAs === 'limitedUse' ? entry.spells : [entry];
+      const spells = entry.usedAs === 'limitedUse' ? spellsOf(entry) : [entry];
       return spells.filter(({ id }) => id !== exceptSpellId).map(({ name }) => nameKey(name));
     }),
   );
@@ -137,10 +144,27 @@ export function uncountedUse({
   return hasSlots ? 'slots' : 'atWill';
 }
 
-/** A spell, wherever it is: its own entry, or one of a Limited Use's spells. */
+/** A Limited Use with no spells: an ability ("Breath Weapon"), removed as a whole. */
+export const isAbility = (entry: SpellOrAbility): boolean =>
+  entry.usedAs === 'limitedUse' && entry.spells.length === 0;
+
+/**
+ * What a Limited Use's pills stand for: its spells, or for an ability the
+ * ability itself, under the entry's own id. Ids are never given twice on a
+ * Creature, so a spell's id and an ability's never meet.
+ */
+export function spellsOf(entry: LimitedUse): Spell[] {
+  if (entry.spells.length > 0) return entry.spells;
+  const { id, name, description, srdMonster } = entry;
+  return [
+    { id, name, ...(description ? { description } : {}), ...(srdMonster ? { srdMonster } : {}) },
+  ];
+}
+
+/** A spell or an ability, wherever it is: its own entry, or one of a Limited Use's spells. */
 export type Located = { index: number; entry: SpellOrAbility; spell: Spell; shared: boolean };
 
-/** One of the Creature's spells, by its id. */
+/** One of the Creature's spells, or one of its abilities, by its id. */
 export function locateSpell(entries: SpellOrAbility[], spellId: number): Located | null {
   for (const [index, entry] of entries.entries()) {
     if ((entry.usedAs === 'atWill' || entry.usedAs === 'slots') && entry.id === spellId) {
@@ -148,7 +172,7 @@ export function locateSpell(entries: SpellOrAbility[], spellId: number): Located
       return { index, entry, spell, shared: false };
     }
     if (entry.usedAs === 'limitedUse') {
-      const spell = entry.spells.find(({ id }) => id === spellId);
+      const spell = spellsOf(entry).find(({ id }) => id === spellId);
       if (spell) return { index, entry, spell, shared: entry.spells.length > 1 };
     }
   }
@@ -236,6 +260,45 @@ export function addSpell(state: Battle, creatureId: number, draft: SpellDraft): 
 }
 
 /**
+ * Adds an ability that isn't a spell, as a Limited Use with no spells: from
+ * the SRD monster it is linked to, or homebrew. Nothing changes if the
+ * Creature has a Limited Use or Limited spell of that name already.
+ */
+export function addAbility(state: Battle, creatureId: number, draft: AbilityDraft): Battle {
+  const creature = findCreature(state, creatureId);
+  const name = textWithin(draft?.name, MAX_SPELL_NAME_LENGTH);
+  const use = checkedUse({ usedAs: 'limitedUse', limit: draft?.limit, total: draft?.total });
+  const description = checkedDescription(draft?.description);
+  const { srdMonster = null } = draft ?? {};
+  const linked = srdMonster === null || textWithin(srdMonster, MAX_SPELL_NAME_LENGTH);
+  if (!creature || !name || use?.usedAs !== 'limitedUse' || description === undefined || !linked) {
+    return state;
+  }
+  const entries = creature.spellsAndAbilities ?? [];
+  if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
+  if (namesUsedAs(entries, 'limitedUse').has(nameKey(name))) return state;
+
+  const ids = idCounter(creature.entryIdCount ?? 0);
+  const ability: LimitedUse = {
+    id: ids.next(),
+    name,
+    usedAs: 'limitedUse',
+    limit: use.limit,
+    total: use.total,
+    used: 0,
+    spells: [],
+    ...(description ? { description } : {}),
+    ...(srdMonster ? { srdMonster } : {}),
+  };
+  return updateCreature(
+    state,
+    creatureId,
+    { spellsAndAbilities: [...entries, ability], entryIdCount: ids.count() },
+    `added ability ${name} to ${creature.name}`,
+  );
+}
+
+/**
  * Changes a spell in its place: its level, what is typed about it, and for a
  * Limited Use its limit and count, keeping no more spent than there are. It
  * stays in its row: a change to another way of use is refused. A description
@@ -258,19 +321,29 @@ export function changeSpell(
       ? (spell.description ?? null)
       : checkedDescription(change.description);
   if (entry.usedAs !== use.usedAs || description === undefined) return state;
+  // An ability isn't a spell, so it has no level.
+  if (isAbility(entry) && use.level !== null) return state;
   if (sameUse(located, use) && description === (spell.description ?? null)) return state;
 
   const changedSpell = (s: Spell) => withDescription(withLevel(s, use.level), description);
   const changed: SpellOrAbility =
-    use.usedAs === 'limitedUse' && entry.usedAs === 'limitedUse'
+    use.usedAs === 'limitedUse' && entry.usedAs === 'limitedUse' && isAbility(entry)
       ? {
-          ...entry,
+          ...withoutDescription(entry),
+          ...(description ? { description } : {}),
           limit: use.limit,
           total: use.total,
           used: Math.min(entry.used, use.total),
-          spells: entry.spells.map((s) => (s.id === spellId ? changedSpell(s) : s)),
         }
-      : ({ ...changedSpell(entry as Spell), usedAs: entry.usedAs } as SpellOrAbility);
+      : use.usedAs === 'limitedUse' && entry.usedAs === 'limitedUse'
+        ? {
+            ...entry,
+            limit: use.limit,
+            total: use.total,
+            used: Math.min(entry.used, use.total),
+            spells: entry.spells.map((s) => (s.id === spellId ? changedSpell(s) : s)),
+          }
+        : ({ ...changedSpell(entry as Spell), usedAs: entry.usedAs } as SpellOrAbility);
   return updateCreature(
     state,
     creatureId,
@@ -328,7 +401,7 @@ export function undoRemoval(state: Battle, creatureId: number, spellId: number):
   if (spellAndAbilityCount(others) + spellAndAbilityCount([entry]) > MAX_SPELLS_AND_ABILITIES) {
     return state;
   }
-  const restored = entry.usedAs === 'limitedUse' ? entry.spells : [entry];
+  const restored = entry.usedAs === 'limitedUse' ? spellsOf(entry) : [entry];
   const clash = restored.some(({ name }) => namesUsedAs(others, entry.usedAs).has(nameKey(name)));
   if (clash) return state;
 

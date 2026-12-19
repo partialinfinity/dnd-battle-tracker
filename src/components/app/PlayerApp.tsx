@@ -92,7 +92,7 @@ function PlayerApp({
   // A part from another version may not read as this one's, so it is left out:
   // the Player watches the Shared Battle, with no editing controls.
   const part = versionMismatch ? null : view;
-  const { round, creatures, activeCreatureId, controlled } = withControllerView(
+  const { round, creatures, activeCreatureId, controlled, rechargePrompts } = withControllerView(
     battle ?? noBattle,
     part,
   );
@@ -170,6 +170,7 @@ function PlayerApp({
                 round={round}
                 secondsElapsed={secondsElapsed}
                 controlled={controlled}
+                rechargePrompts={rechargePrompts}
                 controllerMode={controllerMode}
                 playerSession
               />

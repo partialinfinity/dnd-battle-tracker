@@ -45,4 +45,21 @@ export type MonsterStats = {
   atWill: MonsterSpell[];
   /** Notes on how it casts its spells ("Self only"), by SRD spell id. */
   spellNotes: Record<string, string>;
+  /**
+   * Its abilities that aren't spells and have a limit: Recharge, per rest and
+   * per day. Never Legendary Resistance, which has its own place (#164).
+   */
+  abilities: MonsterAbility[];
+};
+
+/** How often a monster's ability can be used: as the tracker's Limited Uses count it. */
+export type MonsterLimit =
+  { type: 'perDay' } | { type: 'perRest' } | { type: 'recharge'; from: number };
+
+/** An ability from a monster's stat block, with its text: shown, never saved. */
+export type MonsterAbility = {
+  name: string;
+  limit: MonsterLimit;
+  total: number;
+  description: string;
 };

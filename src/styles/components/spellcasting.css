@@ -297,6 +297,69 @@
     font-size: var(--font-size-sm);
   }
 
+  .spell-line:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* A spent Recharge asking for a roll as the Creature's turn starts: dashed, as it waits on an answer. */
+  .recharge-prompts {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
+  }
+
+  .recharge-prompt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+  }
+
+  .recharge-prompt--text {
+    margin: 0;
+  }
+
+  .recharge-prompt--actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .recharge-prompt--roll,
+  .recharge-prompt--dismiss {
+    width: auto;
+    height: auto;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  .recharge-prompt--roll {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .recharge-prompt--dismiss {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .recharge-prompt [aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
   .spell-line--undo {
     width: auto;
     height: auto;

@@ -240,7 +240,9 @@ export function getRawName(name: string) {
 }
 
 // Each limit on an SRD monster's casting is one per-day Limited Use, holding
-// the spells that share it, each linked to its monster for its notes.
+// the spells that share it, each linked to its monster for its notes. Its
+// limited abilities are Limited Uses with no spells, linked to the monster
+// for their text.
 function prefilledSpells(stats: MonsterStats | null | undefined) {
   const ids = idCounter(0);
   const nextId = ids.next;
@@ -255,13 +257,23 @@ function prefilledSpells(stats: MonsterStats | null | undefined) {
     used: 0,
     srdMonster,
   }));
+  const abilities = (stats?.abilities ?? []).map(({ name, limit, total }): LimitedUse => ({
+    id: nextId(),
+    name,
+    usedAs: 'limitedUse',
+    limit,
+    total: limit.type === 'recharge' ? 1 : Math.min(total, MAX_LIMITED_USES),
+    used: 0,
+    spells: [],
+    srdMonster,
+  }));
   const atWill = (stats?.atWill ?? []).map((spell): SpellOrAbility => ({
     id: nextId(),
     ...spell,
     usedAs: 'atWill',
     srdMonster,
   }));
-  return { spellsAndAbilities: [...limited, ...atWill], entryIdCount: ids.count() };
+  return { spellsAndAbilities: [...limited, ...abilities, ...atWill], entryIdCount: ids.count() };
 }
 
 export function createCreature(

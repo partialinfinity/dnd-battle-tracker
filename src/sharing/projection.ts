@@ -2,6 +2,7 @@
 // runs on the Dungeon Master's device, so hidden Creatures leave it only for
 // their own Controller, and Dungeon Master-only fields never leave it.
 
+import { pendingRecharges } from '../state/RechargeManager';
 import type { PlayerId } from './playerIdentity';
 import type { BattleId } from './battleId';
 import type {
@@ -11,7 +12,7 @@ import type {
   SharedBattle,
   SharedCreature,
 } from './protocol';
-import type { SpellOrAbility } from '../domain/types';
+import type { RechargePrompt, SpellOrAbility } from '../domain/types';
 
 // An Alias is what Players see in place of the name: the name stays here.
 type Creature = Omit<SharedCreature, 'shownToPlayers'> &
@@ -27,6 +28,8 @@ export type Battle = {
   creatures: Creature[];
   round: number;
   activeCreature?: number | null;
+  /** Recharges asking for a roll this turn: only a Controller's own are sent. */
+  rechargePrompts?: RechargePrompt[];
 };
 
 type Turn = { round: number; activeCreatureId: number | null };
@@ -112,7 +115,7 @@ function controlledSpellsAndAbilities(
 // Listed field by field, so nothing the Dungeon Master alone sees (the name
 // behind an Alias, the stat block, initiative rolls, Locked, selection,
 // Legendary Actions and Legendary Resistance) can slip into a part.
-function controlledCreature(creature: Creature): ControlledCreature {
+function controlledCreature(creature: Creature, battle: Battle): ControlledCreature {
   const {
     id,
     name,
@@ -151,9 +154,16 @@ function controlledCreature(creature: Creature): ControlledCreature {
     usedSpellSlots,
     spellsAndAbilities: controlledSpellsAndAbilities(spellsAndAbilities, !!alias),
     ...(alias ? {} : { srdMonster }),
+    ...rechargePromptsOf(battle, creature),
     shownToPlayers: !!shownToPlayers,
     hitPointsShownToPlayers,
   };
+}
+
+/** Its Recharges still asking for a roll, by id: sent only while there are some. */
+function rechargePromptsOf(battle: Battle, creature: Creature) {
+  const ids = pendingRecharges(battle, creature).map(({ id }) => id);
+  return ids.length > 0 ? { rechargePrompts: ids } : {};
 }
 
 /** Each Controller's view, by Player ID: only Players who Control a Creature. */
@@ -163,7 +173,7 @@ export function projectControllerViews(battle: Battle): Record<PlayerId, Control
   for (const creature of creatures) {
     if (!creature.controllerId) continue;
     views[creature.controllerId] ??= { creatures: [] };
-    views[creature.controllerId].creatures.push(controlledCreature(creature));
+    views[creature.controllerId].creatures.push(controlledCreature(creature, battle));
   }
   const active = round > 0 && activeCreature != null ? creatures[activeCreature] : undefined;
   if (active?.controllerId && !active.shownToPlayers) {

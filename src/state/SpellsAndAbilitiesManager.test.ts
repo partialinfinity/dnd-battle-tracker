@@ -1,4 +1,5 @@
 import {
+  addAbility,
   addSpell,
   changeSpell,
   removeSpell,
@@ -184,6 +185,87 @@ describe('addSpell', () => {
   it('does nothing to a Creature with 50 spells and abilities already', () => {
     const battle = battleWith({ spellsAndAbilities: [shared, ...atWill(48)], entryIdCount: 99 });
     expect(addSpell(battle, 0, { name: 'Light', usedAs: 'atWill' })).toBe(battle);
+  });
+});
+
+describe('Abilities', () => {
+  const breath: LimitedUse = {
+    id: 3,
+    name: 'Fire Breath',
+    usedAs: 'limitedUse',
+    limit: { type: 'recharge', from: 5 },
+    total: 1,
+    used: 0,
+    spells: [],
+  };
+
+  it('adds an ability that is not a spell to the Limited row, under the next id', () => {
+    const battle = addAbility(battleWith({ entryIdCount: 7 }), 0, {
+      name: ' Fire Breath ',
+      limit: { type: 'recharge', from: 5 },
+      total: 3,
+      description: 'Cone of fire.',
+      srdMonster: 'adult-red-dragon',
+    });
+    expect(entries(battle)).toEqual([
+      {
+        ...breath,
+        id: 7,
+        description: 'Cone of fire.',
+        srdMonster: 'adult-red-dragon',
+      },
+    ]);
+    expect(wellby(battle).entryIdCount).toBe(8);
+    expect(battle.ariaAnnouncements).toEqual(['added ability Fire Breath to Wellby']);
+  });
+
+  it.each([
+    ['a blank name', { name: ' ', limit: { type: 'perDay' }, total: 1 }],
+    ['a name too long', { name: 'A'.repeat(101), limit: { type: 'perDay' }, total: 1 }],
+    ['10 uses', { name: 'Roar', limit: { type: 'perDay' }, total: 10 }],
+    ['no limit', { name: 'Roar', total: 1 }],
+    ['the name of an ability it has', { name: 'fire breath', limit: { type: 'perDay' }, total: 1 }],
+    ['the name of a Limited spell', { name: 'Fireball', limit: { type: 'perDay' }, total: 1 }],
+    [
+      'a description too long',
+      { name: 'Roar', limit: { type: 'perDay' }, total: 1, description: 'x'.repeat(1001) },
+    ],
+  ])('does nothing for %s', (_, draft) => {
+    const battle = battleWith({ spellsAndAbilities: [breath, perDay(1)] });
+    expect(addAbility(battle, 0, draft as never)).toBe(battle);
+  });
+
+  it("changes an ability's limit, uses and description by its own id", () => {
+    const spent = { ...breath, used: 1 };
+    const battle = changeSpell(battleWith({ spellsAndAbilities: [spent] }), 0, 3, {
+      usedAs: 'limitedUse',
+      limit: { type: 'perDay' },
+      total: 2,
+      description: 'Twice a day.',
+    });
+    expect(entries(battle)).toEqual([
+      { ...spent, limit: { type: 'perDay' }, total: 2, description: 'Twice a day.' },
+    ]);
+    expect(battle.ariaAnnouncements).toEqual(['changed Fire Breath on Wellby']);
+  });
+
+  it('gives an ability no level', () => {
+    const battle = battleWith({ spellsAndAbilities: [breath] });
+    const levelled = { usedAs: 'limitedUse', level: 2, limit: breath.limit, total: 1 } as const;
+    expect(changeSpell(battle, 0, 3, levelled)).toBe(battle);
+  });
+
+  it('removes an ability whole, and puts it back', () => {
+    const start = battleWith({ spellsAndAbilities: [perDay(1), breath] });
+    const removed = removeSpell(start, 0, 3);
+    expect(entries(removed)).toEqual([perDay(1)]);
+    expect(removed.ariaAnnouncements).toEqual(['removed Fire Breath from Wellby']);
+    expect(entries(undoRemoval(removed, 0, 3))).toEqual([perDay(1), breath]);
+  });
+
+  it('is used and restored by its own id', () => {
+    const battle = setLimitedUseUsed(battleWith({ spellsAndAbilities: [breath] }), 0, 3, 1);
+    expect(entries(battle)).toEqual([{ ...breath, used: 1 }]);
   });
 });
 

@@ -24,12 +24,14 @@ import {
 } from '../../state/CreatureManager';
 import {
   addSpell,
+  addAbility,
   changeSpell,
   removeSpell,
   setLimitedUseUsed,
   undoRemoval,
 } from '../../state/SpellsAndAbilitiesManager';
 import { enterInitiative, moveInTie } from '../../state/InitiativeEntry';
+import { answerRecharge } from '../../state/RechargeManager';
 import type { Battle } from '../../domain/types';
 
 /** Binds a state manager's update to the Battle: callers pass only its other arguments. */
@@ -62,7 +64,9 @@ export function createCreatureManagement(updateBattle: UpdateBattle) {
     addTotalSpellSlots: updateBattle(addTotalSpellSlots),
     addUsedSpellSlots: updateBattle(addUsedSpellSlots),
     addSpell: updateBattle(addSpell),
+    addAbility: updateBattle(addAbility),
     changeSpell: updateBattle(changeSpell),
+    answerRecharge: updateBattle(answerRecharge),
     removeSpell: updateBattle(removeSpell),
     undoRemoval: updateBattle(undoRemoval),
     setLimitedUseUsed: updateBattle(setLimitedUseUsed),

@@ -8,6 +8,7 @@ import type {
   SpellDraft,
   SpellOrAbility,
   SpellSlots,
+  AbilityDraft,
   SpellChange,
 } from '../domain/types';
 import type { ConditionName } from '../domain/conditions';
@@ -69,6 +70,8 @@ export type ControlledCreature = {
   spellsAndAbilities?: ControlledSpellOrAbility[];
   /** The SRD monster it was created from: never sent with an Alias, which it would give away. */
   srdMonster?: string | null;
+  /** Its spent Recharges asking for a roll this turn, by Limited Use id. */
+  rechargePrompts?: number[];
   shownToPlayers: boolean;
   hitPointsShownToPlayers: boolean;
 };
@@ -104,13 +107,17 @@ export type ControllerIntent =
   | { op: 'setUsedSpellSlots'; creatureId: number; level: string; slots: number }
   /** A spell, used the way the row it is added from says. */
   | { op: 'addSpell'; creatureId: number; spell: SpellDraft }
-  /** How a spell is used, by its own id. */
+  /** An ability that isn't a spell, in the Limited row. */
+  | { op: 'addAbility'; creatureId: number; ability: AbilityDraft }
+  /** How a spell or ability is used, by its own id. */
   | { op: 'changeSpell'; creatureId: number; spellId: number; change: SpellChange }
   | { op: 'removeSpell'; creatureId: number; spellId: number }
   /** Puts back a spell removed this turn. */
   | { op: 'undoRemoval'; creatureId: number; spellId: number }
   /** How many of a Limited Use's uses are spent, sent as a total: the last write wins. */
   | { op: 'setLimitedUseUsed'; creatureId: number; limitedUseId: number; used: number }
+  /** A Recharge prompt answered: a d6 roll from their device, or null for Not now. */
+  | { op: 'answerRecharge'; creatureId: number; limitedUseId: number; roll: number | null }
   | { op: 'addNote'; creatureId: number; text: string }
   | { op: 'updateNote'; creatureId: number; noteId: number; text: string }
   | { op: 'removeNote'; creatureId: number; noteId: number }
@@ -132,10 +139,12 @@ export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
   'setTotalSpellSlots',
   'setUsedSpellSlots',
   'addSpell',
+  'addAbility',
   'changeSpell',
   'removeSpell',
   'undoRemoval',
   'setLimitedUseUsed',
+  'answerRecharge',
   'addNote',
   'updateNote',
   'removeNote',
@@ -153,9 +162,10 @@ export type ControllerParts = Record<PlayerId, string | null>;
  * a part or an intent included. A Player whose build has another number only
  * watches: their Controller's editing controls are hidden until both reload
  * to the same build. 1 is the first with spells and abilities by id (#164),
- * and 2 the first that adds, changes and removes them from the card's rows.
+ * 2 the first that adds, changes and removes them from the card's rows, and 3
+ * the first with abilities and Recharge prompts.
  */
-export const MESSAGE_VERSION = 2;
+export const MESSAGE_VERSION = 3;
 
 /**
  * Dungeon Master to Players, through the relay. Sent as a binary frame sealed

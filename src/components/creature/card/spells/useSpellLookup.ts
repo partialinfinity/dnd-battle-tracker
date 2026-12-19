@@ -17,14 +17,28 @@ export type SpellLookup =
   | { status: 'loading' }
   /** The lookup failed: it is tried again the next time the details open. */
   | { status: 'unavailable' }
-  /** Text is null for a spell the SRD hasn't got. Notes come from its monster's stat block. */
-  | { status: 'ready'; text: SpellText | null; notes: string | null };
+  /**
+   * Text is null for a spell the SRD hasn't got. Notes come from its monster's
+   * stat block, and so does an ability's text.
+   */
+  | { status: 'ready'; text: SpellText | null; notes: string | null; ability?: string | null };
+
+type Found = Omit<Extract<SpellLookup, { status: 'ready' }>, 'status'>;
+
+/** An ability's text, from the stat block of the monster it came from, matched by name. */
+async function lookUpAbility(name: string, srdMonster: string | null): Promise<Found> {
+  if (!srdMonster) return { text: null, notes: null, ability: null };
+  const { abilities = [] } = await getMonster(srdMonster);
+  const key = name.trim().toLowerCase();
+  const found = abilities.find((ability) => ability.name.toLowerCase() === key);
+  return { text: null, notes: null, ability: found?.description || null };
+}
 
 async function lookUp({
   name,
   srdSpell,
   srdMonster,
-}: Pick<Spell, 'name' | 'srdSpell' | 'srdMonster'>) {
+}: Pick<Spell, 'name' | 'srdSpell' | 'srdMonster'>): Promise<Found> {
   // An unlinked spell is matched by its exact name, case ignored (#164).
   const id = srdSpell ?? new SpellList(await listSpells()).find(name)?.id ?? null;
   if (!id) return { text: null, notes: null };
@@ -39,10 +53,11 @@ async function lookUp({
 }
 
 /**
- * The SRD text of a spell, looked up when its details open and cached on this
- * device (ADR 0006): never saved with the Creature or sent.
+ * The SRD text of a spell, or of an ability from its monster's stat block,
+ * looked up when its details open and cached on this device (ADR 0006):
+ * never saved with the Creature or sent.
  */
-export default function useSpellLookup(spell: Spell): SpellLookup {
+export default function useSpellLookup(spell: Spell, isAbility = false): SpellLookup {
   const loadsSrd = useContext(SrdContext);
   const [found, setFound] = useState<SpellLookup>({ status: 'loading' });
   const { name, srdSpell = null, srdMonster = null } = spell;
@@ -50,14 +65,17 @@ export default function useSpellLookup(spell: Spell): SpellLookup {
   useEffect(() => {
     if (!loadsSrd) return undefined;
     let current = true;
-    lookUp({ name, srdSpell, srdMonster }).then(
+    const lookingUp = isAbility
+      ? lookUpAbility(name, srdMonster)
+      : lookUp({ name, srdSpell, srdMonster });
+    lookingUp.then(
       (result) => current && setFound({ status: 'ready', ...result }),
       () => current && setFound({ status: 'unavailable' }),
     );
     return () => {
       current = false;
     };
-  }, [loadsSrd, name, srdSpell, srdMonster]);
+  }, [loadsSrd, name, srdSpell, srdMonster, isAbility]);
 
   return loadsSrd ? found : { status: 'none' };
 }

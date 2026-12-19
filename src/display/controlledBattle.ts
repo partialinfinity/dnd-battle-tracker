@@ -1,4 +1,4 @@
-import type { DisplayedCreature } from '../domain/types';
+import type { DisplayedCreature, RechargePrompt } from '../domain/types';
 import type { ControllerView, SharedBattle } from '../sharing/protocol';
 
 /** A Shared Battle as a Controller sees it, with their own Creatures whole. */
@@ -8,6 +8,8 @@ export type ControlledBattle = {
   creatures: DisplayedCreature[];
   /** The ids of the Creatures they Control. */
   controlled: Set<number>;
+  /** Their Creatures' Recharges asking for a roll this turn. */
+  rechargePrompts: RechargePrompt[];
 };
 
 // The Dungeon Master's order: initiative, then tie-breaker, highest first.
@@ -25,7 +27,15 @@ export function withControllerView(
   view: ControllerView | null,
 ): ControlledBattle {
   const { round, activeCreatureId } = view?.turn ?? battle;
-  if (!view) return { round, activeCreatureId, creatures: battle.creatures, controlled: new Set() };
+  if (!view) {
+    return {
+      round,
+      activeCreatureId,
+      creatures: battle.creatures,
+      controlled: new Set(),
+      rechargePrompts: [],
+    };
+  }
 
   const theirs = new Map(view.creatures.map((creature) => [creature.id, creature]));
   const inPlace = battle.creatures.map((creature) => theirs.get(creature.id) ?? creature);
@@ -34,5 +44,8 @@ export function withControllerView(
   // A stable sort keeps the Shared Battle's order among equals.
   const creatures = [...inPlace, ...hidden].sort(byInitiative);
   const controlled = new Set(theirs.keys());
-  return { round, activeCreatureId, creatures, controlled };
+  const rechargePrompts = view.creatures.flatMap(({ id, rechargePrompts: ids = [] }) =>
+    ids.map((limitedUseId) => ({ creatureId: id, limitedUseId })),
+  );
+  return { round, activeCreatureId, creatures, controlled, rechargePrompts };
 }

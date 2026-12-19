@@ -101,8 +101,23 @@ export type SpellDraft = SpellUse & {
   description?: string | null;
 };
 
+/**
+ * An ability to add, that isn't a spell: its name, its limit and uses, what
+ * was typed about it, and the SRD monster whose stat block holds its text.
+ */
+export type AbilityDraft = {
+  name: string;
+  limit: Limit;
+  total: number;
+  description?: string | null;
+  srdMonster?: string | null;
+};
+
 /** A spell changed: how it is used, and what is typed about it, blank for none. */
 export type SpellChange = SpellUse & { description?: string | null };
+
+/** A spent Recharge asking for a d6 roll this turn: its Creature, and its Limited Use. */
+export type RechargePrompt = { creatureId: number; limitedUseId: number };
 
 /**
  * A spell taken off a Creature this turn, whole as its entry was, so Undo can
@@ -218,6 +233,8 @@ export type Battle = {
   releases?: Record<number, ReleasedControl>;
   /** Spells removed this turn, to be put back: they go when the turn moves. */
   removals?: Removal[];
+  /** Recharges asking for a roll at the start of this turn: they go when the turn moves. */
+  rechargePrompts?: RechargePrompt[];
   /** The build that last wrote this Battle. Information only: loading never checks it. */
   battleTrackerVersion: string;
   /**

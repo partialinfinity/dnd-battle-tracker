@@ -714,6 +714,34 @@ describe('createCreature', () => {
     expect(createdCreature.srdMonster).toBe('mage');
   });
 
+  test("it adds the SRD monster's limited abilities as Limited Uses, leaving their text in the SRD", () => {
+    const createdCreature = fromSrd({
+      id: 'adult-red-dragon',
+      name: 'Adult Red Dragon',
+      spellsPerDay: [],
+      abilities: [
+        {
+          name: 'Fire Breath',
+          limit: { type: 'recharge', from: 5 },
+          total: 1,
+          description: 'It exhales fire.',
+        },
+        { name: 'Roar', limit: { type: 'perDay' }, total: 12, description: 'It roars.' },
+      ],
+    });
+    const ability = {
+      usedAs: 'limitedUse',
+      used: 0,
+      spells: [],
+      srdMonster: 'adult-red-dragon',
+    };
+    expect(createdCreature.spellsAndAbilities).toEqual([
+      { ...ability, id: 0, name: 'Fire Breath', limit: { type: 'recharge', from: 5 }, total: 1 },
+      { ...ability, id: 1, name: 'Roar', limit: { type: 'perDay' }, total: 9 },
+    ]);
+    expect(createdCreature.entryIdCount).toBe(2);
+  });
+
   test("it adds the SRD monster's spells per day as Limited Uses, shared ones as one", () => {
     const createdCreature = fromSrd({
       id: 'mage',

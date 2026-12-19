@@ -1,7 +1,7 @@
 import { applyControllerIntent, receiveControllerIntent } from './ControllerIntents';
 import { giveBackControl, grantControl, rememberHello, revokeControl } from './ControlManager';
 import { newBattleState } from './BattleManager';
-import type { Battle, Creature } from '../domain/types';
+import type { LimitedUse, Battle, Creature } from '../domain/types';
 import type { ControllerIntent } from '../sharing/protocol';
 
 const wolf: Creature = {
@@ -378,6 +378,51 @@ describe("A Controller's spellcasting", () => {
     state = apply(state, { op: 'setUsedSpellSlots', creatureId: 0, level: '2nd', slots: 1 });
     expect(wolfIn(state).totalSpellSlots).toEqual({ '2nd': 3 });
     expect(wolfIn(state).usedSpellSlots).toEqual({ '2nd': 1 });
+  });
+
+  it('adds an ability, which they use and remove by its own id', () => {
+    const ability = { name: 'Howl', limit: { type: 'recharge', from: 5 }, total: 1 } as const;
+    let state = apply(battle(), { op: 'addAbility', creatureId: 0, ability });
+    const howl = {
+      id: 0,
+      name: 'Howl',
+      usedAs: 'limitedUse',
+      limit: { type: 'recharge', from: 5 },
+      total: 1,
+      used: 0,
+      spells: [],
+    };
+    expect(wolfIn(state).spellsAndAbilities).toEqual([howl]);
+    state = apply(state, { op: 'setLimitedUseUsed', creatureId: 0, limitedUseId: 0, used: 1 });
+    expect(wolfIn(state).spellsAndAbilities).toEqual([{ ...howl, used: 1 }]);
+    state = apply(state, { op: 'removeSpell', creatureId: 0, spellId: 0 });
+    expect(wolfIn(state).spellsAndAbilities).toEqual([]);
+  });
+
+  it('answers a Recharge prompt with the roll their device made, checked to be 1 to 6', () => {
+    const howl: LimitedUse = {
+      id: 0,
+      name: 'Howl',
+      usedAs: 'limitedUse',
+      limit: { type: 'recharge', from: 5 },
+      total: 1,
+      used: 1,
+      spells: [],
+    };
+    const prompted = battle();
+    const state: Battle = {
+      ...prompted,
+      creatures: prompted.creatures.map((c) =>
+        c.id === 0 ? { ...c, spellsAndAbilities: [howl] } : c,
+      ),
+      rechargePrompts: [{ creatureId: 0, limitedUseId: 0 }],
+    };
+    const answer = (roll: unknown) =>
+      apply(state, { op: 'answerRecharge', creatureId: 0, limitedUseId: 0, roll: roll as never });
+    expect(answer(7)).toBe(state);
+    expect(answer('6')).toBe(state);
+    expect(wolfIn(answer(6)).spellsAndAbilities).toEqual([{ ...howl, used: 0 }]);
+    expect(answer(null).rechargePrompts).toEqual([]);
   });
 
   it('adds a spell with what they typed about it, changes that, and refuses one too long', () => {

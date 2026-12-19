@@ -323,7 +323,7 @@ describe('Spell rows from the keyboard', () => {
 });
 
 async function findOption(dialog: HTMLElement, text: string) {
-  const results = await findByRole(dialog, 'listbox', { name: 'Spell search results' });
+  const results = await findByRole(dialog, 'listbox', { name: /search results$/ });
   return findByText(results, text);
 }
 

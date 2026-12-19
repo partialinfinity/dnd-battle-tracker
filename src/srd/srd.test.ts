@@ -237,6 +237,84 @@ describe('monsters', () => {
     await expect(getMonster('x')).resolves.toMatchObject({ spellsPerDay: [] });
   });
 
+  it('reads its Recharge, per-rest and per-day abilities with their text, wherever they are', async () => {
+    serve(
+      '/monsters/x',
+      monster({
+        special_abilities: [
+          {
+            name: 'Legendary Resistance',
+            desc: 'It succeeds instead.',
+            usage: { type: 'per day', times: 3, times_in_lair: 4 },
+          },
+          { name: 'Amphibious', desc: 'It can breathe air and water.' },
+        ],
+        actions: [
+          { name: 'Multiattack', desc: 'It makes three attacks.' },
+          {
+            name: 'Fire Breath',
+            desc: 'It exhales fire.',
+            usage: { type: 'recharge on roll', dice: '1d6', min_value: 5 },
+          },
+        ],
+        bonus_actions: [
+          {
+            name: 'Phantasms',
+            desc: 'It creates illusory duplicates.',
+            usage: { type: 'recharge after rest', rest_types: ['short', 'long'] },
+          },
+        ],
+        reactions: [
+          { name: 'Shadow Step', desc: 'It teleports.', usage: { type: 'per day', times: 2 } },
+        ],
+      }),
+    );
+
+    await expect(getMonster('x')).resolves.toMatchObject({
+      abilities: [
+        {
+          name: 'Fire Breath',
+          limit: { type: 'recharge', from: 5 },
+          total: 1,
+          description: 'It exhales fire.',
+        },
+        {
+          name: 'Phantasms',
+          limit: { type: 'perRest' },
+          total: 1,
+          description: 'It creates illusory duplicates.',
+        },
+        {
+          name: 'Shadow Step',
+          limit: { type: 'perDay' },
+          total: 2,
+          description: 'It teleports.',
+        },
+      ],
+    });
+  });
+
+  it('counts no spellcasting, nameless or malformed limit as an ability', async () => {
+    serve(
+      '/monsters/x',
+      monster({
+        actions: [
+          {
+            name: 'Spellcasting',
+            desc: 'It casts.',
+            usage: { type: 'per day', times: 3 },
+            spellcasting: { spells: [{ name: 'Shield' }] },
+          },
+          { desc: 'Nameless.', usage: { type: 'per day', times: 1 } },
+          { name: 'Odd', desc: 'Odd.', usage: { type: 'recharge on roll', min_value: 9 } },
+          { name: 'None', desc: 'None.', usage: { type: 'per day', times: 0 } },
+        ],
+      }),
+    );
+
+    await expect(getMonster('x')).resolves.toMatchObject({ abilities: [] });
+  });
+
   it('reads the notes on how a monster casts a spell', async () => {
     serve(
       '/monsters/x',

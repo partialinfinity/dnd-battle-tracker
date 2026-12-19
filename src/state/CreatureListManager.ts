@@ -44,6 +44,8 @@ export function removeCreature(state: Battle, creatureId: number): Battle {
     ...state,
     creatures,
     activeCreature,
+    // Its prompts go with it.
+    rechargePrompts: state.rechargePrompts?.filter((prompt) => prompt.creatureId !== creatureId),
     ariaAnnouncements,
   });
 }

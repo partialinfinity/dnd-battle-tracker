@@ -255,6 +255,31 @@ describe("A Controller's view", () => {
     ]);
   });
 
+  it("carries their Creature's Recharges still asking for a roll, and no one else's", () => {
+    const howl = {
+      id: 5,
+      name: 'Howl',
+      usedAs: 'limitedUse',
+      limit: { type: 'recharge', from: 5 },
+      total: 1,
+      used: 1,
+      spells: [],
+    };
+    const owl = controlled(0, 'Owl', { spellsAndAbilities: [howl] });
+    const restored = controlled(1, 'Wolf', { spellsAndAbilities: [{ ...howl, used: 0 }] });
+    const views = projectControllerViews({
+      ...battle([owl, restored, creature(2, 'Goblin', { spellsAndAbilities: [howl] })]),
+      rechargePrompts: [
+        { creatureId: 0, limitedUseId: 5 },
+        { creatureId: 1, limitedUseId: 5 },
+        { creatureId: 2, limitedUseId: 5 },
+      ],
+    });
+    const [owlView, wolfView] = views['alice-id'].creatures;
+    expect(owlView.rechargePrompts).toEqual([5]);
+    expect(wolfView).not.toHaveProperty('rechargePrompts');
+  });
+
   it('sends nothing about Legendary Actions or Legendary Resistance', () => {
     const views = projectControllerViews(battle([controlled(0, 'Owl')]));
     const json = JSON.stringify(views);
