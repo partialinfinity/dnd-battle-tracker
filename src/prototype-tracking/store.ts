@@ -45,7 +45,7 @@ export type Tracking = {
   /** Spent recharge abilities to roll for, this turn. */
   prompts: string[];
   lastRoll?: string;
-  undo?: { name: string; before: Tracking };
+  undo?: { message: string; before: Tracking };
 };
 
 /** An entry being added or changed. */
@@ -244,7 +244,35 @@ const step = (count: Count, by: number) => {
   count.used = Math.max(0, Math.min(count.total, count.used + by));
 };
 
+/** A use made by clicking a name, so it says what it spent and can be taken back. */
+function spendWith(id: number, spend: (t: Tracking) => string) {
+  change(id, (t) => {
+    const before = structuredClone({ ...t, undo: undefined });
+    t.undo = { message: spend(t), before };
+  });
+}
+
 export const actions = {
+  cast: (id: number, entryId: string) =>
+    spendWith(id, (t) => {
+      const e = t.entries.find((x) => x.id === entryId)!;
+      step(t.slots[e.level!], 1);
+      return `${e.name}: used a ${e.level}-level slot`;
+    }),
+  spend: (id: number, entryId: string, label: string) =>
+    spendWith(id, (t) => {
+      const e = t.entries.find((x) => x.id === entryId)!;
+      e.used = Math.min(e.max!, e.used! + 1);
+      t.prompts = t.prompts.filter((p) => p !== entryId);
+      return `Used ${label}, ${e.max! - e.used} left`;
+    }),
+  act: (id: number, entryId: string) =>
+    spendWith(id, (t) => {
+      const e = t.entries.find((x) => x.id === entryId)!;
+      step(t.pool!, e.cost!);
+      t.cue = false;
+      return `Used ${e.name}, ${t.pool!.total - t.pool!.used} Legendary uses left`;
+    }),
   add: (id: number, draft: Draft) => {
     let entryId = '';
     change(id, (t) => {
@@ -271,7 +299,7 @@ export const actions = {
       }
       t.prompts = t.prompts.filter((p) => p !== entryId);
       tidy(t);
-      t.undo = { name: spell ?? entry.name, before };
+      t.undo = { message: `Removed ${spell ?? entry.name}`, before };
     }),
   undo: (id: number) =>
     change(id, (t) => {
@@ -335,6 +363,7 @@ export function onTurn(creatures: Creature[], activeId: number | null, round: nu
     t.cue = false;
     t.prompts = [];
     t.lastRoll = undefined;
+    t.undo = undefined;
     if (!alive) return;
     if (forward && id === activeId) {
       if (t.pool) t.pool.used = 0;

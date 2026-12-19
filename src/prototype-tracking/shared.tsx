@@ -503,7 +503,7 @@ export function UndoBar({ id, t }: { id: number; t: Tracking }) {
   if (!t.undo) return null;
   return (
     <p className="pa-undo" role="status">
-      Removed {t.undo.name}.
+      {t.undo.message}.
       <button type="button" className="pt-quiet" onClick={() => actions.undo(id)}>
         Undo
       </button>

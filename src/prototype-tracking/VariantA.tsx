@@ -1,22 +1,24 @@
-// PROTOTYPE (#158), throwaway. A: add in the row it belongs to; read in a popover
-// that previews on hover and pins on click, tap or Enter.
-import { useEffect, useRef, useState } from 'react';
+// PROTOTYPE (#158), throwaway. A: a name uses the spell or ability; the ⓘ beside
+// it opens its details, to change or remove. Each row's control sits by its label.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Trash2, X } from 'lucide-react';
+import { Hourglass, Info, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { actions, useView, type Draft, type Entry, type Kind, type Tracking } from './store';
 import {
   Details,
   KIND_LABEL,
+  limitLabel,
   NoteField,
+  Num,
   Search,
   UndoBar,
   usageLabel,
   UsageFields,
-  Num,
 } from './shared';
-import Rows from './Rows';
+import { Pips } from './Rows';
 
 type Open = { key: string; entryId: string; spell?: string; rect: DOMRect; pinned: boolean };
+type Panel = Kind | 'resistance' | 'choose';
 
 export default function VariantA({
   id,
@@ -29,13 +31,13 @@ export default function VariantA({
 }) {
   const { controller } = useView();
   const [open, setOpen] = useState<Open | null>(null);
-  const [adding, setAdding] = useState<Kind | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState(false);
   const timer = useRef<number>(0);
   const popover = useRef<HTMLDivElement>(null);
-
   const opener = useRef<HTMLElement | null>(null);
+
   const close = () => {
     opener.current?.focus();
     setOpen(null);
@@ -45,7 +47,7 @@ export default function VariantA({
     if (!open?.pinned) return undefined;
     const down = (e: PointerEvent) => {
       const target = e.target as Element;
-      if (!popover.current?.contains(target) && !target.closest('.pa-name')) {
+      if (!popover.current?.contains(target) && !target.closest('.pa-chip')) {
         opener.current = null;
         close();
       }
@@ -71,7 +73,37 @@ export default function VariantA({
     timer.current = window.setTimeout(() => setOpen((now) => (now?.pinned ? now : next)), delay);
   };
 
-  const name = (e: Entry, spell?: string) => {
+  const remaining = t.pool ? t.pool.total - t.pool.used : 0;
+
+  /** What using it spends; null when there is nothing to spend. */
+  const use = (e: Entry, spell: string) => {
+    if (e.kind === 'slot') {
+      const count = t.slots[e.level!];
+      return {
+        spent: count.used >= count.total,
+        hint: `uses a ${e.level}-level slot`,
+        run: () => actions.cast(id, e.id),
+      };
+    }
+    if (e.kind === 'limited') {
+      return {
+        spent: e.used! >= e.max!,
+        hint: `uses 1 of ${limitLabel(e)}`,
+        run: () => actions.spend(id, e.id, spell),
+      };
+    }
+    if (e.kind === 'legendary') {
+      return {
+        spent: e.cost! > remaining,
+        hint: `costs ${e.cost}`,
+        run: () => actions.act(id, e.id),
+      };
+    }
+    return null;
+  };
+
+  const chip = (e: Entry, spell?: string) => {
+    const label = spell ?? e.name;
     const key = `${e.id}:${spell ?? ''}`;
     const at = (el: Element, pinned: boolean) => ({
       key,
@@ -80,138 +112,304 @@ export default function VariantA({
       rect: el.getBoundingClientRect(),
       pinned,
     });
+    const read = (el: Element) => {
+      window.clearTimeout(timer.current);
+      if (open?.key === key && open.pinned) close();
+      else {
+        setEditing(false);
+        setOpen(at(el, true));
+      }
+    };
+    const spend = use(e, label);
     return (
-      <button
-        type="button"
-        className="pa-name"
-        aria-expanded={open?.key === key}
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+      <span
+        key={key}
+        className={spend?.spent ? 'pa-chip pa-chip__spent' : 'pa-chip'}
         onPointerEnter={(ev) =>
-          ev.pointerType === 'mouse' && hover(at(ev.currentTarget, false), 300)
+          ev.pointerType === 'mouse' && hover(at(ev.currentTarget, false), 500)
         }
         onPointerLeave={(ev) => ev.pointerType === 'mouse' && hover(null, 250)}
-        onClick={(ev) => {
-          window.clearTimeout(timer.current);
-          if (open?.key === key && open.pinned) close();
-          else {
-            setEditing(false);
-            setOpen(at(ev.currentTarget, true));
-          }
-        }}
       >
-        {spell ?? e.name}
-      </button>
+        <button
+          type="button"
+          className="pa-chip--use"
+          disabled={spend?.spent}
+          title={spend ? undefined : 'At will: nothing to use up'}
+          aria-label={spend ? `Use ${label}: ${spend.hint}` : `${label}, at will: details`}
+          onClick={(ev) => {
+            if (!spend) return read(ev.currentTarget.parentElement!);
+            hover(null, 0);
+            spend.run();
+          }}
+        >
+          {label}
+          {e.kind === 'legendary' && <span className="pt-cost">{e.cost}</span>}
+        </button>
+        {spend && (
+          <button
+            type="button"
+            className="pa-chip--info"
+            aria-label={`${label}: details`}
+            aria-expanded={open?.key === key && open.pinned}
+            onClick={(ev) => read(ev.currentTarget.parentElement!)}
+          >
+            <Info size={15} aria-hidden="true" />
+          </button>
+        )}
+      </span>
     );
   };
 
-  const start = (kind: Kind) => {
+  const toggle = (next: Panel) => {
     setDraft(null);
-    setAdding(adding === kind ? null : kind);
+    setPanel(panel === next ? null : next);
   };
   const done = () => {
-    setAdding(null);
+    setPanel(null);
     setDraft(null);
   };
 
-  const panel = (kind: Kind) =>
-    adding === kind && (
+  const adder = (kind: Kind) => (
+    <>
+      {draft ? (
+        <>
+          <b>{draft.name}</b>
+          <UsageFields t={t} draft={draft} onChange={setDraft} fixedKind />
+          <NoteField value={draft.note} onChange={(note) => setDraft({ ...draft, note })} />
+          <button
+            type="button"
+            className="pt-go"
+            onClick={() => {
+              actions.add(id, draft);
+              done();
+            }}
+          >
+            Add {draft.name}
+          </button>
+        </>
+      ) : (
+        <Search
+          id={id}
+          creatureName={creatureName}
+          kind={kind}
+          autoFocus
+          placeholder={
+            kind === 'atWill' || kind === 'slot' ? 'Spell name…' : 'Spell or ability name…'
+          }
+          onPick={(picked) => {
+            // At will needs nothing more, so it goes straight on.
+            if (kind === 'atWill') {
+              actions.add(id, picked);
+              done();
+            } else setDraft(picked);
+          }}
+        />
+      )}
+      {kind === 'legendary' && t.pool && !draft && (
+        <Num label="Pool size" value={t.pool.total} onChange={(n) => actions.setPool(id, n)} />
+      )}
+    </>
+  );
+
+  const drawer = (which: Panel, title: string, body: ReactNode) =>
+    panel === which && (
       <div className="pa-panel">
         <div className="pa-panel--head">
-          <b>Add: {KIND_LABEL[kind]}</b>
+          <b>{title}</b>
           <button type="button" className="pa-icon" aria-label="Close" onClick={done}>
             <X size={16} />
           </button>
         </div>
-        {draft ? (
-          <>
-            <b>{draft.name}</b>
-            <UsageFields t={t} draft={draft} onChange={setDraft} fixedKind />
-            <NoteField value={draft.note} onChange={(note) => setDraft({ ...draft, note })} />
-            <button
-              type="button"
-              className="pt-go"
-              onClick={() => {
-                actions.add(id, draft);
-                done();
-              }}
-            >
-              Add {draft.name}
-            </button>
-          </>
-        ) : (
-          <Search
-            id={id}
-            creatureName={creatureName}
-            kind={kind}
-            autoFocus
-            placeholder={
-              kind === 'atWill' || kind === 'slot' ? 'Spell name…' : 'Spell or ability name…'
-            }
-            onPick={(picked) => {
-              // At will needs nothing more, so it goes straight on.
-              if (kind === 'atWill') {
-                actions.add(id, picked);
-                done();
-              } else setDraft(picked);
-            }}
-          />
-        )}
+        {body}
       </div>
     );
 
-  const plus = (kind: Kind | 'resistance') =>
-    kind === 'resistance' ? (
-      <Num
-        label=""
-        value={t.resistance!.total}
-        min={0}
-        onChange={(n) => actions.setResistance(id, n)}
-      />
-    ) : (
-      <button
-        type="button"
-        className="pa-icon"
-        aria-label={`Add ${KIND_LABEL[kind]}`}
-        onClick={() => start(kind)}
-      >
-        <Plus size={16} />
-      </button>
-    );
+  const row = (which: Kind | 'resistance', label: string, children: ReactNode) => (
+    <>
+      <div className="pt-row">
+        <span className="pt-row--label pa-label">
+          {label}
+          <button
+            type="button"
+            className="pa-rowtool"
+            aria-expanded={panel === which}
+            aria-label={
+              which === 'resistance' ? 'Change Legendary Resistance' : `Add ${KIND_LABEL[which]}`
+            }
+            onClick={() => toggle(which)}
+          >
+            {which === 'resistance' ? <Pencil size={13} /> : <Plus size={15} />}
+          </button>
+        </span>
+        <div className="pt-row--body">{children}</div>
+      </div>
+      {which === 'resistance'
+        ? drawer(
+            which,
+            'Legendary Resistance',
+            <Num
+              label="Uses per day (0 removes it)"
+              value={t.resistance?.total ?? 0}
+              min={0}
+              onChange={(n) => actions.setResistance(id, n)}
+            />,
+          )
+        : drawer(which, `Add: ${KIND_LABEL[which]}`, adder(which))}
+    </>
+  );
 
+  const of = (kind: Kind) => t.entries.filter((e) => e.kind === kind);
+  const levels = Object.keys(t.slots).sort();
   const present = new Set(t.entries.map((e) => e.kind));
-  if (Object.keys(t.slots).length) present.add('slot');
+  if (levels.length) present.add('slot');
   const missing = (Object.keys(KIND_LABEL) as Kind[]).filter(
     (k) => !present.has(k) && !(controller && k === 'legendary'),
   );
+  const noResistance = !controller && !t.resistance;
   const entry = open && t.entries.find((e) => e.id === open.entryId);
 
   return (
     <div className="pt-a">
-      <Rows
-        id={id}
-        t={t}
-        name={name}
-        slotNames
-        end={plus}
-        after={(k) => k !== 'resistance' && panel(k)}
-      />
-      {(missing.length > 0 || (!controller && !t.resistance)) && (
-        <div className="pa-missing">
-          {missing.map((k) => (
-            <button key={k} type="button" className="pt-chip" onClick={() => start(k)}>
-              <Plus size={14} /> {KIND_LABEL[k]}
-            </button>
-          ))}
-          {!controller && !t.resistance && (
-            <button type="button" className="pt-chip" onClick={() => actions.setResistance(id, 3)}>
-              <Plus size={14} /> Legendary Resistance
-            </button>
+      {t.prompts.map((entryId) => {
+        const e = t.entries.find((x) => x.id === entryId);
+        return (
+          e && (
+            <div key={entryId} className="pt-prompt" role="status">
+              <Hourglass size={16} aria-hidden="true" />
+              <span>
+                <b>{e.name}</b> is spent ({limitLabel(e)})
+              </span>
+              <button type="button" className="pt-go" onClick={() => actions.roll(id, entryId)}>
+                Roll d6
+              </button>
+              <button
+                type="button"
+                className="pt-quiet"
+                onClick={() => actions.dismissPrompt(id, entryId)}
+              >
+                Not now
+              </button>
+            </div>
+          )
+        );
+      })}
+      {t.lastRoll && <p className="pt-roll">{t.lastRoll}</p>}
+      {!controller && (t.pool || t.resistance) && (
+        <div className={t.cue ? 'pt-legend pt-legend__cue' : 'pt-legend'}>
+          {t.pool &&
+            row(
+              'legendary',
+              'Legendary',
+              <>
+                <Pips
+                  {...t.pool}
+                  shape="crown"
+                  label="Legendary Action use"
+                  onStep={(by) => actions.pool(id, by)}
+                />
+                {of('legendary').map((e) => chip(e))}
+              </>,
+            )}
+          {t.resistance &&
+            row(
+              'resistance',
+              'Resistance',
+              <Pips
+                {...t.resistance}
+                shape="shield"
+                label="Legendary Resistance"
+                onStep={(by) => actions.resistance(id, by)}
+              />,
+            )}
+          {t.cue && (
+            <p className="pt-cue-text">
+              When {t.cue}&rsquo;s turn ends: Legendary Action?{' '}
+              <button type="button" className="pt-quiet" onClick={() => actions.dismissCue(id)}>
+                Skip
+              </button>
+            </p>
           )}
         </div>
       )}
+      {levels.length > 0 &&
+        row(
+          'slot',
+          'Slots',
+          levels.map((level) => (
+            <span key={level} className="pt-group pa-level">
+              <small>{level}</small>
+              <Pips
+                {...t.slots[level]}
+                shape="dot"
+                label={`${level}-level slot`}
+                onStep={(by) => actions.slot(id, level, by)}
+              />
+              {of('slot')
+                .filter((e) => e.level === level)
+                .map((e) => chip(e))}
+            </span>
+          )),
+        )}
+      {of('limited').length > 0 &&
+        row(
+          'limited',
+          'Limited',
+          of('limited').map((e) => (
+            <span key={e.id} className="pt-group pa-limited">
+              {e.spells ? <span>{e.name}:</span> : chip(e)}
+              <Pips
+                total={e.max!}
+                used={e.used!}
+                shape="diamond"
+                label={e.name}
+                onStep={(by) => actions.uses(id, e.id, by)}
+              />
+              <small>{limitLabel(e)}</small>
+              {e.spells?.map((s) => chip(e, s))}
+            </span>
+          )),
+        )}
+      {of('atWill').length > 0 &&
+        row(
+          'atWill',
+          'At will',
+          of('atWill').map((e) => chip(e)),
+        )}
+
+      {(missing.length > 0 || noResistance) && (
+        <button type="button" className="pt-quiet pa-open" onClick={() => toggle('choose')}>
+          <Plus size={14} /> Add another kind
+        </button>
+      )}
+      {drawer(
+        'choose',
+        'Add',
+        <div className="pa-missing">
+          {missing.map((k) => (
+            <button key={k} type="button" className="pt-chip" onClick={() => toggle(k)}>
+              {KIND_LABEL[k]}
+            </button>
+          ))}
+          {noResistance && (
+            <button
+              type="button"
+              className="pt-chip"
+              onClick={() => {
+                actions.setResistance(id, 3);
+                done();
+              }}
+            >
+              Legendary Resistance
+            </button>
+          )}
+        </div>,
+      )}
       {missing.map((k) => (
-        <div key={k}>{panel(k)}</div>
+        <div key={k}>{drawer(k, `Add: ${KIND_LABEL[k]}`, adder(k))}</div>
       ))}
       <UndoBar id={id} t={t} />
+
       {open &&
         entry &&
         createPortal(
@@ -264,7 +462,7 @@ export default function VariantA({
                 }
               />
             )}
-            {open.pinned ? (
+            {open.pinned && (
               <div className="pa-panel--foot">
                 <button type="button" className="pt-quiet" onClick={() => setEditing(!editing)}>
                   {editing ? 'Done' : 'Change'}
@@ -280,8 +478,6 @@ export default function VariantA({
                   <Trash2 size={14} /> Remove
                 </button>
               </div>
-            ) : (
-              <p className="pa-muted">Click to keep open, change or remove.</p>
             )}
           </div>,
           document.body,

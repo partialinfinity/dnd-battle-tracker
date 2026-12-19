@@ -6,7 +6,7 @@ import { actions, useView, type Entry, type Kind, type Tracking } from './store'
 import { limitLabel } from './shared';
 
 /** Filled pips are available; tap a filled one to use, a ring to restore. */
-function Pips({
+export function Pips({
   total,
   used,
   shape,
