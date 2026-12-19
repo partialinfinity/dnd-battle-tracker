@@ -329,6 +329,17 @@
     }
   }
 
+  /* Long SRD text scrolls under the actions, which stay in reach. */
+  @media only screen and (min-width: 621px) {
+    .spell-popover .spell-popover--actions {
+      position: sticky;
+      bottom: calc(-1 * var(--space-3));
+      margin-bottom: calc(-1 * var(--space-3));
+      padding-block: var(--space-2) var(--space-3);
+      background-color: var(--surface);
+    }
+  }
+
   .spell-popover--title {
     margin: 0 0 var(--space-2);
     font-size: 1rem;
