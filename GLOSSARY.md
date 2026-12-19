@@ -47,6 +47,19 @@ _Avoid_: combatant, entity, token
 The Creature whose turn it currently is in the Battle's initiative order.
 _Avoid_: current character, current turn, active combatant
 
+**Limited Use**:
+Something a Creature can do a set number of times before it must be restored.
+_Avoid_: per-day spell, charge
+
+**Recharge**:
+A Limited Use that comes back on a d6 roll at the start of the Creature's turn.
+
+**Legendary Action**:
+An action a Creature takes just after another Creature's turn, paid for from its own pool of uses.
+
+**Legendary Resistance**:
+A limited number of times a Creature can turn a failed saving throw into a success.
+
 **Alias**:
 The name Players see for a Creature in place of its own name, so a Ghost can appear as "Mysterious glowing shape" while the Dungeon Master still sees what it is.
 _Avoid_: display name, nickname, player name
