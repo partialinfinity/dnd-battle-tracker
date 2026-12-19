@@ -1,0 +1,238 @@
+// Legendary Actions and Legendary Resistance (#164, slice 5): the Dungeon
+// Master's alone. A Legendary Action costs 1 to 3 from the Creature's pool,
+// which refills, with its "once until its next turn" marks cleared, when Next
+// turn starts the Creature's turn. Legendary Resistance never refills here.
+
+import {
+  checkedDescription,
+  findCreature,
+  idCounter,
+  isUses,
+  nameKey,
+  namesUsedAs,
+  spellAndAbilityCount,
+  updateCreature,
+} from './SpellsAndAbilitiesManager';
+import {
+  MAX_LIMITED_USES,
+  MAX_SPELLS_AND_ABILITIES,
+  MAX_SPELL_NAME_LENGTH,
+} from '../domain/spellcasting';
+import { textWithin } from '../util/text';
+import type {
+  Battle,
+  Creature,
+  LegendaryAction,
+  LegendaryActionChange,
+  LegendaryActionDraft,
+  SpellOrAbility,
+} from '../domain/types';
+
+/** A new Creature's pool, and the pool its first Legendary Action brings. */
+export const LEGENDARY_POOL = 3;
+
+const isCost = (cost: unknown): cost is number => isUses(cost, 1, 3);
+
+const isLegendary = (entry: SpellOrAbility): entry is LegendaryAction =>
+  entry.usedAs === 'legendaryAction';
+
+/** Whether a Creature has a Legendary Action, so its pool is shown and used. */
+export const hasLegendaryActions = ({ spellsAndAbilities }: Pick<Creature, 'spellsAndAbilities'>) =>
+  (spellsAndAbilities ?? []).some(isLegendary);
+
+function findAction(state: Battle, creatureId: number, actionId: number) {
+  const creature = findCreature(state, creatureId);
+  const action = creature?.spellsAndAbilities?.find(
+    (entry): entry is LegendaryAction => entry.id === actionId && isLegendary(entry),
+  );
+  return creature && action ? { creature, action } : null;
+}
+
+function withAction(creature: Creature, changed: LegendaryAction): SpellOrAbility[] {
+  return (creature.spellsAndAbilities ?? []).map((entry) =>
+    entry.id === changed.id ? changed : entry,
+  );
+}
+
+const unmarked = ({ usedThisTurn: _mark, ...action }: LegendaryAction): LegendaryAction => action;
+
+/**
+ * Adds a Legendary Action: a spell, the monster's own action, or homebrew.
+ * The first a Creature has brings a pool of 3.
+ */
+export function addLegendaryAction(
+  state: Battle,
+  creatureId: number,
+  draft: LegendaryActionDraft,
+): Battle {
+  const creature = findCreature(state, creatureId);
+  const { cost, oncePerTurn, srdSpell = null, level = null, srdMonster = null } = draft ?? {};
+  const name = textWithin(draft?.name, MAX_SPELL_NAME_LENGTH);
+  const description = checkedDescription(draft?.description);
+  const links = [srdSpell, srdMonster].every(
+    (link) => link === null || textWithin(link, MAX_SPELL_NAME_LENGTH),
+  );
+  if (!creature || !name || !isCost(cost) || typeof oncePerTurn !== 'boolean') return state;
+  if (description === undefined || !links || (level !== null && !isUses(level, 0, 9))) return state;
+  const entries = creature.spellsAndAbilities ?? [];
+  if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
+  if (namesUsedAs(entries, 'legendaryAction').has(nameKey(name))) return state;
+
+  const ids = idCounter(creature.entryIdCount ?? 0);
+  const action: LegendaryAction = {
+    id: ids.next(),
+    name,
+    usedAs: 'legendaryAction',
+    cost,
+    oncePerTurn,
+    ...(description ? { description } : {}),
+    ...(srdMonster ? { srdMonster } : {}),
+    ...(srdSpell || level !== null ? { spell: { srdSpell, level } } : {}),
+  };
+  const legendaryActions = hasLegendaryActions(creature)
+    ? creature.legendaryActions
+    : { total: LEGENDARY_POOL, used: 0 };
+  return updateCreature(
+    state,
+    creatureId,
+    { spellsAndAbilities: [...entries, action], entryIdCount: ids.count(), legendaryActions },
+    `added Legendary Action ${name} to ${creature.name}`,
+  );
+}
+
+/** A Legendary Action's cost, its once setting, and what was typed about it. */
+export function changeLegendaryAction(
+  state: Battle,
+  creatureId: number,
+  actionId: number,
+  change: LegendaryActionChange,
+): Battle {
+  const found = findAction(state, creatureId, actionId);
+  const { cost, oncePerTurn } = change ?? {};
+  const description =
+    change?.description === undefined
+      ? (found?.action.description ?? null)
+      : checkedDescription(change.description);
+  if (!found || !isCost(cost) || typeof oncePerTurn !== 'boolean' || description === undefined) {
+    return state;
+  }
+  const { creature, action } = found;
+  const { description: _old, ...plain } = oncePerTurn ? action : unmarked(action);
+  const changed: LegendaryAction = {
+    ...plain,
+    cost,
+    oncePerTurn,
+    ...(description ? { description } : {}),
+  };
+  if (JSON.stringify(changed) === JSON.stringify(action)) return state;
+  return updateCreature(
+    state,
+    creatureId,
+    { spellsAndAbilities: withAction(creature, changed) },
+    `changed ${action.name} on ${creature.name}`,
+  );
+}
+
+/**
+ * Takes a Legendary Action, spending its cost from the pool. A "once until its
+ * next turn" action already taken is marked: taking it again undoes the use.
+ */
+export function useLegendaryAction(state: Battle, creatureId: number, actionId: number): Battle {
+  const found = findAction(state, creatureId, actionId);
+  const pool = found?.creature.legendaryActions;
+  if (!found || !pool) return state;
+  const { creature, action } = found;
+
+  if (action.oncePerTurn && action.usedThisTurn) {
+    return updateCreature(
+      state,
+      creatureId,
+      {
+        spellsAndAbilities: withAction(creature, unmarked(action)),
+        legendaryActions: { ...pool, used: Math.max(pool.used - action.cost, 0) },
+      },
+      `${creature.name} took back ${action.name}`,
+    );
+  }
+  if (pool.total - pool.used < action.cost) return state;
+  const taken = action.oncePerTurn ? { ...action, usedThisTurn: true } : action;
+  return updateCreature(
+    state,
+    creatureId,
+    {
+      spellsAndAbilities: withAction(creature, taken),
+      legendaryActions: { ...pool, used: pool.used + action.cost },
+    },
+    `${creature.name} took ${action.name}`,
+  );
+}
+
+function setUses(
+  state: Battle,
+  creatureId: number,
+  counter: 'legendaryActions' | 'legendaryResistance',
+  used: number,
+  what: string,
+): Battle {
+  const creature = findCreature(state, creatureId);
+  const uses = creature?.[counter];
+  if (!creature || !uses || !isUses(used, 0, uses.total) || used === uses.used) return state;
+  return updateCreature(
+    state,
+    creatureId,
+    { [counter]: { ...uses, used } },
+    `${creature.name} has used ${used} ${what}`,
+  );
+}
+
+/** How many of the pool's Legendary Actions are spent: a crown tapped. */
+export const setLegendaryActionsUsed = (state: Battle, creatureId: number, used: number) =>
+  setUses(state, creatureId, 'legendaryActions', used, 'Legendary Actions');
+
+/** How many Legendary Resistances are spent: a shield tapped. */
+export const setLegendaryResistanceUsed = (state: Battle, creatureId: number, used: number) =>
+  setUses(state, creatureId, 'legendaryResistance', used, 'Legendary Resistance');
+
+function setTotal(
+  state: Battle,
+  creatureId: number,
+  counter: 'legendaryActions' | 'legendaryResistance',
+  total: number,
+  min: number,
+): Battle {
+  const creature = findCreature(state, creatureId);
+  if (!creature || !isUses(total, min, MAX_LIMITED_USES)) return state;
+  const used = Math.min(creature[counter]?.used ?? 0, total);
+  const uses = total === 0 ? null : { total, used };
+  const what = counter === 'legendaryActions' ? 'Legendary Actions' : 'Legendary Resistance';
+  return updateCreature(
+    state,
+    creatureId,
+    { [counter]: uses },
+    `${creature.name} has ${total} ${what}`,
+  );
+}
+
+/** The pool's size, 1 to 9: set in the Legendary row's + panel. */
+export const setLegendaryPool = (state: Battle, creatureId: number, total: number) =>
+  setTotal(state, creatureId, 'legendaryActions', total, 1);
+
+/** Legendary Resistance, 1 to 9, or 0 for none: set from its row's pencil. */
+export const setLegendaryResistance = (state: Battle, creatureId: number, total: number) =>
+  setTotal(state, creatureId, 'legendaryResistance', total, 0);
+
+/**
+ * A Creature whose turn Next turn starts: its pool full, and its marks clear.
+ * Dead, down or incapacitated, it refills all the same.
+ */
+export function refillLegendary(creature: Creature): Creature {
+  if (!hasLegendaryActions(creature)) return creature;
+  const pool = creature.legendaryActions;
+  return {
+    ...creature,
+    legendaryActions: pool ? { ...pool, used: 0 } : pool,
+    spellsAndAbilities: creature.spellsAndAbilities?.map((entry) =>
+      isLegendary(entry) && entry.usedThisTurn ? unmarked(entry) : entry,
+    ),
+  };
+}

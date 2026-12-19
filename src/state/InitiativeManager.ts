@@ -2,6 +2,7 @@ import Creatures from '../domain/creatures';
 import { forgetReleases } from './ControlManager';
 import { forgetRemovals } from './SpellsAndAbilitiesManager';
 import { forgetRechargePrompts, rechargePromptsFor } from './RechargeManager';
+import { refillLegendary } from './LegendaryManager';
 import Encounter from '../domain/Encounter';
 import MissingInitiativeError from '../domain/MissingInitiativeError';
 import type CreatureModel from '../domain/creature';
@@ -70,7 +71,10 @@ export function nextInitiative(state: Battle): Battle {
 
     const activeCreature = creatures.get(turn);
     const activeCreatureIndex = creatures.getIndex(turn);
-    const serialized = creatures.serialize();
+    // Its turn starts: its Legendary Action pool refills and its marks clear.
+    const serialized = creatures
+      .serialize()
+      .map((creature) => (creature.id === turn ? refillLegendary(creature) : creature));
     // Its turn starts: each spent Recharge asks for a roll, and last turn's prompts go.
     const prompts = rechargePromptsFor(serialized.find(({ id }) => id === turn));
     const rest = forgetRechargePrompts(forgetRemovals(forgetReleases(state)));

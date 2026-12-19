@@ -22,6 +22,7 @@ import {
   addAbility,
   addSpell,
   changeSpell,
+  locateSpell,
   removeSpell,
   setLimitedUseUsed,
   undoRemoval,
@@ -128,10 +129,19 @@ const APPLY: {
   // Spells are found by id, so never a Legendary Action.
   changeSpell: (battle, { creatureId, spellId, change }) =>
     isId(spellId) && isObject(change) ? changeSpell(battle, creatureId, spellId, change) : battle,
-  removeSpell: (battle, { creatureId, spellId }) =>
-    isId(spellId) ? removeSpell(battle, creatureId, spellId) : battle,
-  undoRemoval: (battle, { creatureId, spellId }) =>
-    isId(spellId) ? undoRemoval(battle, creatureId, spellId) : battle,
+  // A Legendary Action is the Dungeon Master's alone: never removed or put back.
+  removeSpell: (battle, { creatureId, spellId }, { spellsAndAbilities = [] }) =>
+    isId(spellId) && locateSpell(spellsAndAbilities, spellId)?.entry.usedAs !== 'legendaryAction'
+      ? removeSpell(battle, creatureId, spellId)
+      : battle,
+  undoRemoval: (battle, { creatureId, spellId }) => {
+    const removal = battle.removals?.find(
+      (r) => r.creatureId === creatureId && r.spellId === spellId,
+    );
+    return isId(spellId) && removal?.entry.usedAs !== 'legendaryAction'
+      ? undoRemoval(battle, creatureId, spellId)
+      : battle;
+  },
   setLimitedUseUsed: (battle, { creatureId, limitedUseId, used }) =>
     isId(limitedUseId) && isCount(used)
       ? setLimitedUseUsed(battle, creatureId, limitedUseId, used)

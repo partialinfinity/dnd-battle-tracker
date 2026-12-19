@@ -294,6 +294,50 @@ describe('monsters', () => {
     });
   });
 
+  it('reads its Legendary Actions, once a turn from their text, and its Legendary Resistance out of lair', async () => {
+    serve(
+      '/monsters/x',
+      monster({
+        special_abilities: [
+          {
+            name: 'Legendary Resistance',
+            desc: 'It succeeds instead.',
+            usage: { type: 'per day', times: 4, times_in_lair: 5 },
+          },
+        ],
+        legendary_actions: [
+          {
+            name: 'Deathly Teleport',
+            desc: 'It teleports. The lich can’t take this action again until the start of its next turn.',
+          },
+          { name: 'Disrupt Life', desc: 'Necrotic damage.' },
+          { desc: 'Nameless.' },
+        ],
+      }),
+    );
+
+    await expect(getMonster('x')).resolves.toMatchObject({
+      legendaryActions: [
+        {
+          name: 'Deathly Teleport',
+          description:
+            'It teleports. The lich can’t take this action again until the start of its next turn.',
+          oncePerTurn: true,
+        },
+        { name: 'Disrupt Life', description: 'Necrotic damage.', oncePerTurn: false },
+      ],
+      legendaryResistance: 4,
+    });
+  });
+
+  it('has no Legendary Actions or Resistance when its stat block has none', async () => {
+    serve('/monsters/x', monster({}));
+    await expect(getMonster('x')).resolves.toMatchObject({
+      legendaryActions: [],
+      legendaryResistance: null,
+    });
+  });
+
   it('counts no spellcasting, nameless or malformed limit as an ability', async () => {
     serve(
       '/monsters/x',

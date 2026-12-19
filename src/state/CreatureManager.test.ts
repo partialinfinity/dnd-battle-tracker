@@ -742,6 +742,32 @@ describe('createCreature', () => {
     expect(createdCreature.entryIdCount).toBe(2);
   });
 
+  test("it adds the SRD monster's Legendary Actions at cost 1, a pool of 3, and its Legendary Resistance", () => {
+    const createdCreature = fromSrd({
+      id: 'lich',
+      name: 'Lich',
+      spellsPerDay: [],
+      legendaryActions: [
+        { name: 'Deathly Teleport', description: 'It teleports.', oncePerTurn: true },
+        { name: 'Disrupt Life', description: 'Necrotic.', oncePerTurn: false },
+      ],
+      legendaryResistance: 4,
+    });
+    const legendary = { usedAs: 'legendaryAction', cost: 1, srdMonster: 'lich' };
+    expect(createdCreature.spellsAndAbilities).toEqual([
+      { ...legendary, id: 0, name: 'Deathly Teleport', oncePerTurn: true },
+      { ...legendary, id: 1, name: 'Disrupt Life', oncePerTurn: false },
+    ]);
+    expect(createdCreature.legendaryActions).toEqual({ total: 3, used: 0 });
+    expect(createdCreature.legendaryResistance).toEqual({ total: 4, used: 0 });
+  });
+
+  test('it gives a monster without them no pool or Legendary Resistance', () => {
+    const createdCreature = fromSrd({ id: 'mage', name: 'Mage', spellsPerDay: [] });
+    expect(createdCreature.legendaryActions ?? null).toBeNull();
+    expect(createdCreature.legendaryResistance ?? null).toBeNull();
+  });
+
   test("it adds the SRD monster's spells per day as Limited Uses, shared ones as one", () => {
     const createdCreature = fromSrd({
       id: 'mage',

@@ -1,4 +1,5 @@
 import { applyControllerIntent, receiveControllerIntent } from './ControllerIntents';
+import { removeSpell } from './SpellsAndAbilitiesManager';
 import { giveBackControl, grantControl, rememberHello, revokeControl } from './ControlManager';
 import { newBattleState } from './BattleManager';
 import type { LimitedUse, Battle, Creature } from '../domain/types';
@@ -594,6 +595,11 @@ describe("A Controller and their Creature's Legendary Actions", () => {
   ])('refuses %s', (_, intent) => {
     const state = legendary();
     expect(apply(state, intent as ControllerIntent)).toBe(state);
+  });
+
+  it('refuses putting back one the Dungeon Master removed', () => {
+    const removed = removeSpell(legendary(), 0, 0);
+    expect(apply(removed, { op: 'undoRemoval', creatureId: 0, spellId: 0 })).toBe(removed);
   });
 });
 
