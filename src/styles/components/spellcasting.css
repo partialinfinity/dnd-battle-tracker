@@ -274,6 +274,81 @@
     cursor: default;
   }
 
+  /* The Dungeon Master's Legendary and Resistance rows, together in purple (#169). */
+  .spell-legendary {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--legendary);
+    border-radius: var(--radius);
+    background: var(--legendary-soft);
+  }
+
+  .spell-legendary .spell-row--label {
+    color: var(--legendary);
+  }
+
+  .spell-pill__legendary {
+    border-color: var(--legendary);
+  }
+
+  .spell-pill--cost {
+    display: inline-grid;
+    place-items: center;
+    align-self: center;
+    min-width: 16px;
+    height: 16px;
+    margin-right: var(--space-1);
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    background: var(--legendary);
+    color: var(--surface);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+  }
+
+  /* Taken "once until its next turn": hatched until the refill, and tapping takes it back. */
+  .spell-pill__marked {
+    border-style: dashed;
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 4px,
+      color-mix(in srgb, var(--legendary) 30%, transparent) 4px 6px
+    );
+  }
+
+  .spell-pill__marked .spell-pill--use {
+    color: var(--text-muted);
+  }
+
+  /* Crowns and shields in place of dots: filled while available. */
+  .spell-pips__legendaryActions .spell-pip::before,
+  .spell-pips__legendaryResistance .spell-pip::before {
+    content: none;
+  }
+
+  .spell-pips__legendaryActions .spell-pip,
+  .spell-pips__legendaryResistance .spell-pip {
+    color: var(--legendary);
+  }
+
+  .spell-pips__legendaryActions .spell-pip__available svg,
+  .spell-pips__legendaryResistance .spell-pip__available svg {
+    fill: currentColor;
+  }
+
+  .spell-pips__legendaryActions button.spell-pip:focus-visible,
+  .spell-pips__legendaryResistance button.spell-pip:focus-visible {
+    outline-color: var(--legendary);
+  }
+
+  .spell-field.spell-field__check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   @media (pointer: coarse) {
     .spell-pill button,
     .spell-row--add {

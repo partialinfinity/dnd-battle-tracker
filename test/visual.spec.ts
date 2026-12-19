@@ -267,6 +267,55 @@ for (const theme of themes) {
       await expectAccessible(page);
     });
 
+    // Wellby is legendary: one action taken this turn (hatched), the pool part
+    // spent, and a Legendary Resistance used.
+    const openLegendary = async (page: Page) => {
+      const legendary = {
+        spellsAndAbilities: [
+          {
+            id: 0,
+            name: 'Deathly Teleport',
+            usedAs: 'legendaryAction' as const,
+            cost: 1,
+            oncePerTurn: true,
+            usedThisTurn: true,
+          },
+          {
+            id: 1,
+            name: 'Disrupt Life',
+            usedAs: 'legendaryAction' as const,
+            cost: 2,
+            oncePerTurn: false,
+          },
+        ],
+        entryIdCount: 2,
+        legendaryActions: { total: 3, used: 1 },
+        legendaryResistance: { total: 3, used: 1 },
+      };
+      const battle = {
+        ...midRoundBattle,
+        creatures: midRoundBattle.creatures.map((creature) =>
+          creature.id === 0 ? { ...creature, ...legendary } : creature,
+        ),
+      };
+      await open(page, '', theme, { battle });
+      await expect(page.getByRole('group', { name: 'Legendary', exact: true })).toBeVisible();
+    };
+
+    test('(2e) Legendary Actions and Resistance in their purple block', async ({ page }) => {
+      await openLegendary(page);
+
+      await expectScreenshot(page, `legendary-${theme}.png`);
+      await expectAccessible(page);
+    });
+
+    test('(2f) Legendary Actions on a phone', { tag: '@phone' }, async ({ page }) => {
+      await openLegendary(page);
+
+      await expectScreenshot(page, `phone-legendary-${theme}.png`);
+      await expectAccessible(page);
+    });
+
     // A fixed Battle ID, Suspended so that nothing connects: the screenshot
     // is the same on every run.
     test('(3) the Share popover open', async ({ page }) => {

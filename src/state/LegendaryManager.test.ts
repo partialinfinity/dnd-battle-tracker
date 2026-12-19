@@ -5,7 +5,7 @@ import {
   setLegendaryPool,
   setLegendaryResistance,
   setLegendaryResistanceUsed,
-  useLegendaryAction,
+  takeLegendaryAction,
 } from './LegendaryManager';
 import { removeSpell, undoRemoval } from './SpellsAndAbilitiesManager';
 import { nextInitiative, previousInitiative } from './InitiativeManager';
@@ -95,24 +95,24 @@ describe('addLegendaryAction', () => {
   });
 });
 
-describe('useLegendaryAction', () => {
+describe('takeLegendaryAction', () => {
   it('spends its cost from the pool', () => {
-    const battle = useLegendaryAction(legendary(), 1, 2);
+    const battle = takeLegendaryAction(legendary(), 1, 2);
     expect(lich(battle).legendaryActions).toEqual({ total: 3, used: 2 });
     expect(lich(battle).spellsAndAbilities).toEqual([action()]);
   });
 
   it('does nothing when the pool cannot pay', () => {
     const battle = legendary({}, 2);
-    expect(useLegendaryAction(battle, 1, 2)).toBe(battle);
+    expect(takeLegendaryAction(battle, 1, 2)).toBe(battle);
   });
 
   it('marks a once-a-turn action, and taking it again undoes the use', () => {
-    const used = useLegendaryAction(legendary({ oncePerTurn: true }), 1, 2);
+    const used = takeLegendaryAction(legendary({ oncePerTurn: true }), 1, 2);
     expect(lich(used).spellsAndAbilities).toEqual([
       action({ oncePerTurn: true, usedThisTurn: true }),
     ]);
-    const undone = useLegendaryAction(used, 1, 2);
+    const undone = takeLegendaryAction(used, 1, 2);
     expect(lich(undone).legendaryActions).toEqual({ total: 3, used: 0 });
     expect(lich(undone).spellsAndAbilities).toEqual([action({ oncePerTurn: true })]);
   });

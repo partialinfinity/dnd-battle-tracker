@@ -28,9 +28,11 @@ type Found = Omit<Extract<SpellLookup, { status: 'ready' }>, 'status'>;
 /** An ability's text, from the stat block of the monster it came from, matched by name. */
 async function lookUpAbility(name: string, srdMonster: string | null): Promise<Found> {
   if (!srdMonster) return { text: null, notes: null, ability: null };
-  const { abilities = [] } = await getMonster(srdMonster);
+  const { abilities = [], legendaryActions = [] } = await getMonster(srdMonster);
   const key = name.trim().toLowerCase();
-  const found = abilities.find((ability) => ability.name.toLowerCase() === key);
+  const found = [...abilities, ...legendaryActions].find(
+    (ability) => ability.name.toLowerCase() === key,
+  );
   return { text: null, notes: null, ability: found?.description || null };
 }
 

@@ -137,7 +137,7 @@ export function changeLegendaryAction(
  * Takes a Legendary Action, spending its cost from the pool. A "once until its
  * next turn" action already taken is marked: taking it again undoes the use.
  */
-export function useLegendaryAction(state: Battle, creatureId: number, actionId: number): Battle {
+export function takeLegendaryAction(state: Battle, creatureId: number, actionId: number): Battle {
   const found = findAction(state, creatureId, actionId);
   const pool = found?.creature.legendaryActions;
   if (!found || !pool) return state;
