@@ -4,7 +4,21 @@
 // pending one comes back after a reload and an answered one doesn't.
 
 import { findCreature, updateCreature } from './SpellsAndAbilitiesManager';
-import type { Battle, Creature, LimitedUse, RechargePrompt } from '../domain/types';
+import type { Battle, Creature, Limit, LimitedUse, RechargePrompt } from '../domain/types';
+
+/** The lowest d6 roll that restores a Recharge: its "5" in "Recharge 5–6". */
+export const rechargeFrom = (limit: Limit) => (limit.type === 'recharge' ? limit.from : 6);
+
+/** Whether a d6 roll restores a Recharge with this limit. */
+export const isRecharged = (limit: Limit, roll: number) => roll >= rechargeFrom(limit);
+
+/** The Battle with no Recharge prompts: they belong to the turn that is ending. */
+export function forgetRechargePrompts<T extends Pick<Battle, 'rechargePrompts'>>(
+  state: T,
+): Omit<T, 'rechargePrompts'> {
+  const { rechargePrompts: _ended, ...rest } = state;
+  return rest;
+}
 
 const isSpentRecharge = (entry: unknown): entry is LimitedUse => {
   const limited = entry as LimitedUse;
@@ -60,8 +74,7 @@ export function answerRecharge(
   );
   if (roll === null) return { ...state, rechargePrompts };
 
-  const from = pending.limit.type === 'recharge' ? pending.limit.from : 6;
-  const recharged = roll >= from;
+  const recharged = isRecharged(pending.limit, roll);
   const spellsAndAbilities = (creature.spellsAndAbilities ?? []).map((entry) =>
     recharged && entry.id === limitedUseId ? { ...entry, used: 0 } : entry,
   );

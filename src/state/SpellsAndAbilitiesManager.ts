@@ -453,7 +453,7 @@ export function setLimitedUseUsed(
   if (!creature || !limited || used === limited.used || !isUses(used, 0, limited.total)) {
     return state;
   }
-  return updateCreature(
+  const updated = updateCreature(
     state,
     creatureId,
     {
@@ -463,4 +463,11 @@ export function setLimitedUseUsed(
     },
     `${creature.name} has used ${used} ${limited.name}`,
   );
+  // A Recharge restored by hand has answered its prompt: spending it again
+  // this turn doesn't bring the prompt back.
+  if (used > 0 || !state.rechargePrompts) return updated;
+  const rechargePrompts = state.rechargePrompts.filter(
+    (prompt) => prompt.creatureId !== creatureId || prompt.limitedUseId !== limitedUseId,
+  );
+  return { ...updated, rechargePrompts };
 }

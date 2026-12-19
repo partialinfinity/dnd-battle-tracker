@@ -1,7 +1,7 @@
 import Creatures from '../domain/creatures';
 import { forgetReleases } from './ControlManager';
 import { forgetRemovals } from './SpellsAndAbilitiesManager';
-import { rechargePromptsFor } from './RechargeManager';
+import { forgetRechargePrompts, rechargePromptsFor } from './RechargeManager';
 import Encounter from '../domain/Encounter';
 import MissingInitiativeError from '../domain/MissingInitiativeError';
 import type CreatureModel from '../domain/creature';
@@ -73,7 +73,7 @@ export function nextInitiative(state: Battle): Battle {
     const serialized = creatures.serialize();
     // Its turn starts: each spent Recharge asks for a roll, and last turn's prompts go.
     const prompts = rechargePromptsFor(serialized.find(({ id }) => id === turn));
-    const { rechargePrompts: _ended, ...rest } = forgetRemovals(forgetReleases(state));
+    const rest = forgetRechargePrompts(forgetRemovals(forgetReleases(state)));
 
     return {
       // A release is seen this turn or not at all, and a removal undone this turn or never.
@@ -118,7 +118,7 @@ export function previousInitiative(state: Battle): Battle {
     : 'battle not started';
 
   // Back starts no turn: prompts go with the turn they belonged to.
-  const { rechargePrompts: _ended, ...rest } = forgetRemovals(state);
+  const rest = forgetRechargePrompts(forgetRemovals(state));
   return {
     ...rest,
     creatures: creatures.serialize(),

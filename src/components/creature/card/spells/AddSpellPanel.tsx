@@ -19,6 +19,7 @@ import {
 } from '../../../../domain/spellcasting';
 import { getMonster, listSpells, type MonsterAbility } from '../../../../srd';
 import { levelHasSlotSpells } from '../../../../state/SpellsAndAbilitiesManager';
+import { rechargeFrom } from '../../../../state/RechargeManager';
 import type {
   AbilityDraft,
   DisplayedCreature,
@@ -57,7 +58,7 @@ function abilityFields({ limit, total }: MonsterAbility): Partial<UseFields> {
   return {
     level: null,
     limit: limit.type,
-    rechargeFrom: limit.type === 'recharge' ? limit.from : 6,
+    rechargeFrom: rechargeFrom(limit),
     uses: total,
   };
 }

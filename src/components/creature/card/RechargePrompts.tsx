@@ -1,9 +1,10 @@
 import roll from '../../../domain/dice';
+import { rechargeFrom } from '../../../state/RechargeManager';
 import type { LimitedUse } from '../../../domain/types';
 
 /** The roll a Recharge needs: "5–6", or "6". */
 export function rechargeRange({ limit }: LimitedUse) {
-  const from = limit.type === 'recharge' ? limit.from : 6;
+  const from = rechargeFrom(limit);
   return from === 6 ? '6' : `${from}–6`;
 }
 

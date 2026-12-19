@@ -54,6 +54,10 @@ _Avoid_: per-day spell, charge
 **Recharge**:
 A Limited Use that comes back on a d6 roll at the start of the Creature's turn.
 
+**Ability**:
+Something a Creature does that isn't a spell, such as a dragon's Fire Breath. The tracker keeps one only as a Limited Use with no spells, or as a Legendary Action; attacks and traits stay in the stat block.
+_Avoid_: feature, power
+
 **Legendary Action**:
 An action a Creature takes just after another Creature's turn, paid for from its own pool of uses.
 

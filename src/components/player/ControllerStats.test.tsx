@@ -389,7 +389,7 @@ describe("A Controller's spellcasting and notes", () => {
       roll: 6,
     });
     expect(within(card()).getByRole('status', { name: 'Last spell change' })).toHaveTextContent(
-      'Rolled 6: Howl recharged',
+      'Rolled 6 for Howl: sent to the Dungeon Master',
     );
     vi.restoreAllMocks();
   });

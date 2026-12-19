@@ -8,6 +8,7 @@ import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
 import ConditionChips from './card/ConditionChips';
 import RechargePrompts from './card/RechargePrompts';
+import { isRecharged } from '../../state/RechargeManager';
 import { shouldShowHitPoints } from '../../display/displayLogic';
 import { healthState } from '../../display/health';
 import type {
@@ -169,10 +170,13 @@ class CreatureWrapper extends Component<Props, State> {
   answerRecharge(edits: CreatureManagement, recharge: LimitedUse, roll: number | null) {
     const { id } = this.props.creature;
     edits.answerRecharge(id, recharge.id, roll);
-    const from = recharge.limit.type === 'recharge' ? recharge.limit.from : 6;
     let text = `${recharge.name} stays spent until its next turn`;
-    if (roll !== null) {
-      text = `Rolled ${roll}: ${recharge.name} ${roll >= from ? 'recharged' : 'is still spent'}`;
+    if (roll !== null && this.props.controller) {
+      // The Dungeon Master settles it, and may have already: the card's pips show how.
+      text = `Rolled ${roll} for ${recharge.name}: sent to the Dungeon Master`;
+    } else if (roll !== null) {
+      const outcome = isRecharged(recharge.limit, roll) ? 'recharged' : 'is still spent';
+      text = `Rolled ${roll}: ${recharge.name} ${outcome}`;
     }
     // The prompt goes: what it said takes the focus.
     this.setSpellLine({ text, focus: true });
