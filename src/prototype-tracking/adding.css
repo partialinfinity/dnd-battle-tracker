@@ -609,9 +609,9 @@
   .pa-compact .pa-level {
     --between: 2px;
 
-    grid-template-columns: 1.4rem calc(
-        var(--dots) * (var(--dot) + var(--between)) - var(--between)
-      ) 1fr;
+    grid-template-columns:
+      1.4rem calc(var(--dots) * (var(--dot) + var(--between)) - var(--between))
+      1fr;
     column-gap: 4px;
   }
 
@@ -621,5 +621,75 @@
 
   .pa-compact .pt-legend .pt-row {
     grid-template-columns: calc(5.25rem - 8px) 1fr;
+  }
+}
+
+/* Limited Uses: diamonds spaced like slot dots, and a wider gap between entries. */
+.pa-compact .pa-limited .pt-pips {
+  gap: 4px;
+  margin-inline: 2px;
+}
+
+.pa-compact .pa-limited {
+  margin-right: 16px;
+}
+
+/* Expended: a grey, hatched pill with a struck-through name. */
+.pa-compact .pa-chip.pa-chip__spent {
+  border: 1px dashed var(--text-muted);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--text-muted) 34%, var(--surface)) 0 2px,
+    color-mix(in srgb, var(--text-muted) 12%, var(--surface)) 2px 6px
+  );
+}
+
+/* The name stays readable over the hatching. */
+.pa-compact .pa-chip__spent .pa-chip--use:disabled {
+  opacity: 1;
+  color: var(--text);
+  text-decoration: line-through 2px;
+}
+
+/* A row's + and pencil look like buttons before they are pointed at. */
+.pa-compact .pa-rowtool {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--accent);
+}
+
+.pa-compact .pt-legend .pa-rowtool {
+  border-color: light-dark(#5b3a8e, #c4a5f5);
+  color: light-dark(#5b3a8e, #c4a5f5);
+}
+
+.pa-compact .pa-rowtool:hover,
+.pa-compact .pa-rowtool[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* Room for "Resistance" and a round button beside it, in every row alike. */
+.pa-compact .pa-rowtool {
+  flex: none;
+}
+
+.pa-compact .pt-row {
+  grid-template-columns: 6.25rem 1fr;
+}
+
+.pa-compact .pt-legend .pt-row {
+  grid-template-columns: calc(6.25rem - 8px) 1fr;
+}
+
+@media (width <= 620px) {
+  .pa-compact .pt-row {
+    grid-template-columns: 6rem 1fr;
+  }
+
+  .pa-compact .pt-legend .pt-row {
+    grid-template-columns: calc(6rem - 8px) 1fr;
   }
 }
