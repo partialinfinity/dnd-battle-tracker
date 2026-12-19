@@ -562,3 +562,64 @@
     min-height: 30px;
   }
 }
+
+/* Slot levels as columns: the level, its dots, then its spells. */
+.pa-compact .pa-level {
+  --dot: 18px;
+  --between: 4px;
+
+  display: grid;
+  grid-template-columns:
+    1.75rem calc(var(--dots) * (var(--dot) + var(--between)) - var(--between))
+    1fr;
+  align-items: start;
+  column-gap: 8px;
+  width: 100%;
+}
+
+.pa-compact .pa-level > small {
+  color: var(--text-muted);
+  line-height: 24px;
+}
+
+.pa-compact .pa-level .pt-pips {
+  gap: var(--between);
+}
+
+.pa-compact .pa-level--spells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+@media (pointer: coarse) {
+  .pa-compact .pa-level > small,
+  .pa-compact .pa-level .pt-pips {
+    min-height: 30px;
+    line-height: 30px;
+  }
+}
+
+.pa-compact .pa-chip .pa-chip--use {
+  white-space: nowrap;
+}
+
+/* A phone has less to spare, so the columns close up to keep names on one line. */
+@media (width <= 620px) {
+  .pa-compact .pa-level {
+    --between: 2px;
+
+    grid-template-columns: 1.4rem calc(
+        var(--dots) * (var(--dot) + var(--between)) - var(--between)
+      ) 1fr;
+    column-gap: 4px;
+  }
+
+  .pa-compact .pt-row {
+    grid-template-columns: 5.25rem 1fr;
+  }
+
+  .pa-compact .pt-legend .pt-row {
+    grid-template-columns: calc(5.25rem - 8px) 1fr;
+  }
+}

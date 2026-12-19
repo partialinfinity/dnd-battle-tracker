@@ -1,6 +1,6 @@
 // PROTOTYPE (#158), throwaway. A: a name uses the spell or ability; the ⓘ beside
 // it opens its details, to change or remove. Each row's control sits by its label.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Hourglass, Info, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { actions, useView, type Draft, type Entry, type Kind, type Tracking } from './store';
@@ -270,7 +270,10 @@ export default function VariantA({
   const entry = open && t.entries.find((e) => e.id === open.entryId);
 
   return (
-    <div className="pt-a pa-compact">
+    <div
+      className="pt-a pa-compact"
+      style={{ '--dots': Math.max(0, ...levels.map((l) => t.slots[l].total)) } as CSSProperties}
+    >
       {t.prompts.map((entryId) => {
         const e = t.entries.find((x) => x.id === entryId);
         return (
@@ -337,7 +340,7 @@ export default function VariantA({
           'slot',
           'Slots',
           levels.map((level) => (
-            <span key={level} className="pt-group pa-level">
+            <span key={level} className="pa-level">
               <small>{level}</small>
               <Pips
                 {...t.slots[level]}
@@ -345,9 +348,11 @@ export default function VariantA({
                 label={`${level}-level slot`}
                 onStep={(by) => actions.slot(id, level, by)}
               />
-              {of('slot')
-                .filter((e) => e.level === level)
-                .map((e) => chip(e))}
+              <span className="pa-level--spells">
+                {of('slot')
+                  .filter((e) => e.level === level)
+                  .map((e) => chip(e))}
+              </span>
             </span>
           )),
         )}
