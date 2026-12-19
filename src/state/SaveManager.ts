@@ -79,9 +79,11 @@ function loadState(defaultState: Battle, getState: () => string | null, auto: bo
     };
   }
 
-  // The next save is written by this build, so the Battle records it.
+  // The next save is written by this build, so the Battle records it. No Undo
+  // line outlives the page, so no removal is kept to put back.
+  const { removals: _gone, ...battle } = loadSharing(current, auto);
   return {
-    ...loadSharing(current, auto),
+    ...battle,
     battleTrackerVersion,
     saveFormatVersion,
     errors: [],

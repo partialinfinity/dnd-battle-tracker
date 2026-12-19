@@ -1,6 +1,7 @@
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import { monsterSearchUrl } from '../client/dndBeyond';
+import { idCounter, levelHasSlotSpells } from './SpellsAndAbilitiesManager';
 import {
   isSpellLevel,
   maxSpellSlots,
@@ -241,11 +242,8 @@ export function getRawName(name: string) {
 // Each limit on an SRD monster's casting is one per-day Limited Use, holding
 // the spells that share it, each linked to its monster for its notes.
 function prefilledSpells(stats: MonsterStats | null | undefined) {
-  let entryIdCount = 0;
-  const nextId = () => {
-    entryIdCount += 1;
-    return entryIdCount - 1;
-  };
+  const ids = idCounter(0);
+  const nextId = ids.next;
   const srdMonster = stats?.id ?? null;
   const limited = (stats?.spellsPerDay ?? []).map(({ name, times, spells }): LimitedUse => ({
     spells: spells.map((spell) => ({ id: nextId(), ...spell, srdMonster })),
@@ -263,7 +261,7 @@ function prefilledSpells(stats: MonsterStats | null | undefined) {
     usedAs: 'atWill',
     srdMonster,
   }));
-  return { spellsAndAbilities: [...limited, ...atWill], entryIdCount };
+  return { spellsAndAbilities: [...limited, ...atWill], entryIdCount: ids.count() };
 }
 
 export function createCreature(
@@ -571,12 +569,12 @@ export function addTotalSpellSlots(
 
   const creature = findCreature(state.creatures, creatureId);
   const { totalSpellSlots, usedSpellSlots } = creature;
-  // A level its spells are cast from keeps a slot.
-  const levelNumber = SPELL_LEVELS.indexOf(level) + 1;
-  const castFrom = (creature.spellsAndAbilities ?? []).some(
-    (entry) => entry.usedAs === 'slots' && entry.level === levelNumber,
-  );
-  if (slots < 1 && castFrom) return state;
+  if (
+    slots < 1 &&
+    levelHasSlotSpells(creature.spellsAndAbilities, SPELL_LEVELS.indexOf(level) + 1)
+  ) {
+    return state;
+  }
 
   const newTotalSpellSlots = {
     ...totalSpellSlots,

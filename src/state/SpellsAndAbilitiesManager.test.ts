@@ -167,38 +167,17 @@ describe('changeSpell', () => {
     expect(battle.ariaAnnouncements).toEqual(['changed Fireball on Wellby']);
   });
 
-  it('makes a Limited Use spell a slot spell, in its place', () => {
-    const battle = changeSpell(battleWith({ spellsAndAbilities: [light, perDay(2)] }), 0, 0, {
-      usedAs: 'slots',
-      level: 4,
-    });
-    expect(entries(battle)).toEqual([
-      light,
-      { id: 0, name: 'Fireball', usedAs: 'slots', level: 4 },
-    ]);
-    expect(wellby(battle).totalSpellSlots).toEqual({ '4th': 1 });
+  it("changes a slot spell's level in its place, giving the new level a slot", () => {
+    const fireball: SpellOrAbility = { id: 6, name: 'Fireball', usedAs: 'slots', level: 3 };
+    const battle = changeSpell(
+      battleWith({ spellsAndAbilities: [fireball, light], totalSpellSlots: { '3rd': 2 } }),
+      0,
+      6,
+      { usedAs: 'slots', level: 4 },
+    );
+    expect(entries(battle)).toEqual([{ ...fireball, level: 4 }, light]);
+    expect(wellby(battle).totalSpellSlots).toEqual({ '3rd': 2, '4th': 1 });
   });
-
-  it('makes an at will spell a Limited Use, under a new id', () => {
-    const battle = changeSpell(battleWith({ spellsAndAbilities: [light], entryIdCount: 6 }), 0, 5, {
-      usedAs: 'limitedUse',
-      level: 0,
-      limit: { type: 'perDay' },
-      total: 1,
-    });
-    expect(entries(battle)).toEqual([
-      {
-        id: 6,
-        name: 'Light',
-        usedAs: 'limitedUse',
-        limit: { type: 'perDay' },
-        total: 1,
-        used: 0,
-        spells: [{ id: 5, name: 'Light', level: 0 }],
-      },
-    ]);
-  });
-
   it('sets a level on a slot spell that had none', () => {
     const bramble: SpellOrAbility = { id: 3, name: 'Bramble', usedAs: 'slots' };
     const battle = changeSpell(battleWith({ spellsAndAbilities: [bramble] }), 0, 3, {
@@ -222,7 +201,12 @@ describe('changeSpell', () => {
 
   it.each([
     ['one of the spells that share uses to another way', 1, { usedAs: 'atWill' }],
-    ['a spell to a way it is used already', 0, { usedAs: 'atWill', level: 0 }],
+    ['a Limited Use spell to one cast from slots', 0, { usedAs: 'slots', level: 3 }],
+    [
+      'an at will spell to a Limited Use',
+      8,
+      { usedAs: 'limitedUse', limit: { type: 'perDay' }, total: 1 },
+    ],
     ['to 10 uses', 0, { usedAs: 'limitedUse', limit: { type: 'perDay' }, total: 10 }],
     ['to a Legendary Action', 0, { usedAs: 'legendaryAction' }],
     ['a spell it does not have', 9, { usedAs: 'atWill' }],
@@ -261,6 +245,12 @@ describe('removeSpell and undoRemoval', () => {
     const removed = removeSpell(battleWith({ spellsAndAbilities: [shared] }), 0, 0);
     expect(entries(removed)).toEqual([{ ...shared, name: 'Shield', spells: [shared.spells[1]] }]);
     expect(entries(undoRemoval(removed, 0, 0))).toEqual([shared]);
+  });
+
+  it('puts one of the spells that share uses back, keeping the uses spent since', () => {
+    const removed = removeSpell(battleWith({ spellsAndAbilities: [shared] }), 0, 0);
+    const spent = setLimitedUseUsed(removed, 0, 2, 1);
+    expect(entries(undoRemoval(spent, 0, 0))).toEqual([{ ...shared, used: 1 }]);
   });
 
   it('can be undone until the turn moves, either way', () => {

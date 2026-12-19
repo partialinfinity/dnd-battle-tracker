@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react';
+import { Component, createRef, type ReactNode } from 'react';
 import CollapsedCreature from './CollapsedCreature';
 import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
@@ -140,7 +140,12 @@ class CreatureWrapper extends Component<Props, State> {
     return shouldUpdate;
   }
 
-  componentDidUpdate(prevProps: Props) {
+  undoRef = createRef<HTMLButtonElement>();
+
+  componentDidUpdate(prevProps: Props, prevState: State) {
+    const { spellLine } = this.state;
+    // After a removal, what had focus is gone: Undo takes it.
+    if (spellLine?.focus && spellLine !== prevState.spellLine) this.undoRef.current?.focus();
     // The Undo line goes when the turn moves.
     if (prevProps.turn !== this.props.turn && this.state.spellLine) {
       this.setState({ spellLine: null });
@@ -293,6 +298,7 @@ class CreatureWrapper extends Component<Props, State> {
           <p className="spell-line" role="status" aria-label="Last spell change">
             <span>{spellLine.text}</span>
             <button
+              ref={this.undoRef}
               type="button"
               className="spell-line--undo"
               aria-disabled={controller?.away ? 'true' : undefined}

@@ -1,10 +1,11 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { MAX_LIMITED_USES, SPELL_LEVELS } from '../../../../domain/spellcasting';
-import type { Limit } from '../../../../domain/types';
+import type { Limit, SpellUse } from '../../../../domain/types';
 
-export type UsedAs = 'slots' | 'limitedUse' | 'atWill';
+/** How a spell is used, as its row says: from slots, as a Limited Use, or at will. */
+export type UsedAs = SpellUse['usedAs'];
 
-/** What the Add and Change forms set: the way it is used, its level, and a Limited Use's limit. */
+/** What the Add and Change forms set: a spell's level, and a Limited Use's limit. */
 export type UseFields = {
   usedAs: UsedAs;
   /** 0 for a cantrip, null for none. */
@@ -14,6 +15,7 @@ export type UseFields = {
   uses: number;
 };
 
+/** Each row's label. */
 export const USED_AS: Record<UsedAs, string> = {
   slots: 'Slots',
   limitedUse: 'Limited',
@@ -27,25 +29,23 @@ const LIMITS: Record<Limit['type'], string> = {
 };
 
 /**
- * Selects for how a spell is used, and for a Limited Use its limit and uses
- * (1 to 9; a Recharge has one). Way of use is offered by Change only, and not
- * for a spell that shares its uses.
+ * A spell's level, and for a Limited Use its limit and uses (1 to 9; a
+ * Recharge has one). The way it is used is its row's.
  */
 export default function SpellUseFields({
   fields,
   onChange,
-  showUsedAs,
-  sharesUses = false,
+  allowCantrip = true,
 }: {
   fields: UseFields;
   onChange: (fields: UseFields) => void;
-  showUsedAs: boolean;
-  sharesUses?: boolean;
+  /** Change keeps a slot spell in Slots, where a cantrip can't be. */
+  allowCantrip?: boolean;
 }) {
   const id = useId();
   const set = (change: Partial<UseFields>) => onChange({ ...fields, ...change });
   const limited = fields.usedAs === 'limitedUse';
-  const field = (name: string, label: string, control: React.ReactNode) => (
+  const field = (name: string, label: string, control: ReactNode) => (
     <div className="spell-field">
       <label htmlFor={`${id}-${name}`}>{label}</label>
       {control}
@@ -54,23 +54,6 @@ export default function SpellUseFields({
 
   return (
     <div className="spell-fields">
-      {showUsedAs &&
-        field(
-          'used',
-          'Used',
-          <select
-            id={`${id}-used`}
-            value={fields.usedAs}
-            disabled={sharesUses}
-            onChange={(e) => set({ usedAs: e.target.value as UsedAs })}
-          >
-            {Object.entries(USED_AS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>,
-        )}
       {field(
         'level',
         'Level',
@@ -80,7 +63,7 @@ export default function SpellUseFields({
           onChange={(e) => set({ level: e.target.value === '' ? null : Number(e.target.value) })}
         >
           <option value="">None</option>
-          <option value="0">Cantrip</option>
+          {allowCantrip && <option value="0">Cantrip</option>}
           {SPELL_LEVELS.map((level, i) => (
             <option key={level} value={i + 1}>
               {level}
@@ -140,14 +123,14 @@ export default function SpellUseFields({
   );
 }
 
-/** The fields as the state manager takes them: a cantrip cast from slots is cast at will. */
-export function spellUse({ usedAs, level, limit, rechargeFrom, uses }: UseFields) {
+/** The fields as the state manager takes them: a cantrip added to Slots is cast at will. */
+export function spellUse({ usedAs, level, limit, rechargeFrom, uses }: UseFields): SpellUse {
   if (usedAs === 'limitedUse') {
     const checked: Limit =
       limit === 'recharge' ? { type: 'recharge', from: rechargeFrom } : { type: limit };
     return { usedAs, level, limit: checked, total: limit === 'recharge' ? 1 : uses };
   }
-  return { usedAs: usedAs === 'slots' && level === 0 ? ('atWill' as const) : usedAs, level };
+  return { usedAs: usedAs === 'slots' && level === 0 ? 'atWill' : usedAs, level };
 }
 
 /** Uses that a Limited Use can have: 1 to 9. */

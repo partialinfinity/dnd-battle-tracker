@@ -29,6 +29,7 @@ import { enterInitiative } from './InitiativeEntry';
 import { releaseControl } from './ControlManager';
 import { isConditionName } from '../domain/conditions';
 import { isSpellLevel } from '../domain/spellcasting';
+import { textWithin } from '../util/text';
 import type { Battle, Creature, SpellLevel } from '../domain/types';
 import type { ControllerIntent, PlayerId } from '../sharing/protocol';
 import type { OpenedIntent } from '../sharing/playerMessages';
@@ -55,13 +56,6 @@ const isLevel = (value: unknown): value is SpellLevel =>
 // text has its own (ADR 0004).
 /** The longest note a Controller can write. */
 export const MAX_NOTE_LENGTH = 1000;
-
-/** Text as a form would take it: trimmed, not blank, and not too long. */
-const textWithin = (value: unknown, max: number): string | null => {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed && trimmed.length <= max ? trimmed : null;
-};
 
 /** A spell or ability's id: which one it is, and what it is, the state manager finds. */
 const isId = (value: unknown): value is number => Number.isSafeInteger(value);

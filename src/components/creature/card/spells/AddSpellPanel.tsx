@@ -11,10 +11,8 @@ import {
   SpellList,
 } from '../../../../domain/spellcasting';
 import { listSpells } from '../../../../srd';
-import type { Creature, DisplayedCreature, SpellDraft, SpellLevel } from '../../../../domain/types';
-
-/** A spell's name as the SRD list is matched against it: case ignored. */
-const nameKey = (name: string) => name.trim().toLowerCase();
+import { levelHasSlotSpells } from '../../../../state/SpellsAndAbilitiesManager';
+import type { DisplayedCreature, SpellDraft, SpellLevel } from '../../../../domain/types';
 
 /**
  * A row's + panel: an SRD spell search that adds what was typed as homebrew,
@@ -46,12 +44,12 @@ export default function AddSpellPanel({
   const searching = name.length >= 2;
   const spells = useSrdList(loadsSrd ? listSpells : null, searching);
   const spellList = useMemo(() => new SpellList(spells.items ?? []), [spells.items]);
-  const srdSpell = spells.items?.find((spell) => nameKey(spell.name) === nameKey(name)) ?? null;
+  const srdSpell = spellList.find(name);
 
   const changeName = (value: string | number) => {
     const text = String(value);
     setName(text);
-    const match = spells.items?.find((spell) => nameKey(spell.name) === nameKey(text));
+    const match = spellList.find(text);
     if (match) setFields((current) => ({ ...current, level: match.level }));
   };
 
@@ -64,14 +62,12 @@ export default function AddSpellPanel({
       ...spellUse(fields),
       name: srdSpell?.name ?? name.trim(),
       ...(srdSpell ? { srdSpell: srdSpell.id } : {}),
-    } as SpellDraft);
+    });
     setName('');
     setFields((current) => ({ ...current, level: null }));
   };
 
-  const { totalSpellSlots, spellsAndAbilities = [] } = creature as Creature;
-  const levelHasSpells = (level: number) =>
-    spellsAndAbilities.some((entry) => entry.usedAs === 'slots' && entry.level === level);
+  const { totalSpellSlots, spellsAndAbilities } = creature;
 
   return (
     <>
@@ -95,7 +91,7 @@ export default function AddSpellPanel({
           {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
           {searching && spells.loading && 'Loading SRD spells…'}
         </p>
-        <SpellUseFields fields={fields} onChange={setFields} showUsedAs={false} />
+        <SpellUseFields fields={fields} onChange={setFields} />
         <button type="submit" className="spell-popover--action" disabled={!valid}>
           Add
         </button>
@@ -110,7 +106,7 @@ export default function AddSpellPanel({
               shortLabel={level}
               value={totalSpellSlots?.[level] ?? 0}
               // A level its spells are cast from keeps a slot.
-              min={levelHasSpells(i + 1) ? 1 : 0}
+              min={levelHasSlotSpells(spellsAndAbilities, i + 1) ? 1 : 0}
               max={maxSpellSlots[level]}
               onChange={(slots) => onSetSlots(level, slots)}
             />

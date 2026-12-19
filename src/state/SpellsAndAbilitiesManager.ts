@@ -22,6 +22,7 @@ import type {
   SpellDraft,
   SpellUse,
 } from '../domain/types';
+import { textWithin } from '../util/text';
 
 const findCreature = (state: Battle, creatureId: number) =>
   state.creatures.find(({ id }) => id === creatureId);
@@ -42,7 +43,19 @@ function updateCreature(
 }
 
 const isUses = (value: unknown, min: number, max: number): value is number =>
-  Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+
+/** Ids from where the Creature's count stands: none is given twice. */
+export function idCounter(start: number) {
+  let count = start;
+  return {
+    next: () => {
+      count += 1;
+      return count - 1;
+    },
+    count: () => count,
+  };
+}
 
 type CheckedUse =
   | { usedAs: 'atWill' | 'slots'; level: number | null }
@@ -83,7 +96,11 @@ export function spellAndAbilityCount(entries: SpellOrAbility[]) {
 const nameKey = (name: string) => name.replace(/\s/g, '').toLowerCase();
 
 /** The spells used one way, by name: a spell is used each way at most once. */
-function namesUsedAs(entries: SpellOrAbility[], usedAs: string, exceptSpellId?: number) {
+function namesUsedAs(
+  entries: SpellOrAbility[],
+  usedAs: SpellOrAbility['usedAs'],
+  exceptSpellId?: number,
+) {
   return new Set(
     entries.flatMap((entry) => {
       if (entry.usedAs !== usedAs) return [];
@@ -102,7 +119,7 @@ export function uncountedUse({
 }
 
 /** A spell, wherever it is: its own entry, or one of a Limited Use's spells. */
-type Located = { index: number; entry: SpellOrAbility; spell: Spell; shared: boolean };
+export type Located = { index: number; entry: SpellOrAbility; spell: Spell; shared: boolean };
 
 /** One of the Creature's spells, by its id. */
 export function locateSpell(entries: SpellOrAbility[], spellId: number): Located | null {
@@ -119,8 +136,27 @@ export function locateSpell(entries: SpellOrAbility[], spellId: number): Located
   return null;
 }
 
-function withLevel({ level: _old, ...spell }: Spell, level: number | null): Spell {
-  return level === null ? spell : { ...spell, level };
+function withLevel(spell: Spell, level: number | null): Spell {
+  if (level !== null) return { ...spell, level };
+  const { level: _none, ...unlevelled } = spell;
+  return unlevelled;
+}
+
+/** Whether a spell is used the way it already is: its way, level, limit and count. */
+function sameUse({ entry, spell }: Located, use: CheckedUse) {
+  if (entry.usedAs !== use.usedAs || (spell.level ?? null) !== use.level) return false;
+  if (entry.usedAs !== 'limitedUse' || use.usedAs !== 'limitedUse') return true;
+  const from = (limit: Limit) => (limit.type === 'recharge' ? limit.from : null);
+  return (
+    entry.limit.type === use.limit.type &&
+    from(entry.limit) === from(use.limit) &&
+    entry.total === use.total
+  );
+}
+
+/** A level its slot spells are cast from keeps a slot. */
+export function levelHasSlotSpells(entries: SpellOrAbility[] | undefined, level: number) {
+  return (entries ?? []).some((entry) => entry.usedAs === 'slots' && entry.level === level);
 }
 
 /** A level gets a slot when a spell is cast from it and it has none. */
@@ -146,25 +182,6 @@ function entryFor(spell: Spell, use: CheckedUse, nextId: () => number): SpellOrA
   };
 }
 
-/** The same data, whatever order its keys are in. */
-const sorted = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(sorted);
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, inner]) => [key, sorted(inner)]),
-  );
-};
-const sameJson = (a: unknown, b: unknown) =>
-  JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
-
-const textWithin = (value: unknown, max: number): string | null => {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed && trimmed.length <= max ? trimmed : null;
-};
-
 /**
  * Adds a spell, used the way its row says. Nothing changes if the Creature
  * has a spell of that name used that way already, or 50 spells and abilities.
@@ -180,19 +197,15 @@ export function addSpell(state: Battle, creatureId: number, draft: SpellDraft): 
   if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
   if (namesUsedAs(entries, use.usedAs).has(nameKey(name))) return state;
 
-  let entryIdCount = creature.entryIdCount ?? 0;
-  const nextId = () => {
-    entryIdCount += 1;
-    return entryIdCount - 1;
-  };
-  const spell: Spell = { id: nextId(), name, ...(srdSpell ? { srdSpell } : {}) };
-  const entry = entryFor(spell, use, nextId);
+  const ids = idCounter(creature.entryIdCount ?? 0);
+  const spell: Spell = { id: ids.next(), name, ...(srdSpell ? { srdSpell } : {}) };
+  const entry = entryFor(spell, use, ids.next);
   return updateCreature(
     state,
     creatureId,
     {
       spellsAndAbilities: [...entries, entry],
-      entryIdCount,
+      entryIdCount: ids.count(),
       totalSpellSlots: slotsFor(creature.totalSpellSlots, use),
     },
     `added spell ${name} to ${creature.name}`,
@@ -200,9 +213,9 @@ export function addSpell(state: Battle, creatureId: number, draft: SpellDraft): 
 }
 
 /**
- * Changes how a spell is used, in its place: its level, and for a Limited Use
- * its limit and count, keeping no more spent than there are. One of several
- * spells that share their uses stays among them.
+ * Changes a spell in its place: its level, and for a Limited Use its limit and
+ * count, keeping no more spent than there are. It stays in its row: a change
+ * to another way of use is refused.
  */
 export function changeSpell(
   state: Battle,
@@ -215,15 +228,9 @@ export function changeSpell(
   const entries = creature?.spellsAndAbilities ?? [];
   const located = locateSpell(entries, spellId);
   if (!creature || !use || !located) return state;
-  const { index, entry, spell, shared } = located;
-  if (shared && use.usedAs !== 'limitedUse') return state;
-  if (namesUsedAs(entries, use.usedAs, spellId).has(nameKey(spell.name))) return state;
+  const { index, entry, spell } = located;
+  if (entry.usedAs !== use.usedAs || sameUse(located, use)) return state;
 
-  let entryIdCount = creature.entryIdCount ?? 0;
-  const nextId = () => {
-    entryIdCount += 1;
-    return entryIdCount - 1;
-  };
   const changed: SpellOrAbility =
     use.usedAs === 'limitedUse' && entry.usedAs === 'limitedUse'
       ? {
@@ -233,18 +240,13 @@ export function changeSpell(
           used: Math.min(entry.used, use.total),
           spells: entry.spells.map((s) => (s.id === spellId ? withLevel(s, use.level) : s)),
         }
-      : entryFor(spell, use, nextId);
-  const totalSpellSlots = slotsFor(creature.totalSpellSlots, use);
-  if (sameJson(changed, entry) && totalSpellSlots === creature.totalSpellSlots) {
-    return state;
-  }
+      : ({ ...withLevel(entry as Spell, use.level), usedAs: entry.usedAs } as SpellOrAbility);
   return updateCreature(
     state,
     creatureId,
     {
       spellsAndAbilities: entries.map((e, i) => (i === index ? changed : e)),
-      entryIdCount,
-      totalSpellSlots,
+      totalSpellSlots: slotsFor(creature.totalSpellSlots, use),
     },
     `changed ${spell.name} on ${creature.name}`,
   );
@@ -300,10 +302,17 @@ export function undoRemoval(state: Battle, creatureId: number, spellId: number):
   const clash = restored.some(({ name }) => namesUsedAs(others, entry.usedAs).has(nameKey(name)));
   if (clash) return state;
 
+  // A spell that shared uses goes back among the rest, which keep their uses
+  // since: only the name and the order of its spells are the removed entry's.
   const current = entries.findIndex(({ id }) => id === entry.id);
+  const rejoin = (now: SpellOrAbility): SpellOrAbility => {
+    if (now.usedAs !== 'limitedUse' || entry.usedAs !== 'limitedUse') return entry;
+    const kept = new Map(now.spells.map((s) => [s.id, s]));
+    return { ...now, name: entry.name, spells: entry.spells.map((s) => kept.get(s.id) ?? s) };
+  };
   const spellsAndAbilities =
     current >= 0
-      ? entries.map((e, i) => (i === current ? entry : e))
+      ? entries.map((e, i) => (i === current ? rejoin(e) : e))
       : [...entries.slice(0, index), entry, ...entries.slice(index)];
   const spell = restored.find(({ id }) => id === spellId) ?? entry;
   const use = checkedUse({ usedAs: entry.usedAs, level: 'level' in entry ? entry.level : null });

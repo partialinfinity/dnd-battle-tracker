@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { findByRole, findByText, getByRole } from '@testing-library/react';
+import { findByRole, findByText, getByRole, screen } from '@testing-library/react';
 import msw from '../mocks/server';
 import DmApp from '../page-object-models/dmApp';
 import defaultState from '../../test/fixtures/battle';
@@ -285,6 +285,40 @@ describe('Changing and removing spells', () => {
     await dmApp.spellRows.assertUndoLine('goblin', 'Removed Shadow Lash');
     await dmApp.spellRows.undo('goblin');
     await dmApp.spellRows.assertRow('goblin', 'Limited', ['Shadow Lash']);
+  });
+});
+
+describe('Spell rows from the keyboard', () => {
+  it('moves focus from Add another kind to the first row it reveals', async () => {
+    const dmApp = await goblin();
+    await dmApp.spellRows.pressButton('goblin', 'Add another kind');
+    dmApp.spellRows.assertFocused('Add to Slots');
+  });
+
+  it('opens a + panel focused in its spell field, adds with Enter, and gives focus back', async () => {
+    const dmApp = await goblin();
+    await dmApp.spellRows.pressButton('goblin', 'Add another kind');
+    await dmApp.spellRows.pressButton('goblin', 'Add to At will');
+    dmApp.spellRows.assertFocused('Spell');
+    await dmApp.user.keyboard('Light{Enter}');
+    await dmApp.spellRows.assertRow('goblin', 'At will', ['Light']);
+    dmApp.spellRows.assertFocused('Add to At will');
+  });
+
+  it('closes a pop-up with Escape, giving focus back to its button', async () => {
+    const dmApp = await goblin();
+    await dmApp.spellRows.addSpell('goblin', 'Limited', 'Blink', { uses: 1 });
+    await dmApp.spellRows.pressButton('goblin', 'Blink details');
+    await dmApp.user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Blink' })).toBeNull();
+    dmApp.spellRows.assertFocused('Blink details');
+  });
+
+  it('gives focus to Undo after a removal', async () => {
+    const dmApp = await goblin();
+    await dmApp.spellRows.addSpell('goblin', 'Limited', 'Blink', { uses: 1 });
+    await dmApp.spellRows.removeSpell('goblin', 'Blink');
+    dmApp.spellRows.assertFocused('Undo');
   });
 });
 

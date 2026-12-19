@@ -381,7 +381,13 @@ describe("A Controller's spellcasting", () => {
   });
 
   it('adds a spell, uses it, changes it, and removes it and puts it back, by id', () => {
-    const draft = { name: ' Hunter’s Mark ', usedAs: 'slots', level: 1 } as const;
+    const draft = {
+      name: ' Hunter’s Mark ',
+      usedAs: 'limitedUse',
+      level: 1,
+      limit: { type: 'perDay' },
+      total: 1,
+    } as const;
     let state = apply(battle(), { op: 'addSpell', creatureId: 0, spell: draft });
     state = apply(state, {
       op: 'changeSpell',
@@ -400,7 +406,6 @@ describe("A Controller's spellcasting", () => {
       spells: [{ id: 0, name: 'Hunter’s Mark', level: 1 }],
     };
     expect(wolfIn(state).spellsAndAbilities).toEqual([used]);
-    expect(wolfIn(state).totalSpellSlots).toEqual({ '1st': 1 });
     state = apply(state, { op: 'removeSpell', creatureId: 0, spellId: 0 });
     expect(wolfIn(state).spellsAndAbilities).toEqual([]);
     state = apply(state, { op: 'undoRemoval', creatureId: 0, spellId: 0 });
@@ -453,7 +458,7 @@ describe("A Controller's spellcasting", () => {
       { op: 'setLimitedUseUsed', creatureId: 0, limitedUseId: 3, used: 0 },
     ],
     [
-      'uses per day, as the Spellcasting menu set them',
+      'uses per day, an op no longer on the list',
       { op: 'setUsesPerDay', creatureId: 0, spellId: 0, uses: 1 },
     ],
   ])('refuses %s', (_, intent) => {

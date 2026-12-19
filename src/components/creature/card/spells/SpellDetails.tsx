@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import SpellUseFields, { spellUse, usesValid, USED_AS, type UseFields } from './SpellUseFields';
 import { levelLabel, limitLabel } from '../../../../display/spellRows';
-import type { Spell, SpellOrAbility, SpellUse } from '../../../../domain/types';
+import type { Located } from '../../../../state/SpellsAndAbilitiesManager';
+import type { SpellUse } from '../../../../domain/types';
 
 /** A spell as its details have it: the spell, and the entry that says how it is used. */
-export type SpellInEntry = { spell: Spell; entry: SpellOrAbility };
+export type SpellInEntry = Pick<Located, 'spell' | 'entry'>;
 
 function summary({ spell, entry }: SpellInEntry) {
   const level =
@@ -30,8 +31,8 @@ function fieldsOf({ spell, entry }: SpellInEntry): UseFields {
 }
 
 /**
- * A spell's details: its level and how it is used, with Change (level, way of
- * use, and a Limited Use's limit and count) and Remove. SRD text comes later.
+ * A spell's details: its level and how it is used, with Change (its level,
+ * and a Limited Use's limit and count) and Remove. SRD text comes later.
  */
 export default function SpellDetails({
   inEntry,
@@ -52,7 +53,7 @@ export default function SpellDetails({
     const save = (e: FormEvent) => {
       e.preventDefault();
       if (!usesValid(fields)) return;
-      onChange?.(spellUse(fields) as SpellUse);
+      onChange?.(spellUse(fields));
       setFields(null);
     };
     return (
@@ -60,8 +61,7 @@ export default function SpellDetails({
         <SpellUseFields
           fields={fields}
           onChange={setFields}
-          showUsedAs
-          sharesUses={entry.usedAs === 'limitedUse' && entry.spells.length > 1}
+          allowCantrip={entry.usedAs !== 'slots'}
         />
         <div className="spell-popover--actions">
           <button type="submit" className="spell-popover--action" disabled={!usesValid(fields)}>

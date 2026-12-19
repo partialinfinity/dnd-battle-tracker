@@ -47,7 +47,9 @@ export default function SpellPopover({
 
   useLayoutEffect(() => {
     if (!phone) setStyle(placement(anchorRef.current, ref.current?.offsetHeight ?? 0));
-    const first = ref.current?.querySelector<HTMLElement>('input, select, button');
+    const first = ref.current?.querySelector<HTMLElement>(
+      'input:not([tabindex="-1"]), select:not([tabindex="-1"]), button:not([tabindex="-1"])',
+    );
     first?.focus();
   }, [phone, anchorRef]);
 

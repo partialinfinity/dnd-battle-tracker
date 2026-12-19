@@ -138,6 +138,18 @@ export default class SpellRows {
     await this.user.keyboard('{Escape}');
   }
 
+  /** Presses a button of the rows from the keyboard: focused, then Enter. */
+  async pressButton(name: string, button: string | RegExp) {
+    const target = getByRole(await this.findRows(name), 'button', { name: button });
+    target.focus();
+    await this.user.keyboard('{Enter}');
+  }
+
+  /** Which control has focus, by its accessible name. */
+  assertFocused(control: string) {
+    expect(document.activeElement).toHaveAccessibleName(control);
+  }
+
   /** Clicks a spell pill's name: it uses the spell, or for an at will one opens its details. */
   async useSpell(name: string, spell: string) {
     const rows = await this.findRows(name);

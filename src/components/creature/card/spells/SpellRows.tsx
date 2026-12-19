@@ -1,8 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Info, Plus } from 'lucide-react';
 import SpellPopover from './SpellPopover';
 import AddSpellPanel from './AddSpellPanel';
-import SpellDetails, { type SpellInEntry } from './SpellDetails';
+import SpellDetails from './SpellDetails';
 import { USED_AS, type UsedAs } from './SpellUseFields';
 import {
   hasSpellRows,
@@ -13,13 +13,9 @@ import {
   type PipGroup,
 } from '../../../../display/spellRows';
 import { SPELL_LEVELS } from '../../../../domain/spellcasting';
-import type {
-  DisplayedCreature,
-  LimitedUse,
-  Spell,
-  SpellOrAbility,
-} from '../../../../domain/types';
+import type { DisplayedCreature, LimitedUse, Spell } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
+import { locateSpell } from '../../../../state/SpellsAndAbilitiesManager';
 
 /** What the rows change: through the state managers, or on a Controller's card by intents. */
 export type SpellEdits = Pick<
@@ -33,27 +29,16 @@ export type SpellEdits = Pick<
   | 'undoRemoval'
 >;
 
-/** The line at the bottom of the card: what was just spent or removed, and its Undo. */
-export type SpellLine = { text: string; undo: () => void };
+/**
+ * The line at the bottom of the card: what was just spent or removed, and its
+ * Undo, which takes focus after a removal, when what had it is gone.
+ */
+export type SpellLine = { text: string; undo: () => void; focus?: boolean };
 
 type Open = { kind: 'add'; usedAs: UsedAs } | { kind: 'details'; spellId: number } | null;
 
 const ROWS: UsedAs[] = ['slots', 'limitedUse', 'atWill'];
 const icon = { size: 14, strokeWidth: 2, 'aria-hidden': true } as const;
-
-/** A spell by its id, with the entry it is in. */
-function findSpell(entries: SpellOrAbility[], spellId: number): SpellInEntry | null {
-  for (const entry of entries) {
-    if (entry.usedAs === 'limitedUse') {
-      const spell = entry.spells.find(({ id }) => id === spellId);
-      if (spell) return { spell, entry };
-    } else if (entry.usedAs !== 'legendaryAction' && entry.id === spellId) {
-      const { usedAs, ...spell } = entry;
-      return { spell, entry };
-    }
-  }
-  return null;
-}
 
 /**
  * The card's Slots, Limited and At will rows (#166). A pill's name uses the
@@ -80,7 +65,25 @@ export default function SpellRows({
   const [open, setOpen] = useState<Open>(null);
   const [revealed, setRevealed] = useState(false);
   const anchor = useRef<HTMLElement | null>(null);
+  const group = useRef<HTMLDivElement>(null);
+  /** The row whose + takes focus from Add another kind, which goes as it reveals the rows. */
+  const revealedFirst = useRef<UsedAs | null>(null);
   const live = !!edits && !disabled;
+
+  // Focus lost with what had it (Add another kind, or a pop-up's form) goes to
+  // the revealed row's +, the pop-up's button, or else the rows' first +.
+  useEffect(() => {
+    if (open || document.activeElement !== document.body) return;
+    const add = (row: UsedAs) =>
+      group.current?.querySelector<HTMLElement>(`[aria-label="Add to ${USED_AS[row]}"]`);
+    const target = revealedFirst.current
+      ? add(revealedFirst.current)
+      : anchor.current?.isConnected
+        ? anchor.current
+        : group.current?.querySelector<HTMLElement>('.spell-row--add');
+    revealedFirst.current = null;
+    target?.focus();
+  }, [open, revealed]);
 
   const filled: Record<UsedAs, boolean> = {
     slots: rows.slotLevels.length + rows.unlevelled.length > 0,
@@ -223,10 +226,10 @@ export default function SpellRows({
   const slotSpellExpended = (level: (typeof SPELL_LEVELS)[number]) =>
     (usedSpellSlots?.[level] ?? 0) >= (totalSpellSlots?.[level] ?? 0);
 
-  const details = open?.kind === 'details' ? findSpell(entries, open.spellId) : null;
+  const details = open?.kind === 'details' ? locateSpell(entries, open.spellId) : null;
 
   return (
-    <div role="group" aria-label={`${name} spells`} className="spell-rows">
+    <div role="group" aria-label={`${name} spells`} className="spell-rows" ref={group}>
       {shown('slots') &&
         row(
           'slots',
@@ -273,7 +276,12 @@ export default function SpellRows({
           className="spell-rows--more"
           title={disabled || undefined}
           aria-disabled={disabled ? 'true' : undefined}
-          onClick={() => !disabled && setRevealed(true)}
+          onClick={(e) => {
+            if (disabled) return;
+            revealedFirst.current = missing[0];
+            e.currentTarget.blur();
+            setRevealed(true);
+          }}
         >
           <Plus {...icon} /> Add another kind
         </button>
@@ -315,6 +323,7 @@ export default function SpellRows({
                 onLine({
                   text: `Removed ${spell.name}`,
                   undo: () => edits.undoRemoval(creatureId, spell.id),
+                  focus: true,
                 });
                 close();
               })

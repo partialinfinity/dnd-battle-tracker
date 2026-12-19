@@ -17,6 +17,12 @@ export class SpellList {
         id: spell.id,
       }));
   }
+
+  /** The SRD spell of exactly this name, case and surrounding spaces ignored. */
+  find(name: string): SpellSummary | null {
+    const key = name.trim().toLowerCase();
+    return this.spells.find((spell) => spell.name.toLowerCase() === key) ?? null;
+  }
 }
 
 export const maxSpellSlots: Record<SpellLevel, number> = {
