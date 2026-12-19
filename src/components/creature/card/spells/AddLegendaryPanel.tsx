@@ -112,9 +112,11 @@ export default function AddLegendaryPanel({
   const changeName = (value: string | number) => {
     const text = String(value);
     setName(text);
-    // The monster's own action says whether it is once until its next turn.
+    // The monster's own action says whether it is once until its next turn;
+    // a name that stops matching one is homebrew again, and starts off.
     const action = monsterActions.find((a) => sameName(a.name, text));
     if (action) setFields((current) => ({ ...current, oncePerTurn: action.oncePerTurn }));
+    else if (srdAction) setFields((current) => ({ ...current, oncePerTurn: false }));
   };
 
   const valid = name.trim() !== '' && name.trim().length <= MAX_SPELL_NAME_LENGTH;
@@ -165,8 +167,8 @@ export default function AddLegendaryPanel({
         <fieldset className="spell-slots">
           <legend>Legendary Action pool</legend>
           <Stepper
-            label="Legendary Actions per round"
-            shortLabel="Per round"
+            label="Legendary Action pool size"
+            shortLabel="Size"
             value={pool.total}
             min={1}
             max={MAX_LIMITED_USES}

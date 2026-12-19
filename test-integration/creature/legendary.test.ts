@@ -51,6 +51,22 @@ describe('Legendary Actions and Resistance', () => {
     await dmApp.spellRows.assertPips(LICH, 'Legendary Action', 3, 0);
   });
 
+  it('undoes an action taken once until its next turn, clearing its mark', async () => {
+    const dmApp = await lich();
+    await dmApp.spellRows.takeLegendaryAction(LICH, 'Deathly Teleport');
+    await dmApp.spellRows.undo(LICH);
+    await dmApp.spellRows.assertTakenThisTurn(LICH, 'Deathly Teleport', false);
+    await dmApp.spellRows.assertPips(LICH, 'Legendary Action', 3, 0);
+  });
+
+  it("turns the once setting off when a monster action's name is typed on into homebrew", async () => {
+    const dmApp = await lich();
+    await dmApp.spellRows.addLegendaryAction(LICH, 'Deathly Teleporter');
+    const dialog = await dmApp.spellRows.openDetails(LICH, 'Deathly Teleporter');
+    expect(dialog).toHaveTextContent('Legendary Action · Costs 1');
+    expect(dialog).not.toHaveTextContent('Once until its next turn');
+  });
+
   it('spends and restores crowns and shields', async () => {
     const dmApp = await lich();
     await dmApp.spellRows.tapPip(LICH, 'Legendary Resistance 1 of 4, available');

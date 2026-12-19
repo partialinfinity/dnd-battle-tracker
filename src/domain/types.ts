@@ -151,6 +151,8 @@ export type Removal = {
   /** Where its entry stood in the list. */
   index: number;
   entry: SpellOrAbility;
+  /** The Legendary Action pool, when the last Legendary Action took it away. */
+  legendaryActions?: Uses;
 };
 
 /** A counter beside the list: how many there are, and how many are spent. */

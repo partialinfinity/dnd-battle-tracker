@@ -143,17 +143,8 @@ export function takeLegendaryAction(state: Battle, creatureId: number, actionId:
   if (!found || !pool) return state;
   const { creature, action } = found;
 
-  if (action.oncePerTurn && action.usedThisTurn) {
-    return updateCreature(
-      state,
-      creatureId,
-      {
-        spellsAndAbilities: withAction(creature, unmarked(action)),
-        legendaryActions: { ...pool, used: Math.max(pool.used - action.cost, 0) },
-      },
-      `${creature.name} took back ${action.name}`,
-    );
-  }
+  if (action.oncePerTurn && action.usedThisTurn)
+    return takeBackLegendaryAction(state, creatureId, actionId);
   if (pool.total - pool.used < action.cost) return state;
   const taken = action.oncePerTurn ? { ...action, usedThisTurn: true } : action;
   return updateCreature(
@@ -164,6 +155,30 @@ export function takeLegendaryAction(state: Battle, creatureId: number, actionId:
       legendaryActions: { ...pool, used: pool.used + action.cost },
     },
     `${creature.name} took ${action.name}`,
+  );
+}
+
+/**
+ * Takes back a Legendary Action taken once until its next turn: its mark
+ * clears and its cost comes back. Nothing happens to one that isn't marked.
+ */
+export function takeBackLegendaryAction(
+  state: Battle,
+  creatureId: number,
+  actionId: number,
+): Battle {
+  const found = findAction(state, creatureId, actionId);
+  const pool = found?.creature.legendaryActions;
+  if (!found || !pool || !found.action.usedThisTurn) return state;
+  const { creature, action } = found;
+  return updateCreature(
+    state,
+    creatureId,
+    {
+      spellsAndAbilities: withAction(creature, unmarked(action)),
+      legendaryActions: { ...pool, used: Math.max(pool.used - action.cost, 0) },
+    },
+    `${creature.name} took back ${action.name}`,
   );
 }
 
@@ -185,9 +200,34 @@ function setUses(
   );
 }
 
-/** How many of the pool's Legendary Actions are spent: a crown tapped. */
-export const setLegendaryActionsUsed = (state: Battle, creatureId: number, used: number) =>
-  setUses(state, creatureId, 'legendaryActions', used, 'Legendary Actions');
+/**
+ * How many of the pool's Legendary Actions are spent: a crown tapped. Crowns
+ * restored below what the marked actions cost clear their marks, so taking one
+ * back can't give its cost back twice.
+ */
+export function setLegendaryActionsUsed(state: Battle, creatureId: number, used: number): Battle {
+  const next = setUses(state, creatureId, 'legendaryActions', used, 'Legendary Actions');
+  const creature = findCreature(next, creatureId);
+  if (next === state || !creature) return next;
+  const marked = (creature.spellsAndAbilities ?? []).filter(
+    (entry): entry is LegendaryAction => entry.usedAs === 'legendaryAction' && !!entry.usedThisTurn,
+  );
+  const markedCost = marked.reduce((sum, { cost }) => sum + cost, 0);
+  if (used >= markedCost) return next;
+  return {
+    ...next,
+    creatures: next.creatures.map((c) =>
+      c.id === creatureId
+        ? {
+            ...c,
+            spellsAndAbilities: c.spellsAndAbilities?.map((entry) =>
+              entry.usedAs === 'legendaryAction' ? unmarked(entry) : entry,
+            ),
+          }
+        : c,
+    ),
+  };
+}
 
 /** How many Legendary Resistances are spent: a shield tapped. */
 export const setLegendaryResistanceUsed = (state: Battle, creatureId: number, used: number) =>

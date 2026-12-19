@@ -39,6 +39,7 @@ import {
   setLegendaryPool,
   setLegendaryResistance,
   setLegendaryResistanceUsed,
+  takeBackLegendaryAction,
   takeLegendaryAction,
 } from '../../state/LegendaryManager';
 import type { Battle } from '../../domain/types';
@@ -79,6 +80,7 @@ export function createCreatureManagement(updateBattle: UpdateBattle) {
     addLegendaryAction: updateBattle(addLegendaryAction),
     changeLegendaryAction: updateBattle(changeLegendaryAction),
     takeLegendaryAction: updateBattle(takeLegendaryAction),
+    takeBackLegendaryAction: updateBattle(takeBackLegendaryAction),
     setLegendaryActionsUsed: updateBattle(setLegendaryActionsUsed),
     setLegendaryPool: updateBattle(setLegendaryPool),
     setLegendaryResistance: updateBattle(setLegendaryResistance),

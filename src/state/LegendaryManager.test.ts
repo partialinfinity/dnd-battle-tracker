@@ -5,6 +5,7 @@ import {
   setLegendaryPool,
   setLegendaryResistance,
   setLegendaryResistanceUsed,
+  takeBackLegendaryAction,
   takeLegendaryAction,
 } from './LegendaryManager';
 import { removeSpell, undoRemoval } from './SpellsAndAbilitiesManager';
@@ -213,5 +214,46 @@ describe('Changing and removing', () => {
     const removed = removeSpell(legendary(), 1, 2);
     expect(lich(removed).spellsAndAbilities).toEqual([]);
     expect(lich(undoRemoval(removed, 1, 2)).spellsAndAbilities).toEqual([action()]);
+  });
+
+  it('takes the pool away with the last Legendary Action, and Undo brings it back', () => {
+    const removed = removeSpell(legendary({}, 2), 1, 2);
+    expect(lich(removed).legendaryActions).toBeNull();
+    expect(lich(undoRemoval(removed, 1, 2)).legendaryActions).toEqual({ total: 3, used: 2 });
+  });
+});
+
+describe('takeBackLegendaryAction', () => {
+  it('gives back a marked action and clears its mark', () => {
+    const taken = takeLegendaryAction(legendary({ oncePerTurn: true }), 1, 2);
+    const back = takeBackLegendaryAction(taken, 1, 2);
+    expect(lich(back).legendaryActions).toEqual({ total: 3, used: 0 });
+    expect(lich(back).spellsAndAbilities).toEqual([action({ oncePerTurn: true })]);
+  });
+
+  it('does nothing to an action that is not marked', () => {
+    const state = legendary({ oncePerTurn: true }, 1);
+    expect(takeBackLegendaryAction(state, 1, 2)).toBe(state);
+  });
+});
+
+describe('Restoring crowns by hand', () => {
+  it('clears the marks once fewer crowns are spent than the marked actions cost', () => {
+    const taken = takeLegendaryAction(legendary({ oncePerTurn: true }), 1, 2);
+    const restored = setLegendaryActionsUsed(taken, 1, 1);
+    expect(lich(restored).spellsAndAbilities).toEqual([action({ oncePerTurn: true })]);
+    // Taking it again now spends, rather than giving its cost back a second time.
+    expect(lich(takeLegendaryAction(restored, 1, 2)).legendaryActions).toEqual({
+      total: 3,
+      used: 3,
+    });
+  });
+
+  it('keeps the marks while the spent crowns still cover them', () => {
+    const taken = takeLegendaryAction(legendary({ oncePerTurn: true }, 1), 1, 2);
+    const restored = setLegendaryActionsUsed(taken, 1, 2);
+    expect(lich(restored).spellsAndAbilities).toEqual([
+      action({ oncePerTurn: true, usedThisTurn: true }),
+    ]);
   });
 });

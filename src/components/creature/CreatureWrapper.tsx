@@ -303,7 +303,7 @@ class CreatureWrapper extends Component<Props, State> {
           creature={creature}
           edits={chipEdits}
           // Legendary Actions and Resistance are the Dungeon Master's alone.
-          legendary={!playerSession}
+          showLegendary={!playerSession}
           disabled={controller?.away && AWAY}
           onLine={this.setSpellLine}
         />

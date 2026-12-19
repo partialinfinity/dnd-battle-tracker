@@ -40,6 +40,7 @@ export type SpellEdits = Pick<
   | 'addLegendaryAction'
   | 'changeLegendaryAction'
   | 'takeLegendaryAction'
+  | 'takeBackLegendaryAction'
   | 'setLegendaryActionsUsed'
   | 'setLegendaryPool'
   | 'setLegendaryResistance'
@@ -92,7 +93,7 @@ const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '
 export default function SpellRows({
   creature,
   edits,
-  legendary = false,
+  showLegendary = false,
   disabled = false,
   onLine,
 }: {
@@ -100,7 +101,7 @@ export default function SpellRows({
   /** Absent where the rows can't be changed. */
   edits?: SpellEdits;
   /** The Dungeon Master's card: Legendary Actions and Resistance are theirs alone. */
-  legendary?: boolean;
+  showLegendary?: boolean;
   /** Greyed out, with why: a Controller's card while the Dungeon Master is away. */
   disabled?: string | false;
   onLine: (line: SpellLine | null) => void;
@@ -150,7 +151,7 @@ export default function SpellRows({
     (open?.kind === 'add' && open.row === row) ||
     (open?.kind === 'resistance' && row === 'legendaryResistance');
   const shown = (row: Row) => filled[row] || (!!edits && (revealed || opened(row)));
-  const offered = legendary ? [...LEGENDARY_ROWS, ...SPELL_ROWS] : SPELL_ROWS;
+  const offered = showLegendary ? [...LEGENDARY_ROWS, ...SPELL_ROWS] : SPELL_ROWS;
   const missing = offered.filter((row) => !filled[row]);
   // Shown on the card being worked on, as its toolbar is.
   const offerKinds = !!edits && !revealed && missing.length > 0;
@@ -207,7 +208,7 @@ export default function SpellRows({
       text: `Took ${action.name}: ${plural(action.cost, 'Legendary Action')}`,
       undo: () =>
         action.oncePerTurn
-          ? edits.takeLegendaryAction(creatureId, action.id)
+          ? edits.takeBackLegendaryAction(creatureId, action.id)
           : edits.setLegendaryActionsUsed(creatureId, before),
     });
   };
@@ -396,7 +397,8 @@ export default function SpellRows({
     (usedSpellSlots?.[level] ?? 0) >= (totalSpellSlots?.[level] ?? 0);
 
   const details = open?.kind === 'details' ? locateSpell(entries, open.spellId) : null;
-  const legendaryShown = legendary && (shown('legendaryAction') || shown('legendaryResistance'));
+  const legendaryShown =
+    showLegendary && (shown('legendaryAction') || shown('legendaryResistance'));
 
   return (
     <div role="group" aria-label={`${name} spells`} className="spell-rows" ref={group}>

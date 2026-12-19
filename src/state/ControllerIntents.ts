@@ -126,7 +126,7 @@ const APPLY: {
     isObject(spell) ? addSpell(battle, creatureId, spell) : battle,
   addAbility: (battle, { creatureId, ability }) =>
     isObject(ability) ? addAbility(battle, creatureId, ability) : battle,
-  // Spells are found by id, so never a Legendary Action.
+  // checkedUse refuses usedAs legendaryAction, so a change never touches a Legendary Action.
   changeSpell: (battle, { creatureId, spellId, change }) =>
     isId(spellId) && isObject(change) ? changeSpell(battle, creatureId, spellId, change) : battle,
   // A Legendary Action is the Dungeon Master's alone: never removed or put back.

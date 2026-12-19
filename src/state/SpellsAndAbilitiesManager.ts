@@ -390,12 +390,23 @@ export function removeSpell(state: Battle, creatureId: number, spellId: number):
   } else {
     spellsAndAbilities = entries.filter((_, i) => i !== index);
   }
-  const removal: Removal = { creatureId, spellId, index, entry };
+  // The Legendary Action pool exists only while the Creature has a Legendary Action.
+  const pool = creature.legendaryActions;
+  const lastLegendary =
+    entry.usedAs === 'legendaryAction' &&
+    !spellsAndAbilities.some(({ usedAs }) => usedAs === 'legendaryAction');
+  const removal: Removal = {
+    creatureId,
+    spellId,
+    index,
+    entry,
+    ...(lastLegendary && pool ? { legendaryActions: pool } : {}),
+  };
   return {
     ...updateCreature(
       state,
       creatureId,
-      { spellsAndAbilities },
+      { spellsAndAbilities, ...(lastLegendary ? { legendaryActions: null } : {}) },
       `removed ${spell.name} from ${creature.name}`,
     ),
     removals: [...(state.removals ?? []), removal],
@@ -438,6 +449,9 @@ export function undoRemoval(state: Battle, creatureId: number, spellId: number):
       {
         spellsAndAbilities,
         totalSpellSlots: use ? slotsFor(creature.totalSpellSlots, use) : creature.totalSpellSlots,
+        ...(removal.legendaryActions && !creature.legendaryActions
+          ? { legendaryActions: removal.legendaryActions }
+          : {}),
       },
       `put ${spell.name} back on ${creature.name}`,
     ),
