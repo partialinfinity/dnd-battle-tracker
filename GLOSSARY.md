@@ -68,6 +68,14 @@ _Avoid_: display name, nickname, player name
 The single-file copy of the Dungeon Master's tool attached to each release, which runs without the internet and can't share a Battle.
 _Avoid_: offline build, release zip, offline mode
 
+### Spells and abilities
+
+**Spell slot**:
+A levelled resource a Creature spends to cast a spell.
+
+**Legendary Action pool**:
+The Legendary Action uses a Creature has, refilled at the start of its turn.
+
 ### Sharing
 
 **Shared Battle**:
