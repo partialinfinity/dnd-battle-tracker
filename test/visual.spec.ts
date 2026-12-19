@@ -353,6 +353,12 @@ for (const theme of themes) {
         await open(page, '', theme);
         await page.getByRole('button', { name: button }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
+        // The click scrolls the footer into view, which can happen before the
+        // page reaches its full height, and the panel sits in the viewport:
+        // scroll to the bottom so the panel and toolbar land in the same place.
+        await page.evaluate(() =>
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+        );
 
         await expectScreenshot(page, `${name}-${theme}.png`);
         await expectAccessible(page);
