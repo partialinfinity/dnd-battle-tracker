@@ -80,6 +80,10 @@ A levelled resource a Creature spends to cast a spell.
 **Legendary Action pool**:
 The Legendary Action uses a Creature has, refilled at the start of its turn.
 
+**Legendary Action cue**:
+The Dungeon Master's reminder, during another Creature's turn, that a Creature can take a Legendary Action as that turn ends. It goes once the Creature takes one or the Dungeon Master presses Skip, until the next turn.
+_Avoid_: prompt (a Recharge's roll is a prompt)
+
 ### Sharing
 
 **Shared Battle**:

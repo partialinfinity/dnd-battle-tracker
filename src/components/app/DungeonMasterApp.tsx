@@ -11,6 +11,7 @@ import RulesSearchBar from '../page/RulesSearchBar';
 import { resetBattle } from '../../state/BattleManager';
 import useDungeonMasterSharing from '../../sharing/useDungeonMasterSharing';
 import { nextInitiative, previousInitiative, getInitiative } from '../../state/InitiativeManager';
+import { legendaryCues } from '../../state/LegendaryManager';
 import { missingInitiative, rollRemainingInitiative } from '../../state/InitiativeEntry';
 import { focusInitiative, focusStartButton } from '../page/initiativeFocus';
 import { getTurnPositions } from '../../state/turnPositions';
@@ -113,6 +114,10 @@ function DungeonMasterApp({
 
   const [round, activeCreatureName, activeCreatureId] = getInitiative(state);
   const [creatures, creatureCount] = getCreatureList(state);
+  // Creatures that can take a Legendary Action as this turn ends, in initiative order.
+  const cued = legendaryCues(state);
+  const legendaryCue =
+    cued.length > 0 ? { turnOf: activeCreatureName, creatureIds: cued.map(({ id }) => id) } : null;
   const secondsElapsed = getSecondsElapsed(round);
   const { sharing, ariaAnnouncements, battleId, focusedCreature } = state;
   const sharingControls = useDungeonMasterSharing(state, setState);
@@ -232,6 +237,7 @@ function DungeonMasterApp({
             nextInitiative={onNext}
             previousInitiative={onPrevious}
             missingInitiative={missing.length}
+            canAct={cued.map(({ name }) => name)}
             shareControl={shareControl}
             rulesSearchOpen={rulesSearchOpened}
             toggleRulesSearch={toggleRulesSearch}
@@ -256,6 +262,7 @@ function DungeonMasterApp({
               activeCreatureId={activeCreatureId}
               turnPositions={getTurnPositions(state)}
               rechargePrompts={state.rechargePrompts}
+              legendaryCue={legendaryCue}
               focusedCreature={focusedCreature}
               round={round}
               secondsElapsed={secondsElapsed}

@@ -147,14 +147,18 @@ export function takeLegendaryAction(state: Battle, creatureId: number, actionId:
     return takeBackLegendaryAction(state, creatureId, actionId);
   if (pool.total - pool.used < action.cost) return state;
   const taken = action.oncePerTurn ? { ...action, usedThisTurn: true } : action;
-  return updateCreature(
-    state,
+  // Taking one settles its cue for this turn, even if it's then taken back.
+  return settleCue(
+    updateCreature(
+      state,
+      creatureId,
+      {
+        spellsAndAbilities: withAction(creature, taken),
+        legendaryActions: { ...pool, used: pool.used + action.cost },
+      },
+      `${creature.name} took ${action.name}`,
+    ),
     creatureId,
-    {
-      spellsAndAbilities: withAction(creature, taken),
-      legendaryActions: { ...pool, used: pool.used + action.cost },
-    },
-    `${creature.name} took ${action.name}`,
   );
 }
 
@@ -275,4 +279,70 @@ export function refillLegendary(creature: Creature): Creature {
       isLegendary(entry) && entry.usedThisTurn ? unmarked(entry) : entry,
     ),
   };
+}
+
+/** The conditions under which a Creature gets no cue, though its pool still refills. */
+const INCAPACITATING = new Set([
+  'Incapacitated',
+  'Paralyzed',
+  'Petrified',
+  'Stunned',
+  'Unconscious',
+]);
+
+function settleCue(state: Battle, creatureId: number): Battle {
+  const settled = state.legendaryCuesSettled ?? [];
+  if (state.round === 0 || settled.includes(creatureId)) return state;
+  return { ...state, legendaryCuesSettled: [...settled, creatureId] };
+}
+
+/** Whether a Creature can take a Legendary Action at the end of another's turn. */
+function canAct(creature: Creature) {
+  const pool = creature.legendaryActions;
+  if (!pool || !creature.alive || creature.healthPoints === 0) return false;
+  if (creature.conditions.some(({ text }) => INCAPACITATING.has(text))) return false;
+  return (creature.spellsAndAbilities ?? []).some(
+    (entry) =>
+      isLegendary(entry) &&
+      !(entry.oncePerTurn && entry.usedThisTurn) &&
+      pool.total - pool.used >= entry.cost,
+  );
+}
+
+/**
+ * The Creatures with a Legendary Action cue, in initiative order: while the
+ * Battle has started and it is another Creature's turn, each that can act and
+ * hasn't taken a Legendary Action or pressed Skip this turn.
+ */
+export function legendaryCues(
+  battle: Pick<Battle, 'creatures' | 'round' | 'activeCreature' | 'legendaryCuesSettled'>,
+): Creature[] {
+  if (battle.round === 0 || battle.activeCreature === null || battle.activeCreature === undefined) {
+    return [];
+  }
+  const active = battle.creatures[battle.activeCreature];
+  const settled = new Set(battle.legendaryCuesSettled ?? []);
+  return battle.creatures.filter(
+    (creature) => creature !== active && !settled.has(creature.id) && canAct(creature),
+  );
+}
+
+/** Skip: no Legendary Action from this Creature this turn, so its cue goes. */
+export function skipLegendaryCue(state: Battle, creatureId: number): Battle {
+  if (!legendaryCues(state).some(({ id }) => id === creatureId)) return state;
+  const creature = findCreature(state, creatureId)!;
+  return {
+    ...settleCue(state, creatureId),
+    ariaAnnouncements: state.ariaAnnouncements.concat(
+      `${creature.name} skips its Legendary Action`,
+    ),
+  };
+}
+
+/** The cues settled this turn go when the turn moves. */
+export function forgetSettledCues<T extends Pick<Battle, 'legendaryCuesSettled'>>(
+  state: T,
+): Omit<T, 'legendaryCuesSettled'> {
+  const { legendaryCuesSettled: _ended, ...rest } = state;
+  return rest;
 }

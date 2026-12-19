@@ -17,6 +17,7 @@ export default function InitiativeView({
   activeCreatureId,
   turnPositions,
   rechargePrompts,
+  legendaryCue,
   focusedCreature,
   round,
   secondsElapsed,
@@ -30,6 +31,7 @@ export default function InitiativeView({
   activeCreatureId: number | null;
   turnPositions: Record<number, TurnPosition>;
   rechargePrompts?: RechargePrompt[];
+  legendaryCue?: { turnOf: string; creatureIds: number[] } | null;
   focusedCreature?: number | null;
   round: number;
   secondsElapsed: number;
@@ -64,6 +66,7 @@ export default function InitiativeView({
             activeCreatureId={activeCreatureId}
             turnPositions={turnPositions}
             rechargePrompts={rechargePrompts}
+            legendaryCue={legendaryCue}
             focusedCreature={focusedCreature}
             round={round}
             secondsElapsed={secondsElapsed}

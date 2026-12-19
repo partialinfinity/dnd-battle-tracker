@@ -1,5 +1,7 @@
 import {
   addLegendaryAction,
+  legendaryCues,
+  skipLegendaryCue,
   changeLegendaryAction,
   setLegendaryActionsUsed,
   setLegendaryPool,
@@ -10,6 +12,7 @@ import {
 } from './LegendaryManager';
 import { removeSpell, undoRemoval } from './SpellsAndAbilitiesManager';
 import { nextInitiative, previousInitiative } from './InitiativeManager';
+import { removeCreature } from './CreatureListManager';
 import defaultState from '../../test/fixtures/battle';
 import type { Battle, Creature, LegendaryAction } from '../domain/types';
 
@@ -144,8 +147,8 @@ describe('Turn order', () => {
   });
 
   it("refills nothing on another Creature's turn, and Back undoes nothing", () => {
-    const first = nextInitiative(spent());
-    expect(lich(first).legendaryActions).toEqual({ total: 3, used: 3 });
+    const afterItsTurn = nextInitiative(setLegendaryActionsUsed(toLichsTurn(spent()), 1, 3));
+    expect(lich(afterItsTurn).legendaryActions).toEqual({ total: 3, used: 3 });
     const refilled = toLichsTurn(spent());
     const spentAgain = setLegendaryActionsUsed(refilled, 1, 2);
     expect(lich(previousInitiative(spentAgain)).legendaryActions).toEqual({ total: 3, used: 2 });
@@ -220,6 +223,88 @@ describe('Changing and removing', () => {
     const removed = removeSpell(legendary({}, 2), 1, 2);
     expect(lich(removed).legendaryActions).toBeNull();
     expect(lich(undoRemoval(removed, 1, 2)).legendaryActions).toEqual({ total: 3, used: 2 });
+  });
+});
+
+describe('Legendary Action cue', () => {
+  /** Wellby's turn in round 1, with the Lich (creature 1) legendary. */
+  const wellbysTurn = (
+    fields: Partial<LegendaryAction> = {},
+    used = 0,
+    lich: Partial<Creature> = {},
+  ) => {
+    const state = legendary(fields, used);
+    return {
+      ...state,
+      round: 1,
+      activeCreature: 0,
+      creatures: state.creatures.map((c) => (c.id === 1 ? { ...c, ...lich } : c)),
+    };
+  };
+  const cued = (battle: Battle) => legendaryCues(battle).map(({ name }) => name);
+
+  it("cues a Creature with an affordable action during another Creature's turn", () => {
+    expect(cued(wellbysTurn())).toEqual(['Goblin #1']);
+  });
+
+  it('gives no cue before the Battle starts', () => {
+    expect(cued({ ...wellbysTurn(), round: 0, activeCreature: null })).toEqual([]);
+  });
+
+  it('gives no cue on its own turn', () => {
+    expect(cued({ ...wellbysTurn(), activeCreature: 1 })).toEqual([]);
+  });
+
+  it('gives no cue when no action is affordable, or the only one is marked', () => {
+    expect(cued(wellbysTurn({}, 2))).toEqual([]);
+    expect(cued(wellbysTurn({ oncePerTurn: true, usedThisTurn: true }, 2))).toEqual([]);
+  });
+
+  it('gives no cue to a dead Creature, or one down at 0 hit points', () => {
+    expect(cued(wellbysTurn({}, 0, { alive: false }))).toEqual([]);
+    expect(cued(wellbysTurn({}, 0, { healthPoints: 0, maxHealthPoints: 7 }))).toEqual([]);
+  });
+
+  it.each(['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'])(
+    'gives no cue to a Creature that is %s',
+    (text) => {
+      const id = `${text.toLowerCase()}-1`;
+      const condition = { id, text, url: '', appliedAtRound: 1, appliedAtSeconds: 0 };
+      expect(cued(wellbysTurn({}, 0, { conditions: [condition] }))).toEqual([]);
+    },
+  );
+
+  it('settles the cue for this turn when Skip is pressed', () => {
+    const skipped = skipLegendaryCue(wellbysTurn(), 1);
+    expect(cued(skipped)).toEqual([]);
+    expect(skipped.legendaryCuesSettled).toEqual([1]);
+  });
+
+  it('settles the cue when an action is taken, even if it is taken back', () => {
+    const taken = takeLegendaryAction(wellbysTurn({ oncePerTurn: true }), 1, 2);
+    expect(cued(taken)).toEqual([]);
+    expect(cued(takeLegendaryAction(taken, 1, 2))).toEqual([]);
+  });
+
+  it('cues again when the turn moves, forward or back', () => {
+    const skipped = skipLegendaryCue(wellbysTurn(), 1);
+    expect(nextInitiative(skipped).legendaryCuesSettled).toBeUndefined();
+    expect(previousInitiative(nextInitiative(skipped)).legendaryCuesSettled).toBeUndefined();
+  });
+
+  it('forgets a removed Creature', () => {
+    const skipped = skipLegendaryCue(wellbysTurn(), 1);
+    expect(removeCreature(skipped, 1).legendaryCuesSettled).toEqual([]);
+  });
+
+  it('ignores a Skip for a Creature with no cue', () => {
+    const state = wellbysTurn({}, 2);
+    expect(skipLegendaryCue(state, 1)).toBe(state);
+  });
+
+  it('refills every pool as the Battle starts', () => {
+    const started = nextInitiative(legendary({ oncePerTurn: true, usedThisTurn: true }, 2));
+    expect(lich(started).legendaryActions).toEqual({ total: 3, used: 0 });
   });
 });
 

@@ -284,6 +284,36 @@
     background: var(--legendary-soft);
   }
 
+  /* Cued: it can take a Legendary Action as this turn ends (#170). */
+  .spell-legendary__cued {
+    outline: 2px solid var(--legendary);
+    outline-offset: 2px;
+  }
+
+  .spell-legendary--cue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    color: var(--legendary);
+    font-weight: 600;
+  }
+
+  .spell-legendary--skip {
+    min-height: 24px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--legendary);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--legendary);
+    font-weight: 600;
+  }
+
+  .spell-legendary--skip:focus-visible {
+    outline: 2px solid var(--legendary);
+    outline-offset: 1px;
+  }
+
   .spell-legendary .spell-row--label {
     color: var(--legendary);
   }

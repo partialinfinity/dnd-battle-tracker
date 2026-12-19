@@ -47,6 +47,13 @@ export default class BattleToolbar {
     expect(previous).toHaveAttribute('aria-disabled', String(disabled));
   }
 
+  /** The purple note under Next turn naming who can take a Legendary Action; none for []. */
+  async assertCanAct(names: string[]) {
+    const note = screen.queryByText(/^Can act:/);
+    if (names.length === 0) expect(note).toBeNull();
+    else expect(note).toHaveTextContent(`Can act: ${names.join(', ')}`);
+  }
+
   async assertRound(round: number) {
     const battleToolbar = await screen.findByRole('banner');
     expect(getByRole(battleToolbar, 'region', { name: 'round' })).toHaveTextContent(

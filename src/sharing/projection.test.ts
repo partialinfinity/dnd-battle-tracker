@@ -281,7 +281,9 @@ describe("A Controller's view", () => {
   });
 
   it('sends nothing about Legendary Actions or Legendary Resistance', () => {
-    const views = projectControllerViews(battle([controlled(0, 'Owl')]));
+    // The Dungeon Master's whole Battle, cues settled this turn included.
+    const whole = { ...battle([controlled(0, 'Owl')]), legendaryCuesSettled: [0] };
+    const views = projectControllerViews(whole);
     const json = JSON.stringify(views);
     expect(json).not.toContain('Tail');
     expect(json).not.toContain('legendary');

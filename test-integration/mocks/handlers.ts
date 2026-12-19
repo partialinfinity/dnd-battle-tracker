@@ -145,6 +145,12 @@ export default [
           usage: { type: 'recharge on roll', dice: '1d6', min_value: 5 },
         },
       ],
+      legendary_actions: [
+        {
+          name: 'Pounce',
+          desc: 'The dragon moves up to half its Speed, and it makes one Rend attack.',
+        },
+      ],
     }),
   ),
 
