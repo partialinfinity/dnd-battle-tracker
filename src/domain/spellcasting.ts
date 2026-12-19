@@ -35,4 +35,17 @@ export function isSpellLevel(level: string): level is SpellLevel {
   return Object.hasOwn(maxSpellSlots, level);
 }
 
+/** The most uses the Spellcasting menu sets for a spell per day. */
 export const maxSpellsPerDay = 4;
+
+/** The most uses a Limited Use, the Legendary Action pool or Legendary Resistance has. */
+export const MAX_LIMITED_USES = 9;
+
+/** The most spells and abilities a Creature can be given. */
+export const MAX_SPELLS_AND_ABILITIES = 50;
+
+/** The longest name a spell or ability can have. */
+export const MAX_SPELL_NAME_LENGTH = 100;
+
+/** The longest text that can be typed for a spell or ability. */
+export const MAX_DESCRIPTION_LENGTH = 1000;

@@ -7,6 +7,7 @@ export default function Stepper({
   label,
   shortLabel,
   value,
+  min = 0,
   max,
   onChange,
 }: {
@@ -15,6 +16,8 @@ export default function Stepper({
   /** What's shown beside it, like "1st". */
   shortLabel: string;
   value: number;
+  /** The fewest it goes down to: 0 unless said. */
+  min?: number;
   max: number;
   onChange: (value: number) => void;
 }) {
@@ -28,7 +31,7 @@ export default function Stepper({
         className="stepper--button"
         aria-label={`Fewer ${label}`}
         title="Fewer"
-        disabled={value <= 0}
+        disabled={value <= min}
         onClick={() => onChange(value - 1)}
       >
         <Minus {...icon} />

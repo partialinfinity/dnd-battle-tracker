@@ -20,6 +20,7 @@ import {
   LIMITS,
   PROOF_PROTOCOL_PREFIX,
   RELAY_PARTY,
+  MESSAGE_VERSION,
   RELAY_PREFIX,
   RELAY_PROTOCOL,
 } from './protocol';
@@ -165,7 +166,12 @@ export function connectDungeonMaster({
     const battleKey = await key;
     const sent: DungeonMasterMessage =
       message.type === 'battle'
-        ? { type: 'battle', battle: message.battle, controllers: await sealParts(message.views) }
+        ? {
+            type: 'battle',
+            version: MESSAGE_VERSION,
+            battle: message.battle,
+            controllers: await sealParts(message.views),
+          }
         : message;
     return sealMessage(battleKey, JSON.stringify(sent));
   }

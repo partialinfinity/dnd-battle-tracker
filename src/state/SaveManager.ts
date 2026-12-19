@@ -5,7 +5,7 @@ import { addError } from './ErrorManager';
 import now from '../util/date';
 import { isBattleId } from '../sharing/battleId';
 import { isSecret } from '../sharing/secret';
-import { loadedSaveFormat } from './saveFormat';
+import { loadedSaveFormat, toCurrentSaveFormat } from './saveFormat';
 import type { Battle, SharingState } from '../domain/types';
 
 const SHARING_STATES: unknown[] = ['notShared', 'sharing', 'suspended'] satisfies SharingState[];
@@ -64,8 +64,9 @@ function loadState(defaultState: Battle, getState: () => string | null, auto: bo
 
   const { battleTrackerVersion, saveFormatVersion } = defaultState;
   const { battleTrackerVersion: loadedBattleTrackerVersion } = loadedState;
+  const current = toCurrentSaveFormat(loadedState);
 
-  if (loadedSaveFormat(loadedState) !== saveFormatVersion) {
+  if (!current || loadedSaveFormat(current) !== saveFormatVersion) {
     const loadedVersion = loadedBattleTrackerVersion
       ? `version ${loadedBattleTrackerVersion}`
       : 'a different version';
@@ -80,7 +81,7 @@ function loadState(defaultState: Battle, getState: () => string | null, auto: bo
 
   // The next save is written by this build, so the Battle records it.
   return {
-    ...loadSharing(loadedState, auto),
+    ...loadSharing(current, auto),
     battleTrackerVersion,
     saveFormatVersion,
     errors: [],

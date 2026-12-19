@@ -6,7 +6,7 @@ import { openIntent, openPlayerFrame } from './playerMessages';
 import type { PlayerHello } from './playerMessages';
 import { generatePlayerKey, playerIdOf } from './playerIdentity';
 import { sealView } from './controllerViews';
-import type { ControllerView } from './protocol';
+import { MESSAGE_VERSION, type ControllerView } from './protocol';
 
 const { FakeSocket, sockets } = vi.hoisted(() => {
   const made: InstanceType<typeof FakeSocket>[] = [];
@@ -72,7 +72,11 @@ async function fromDungeonMaster(socket: InstanceType<typeof FakeSocket>, messag
 const fromRelay = (socket: InstanceType<typeof FakeSocket>, message: unknown) =>
   socket.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(message) }));
 
-const battle = { type: 'battle', battle: { round: 1, creatures: [], activeCreatureId: null } };
+const battle = {
+  type: 'battle',
+  version: MESSAGE_VERSION,
+  battle: { round: 1, creatures: [], activeCreatureId: null },
+};
 
 beforeEach(() => {
   sockets.length = 0;
@@ -272,5 +276,41 @@ describe("A Controller's intent", () => {
     socket.open();
     expect(session.sendIntent(damage)).toBe(false);
     expect(takeNextCounter).not.toHaveBeenCalled();
+  });
+});
+
+describe("The Dungeon Master's message version", () => {
+  const hello = () => ({ playerKey, counter: 0, displayName: 'Alice' });
+  const damage = { op: 'damage', creatureId: 4, amount: 7 } as const;
+
+  async function receive(message: object) {
+    const joined = await join(hello);
+    joined.socket.open();
+    await fromDungeonMaster(joined.socket, message);
+    await vi.waitFor(() =>
+      expect(joined.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'live' })),
+    );
+    return { ...joined, state: joined.onChange.mock.lastCall![0] };
+  }
+
+  it('matches this Player', async () => {
+    const { state } = await receive(battle);
+    expect(state.versionMismatch).toBeNull();
+  });
+
+  it('is newer than this Player: the Player must reload', async () => {
+    const { state, session } = await receive({ ...battle, version: MESSAGE_VERSION + 1 });
+    expect(state.versionMismatch).toBe('playerBehind');
+    expect(session.sendIntent(damage)).toBe(false);
+  });
+
+  it.each([
+    ['older', { ...battle, version: MESSAGE_VERSION - 1 }],
+    ['missing, from before versions', { type: 'battle', battle: battle.battle }],
+  ])('is %s: the Dungeon Master must reload', async (_, message) => {
+    const { state, session } = await receive(message);
+    expect(state.versionMismatch).toBe('dungeonMasterBehind');
+    expect(state.battle).toEqual(battle.battle);
+    expect(session.sendIntent(damage)).toBe(false);
   });
 });

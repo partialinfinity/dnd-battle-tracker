@@ -18,9 +18,6 @@ import {
   isCreatureStable,
   addTotalSpellSlots,
   addUsedSpellSlots,
-  addSpell,
-  addSpellTotalUses,
-  addSpellUses,
   toggleSelect,
   setAlias,
   lockCreature,
@@ -594,7 +591,9 @@ describe('createCreature', () => {
       statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
-      spells: {},
+      spellsAndAbilities: [],
+      entryIdCount: 0,
+      srdMonster: null,
       selected: false,
     };
 
@@ -628,7 +627,9 @@ describe('createCreature', () => {
       statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
-      spells: {},
+      spellsAndAbilities: [],
+      entryIdCount: 0,
+      srdMonster: null,
       selected: false,
     };
 
@@ -663,7 +664,9 @@ describe('createCreature', () => {
       statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
-      spells: {},
+      spellsAndAbilities: [],
+      entryIdCount: 0,
+      srdMonster: null,
       selected: false,
     };
 
@@ -706,19 +709,63 @@ describe('createCreature', () => {
     expect(createdCreature.initiativeModifier).toBe(12);
   });
 
-  test("it adds the SRD monster's spells per day", () => {
+  test('it saves which SRD monster it was created from', () => {
+    const createdCreature = fromSrd({ id: 'mage', name: 'Mage', spellsPerDay: [] });
+    expect(createdCreature.srdMonster).toBe('mage');
+  });
+
+  test("it adds the SRD monster's spells per day as Limited Uses, shared ones as one", () => {
+    const createdCreature = fromSrd({
+      id: 'mage',
+      name: 'Mage',
+      spellsPerDay: [
+        {
+          name: 'Fireball',
+          times: 2,
+          spells: [{ name: 'Fireball', srdSpell: 'fireball', level: 4 }],
+        },
+        {
+          name: 'Counterspell / Shield',
+          times: 3,
+          spells: [
+            { name: 'Counterspell', srdSpell: 'counterspell', level: 3 },
+            { name: 'Shield', srdSpell: null, level: null },
+          ],
+        },
+      ],
+    });
+    const perDay = { usedAs: 'limitedUse', limit: { type: 'perDay' }, used: 0, srdMonster: 'mage' };
+    expect(createdCreature.spellsAndAbilities).toEqual([
+      {
+        ...perDay,
+        id: 1,
+        name: 'Fireball',
+        total: 2,
+        spells: [{ id: 0, name: 'Fireball', srdSpell: 'fireball', level: 4, srdMonster: 'mage' }],
+      },
+      {
+        ...perDay,
+        id: 4,
+        name: 'Counterspell / Shield',
+        total: 3,
+        spells: [
+          { id: 2, name: 'Counterspell', srdSpell: 'counterspell', level: 3, srdMonster: 'mage' },
+          { id: 3, name: 'Shield', srdSpell: null, level: null, srdMonster: 'mage' },
+        ],
+      },
+    ]);
+    expect(createdCreature.entryIdCount).toBe(5);
+    expect(createdCreature.totalSpellSlots).toBeNull();
+  });
+
+  test('it caps a prefilled Limited Use at 9 uses', () => {
     const createdCreature = fromSrd({
       name: 'name',
       spellsPerDay: [
-        { name: 'Spell Name 1', times: 1 },
-        { name: 'Counterspell / Shield', times: 3 },
+        { name: 'Blink', times: 12, spells: [{ name: 'Blink', srdSpell: null, level: null }] },
       ],
     });
-    expect(createdCreature.spells).toEqual({
-      spellname1: { label: 'Spell Name 1', total: 1 },
-      'counterspell/shield': { label: 'Counterspell / Shield', total: 3 },
-    });
-    expect(createdCreature.totalSpellSlots).toBeNull();
+    expect(createdCreature.spellsAndAbilities?.[0]).toMatchObject({ total: 9 });
   });
 });
 
@@ -2097,495 +2144,6 @@ describe('addUsedSpellSlots', () => {
   it('does nothing if the spell slot level is not valid', () => {
     const result = addUsedSpellSlots(defaultState, 1, 'nth', 1);
     expect(result).toEqual(defaultState);
-  });
-});
-
-describe('addSpell', () => {
-  it('adds a spell to a creature', () => {
-    const expectedState: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['added spell Speak With Animals to Goblin #1'],
-    };
-
-    const result = addSpell(defaultState, 1, 'Speak With Animals');
-    expect(result).toEqual(expectedState);
-  });
-
-  it('maintains existing spells', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const result = addSpell(state, 1, 'cure wounds');
-
-    const expectedState = {
-      ...state,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-            curewounds: {
-              label: 'cure wounds',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['added spell cure wounds to Goblin #1'],
-    };
-    expect(result).toEqual(expectedState);
-  });
-
-  it('does nothing if a spell already exists', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const result = addSpell(state, 1, 'Speak With Animals');
-
-    expect(result).toEqual(state);
-  });
-});
-
-describe('addSpellTotalUses', () => {
-  it('adds total uses to a spell', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const result = addSpellTotalUses(state, 1, 'speakwithanimals', 1);
-
-    const expectedState = {
-      ...state,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              total: 1,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['Goblin #1 has 1 uses of Speak With Animals'],
-    };
-    expect(result).toEqual(expectedState);
-  });
-
-  it('overrides the previous total uses of a spell', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              total: 1,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const result = addSpellTotalUses(state, 1, 'speakwithanimals', 2);
-
-    const expectedState = {
-      ...state,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              total: 2,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['Goblin #1 has 2 uses of Speak With Animals'],
-    };
-    expect(result).toEqual(expectedState);
-  });
-
-  it('maintains existing spells when adding total uses', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            curewounds: {
-              label: 'cure wounds',
-            },
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              total: 1,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const result = addSpellTotalUses(state, 1, 'curewounds', 1);
-
-    const expectedState = {
-      ...state,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            curewounds: {
-              label: 'cure wounds',
-              total: 1,
-            },
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              total: 1,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['Goblin #1 has 1 uses of cure wounds'],
-    };
-    expect(result).toEqual(expectedState);
-  });
-
-  it('sets the corresponding used spell value if the total for the same spell is reduced below the current value', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              used: 2,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const expectedState: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              used: 1,
-              total: 1,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['Goblin #1 has 1 uses of Speak With Animals'],
-    };
-
-    const result = addSpellTotalUses(state, 1, 'speakwithanimals', 1);
-    expect(result).toEqual(expectedState);
-  });
-
-  it('does not modify the corresponding used spell value if the total for the same level is reduced but remains above the current value', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              used: 2,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const expectedState: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              used: 2,
-              total: 3,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['Goblin #1 has 3 uses of Speak With Animals'],
-    };
-
-    const result = addSpellTotalUses(state, 1, 'speakwithanimals', 3);
-    expect(result).toEqual(expectedState);
-  });
-
-  it('does nothing if a spell does not exist', () => {
-    const result = addSpellTotalUses(defaultState, 1, 'speakwithanimals', 1);
-    expect(result).toEqual(defaultState);
-  });
-
-  it('does nothing if the total value is above the maximum allowed', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-    const result = addSpellTotalUses(state, 1, 'speakwithanimals', 6);
-    expect(result).toEqual(state);
-  });
-
-  it('does nothing if the total value is less than 0', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-    const result = addSpellTotalUses(state, 1, 'speakwithanimals', -1);
-    expect(result).toEqual(state);
-  });
-});
-
-describe('addSpellUses', () => {
-  it('adds uses to a spell', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const result = addSpellUses(state, 1, 'speakwithanimals', 1);
-
-    const expectedState = {
-      ...state,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              used: 1,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['Goblin #1 has used 1 Speak With Animals'],
-    };
-    expect(result).toEqual(expectedState);
-  });
-
-  it('overrides the previous number of uses of a spell', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              used: 1,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-
-    const result = addSpellUses(state, 1, 'speakwithanimals', 2);
-
-    const expectedState = {
-      ...state,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              used: 2,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-      ariaAnnouncements: ['Goblin #1 has used 2 Speak With Animals'],
-    };
-    expect(result).toEqual(expectedState);
-  });
-
-  it('does nothing if the spell does not exist', () => {
-    const result = addSpellUses(defaultState, 1, 'speakwithanimals', 1);
-    expect(result).toEqual(defaultState);
-  });
-
-  it('does nothing if the used value is above the default total value', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-    const result = addSpellUses(state, 1, 'speakwithanimals', 6);
-    expect(result).toEqual(state);
-  });
-
-  it('does nothing if the used value is above the maximum allowed for the spell', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-              total: 0,
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-    const result = addSpellUses(state, 1, 'speakwithanimals', 1);
-    expect(result).toEqual(state);
-  });
-
-  it('does nothing if the used value is less than 0', () => {
-    const state: Battle = {
-      ...defaultState,
-      creatures: [
-        defaultState.creatures[0],
-        {
-          ...defaultState.creatures[1],
-          spells: {
-            speakwithanimals: {
-              label: 'Speak With Animals',
-            },
-          },
-        },
-        defaultState.creatures[2],
-      ],
-    };
-    const result = addSpellUses(state, 1, 'speakwithanimals', -1);
-    expect(result).toEqual(state);
   });
 });
 

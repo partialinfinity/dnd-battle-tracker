@@ -64,12 +64,13 @@ describe('Spell pips on the card', () => {
     await dmApp.spellcastingTool.assertPips('Mage', 'Counterspell / Shield use', 3, 0);
   });
 
-  it("loads a battle saved with today's spellcasting unchanged", async () => {
+  it('loads a battle saved in save format 5 with the same pips', async () => {
     globalThis.localStorage.setItem(
       'battle',
       JSON.stringify({
         ...defaultState,
         battleTrackerVersion: __APP_VERSION__,
+        saveFormatVersion: 5,
         creatures: [
           {
             ...defaultState.creatures[0],
@@ -88,6 +89,11 @@ describe('Spell pips on the card', () => {
     await dmApp.spellcastingTool.assertPips(name, '1st-level slot', 2, 1);
     await dmApp.spellcastingTool.assertPips(name, '3rd-level slot', 0, 2);
     await dmApp.spellcastingTool.assertPips(name, 'Fireball use', 1, 1);
+    await dmApp.creatureToolbar.selectTool(name, 'Spellcasting');
+    await dmApp.spellcastingTool.assertSlots(name, '1st', 3);
+    await dmApp.spellcastingTool.assertSpells(name, ['Fireball', 'Light']);
+    await dmApp.spellcastingTool.assertSpellUses(name, 'Fireball', 2);
+    await dmApp.spellcastingTool.assertSpellUses(name, 'Light', 0);
     globalThis.localStorage.removeItem('battle');
   });
 });

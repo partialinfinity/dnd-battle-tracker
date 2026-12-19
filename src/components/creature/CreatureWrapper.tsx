@@ -14,7 +14,7 @@ import type {
   DisplayedCondition,
   DisplayedCreature,
   Note,
-  Spells,
+  SpellOrAbility,
   SpellSlots,
 } from '../../domain/types';
 import type { CreatureManagement } from '../app/creatureManagement';
@@ -72,12 +72,9 @@ function hasSpellSlots(slots: SpellSlots | null | undefined) {
   return Object.values(slots || {}).findIndex((_) => _ > 0) > -1;
 }
 
-function hasSpells(spells: Spells | undefined) {
-  return (
-    Object.values(spells || {}).findIndex(
-      ({ used, total }) => (used as number) > 0 || (total as number) > 0,
-    ) > -1
-  );
+// Only Limited Uses have pips on the card.
+function hasLimitedUses(entries: SpellOrAbility[] | undefined) {
+  return (entries ?? []).some(({ usedAs }) => usedAs === 'limitedUse');
 }
 
 function isMultiColumn(
@@ -85,14 +82,14 @@ function isMultiColumn(
   notes: Note[],
   totalSpellSlots: SpellSlots | null | undefined,
   usedSpellSlots: SpellSlots | null | undefined,
-  spells: Spells | undefined,
+  spellsAndAbilities: SpellOrAbility[] | undefined,
 ) {
   return (
     conditions.length > 0 ||
     notes.length > 0 ||
     hasSpellSlots(totalSpellSlots) ||
     hasSpellSlots(usedSpellSlots) ||
-    hasSpells(spells)
+    hasLimitedUses(spellsAndAbilities)
   );
 }
 
@@ -166,7 +163,7 @@ class CreatureWrapper extends Component<Props, State> {
       alive,
       totalSpellSlots,
       usedSpellSlots,
-      spells,
+      spellsAndAbilities,
     } = creature;
 
     const { expanded } = this.state;
@@ -196,7 +193,13 @@ class CreatureWrapper extends Component<Props, State> {
       conditions,
     });
 
-    const multiColumn = isMultiColumn(conditions, notes, totalSpellSlots, usedSpellSlots, spells);
+    const multiColumn = isMultiColumn(
+      conditions,
+      notes,
+      totalSpellSlots,
+      usedSpellSlots,
+      spellsAndAbilities,
+    );
     // A Controller's own Creature, as their part carries it: its edits send.
     const edits = playerSession && controller ? controllerEdits(controller) : null;
     // The card's chips change the Creature, on a Controller's card by sending.
@@ -242,7 +245,7 @@ class CreatureWrapper extends Component<Props, State> {
               ((pips, used) =>
                 pips.kind === 'slot'
                   ? chipEdits.addUsedSpellSlots(id, pips.key, used)
-                  : chipEdits.addSpellUses(id, pips.key, used))
+                  : chipEdits.setLimitedUseUsed(id, pips.key, used))
             }
             disabled={controller?.away && AWAY}
           />

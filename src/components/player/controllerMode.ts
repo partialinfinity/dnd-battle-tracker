@@ -28,8 +28,8 @@ export const SENDING: Record<ControllerIntent['op'], string> = {
   setTotalSpellSlots: 'Spell slots',
   setUsedSpellSlots: 'Spell slots',
   addSpell: 'Spells',
-  setSpellTotalUses: 'Spells',
-  setSpellUses: 'Spells',
+  setUsesPerDay: 'Spells',
+  setLimitedUseUsed: 'Spells',
   addNote: 'Notes',
   updateNote: 'Notes',
   removeNote: 'Notes',
@@ -78,9 +78,9 @@ export function controllerEdits({ send }: ControllerMode): CreatureManagement {
     addUsedSpellSlots: (creatureId, level, slots) =>
       send({ op: 'setUsedSpellSlots', creatureId, level, slots }),
     addSpell: (creatureId, spell) => send({ op: 'addSpell', creatureId, spell }),
-    addSpellTotalUses: (creatureId, spellKey, uses) =>
-      send({ op: 'setSpellTotalUses', creatureId, spellKey, uses }),
-    addSpellUses: (creatureId, spellKey, uses) =>
-      send({ op: 'setSpellUses', creatureId, spellKey, uses }),
+    setUsesPerDay: (creatureId, spellId, uses) =>
+      send({ op: 'setUsesPerDay', creatureId, spellId, uses }),
+    setLimitedUseUsed: (creatureId, limitedUseId, used) =>
+      send({ op: 'setLimitedUseUsed', creatureId, limitedUseId, used }),
   };
 }

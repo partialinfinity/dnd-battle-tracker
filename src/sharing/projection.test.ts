@@ -2,6 +2,28 @@ import { projectControllerViews, projectSharedBattle } from './projection';
 
 type TestCreature = Parameters<typeof projectSharedBattle>[0]['creatures'][number];
 
+const missiles = {
+  id: 1,
+  name: 'Magic Missile',
+  usedAs: 'limitedUse',
+  limit: { type: 'perDay' },
+  total: 1,
+  used: 0,
+  srdMonster: 'mage',
+  spells: [
+    { id: 0, name: 'Magic Missile', srdSpell: 'magic-missile', level: 1, srdMonster: 'mage' },
+  ],
+} as const;
+
+const tail = {
+  id: 2,
+  name: 'Tail',
+  usedAs: 'legendaryAction',
+  cost: 1,
+  oncePerTurn: false,
+  srdMonster: 'mage',
+} as const;
+
 function creature(id: number, name: string, overrides: Record<string, unknown> = {}): TestCreature {
   return {
     name,
@@ -22,7 +44,11 @@ function creature(id: number, name: string, overrides: Record<string, unknown> =
     statBlock: 'https://www.dndbeyond.com/monsters/goblin',
     totalSpellSlots: { '1st': 2 },
     usedSpellSlots: { '1st': 1 },
-    spells: { magicmissile: { label: 'Magic Missile', total: 1, used: 0 } },
+    spellsAndAbilities: [missiles, tail],
+    entryIdCount: 3,
+    legendaryActions: { total: 3, used: 1 },
+    legendaryResistance: { total: 2, used: 0 },
+    srdMonster: 'mage',
     selected: true,
     ...overrides,
   } as TestCreature;
@@ -183,7 +209,8 @@ describe("A Controller's view", () => {
         notes: [{ text: 'Shouts', appliedAtRound: 1, appliedAtSeconds: 0, id: 0 }],
         totalSpellSlots: { '1st': 2 },
         usedSpellSlots: { '1st': 1 },
-        spells: { magicmissile: { label: 'Magic Missile', total: 1, used: 0 } },
+        spellsAndAbilities: [missiles],
+        srdMonster: 'mage',
         shownToPlayers: true,
         hitPointsShownToPlayers: true,
       },
@@ -208,6 +235,31 @@ describe("A Controller's view", () => {
     const views = projectControllerViews(battle([controlled(0, 'Ghost', { alias: 'Shape' })]));
     expect(views['alice-id'].creatures[0].name).toBe('Shape');
     expect(JSON.stringify(views)).not.toContain('Ghost');
+  });
+
+  it('sends no SRD monster for a Creature with an Alias, its own or its spells', () => {
+    const views = projectControllerViews(battle([controlled(0, 'Ghost', { alias: 'Shape' })]));
+    const [shape] = views['alice-id'].creatures;
+    expect(shape).not.toHaveProperty('srdMonster');
+    expect(JSON.stringify(views)).not.toContain('mage');
+    expect(shape.spellsAndAbilities).toEqual([
+      {
+        id: 1,
+        name: 'Magic Missile',
+        usedAs: 'limitedUse',
+        limit: { type: 'perDay' },
+        total: 1,
+        used: 0,
+        spells: [{ id: 0, name: 'Magic Missile', srdSpell: 'magic-missile', level: 1 }],
+      },
+    ]);
+  });
+
+  it('sends nothing about Legendary Actions or Legendary Resistance', () => {
+    const views = projectControllerViews(battle([controlled(0, 'Owl')]));
+    const json = JSON.stringify(views);
+    expect(json).not.toContain('Tail');
+    expect(json).not.toContain('legendary');
   });
 
   it('says whether a Creature has an Alias, so its Controller knows it keeps its name', () => {

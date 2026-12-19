@@ -1,14 +1,16 @@
 import { maxSpellSlots, maxSpellsPerDay } from '../../../../../domain/spellcasting';
+import { spellcastingMenuSpells } from '../../../../../state/SpellsAndAbilitiesManager';
 import Stepper from './Stepper';
 import SpellAdder from './SpellAdder';
-import type { SpellLevel, Spells, SpellSlots } from '../../../../../domain/types';
+import type { SpellLevel, SpellOrAbility, SpellSlots } from '../../../../../domain/types';
 import type { CreatureManagement } from '../../../../app/creatureManagement';
 
 const LEVELS = Object.keys(maxSpellSlots) as SpellLevel[];
 
 /**
  * The Spellcasting menu: how many slots of each level, and how many times a
- * day each spell can be cast. Using them is the pips on the card.
+ * day each spell can be cast. Using them is the pips on the card. Spells that
+ * share their uses keep at least 1.
  */
 export default function SpellcastingTool({
   creatureId,
@@ -17,17 +19,18 @@ export default function SpellcastingTool({
   totalSpellSlots,
   addTotalSpellSlots,
   addSpell,
-  addSpellTotalUses,
-  spells = {},
+  setUsesPerDay,
+  spellsAndAbilities = [],
 }: {
   creatureId: number;
   creatureName: string;
   toolMenuId: string;
   totalSpellSlots?: SpellSlots | null;
-  spells?: Spells;
-} & Pick<CreatureManagement, 'addTotalSpellSlots' | 'addSpell' | 'addSpellTotalUses'>) {
+  spellsAndAbilities?: SpellOrAbility[];
+} & Pick<CreatureManagement, 'addTotalSpellSlots' | 'addSpell' | 'setUsesPerDay'>) {
   const slotsId = `${toolMenuId}-spell-slots`;
   const spellsId = `${toolMenuId}-spells-per-day`;
+  const spells = spellcastingMenuSpells(spellsAndAbilities);
   return (
     <div className="spellcasting-tool" aria-labelledby={`${toolMenuId}-spellcasting`}>
       <p className="spellcasting-tool--heading" id={slotsId}>
@@ -49,16 +52,17 @@ export default function SpellcastingTool({
         Spells per day
       </p>
       <SpellAdder creatureId={creatureId} creatureName={creatureName} addSpell={addSpell} />
-      {Object.keys(spells).length > 0 && (
+      {spells.length > 0 && (
         <div className="spellcasting-tool--spells" role="group" aria-labelledby={spellsId}>
-          {Object.entries(spells).map(([key, { label, total }]) => (
+          {spells.map(({ id, name, total, shared }) => (
             <Stepper
-              key={key}
-              label={`${label} uses per day`}
-              shortLabel={label}
-              value={total ?? 0}
+              key={id}
+              label={`${name} uses per day`}
+              shortLabel={name}
+              value={total}
+              min={shared ? 1 : 0}
               max={maxSpellsPerDay}
-              onChange={(uses) => addSpellTotalUses(creatureId, key, uses)}
+              onChange={(uses) => setUsesPerDay(creatureId, id, uses)}
             />
           ))}
         </div>

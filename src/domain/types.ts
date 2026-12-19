@@ -29,10 +29,68 @@ export type SpellLevel = '1st' | '2nd' | '3rd' | '4th' | '5th' | '6th' | '7th' |
 /** Spell slots by level. */
 export type SpellSlots = Partial<Record<SpellLevel, number>>;
 
-export type Spell = { label: string; total?: number; used?: number };
+/**
+ * What every spell and ability has. Only names, levels, uses, SRD links and
+ * typed text are kept: never SRD text (#164).
+ */
+type Entry = {
+  /** Unique on its Creature, and never given twice: it counts up from entryIdCount. */
+  id: number;
+  name: string;
+  /** What someone typed, shown first alongside any SRD text: at most 1,000 characters. */
+  description?: string | null;
+  /** The SRD monster whose stat block holds its text or notes, by its SRD id. */
+  srdMonster?: string | null;
+};
 
-/** Spells by key: the spell's name, lowercase, without spaces. */
-export type Spells = Record<string, Spell>;
+/** A spell, wherever it is on a Creature. */
+export type Spell = Entry & {
+  /** The SRD spell, by its SRD id: unlinked, its name is matched when its details are opened. */
+  srdSpell?: string | null;
+  /** 0 for a cantrip. None for homebrew without one, or a spell converted from an old save. */
+  level?: number | null;
+};
+
+/** How often a Limited Use comes back. Recharge comes back on a d6 roll of `from` or more. */
+export type Limit = { type: 'perDay' } | { type: 'perRest' } | { type: 'recharge'; from: number };
+
+export type AtWillSpell = Spell & { usedAs: 'atWill' };
+
+/** Cast from the Creature's spell slots, of its own level or higher. */
+export type SlotSpell = Spell & { usedAs: 'slots' };
+
+/**
+ * Uses that run out until restored. One spell gives it that spell's name,
+ * several share its count under its own name, and none makes it an ability.
+ * Pact Magic is per rest. A Recharge always has exactly one use.
+ */
+export type LimitedUse = Entry & {
+  usedAs: 'limitedUse';
+  limit: Limit;
+  /** 1 to 9. */
+  total: number;
+  used: number;
+  spells: Spell[];
+};
+
+/** Paid for from the Creature's Legendary Action pool. */
+export type LegendaryAction = Entry & {
+  usedAs: 'legendaryAction';
+  /** 1 to 3, from the pool. */
+  cost: number;
+  /** Once taken, it can't be taken again until the start of the Creature's next turn. */
+  oncePerTurn: boolean;
+  /** A oncePerTurn action taken since the Creature's turn last started. */
+  usedThisTurn?: boolean;
+  /** When it is a spell, the spell's own fields. */
+  spell?: Pick<Spell, 'srdSpell' | 'level'> | null;
+};
+
+/** One of a Creature's spells and abilities, by how it is used. */
+export type SpellOrAbility = AtWillSpell | SlotSpell | LimitedUse | LegendaryAction;
+
+/** A counter beside the list: how many there are, and how many are spent. */
+export type Uses = { total: number; used: number };
 
 export type Creature = {
   name: string;
@@ -57,7 +115,16 @@ export type Creature = {
   statBlock?: string | null;
   totalSpellSlots?: SpellSlots | null;
   usedSpellSlots?: SpellSlots | null;
-  spells?: Spells;
+  /** Its spells and abilities, in the order they were added. */
+  spellsAndAbilities?: SpellOrAbility[];
+  /** The next id a spell or ability is given. */
+  entryIdCount?: number;
+  /** The Legendary Action pool, 1 to 9: only while it has a Legendary Action. */
+  legendaryActions?: Uses | null;
+  /** Legendary Resistance, 1 to 9: only with a total of 1 or more. */
+  legendaryResistance?: Uses | null;
+  /** The SRD monster it was created from, by its SRD id. None in a Creature from an old save. */
+  srdMonster?: string | null;
   selected?: boolean;
   /** The Player ID of the Player who Controls it, if any (ADR 0004). */
   controllerId?: string | null;

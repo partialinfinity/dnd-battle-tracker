@@ -18,6 +18,7 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
     battle: null,
     view: null,
     viewAwaited: false,
+    versionMismatch: null,
   });
   const connection = useRef<PlayerSession | null>(null);
   const join = link.kind === 'join' ? link : null;
@@ -75,6 +76,7 @@ export default function PlayerAppWrapper({ link }: { link: ShareLinkReading }) {
       battle={session.battle}
       view={session.view}
       viewAwaited={session.viewAwaited}
+      versionMismatch={session.versionMismatch}
       onIntent={sendIntent}
       onRetry={join ? () => connection.current?.retry() : null}
       player={identity && { displayName: identity.displayName, onChooseName: chooseDisplayName }}

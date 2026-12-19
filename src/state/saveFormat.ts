@@ -1,10 +1,16 @@
+import { MAX_LIMITED_USES } from '../domain/spellcasting';
+import { uncountedUse } from './SpellsAndAbilitiesManager';
+import type { SpellOrAbility, SpellSlots } from '../domain/types';
+
 /**
  * The shape of a saved Battle. Raise it only when a change to Battle means an
  * older save can no longer be loaded; a save with a different number is
- * refused. It starts at 5, the major version of every save written while the
- * battle tracker's version was semver 5.x, so those saves keep loading.
+ * refused, unless it is one this build converts as it loads. It started at 5,
+ * the major version of every save written while the battle tracker's version
+ * was semver 5.x, so those saves keep loading. 6 holds one list of spells and
+ * abilities on each Creature (#164).
  */
-export const SAVE_FORMAT_VERSION = 5;
+export const SAVE_FORMAT_VERSION = 6;
 
 /**
  * The save format of a loaded Battle: its saveFormatVersion, or for a save
@@ -16,4 +22,62 @@ export function loadedSaveFormat(loaded: Record<string, unknown>): number | unde
   if (typeof battleTrackerVersion !== 'string') return undefined;
   const major = Number(battleTrackerVersion.split('.')[0]);
   return Number.isInteger(major) ? major : undefined;
+}
+
+/** A spell as save format 5 kept it, by a key made from its name. */
+type Version5Spell = { label: string; total?: number; used?: number };
+
+type Version5Creature = Record<string, unknown> & {
+  totalSpellSlots?: SpellSlots | null;
+  spells?: Record<string, Version5Spell>;
+};
+
+const count = (value: unknown) =>
+  Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 0;
+
+// A spell with a per-day count becomes a per-day Limited Use. One without is
+// cast from spell slots if the Creature has any, and at will if it has none.
+// None is linked to the SRD.
+function convertCreature({ spells, ...creature }: Version5Creature) {
+  const usedAs = uncountedUse(creature);
+  let entryIdCount = 0;
+  const nextId = () => {
+    entryIdCount += 1;
+    return entryIdCount - 1;
+  };
+  const spellsAndAbilities = Object.values(spells ?? {}).map(
+    ({ label, total, used }): SpellOrAbility => {
+      const perDay = Math.min(count(total), MAX_LIMITED_USES);
+      if (perDay === 0) return { id: nextId(), name: label, usedAs };
+      const spell = { id: nextId(), name: label };
+      return {
+        id: nextId(),
+        name: label,
+        usedAs: 'limitedUse',
+        limit: { type: 'perDay' },
+        total: perDay,
+        used: Math.min(count(used), perDay),
+        spells: [spell],
+      };
+    },
+  );
+  return { ...creature, spellsAndAbilities, entryIdCount };
+}
+
+/**
+ * A loaded Battle in this build's save format, converted from an older one
+ * where it can be; undefined if it can't.
+ */
+export function toCurrentSaveFormat(
+  loaded: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  const format = loadedSaveFormat(loaded);
+  if (format === SAVE_FORMAT_VERSION) return loaded;
+  if (format !== 5) return undefined;
+  const creatures = Array.isArray(loaded.creatures) ? loaded.creatures : [];
+  return {
+    ...loaded,
+    creatures: creatures.map(convertCreature),
+    saveFormatVersion: SAVE_FORMAT_VERSION,
+  };
 }

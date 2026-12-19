@@ -69,6 +69,26 @@ describe('Spells per day', () => {
     });
   });
 
+  it('keeps a spell set back to no uses per day, without its pips', async () => {
+    const dmApp = await openSpellcasting('goblin');
+    await dmApp.spellcastingTool.addSpell('goblin', 'Fireball');
+    await dmApp.spellcastingTool.setSpellUses('goblin', 'Fireball', 2);
+    await dmApp.spellcastingTool.step('goblin', 'Fireball uses per day', 'Fewer', 2);
+    await dmApp.spellcastingTool.assertSpells('goblin', ['Fireball']);
+    await dmApp.spellcastingTool.assertSpellUses('goblin', 'Fireball', 0);
+    dmApp.spellcastingTool.assertNoPips('goblin');
+  });
+
+  it('keeps at least 1 use for spells that share them', async () => {
+    const dmApp = await openSpellcasting('Mage', 'srd');
+    await dmApp.spellcastingTool.step('Mage', 'Counterspell / Shield uses per day', 'Fewer', 2);
+    await dmApp.spellcastingTool.assertSpellUses('Mage', 'Counterspell / Shield', 1);
+    await dmApp.spellcastingTool.assertStepperBounds('Mage', 'Counterspell / Shield uses per day', {
+      fewer: false,
+      more: true,
+    });
+  });
+
   it('prefills the spells of an SRD monster', async () => {
     const dmApp = await openSpellcasting('Couatl', 'srd');
     await dmApp.spellcastingTool.assertSpells('Couatl', ['Bless', 'Dream']);

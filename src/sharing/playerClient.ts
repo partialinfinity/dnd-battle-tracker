@@ -13,7 +13,7 @@ import { sealHello, sealIntent } from './playerMessages';
 import { derivePlayerKeys, type PlayerKeys } from './playerKeys';
 import { openView } from './controllerViews';
 import type { PlayerHello } from './playerMessages';
-import { RELAY_PARTY, RELAY_PREFIX, RELAY_PROTOCOL } from './protocol';
+import { MESSAGE_VERSION, RELAY_PARTY, RELAY_PREFIX, RELAY_PROTOCOL } from './protocol';
 import type {
   ControllerIntent,
   ControllerParts,
@@ -32,6 +32,12 @@ export type PlayerStatus =
   /** A message the Battle Key can't open: a wrong key, or tampering. */
   | 'unreadable';
 
+/**
+ * The Dungeon Master's build sends another MESSAGE_VERSION than this Player's
+ * understands: the Player's is older, or the Dungeon Master's is.
+ */
+export type VersionMismatch = 'playerBehind' | 'dungeonMasterBehind';
+
 export type PlayerSessionState = {
   status: PlayerStatus;
   battle: SharedBattle | null;
@@ -39,7 +45,17 @@ export type PlayerSessionState = {
   view: ControllerView | null;
   /** They hold Control, but no part has opened yet: the Dungeon Master awaits their hello. */
   viewAwaited: boolean;
+  /** Null while the versions match: otherwise the Player only watches, sending nothing. */
+  versionMismatch: VersionMismatch | null;
 };
+
+/** How a Dungeon Master's message version compares with this Player's. */
+export function versionMismatch(version: number | undefined): VersionMismatch | null {
+  if (version === MESSAGE_VERSION) return null;
+  return typeof version === 'number' && version > MESSAGE_VERSION
+    ? 'playerBehind'
+    : 'dungeonMasterBehind';
+}
 
 export type PlayerOptions = {
   host: string;
@@ -61,7 +77,7 @@ export type PlayerSession = {
   sayHello: () => void;
   /**
    * Ask the Dungeon Master for an edit to a Creature the Player Controls. Only
-   * while live: with the Dungeon Master away, nothing is sent or kept. False
+   * while live, and only while the versions match: otherwise nothing is sent or kept. False
    * when it wasn't sent.
    */
   sendIntent: (intent: ControllerIntent) => boolean;
@@ -85,6 +101,7 @@ export function connectPlayer({
     battle: null,
     view: null,
     viewAwaited: false,
+    versionMismatch: null,
   };
   // Who this Player is, to find and open their own part.
   let ownKeys: Promise<PlayerKeys> | undefined;
@@ -187,7 +204,12 @@ export function connectPlayer({
       case 'battle':
         if (helloDue) sayHello();
         helloDue = false;
-        update({ status: 'live', battle: message.battle, ...(await viewIn(message.controllers)) });
+        update({
+          status: 'live',
+          battle: message.battle,
+          ...(await viewIn(message.controllers)),
+          versionMismatch: versionMismatch(message.version),
+        });
         break;
       case 'suspended':
         helloDue = true;
@@ -224,7 +246,8 @@ export function connectPlayer({
       sayHello();
     },
     sendIntent(intent) {
-      if (state.status !== 'live' || socket.readyState !== WebSocket.OPEN) return false;
+      if (state.status !== 'live' || state.versionMismatch || socket.readyState !== WebSocket.OPEN)
+        return false;
       const counter = takeNextCounter();
       sending(async () => {
         const [sealingKey, { playerId, intentKey }] = await Promise.all([key, myKeys()]);

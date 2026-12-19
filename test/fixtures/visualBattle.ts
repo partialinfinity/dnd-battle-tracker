@@ -19,7 +19,8 @@ const creature = (overrides: Partial<Creature> & Pick<Creature, 'id' | 'name'>):
   armorClass: null,
   totalSpellSlots: null,
   usedSpellSlots: null,
-  spells: {},
+  spellsAndAbilities: [],
+  entryIdCount: 0,
   selected: false,
   ...overrides,
 });
@@ -65,7 +66,7 @@ const visualBattle: Battle = {
   errors: [],
   sharing: 'notShared',
   battleTrackerVersion: 'test',
-  saveFormatVersion: 5,
+  saveFormatVersion: 6,
 };
 
 export default visualBattle;

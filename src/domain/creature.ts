@@ -4,8 +4,9 @@ import type {
   Creature as CreatureData,
   DiceRoll,
   Note,
-  Spells,
+  SpellOrAbility,
   SpellSlots,
+  Uses,
 } from './types';
 
 export default class Creature {
@@ -30,7 +31,11 @@ export default class Creature {
   statBlock?: string | null;
   totalSpellSlots?: SpellSlots | null;
   usedSpellSlots?: SpellSlots | null;
-  spells?: Spells;
+  spellsAndAbilities?: SpellOrAbility[];
+  entryIdCount?: number;
+  legendaryActions?: Uses | null;
+  legendaryResistance?: Uses | null;
+  srdMonster?: string | null;
   selected?: boolean;
   /** The Player ID of the Player who Controls it (ADR 0004). */
   controllerId?: string | null;
@@ -57,7 +62,11 @@ export default class Creature {
       statBlock,
       totalSpellSlots,
       usedSpellSlots,
-      spells,
+      spellsAndAbilities,
+      entryIdCount,
+      legendaryActions,
+      legendaryResistance,
+      srdMonster,
       selected,
       controllerId,
     } = data;
@@ -83,7 +92,11 @@ export default class Creature {
     this.statBlock = statBlock;
     this.totalSpellSlots = totalSpellSlots;
     this.usedSpellSlots = usedSpellSlots;
-    this.spells = spells;
+    this.spellsAndAbilities = spellsAndAbilities;
+    this.entryIdCount = entryIdCount;
+    this.legendaryActions = legendaryActions;
+    this.legendaryResistance = legendaryResistance;
+    this.srdMonster = srdMonster;
     this.selected = selected;
     this.controllerId = controllerId;
   }
@@ -186,7 +199,11 @@ export default class Creature {
       statBlock: this.statBlock,
       totalSpellSlots: this.totalSpellSlots,
       usedSpellSlots: this.usedSpellSlots,
-      spells: this.spells,
+      spellsAndAbilities: this.spellsAndAbilities,
+      entryIdCount: this.entryIdCount,
+      legendaryActions: this.legendaryActions,
+      legendaryResistance: this.legendaryResistance,
+      srdMonster: this.srdMonster,
       selected: this.selected,
       controllerId: this.controllerId,
     };
