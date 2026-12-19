@@ -161,6 +161,8 @@
     padding: 0 10px;
     font-size: var(--font-size-xs);
     font-weight: 600;
+    /* Muted text is too faint at this size on the current card's tint. */
+    color: var(--text);
   }
 
   .spell-row--add:hover,
