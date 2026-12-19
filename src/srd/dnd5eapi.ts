@@ -4,6 +4,7 @@
 import initiativeBonuses from './initiativeBonuses.json';
 import type {
   MonsterAbility,
+  MonsterLegendaryAction,
   MonsterLimit,
   MonsterSpell,
   MonsterStats,
@@ -45,6 +46,7 @@ type ApiMonster = {
   actions?: ApiAction[];
   bonus_actions?: ApiAction[];
   reactions?: ApiAction[];
+  legendary_actions?: ApiAction[];
 };
 
 async function get(path: string): Promise<unknown> {
@@ -157,6 +159,26 @@ function abilityOf({ name, desc, usage, spellcasting }: ApiAction): MonsterAbili
   return [{ name, ...limited, description: typeof desc === 'string' ? desc : '' }];
 }
 
+// The SRD says it only in the text, with a straight or a curly apostrophe.
+const ONCE_PER_TURN = /can[’']t take this action again until the start of its next turn/i;
+
+function legendaryActionsOf({
+  legendary_actions: actions = [],
+}: ApiMonster): MonsterLegendaryAction[] {
+  return actions.flatMap(({ name, desc }) => {
+    if (!name) return [];
+    const description = typeof desc === 'string' ? desc : '';
+    return [{ name, description, oncePerTurn: ONCE_PER_TURN.test(description) }];
+  });
+}
+
+/** Legendary Resistance out of lair: its per-day count, not its count in lair. */
+function legendaryResistanceOf(actions: ApiAction[]): number | null {
+  const resistance = actions.find(({ name }) => name && LEGENDARY_RESISTANCE.test(name));
+  const { type, times } = resistance?.usage ?? {};
+  return type === 'per day' && isUses(times) ? times : null;
+}
+
 function initiativeModifier({ index, dexterity }: ApiMonster) {
   const bonus = (initiativeBonuses as Record<string, number>)[index as string];
   if (bonus !== undefined) return bonus;
@@ -190,6 +212,8 @@ export async function fetchMonster(id: string): Promise<MonsterStats> {
     ),
     spellNotes: spellNotes(actions),
     abilities: actions.flatMap(abilityOf),
+    legendaryActions: legendaryActionsOf(monster),
+    legendaryResistance: legendaryResistanceOf(actions),
   };
 }
 

@@ -32,6 +32,16 @@ import {
 } from '../../state/SpellsAndAbilitiesManager';
 import { enterInitiative, moveInTie } from '../../state/InitiativeEntry';
 import { answerRecharge } from '../../state/RechargeManager';
+import {
+  addLegendaryAction,
+  changeLegendaryAction,
+  setLegendaryActionsUsed,
+  setLegendaryPool,
+  setLegendaryResistance,
+  setLegendaryResistanceUsed,
+  takeBackLegendaryAction,
+  takeLegendaryAction,
+} from '../../state/LegendaryManager';
 import type { Battle } from '../../domain/types';
 
 /** Binds a state manager's update to the Battle: callers pass only its other arguments. */
@@ -67,6 +77,14 @@ export function createCreatureManagement(updateBattle: UpdateBattle) {
     addAbility: updateBattle(addAbility),
     changeSpell: updateBattle(changeSpell),
     answerRecharge: updateBattle(answerRecharge),
+    addLegendaryAction: updateBattle(addLegendaryAction),
+    changeLegendaryAction: updateBattle(changeLegendaryAction),
+    takeLegendaryAction: updateBattle(takeLegendaryAction),
+    takeBackLegendaryAction: updateBattle(takeBackLegendaryAction),
+    setLegendaryActionsUsed: updateBattle(setLegendaryActionsUsed),
+    setLegendaryPool: updateBattle(setLegendaryPool),
+    setLegendaryResistance: updateBattle(setLegendaryResistance),
+    setLegendaryResistanceUsed: updateBattle(setLegendaryResistanceUsed),
     removeSpell: updateBattle(removeSpell),
     undoRemoval: updateBattle(undoRemoval),
     setLimitedUseUsed: updateBattle(setLimitedUseUsed),

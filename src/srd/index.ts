@@ -9,6 +9,7 @@ import type { MonsterStats, MonsterSummary, SpellSummary, SpellText } from './ty
 
 export type {
   MonsterAbility,
+  MonsterLegendaryAction,
   MonsterSpell,
   MonsterStats,
   MonsterSummary,

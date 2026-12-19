@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Info, Plus } from 'lucide-react';
+import { Crown, Info, Pencil, Plus, Shield } from 'lucide-react';
 import SpellPopover from './SpellPopover';
 import { forMouse } from './forMouse';
 import AddSpellPanel from './AddSpellPanel';
+import AddLegendaryPanel from './AddLegendaryPanel';
 import SpellDetails from './SpellDetails';
+import Stepper from './Stepper';
 import { USED_AS, type UsedAs } from './SpellUseFields';
 import {
+  canTake,
   hasSpellRows,
   isAvailable,
   limitLabel,
@@ -13,8 +16,13 @@ import {
   spellRows,
   type PipGroup,
 } from '../../../../display/spellRows';
-import { SPELL_LEVELS } from '../../../../domain/spellcasting';
-import type { DisplayedCreature, LimitedUse, Spell } from '../../../../domain/types';
+import { MAX_LIMITED_USES, SPELL_LEVELS } from '../../../../domain/spellcasting';
+import type {
+  DisplayedCreature,
+  LegendaryAction,
+  LimitedUse,
+  Spell,
+} from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 import { locateSpell, spellsOf } from '../../../../state/SpellsAndAbilitiesManager';
 
@@ -29,41 +37,71 @@ export type SpellEdits = Pick<
   | 'changeSpell'
   | 'removeSpell'
   | 'undoRemoval'
+  | 'addLegendaryAction'
+  | 'changeLegendaryAction'
+  | 'takeLegendaryAction'
+  | 'takeBackLegendaryAction'
+  | 'setLegendaryActionsUsed'
+  | 'setLegendaryPool'
+  | 'setLegendaryResistance'
+  | 'setLegendaryResistanceUsed'
 >;
 
-/**
- * The line at the bottom of the card: what was just spent or removed, and its
- * Undo, which takes focus after a removal, when what had it is gone.
- */
 /** What the card last reported of its spells: Undo, when it can be undone; focus, to take the focus. */
 export type SpellLine = { text: string; undo?: () => void; focus?: boolean };
 
-/** What is open: a row's + panel, or a spell's details, as a preview while the mouse rests on it. */
+/** A row on the card: the Dungeon Master's Legendary and Resistance, then the ways a spell is used. */
+type Row = 'legendaryAction' | 'legendaryResistance' | UsedAs;
+
+const ROW_LABEL: Record<Row, string> = {
+  legendaryAction: 'Legendary',
+  legendaryResistance: 'Resistance',
+  ...USED_AS,
+};
+
+/**
+ * What is open: a row's + panel, Legendary Resistance's count, or a spell's
+ * details, as a preview while the mouse rests on it.
+ */
 type Open =
-  { kind: 'add'; usedAs: UsedAs } | { kind: 'details'; spellId: number; preview?: boolean } | null;
+  | { kind: 'add'; row: Exclude<Row, 'legendaryResistance'> }
+  | { kind: 'resistance' }
+  | { kind: 'details'; spellId: number; preview?: boolean }
+  | null;
 
 /** How long the mouse rests on a spell before its details preview, and leaves before they go. */
 const PREVIEW_DELAY = 400;
 const PREVIEW_LINGER = 200;
 
-const ROWS: UsedAs[] = ['slots', 'limitedUse', 'atWill'];
+const SPELL_ROWS: Row[] = ['slots', 'limitedUse', 'atWill'];
+const LEGENDARY_ROWS: Row[] = ['legendaryAction', 'legendaryResistance'];
 const icon = { size: 14, strokeWidth: 2, 'aria-hidden': true } as const;
 
+/** What takes a row's focus: its +, or Legendary Resistance's pencil. */
+const rowControlLabel = (row: Row) =>
+  row === 'legendaryResistance' ? 'Change Legendary Resistance' : `Add to ${ROW_LABEL[row]}`;
+
+const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
+
 /**
- * The card's Slots, Limited and At will rows (#166). A pill's name uses the
- * spell; its ⓘ, or an at will spell's name, opens its details. Dots and
- * diamonds use and restore. Each row's + adds a spell used that way, and the
- * rows the Creature lacks are under Add another kind.
+ * The card's rows (#166, #169): Legendary and Resistance in one purple block
+ * for the Dungeon Master, then Slots, Limited and At will. A pill's name uses
+ * the spell or takes the action; its ⓘ, or an at will spell's name, opens its
+ * details. Dots, diamonds, crowns and shields use and restore. Each row's +
+ * adds to it, and the rows the Creature lacks are under Add another kind.
  */
 export default function SpellRows({
   creature,
   edits,
+  showLegendary = false,
   disabled = false,
   onLine,
 }: {
   creature: DisplayedCreature;
   /** Absent where the rows can't be changed. */
   edits?: SpellEdits;
+  /** The Dungeon Master's card: Legendary Actions and Resistance are theirs alone. */
+  showLegendary?: boolean;
   /** Greyed out, with why: a Controller's card while the Dungeon Master is away. */
   disabled?: string | false;
   onLine: (line: SpellLine | null) => void;
@@ -76,7 +114,7 @@ export default function SpellRows({
   const anchor = useRef<HTMLElement | null>(null);
   const group = useRef<HTMLDivElement>(null);
   /** The row whose + takes focus from Add another kind, which goes as it reveals the rows. */
-  const revealedFirst = useRef<UsedAs | null>(null);
+  const revealedFirst = useRef<Row | null>(null);
   const live = !!edits && !disabled;
 
   // Focus lost with what had it (Add another kind, or a pop-up's form) goes to
@@ -91,10 +129,10 @@ export default function SpellRows({
     const preview = wasPreview.current;
     wasPreview.current = previewing;
     if (open || preview || document.activeElement !== document.body) return;
-    const add = (row: UsedAs) =>
-      group.current?.querySelector<HTMLElement>(`[aria-label="Add to ${USED_AS[row]}"]`);
+    const control = (row: Row) =>
+      group.current?.querySelector<HTMLElement>(`[aria-label="${rowControlLabel(row)}"]`);
     const target = revealedFirst.current
-      ? add(revealedFirst.current)
+      ? control(revealedFirst.current)
       : anchor.current?.isConnected
         ? anchor.current
         : group.current?.querySelector<HTMLElement>('.spell-row--add');
@@ -102,14 +140,19 @@ export default function SpellRows({
     target?.focus();
   }, [open, revealed, previewing]);
 
-  const filled: Record<UsedAs, boolean> = {
+  const filled: Record<Row, boolean> = {
+    legendaryAction: rows.legendary.actions.length > 0,
+    legendaryResistance: !!rows.resistance,
     slots: rows.slotLevels.length + rows.unlevelled.length > 0,
     limitedUse: rows.limited.length > 0,
     atWill: rows.atWill.length > 0,
   };
-  const shown = (usedAs: UsedAs) =>
-    filled[usedAs] || (!!edits && (revealed || (open?.kind === 'add' && open.usedAs === usedAs)));
-  const missing = ROWS.filter((usedAs) => !filled[usedAs]);
+  const opened = (row: Row) =>
+    (open?.kind === 'add' && open.row === row) ||
+    (open?.kind === 'resistance' && row === 'legendaryResistance');
+  const shown = (row: Row) => filled[row] || (!!edits && (revealed || opened(row)));
+  const offered = showLegendary ? [...LEGENDARY_ROWS, ...SPELL_ROWS] : SPELL_ROWS;
+  const missing = offered.filter((row) => !filled[row]);
   // Shown on the card being worked on, as its toolbar is.
   const offerKinds = !!edits && !revealed && missing.length > 0;
   if (!hasSpellRows(rows) && !offerKinds && !revealed && !open) return null;
@@ -151,16 +194,53 @@ export default function SpellRows({
     onLine({ text, undo: () => edits.setLimitedUseUsed(creatureId, entry.id, entry.used) });
   };
 
-  const tapPip = (pips: PipGroup, index: number) => {
-    if (!live) return;
-    if (isAvailable(pips, index)) {
-      if (pips.kind === 'slot') spendSlot(pips.key);
-      else spendLimitedUse(entries.find(({ id }) => id === pips.key) as LimitedUse);
+  const { pool, actions } = rows.legendary;
+  /** Takes a Legendary Action; one marked this turn is taken back. */
+  const takeAction = (action: LegendaryAction) => {
+    if (!edits || !pool) return;
+    edits.takeLegendaryAction(creatureId, action.id);
+    if (action.oncePerTurn && action.usedThisTurn) {
+      onLine({ text: `Took back ${action.name}` });
       return;
     }
-    if (pips.kind === 'slot') edits.addUsedSpellSlots(creatureId, pips.key, pips.used - 1);
-    else edits.setLimitedUseUsed(creatureId, pips.key, pips.used - 1);
-    onLine(null);
+    const before = pool.used;
+    onLine({
+      text: `Took ${action.name}: ${plural(action.cost, 'Legendary Action')}`,
+      undo: () =>
+        action.oncePerTurn
+          ? edits.takeBackLegendaryAction(creatureId, action.id)
+          : edits.setLegendaryActionsUsed(creatureId, before),
+    });
+  };
+
+  const setCounterUsed = (pips: PipGroup, used: number) => {
+    if (!edits) return;
+    if (pips.kind === 'slot') edits.addUsedSpellSlots(creatureId, pips.key, used);
+    else if (pips.kind === 'limitedUse') edits.setLimitedUseUsed(creatureId, pips.key, used);
+    else if (pips.kind === 'legendaryActions') edits.setLegendaryActionsUsed(creatureId, used);
+    else edits.setLegendaryResistanceUsed(creatureId, used);
+  };
+
+  const tapPip = (pips: PipGroup, index: number) => {
+    if (!live) return;
+    if (!isAvailable(pips, index)) {
+      setCounterUsed(pips, pips.used - 1);
+      onLine(null);
+      return;
+    }
+    if (pips.kind === 'slot') spendSlot(pips.key);
+    else if (pips.kind === 'limitedUse') {
+      spendLimitedUse(entries.find(({ id }) => id === pips.key) as LimitedUse);
+    } else {
+      setCounterUsed(pips, pips.used + 1);
+      onLine({ text: `Used a ${pips.label}`, undo: () => setCounterUsed(pips, pips.used) });
+    }
+  };
+
+  const pipIcon = (pips: PipGroup) => {
+    if (pips.kind === 'legendaryActions') return <Crown {...icon} />;
+    if (pips.kind === 'legendaryResistance') return <Shield {...icon} />;
+    return null;
   };
 
   const pipButtons = (pips: PipGroup) => (
@@ -168,7 +248,13 @@ export default function SpellRows({
       {Array.from({ length: pips.total }, (_, i) => {
         const available = isAvailable(pips, i);
         const className = `spell-pip${available ? ' spell-pip__available' : ''}`;
-        if (!edits) return <span key={i} className={className} aria-hidden="true" />;
+        if (!edits) {
+          return (
+            <span key={i} className={className} aria-hidden="true">
+              {pipIcon(pips)}
+            </span>
+          );
+        }
         return (
           <button
             key={i}
@@ -178,7 +264,9 @@ export default function SpellRows({
             title={disabled || (available ? 'Use' : 'Restore')}
             aria-disabled={disabled ? 'true' : undefined}
             onClick={() => tapPip(pips, i)}
-          />
+          >
+            {pipIcon(pips)}
+          </button>
         );
       })}
       {!edits && (
@@ -190,7 +278,7 @@ export default function SpellRows({
   );
 
   const detailsButton = (spell: Spell, className: string, content: ReactNode, label = true) => {
-    const opened = open?.kind === 'details' && open.spellId === spell.id;
+    const isOpen = open?.kind === 'details' && open.spellId === spell.id;
     return (
       <button
         type="button"
@@ -198,7 +286,7 @@ export default function SpellRows({
         aria-label={`${spell.name} details`}
         title={label ? 'Details' : undefined}
         aria-haspopup="dialog"
-        aria-expanded={opened}
+        aria-expanded={isOpen}
         onClick={(e) => {
           clearTimeout(hover.current);
           openFrom(e.currentTarget, { kind: 'details', spellId: spell.id });
@@ -228,6 +316,38 @@ export default function SpellRows({
     </span>
   );
 
+  /**
+   * A Legendary Action: its name and cost take it. Taken "once until its next
+   * turn", it is hatched, and taking it again takes it back.
+   */
+  const actionPill = (action: LegendaryAction) => {
+    const located = locateSpell(entries, action.id);
+    const marked = action.oncePerTurn && !!action.usedThisTurn;
+    const expended = !marked && !canTake(action, pool);
+    const modifier = marked ? ' spell-pill__marked' : expended ? ' spell-pill__expended' : '';
+    const title = marked ? 'Taken this turn: take it back' : expended ? 'Not enough left' : 'Take';
+    return (
+      <span key={action.id} className={`spell-pill spell-pill__legendary${modifier}`}>
+        <button
+          type="button"
+          className="spell-pill--use"
+          aria-label={`${marked ? 'Take back' : 'Take'} ${action.name}, costs ${action.cost}`}
+          aria-pressed={action.oncePerTurn ? marked : undefined}
+          title={disabled || title}
+          aria-disabled={expended || !live ? 'true' : undefined}
+          onClick={() => live && !expended && takeAction(action)}
+        >
+          {action.name}
+        </button>
+        {/* Beside the name, so the button's visible text stays within its label. */}
+        <span className="spell-pill--cost" aria-hidden="true">
+          {action.cost}
+        </span>
+        {located && detailsButton(located.spell, 'spell-pill--info', <Info {...icon} />)}
+      </span>
+    );
+  };
+
   /** A spell with nothing to spend from its name: the name opens its details. */
   const namePill = (spell: Spell, muted: boolean) => (
     <span key={spell.id} className={`spell-pill${muted ? ' spell-pill__muted' : ''}`}>
@@ -235,24 +355,39 @@ export default function SpellRows({
     </span>
   );
 
-  const row = (usedAs: UsedAs, children: ReactNode) => (
-    <div role="group" aria-label={USED_AS[usedAs]} className="spell-row" key={usedAs}>
+  const rowControl = (target: Row) => {
+    if (!edits) return null;
+    const label = rowControlLabel(target);
+    const resistance = target === 'legendaryResistance';
+    return (
+      <button
+        type="button"
+        className="spell-row--add"
+        aria-label={label}
+        title={disabled || label}
+        aria-haspopup="dialog"
+        aria-expanded={opened(target)}
+        aria-disabled={disabled ? 'true' : undefined}
+        onClick={(e) => {
+          if (disabled) return;
+          openFrom(
+            e.currentTarget,
+            resistance
+              ? { kind: 'resistance' }
+              : { kind: 'add', row: target as Exclude<Row, 'legendaryResistance'> },
+          );
+        }}
+      >
+        {resistance ? <Pencil {...icon} /> : <Plus {...icon} />}
+      </button>
+    );
+  };
+
+  const row = (target: Row, children: ReactNode) => (
+    <div role="group" aria-label={ROW_LABEL[target]} className="spell-row" key={target}>
       <div className="spell-row--label">
-        <span aria-hidden="true">{USED_AS[usedAs]}</span>
-        {edits && (
-          <button
-            type="button"
-            className="spell-row--add"
-            aria-label={`Add to ${USED_AS[usedAs]}`}
-            title={disabled || `Add to ${USED_AS[usedAs]}`}
-            aria-haspopup="dialog"
-            aria-expanded={open?.kind === 'add' && open.usedAs === usedAs}
-            aria-disabled={disabled ? 'true' : undefined}
-            onClick={(e) => !disabled && openFrom(e.currentTarget, { kind: 'add', usedAs })}
-          >
-            <Plus {...icon} />
-          </button>
-        )}
+        <span aria-hidden="true">{ROW_LABEL[target]}</span>
+        {rowControl(target)}
       </div>
       <div className="spell-row--body">{children}</div>
     </div>
@@ -262,9 +397,25 @@ export default function SpellRows({
     (usedSpellSlots?.[level] ?? 0) >= (totalSpellSlots?.[level] ?? 0);
 
   const details = open?.kind === 'details' ? locateSpell(entries, open.spellId) : null;
+  const legendaryShown =
+    showLegendary && (shown('legendaryAction') || shown('legendaryResistance'));
 
   return (
     <div role="group" aria-label={`${name} spells`} className="spell-rows" ref={group}>
+      {legendaryShown && (
+        <div className="spell-legendary">
+          {shown('legendaryAction') &&
+            row(
+              'legendaryAction',
+              <>
+                {pool && pipButtons(pool)}
+                {actions.map(actionPill)}
+              </>,
+            )}
+          {shown('legendaryResistance') &&
+            row('legendaryResistance', rows.resistance && pipButtons(rows.resistance))}
+        </div>
+      )}
       {shown('slots') &&
         row(
           'slots',
@@ -313,7 +464,8 @@ export default function SpellRows({
           aria-disabled={disabled ? 'true' : undefined}
           onClick={(e) => {
             if (disabled) return;
-            revealedFirst.current = missing[0];
+            // Most Creatures aren't legendary: focus goes to the first spell row it reveals.
+            revealedFirst.current = missing.find((r) => SPELL_ROWS.includes(r)) ?? missing[0];
             e.currentTarget.blur();
             setRevealed(true);
           }}
@@ -323,22 +475,45 @@ export default function SpellRows({
       )}
       {open?.kind === 'add' && edits && (
         <SpellPopover
-          title={`Add to ${USED_AS[open.usedAs]} for ${name}`}
+          title={`Add to ${ROW_LABEL[open.row]} for ${name}`}
           anchorRef={anchor}
           onClose={close}
         >
-          <AddSpellPanel
-            creature={creature}
-            usedAs={open.usedAs}
-            onAdd={(spell) => {
-              edits.addSpell(creatureId, spell);
-              close();
-            }}
-            onAddAbility={(ability) => {
-              edits.addAbility(creatureId, ability);
-              close();
-            }}
-            onSetSlots={(level, slots) => edits.addTotalSpellSlots(creatureId, level, slots)}
+          {open.row === 'legendaryAction' ? (
+            <AddLegendaryPanel
+              creature={creature}
+              pool={pool}
+              onAdd={(action) => {
+                edits.addLegendaryAction(creatureId, action);
+                close();
+              }}
+              onSetPool={(total) => edits.setLegendaryPool(creatureId, total)}
+            />
+          ) : (
+            <AddSpellPanel
+              creature={creature}
+              usedAs={open.row}
+              onAdd={(spell) => {
+                edits.addSpell(creatureId, spell);
+                close();
+              }}
+              onAddAbility={(ability) => {
+                edits.addAbility(creatureId, ability);
+                close();
+              }}
+              onSetSlots={(level, slots) => edits.addTotalSpellSlots(creatureId, level, slots)}
+            />
+          )}
+        </SpellPopover>
+      )}
+      {open?.kind === 'resistance' && edits && (
+        <SpellPopover title={`Legendary Resistance for ${name}`} anchorRef={anchor} onClose={close}>
+          <Stepper
+            label="Legendary Resistance"
+            shortLabel="Per day"
+            value={rows.resistance?.total ?? 0}
+            max={MAX_LIMITED_USES}
+            onChange={(total) => edits.setLegendaryResistance(creatureId, total)}
           />
         </SpellPopover>
       )}
@@ -359,6 +534,13 @@ export default function SpellRows({
               edits &&
               ((change) => {
                 edits.changeSpell(creatureId, details.spell.id, change);
+                close();
+              })
+            }
+            onChangeLegendary={
+              edits &&
+              ((change) => {
+                edits.changeLegendaryAction(creatureId, details.spell.id, change);
                 close();
               })
             }

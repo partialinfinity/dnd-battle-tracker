@@ -5,7 +5,8 @@ import SrdText from './SrdText';
 import useSpellLookup from './useSpellLookup';
 import { levelLabel, limitLabel } from '../../../../display/spellRows';
 import { isAbility, type Located } from '../../../../state/SpellsAndAbilitiesManager';
-import type { SpellChange } from '../../../../domain/types';
+import { LegendaryFields } from './AddLegendaryPanel';
+import type { LegendaryActionChange, SpellChange } from '../../../../domain/types';
 
 /** A spell as its details have it: the spell, and the entry that says how it is used. */
 export type SpellInEntry = Pick<Located, 'spell' | 'entry'>;
@@ -14,6 +15,11 @@ function summary({ spell, entry }: SpellInEntry) {
   const level =
     spell.level === undefined || spell.level === null ? 'No level' : levelLabel(spell.level);
   const levelText = level === 'Cantrip' || level === 'No level' ? level : `${level} level`;
+  if (entry.usedAs === 'legendaryAction') {
+    const once = entry.oncePerTurn ? ' · Once until its next turn' : '';
+    const spellLevel = entry.spell ? `${levelText} · ` : '';
+    return `${spellLevel}Legendary Action · Costs ${entry.cost}${once}`;
+  }
   if (entry.usedAs === 'limitedUse') {
     if (isAbility(entry)) return `Ability · ${limitLabel(entry.limit, entry.total)}`;
     const shared = entry.spells.length > 1 ? ` · ${entry.name}, shared` : '';
@@ -24,6 +30,8 @@ function summary({ spell, entry }: SpellInEntry) {
 }
 
 type ChangeFields = UseFields & { description: string };
+
+type LegendaryChangeFields = { cost: number; oncePerTurn: boolean; description: string };
 
 function fieldsOf({ spell, entry }: SpellInEntry): ChangeFields {
   const limited = entry.usedAs === 'limitedUse' ? entry : null;
@@ -45,19 +53,57 @@ function fieldsOf({ spell, entry }: SpellInEntry): ChangeFields {
 export default function SpellDetails({
   inEntry,
   onChange,
+  onChangeLegendary,
   onRemove,
   disabled,
 }: {
   inEntry: SpellInEntry;
   /** Absent where nothing can be changed. */
   onChange?: (change: SpellChange) => void;
+  /** A Legendary Action's change: the Dungeon Master's alone. */
+  onChangeLegendary?: (change: LegendaryActionChange) => void;
   onRemove?: () => void;
   disabled?: string | false;
 }) {
   const [fields, setFields] = useState<ChangeFields | null>(null);
+  const [legendaryFields, setLegendaryFields] = useState<LegendaryChangeFields | null>(null);
   const { entry, spell } = inEntry;
-  const ability = isAbility(entry);
+  // A Legendary Action that isn't a spell has its text in its monster's stat block.
+  const legendary = entry.usedAs === 'legendaryAction' ? entry : null;
+  const ability = isAbility(entry) || (!!legendary && !legendary.spell);
   const found = useSpellLookup(spell, ability);
+
+  if (legendary && legendaryFields) {
+    const save = (e: FormEvent) => {
+      e.preventDefault();
+      onChangeLegendary?.(legendaryFields);
+      setLegendaryFields(null);
+    };
+    return (
+      <form className="spell-change" onSubmit={save}>
+        <LegendaryFields
+          {...legendaryFields}
+          onChange={(change) => setLegendaryFields({ ...legendaryFields, ...change })}
+        />
+        <DescriptionField
+          value={legendaryFields.description}
+          onChange={(description) => setLegendaryFields({ ...legendaryFields, description })}
+        />
+        <div className="spell-popover--actions">
+          <button type="submit" className="spell-popover--action">
+            Save
+          </button>
+          <button
+            type="button"
+            className="spell-popover--quiet"
+            onClick={() => setLegendaryFields(null)}
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   if (fields) {
     const save = (e: FormEvent) => {
@@ -109,7 +155,13 @@ export default function SpellDetails({
             className="spell-popover--action"
             aria-disabled={disabled ? 'true' : undefined}
             title={disabled || undefined}
-            onClick={() => !disabled && setFields(fieldsOf(inEntry))}
+            onClick={() => {
+              if (disabled) return;
+              if (legendary) {
+                const { cost, oncePerTurn, description = '' } = legendary;
+                setLegendaryFields({ cost, oncePerTurn, description: description ?? '' });
+              } else setFields(fieldsOf(inEntry));
+            }}
           >
             Change
           </button>

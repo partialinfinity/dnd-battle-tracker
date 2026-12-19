@@ -459,6 +459,17 @@ describe("A Controller's spellcasting and notes", () => {
     expect(within(results(aliased)).queryByText('Fire Breath')).toBeNull();
   });
 
+  it('offers no Legendary or Resistance rows: they are the Dungeon Master’s alone', async () => {
+    const user = userEvent.setup();
+    renderController();
+    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
+    expect(within(card()).getByRole('button', { name: 'Add to Slots' })).toBeVisible();
+    expect(within(card()).queryByRole('button', { name: 'Add to Legendary' })).toBeNull();
+    expect(
+      within(card()).queryByRole('button', { name: 'Change Legendary Resistance' }),
+    ).toBeNull();
+  });
+
   it('adds a note from Notes', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController();

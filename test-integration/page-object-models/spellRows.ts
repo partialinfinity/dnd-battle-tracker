@@ -11,7 +11,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 
-export type Row = 'Slots' | 'Limited' | 'At will';
+export type Row = 'Legendary' | 'Resistance' | 'Slots' | 'Limited' | 'At will';
 
 /** How a spell is added or changed: a level ("3rd", "Cantrip", "None"), and a Limited Use's limit. */
 /** The + panel's search: Spell, or on the Limited row Spell or ability. */
@@ -263,6 +263,68 @@ export default class SpellRows {
   async assertUndoLine(name: string, text: string) {
     const card = await this.findCard(name);
     expect(await findByRole(card, 'status', { name: 'Last spell change' })).toHaveTextContent(text);
+  }
+
+  /** A Legendary Action's pill: Take it, or Take back one taken once until its next turn. */
+  async findLegendaryAction(name: string, action: string) {
+    const row = await this.findRow(name, 'Legendary');
+    return getByRole(row, 'button', {
+      name: new RegExp(`^(Take|Take back) ${action}, costs \\d$`),
+    });
+  }
+
+  async takeLegendaryAction(name: string, action: string) {
+    await this.user.click(await this.findLegendaryAction(name, action));
+  }
+
+  /** The Legendary Actions in the row, by name, as their pills read: "Disrupt Life 1". */
+  async assertLegendaryActions(name: string, actions: string[]) {
+    const row = await this.findRow(name, 'Legendary');
+    const found = within(row)
+      .queryAllByRole('button', { name: /^(Take|Take back) .+, costs \d$/ })
+      .map((button) => button.getAttribute('aria-label')?.replace(/^(Take back|Take) /, ''));
+    expect(found).toEqual(actions);
+  }
+
+  async assertTakenThisTurn(name: string, action: string, taken = true) {
+    const pill = await this.findLegendaryAction(name, action);
+    expect(pill).toHaveAttribute('aria-pressed', String(taken));
+  }
+
+  /** Adds a Legendary Action from the Legendary row's +, typed or from the search. */
+  async addLegendaryAction(
+    name: string,
+    action: string,
+    { cost, once, srd }: { cost?: number; once?: boolean; srd?: boolean } = {},
+  ) {
+    const dialog = await this.openAdd(name, 'Legendary');
+    await this.user.type(getByRole(dialog, 'combobox', { name: 'Spell or action' }), action);
+    if (srd) {
+      const results = await findByRole(dialog, 'listbox', { name: /search results$/ });
+      await this.user.click(await findByText(results, action));
+    }
+    if (cost) {
+      await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Cost' }), String(cost));
+    }
+    const onceBox = getByRole(dialog, 'checkbox', { name: 'Once until its next turn' });
+    if (once !== undefined && (onceBox as HTMLInputElement).checked !== once) {
+      await this.user.click(onceBox);
+    }
+    await this.user.click(getByRole(dialog, 'button', { name: 'Add' }));
+  }
+
+  /** Steps Legendary Resistance from its pencil, like ('Lich', 'More', 2). */
+  async stepLegendaryResistance(name: string, direction: 'More' | 'Fewer', times = 1) {
+    const rows = await this.findRows(name);
+    const pencil = { name: 'Change Legendary Resistance' };
+    if (!queryByRole(rows, 'button', pencil)) {
+      await this.user.click(getByRole(rows, 'button', { name: 'Add another kind' }));
+    }
+    await this.user.click(getByRole(rows, 'button', pencil));
+    const stepper = await screen.findByRole('group', { name: 'Legendary Resistance' });
+    const button = getByRole(stepper, 'button', { name: `${direction} Legendary Resistance` });
+    for (let i = 0; i < times; i += 1) await this.user.click(button);
+    await this.user.keyboard('{Escape}');
   }
 
   /** A spent Recharge's prompt at the top of the card, as its turn starts. */

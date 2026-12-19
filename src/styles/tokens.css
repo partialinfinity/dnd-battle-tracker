@@ -29,6 +29,9 @@
     --accent: light-dark(#8e2a1b, #f0a35e);
     --accent-contrast: light-dark(#fffcf7, #1c1511);
     --accent-soft: light-dark(#f6e3d7, #3d2c1e);
+    /* Legendary Actions and Resistance: purple, apart from the Active Creature's accent. */
+    --legendary: light-dark(#5b2a86, #c9a6f2);
+    --legendary-soft: light-dark(#efe6f7, #2c2238);
     --danger: light-dark(#b3261e, #ff8f80);
     --danger-contrast: light-dark(#fffcf7, #1c1511);
     --ok: light-dark(#2f6b3a, #8fd19e);

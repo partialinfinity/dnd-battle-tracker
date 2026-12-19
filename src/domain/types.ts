@@ -113,6 +113,27 @@ export type AbilityDraft = {
   srdMonster?: string | null;
 };
 
+/**
+ * A Legendary Action to add: a spell (its SRD link and level), the monster's
+ * own action (its SRD monster), or homebrew. It costs 1 to 3.
+ */
+export type LegendaryActionDraft = {
+  name: string;
+  cost: number;
+  oncePerTurn: boolean;
+  description?: string | null;
+  srdMonster?: string | null;
+  srdSpell?: string | null;
+  level?: number | null;
+};
+
+/** A Legendary Action changed: a description left out is kept, and a blank one removed. */
+export type LegendaryActionChange = {
+  cost: number;
+  oncePerTurn: boolean;
+  description?: string | null;
+};
+
 /** A spell changed: how it is used, and what is typed about it, blank for none. */
 export type SpellChange = SpellUse & { description?: string | null };
 
@@ -130,6 +151,8 @@ export type Removal = {
   /** Where its entry stood in the list. */
   index: number;
   entry: SpellOrAbility;
+  /** The Legendary Action pool, when the last Legendary Action took it away. */
+  legendaryActions?: Uses;
 };
 
 /** A counter beside the list: how many there are, and how many are spent. */

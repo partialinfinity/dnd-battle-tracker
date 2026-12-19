@@ -50,6 +50,18 @@ export type MonsterStats = {
    * per day. Never Legendary Resistance, which has its own place (#164).
    */
   abilities: MonsterAbility[];
+  /** Its Legendary Actions, with their text: none for most monsters. */
+  legendaryActions: MonsterLegendaryAction[];
+  /** How many Legendary Resistances it has out of its lair, or null for none. */
+  legendaryResistance: number | null;
+};
+
+/** A Legendary Action from a monster's stat block. The SRD gives no cost: each is 1. */
+export type MonsterLegendaryAction = {
+  name: string;
+  description: string;
+  /** Its text says it "can't take this action again until the start of its next turn". */
+  oncePerTurn: boolean;
 };
 
 /** How often a monster's ability can be used: as the tracker's Limited Uses count it. */

@@ -2,6 +2,7 @@ import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import { monsterSearchUrl } from '../client/dndBeyond';
 import { idCounter, levelHasSlotSpells } from './SpellsAndAbilitiesManager';
+import { LEGENDARY_POOL } from './LegendaryManager';
 import {
   isSpellLevel,
   maxSpellSlots,
@@ -12,7 +13,15 @@ import conditionsData from '../domain/conditions';
 import Creatures from '../domain/creatures';
 import type DomainCreature from '../domain/creature';
 import type { MonsterStats } from '../srd';
-import type { Battle, Creature, DiceRoll, LimitedUse, Note, SpellOrAbility } from '../domain/types';
+import type {
+  Battle,
+  Creature,
+  DiceRoll,
+  LegendaryAction,
+  LimitedUse,
+  Note,
+  SpellOrAbility,
+} from '../domain/types';
 
 /** What the create creature form gives for one Creature. */
 export type CreatureStats = {
@@ -273,7 +282,27 @@ function prefilledSpells(stats: MonsterStats | null | undefined) {
     usedAs: 'atWill',
     srdMonster,
   }));
-  return { spellsAndAbilities: [...limited, ...abilities, ...atWill], entryIdCount: ids.count() };
+  // Legendary Actions cost 1 (the SRD gives no costs), from a pool of 3; Legendary
+  // Resistance is out of lair (#164).
+  const legendary = (stats?.legendaryActions ?? []).map(
+    ({ name, oncePerTurn }): LegendaryAction => ({
+      id: nextId(),
+      name,
+      usedAs: 'legendaryAction',
+      cost: 1,
+      oncePerTurn,
+      srdMonster,
+    }),
+  );
+  const resistance = stats?.legendaryResistance ?? 0;
+  return {
+    spellsAndAbilities: [...limited, ...abilities, ...atWill, ...legendary],
+    entryIdCount: ids.count(),
+    ...(legendary.length > 0 ? { legendaryActions: { total: LEGENDARY_POOL, used: 0 } } : {}),
+    ...(resistance > 0
+      ? { legendaryResistance: { total: Math.min(resistance, MAX_LIMITED_USES), used: 0 } }
+      : {}),
+  };
 }
 
 export function createCreature(

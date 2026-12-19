@@ -45,7 +45,7 @@ export function updateCreature(
   };
 }
 
-const isUses = (value: unknown, min: number, max: number): value is number =>
+export const isUses = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
 /** Ids from where the Creature's count stands: none is given twice. */
@@ -90,7 +90,7 @@ function checkedUse(use: unknown): CheckedUse | null {
  * What was typed about a spell, trimmed: null when blank or absent, and
  * undefined when it can't be kept (not text, or over 1,000 characters).
  */
-function checkedDescription(value: unknown): string | null | undefined {
+export function checkedDescription(value: unknown): string | null | undefined {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string') return undefined;
   if (value.trim() === '') return null;
@@ -119,10 +119,10 @@ export function spellAndAbilityCount(entries: SpellOrAbility[]) {
 }
 
 /** How a spell is matched against one the Creature has: case and spaces ignored. */
-const nameKey = (name: string) => name.replace(/\s/g, '').toLowerCase();
+export const nameKey = (name: string) => name.replace(/\s/g, '').toLowerCase();
 
 /** The spells used one way, by name: a spell is used each way at most once. */
-function namesUsedAs(
+export function namesUsedAs(
   entries: SpellOrAbility[],
   usedAs: SpellOrAbility['usedAs'],
   exceptSpellId?: number,
@@ -169,6 +169,18 @@ export function locateSpell(entries: SpellOrAbility[], spellId: number): Located
   for (const [index, entry] of entries.entries()) {
     if ((entry.usedAs === 'atWill' || entry.usedAs === 'slots') && entry.id === spellId) {
       const { usedAs, ...spell } = entry;
+      return { index, entry, spell, shared: false };
+    }
+    if (entry.usedAs === 'legendaryAction' && entry.id === spellId) {
+      // A Legendary Action that is a spell keeps the spell's link and level.
+      const { id, name, description, srdMonster, spell: linked } = entry;
+      const spell: Spell = {
+        id,
+        name,
+        ...(description ? { description } : {}),
+        ...(srdMonster ? { srdMonster } : {}),
+        ...(linked ?? {}),
+      };
       return { index, entry, spell, shared: false };
     }
     if (entry.usedAs === 'limitedUse') {
@@ -378,12 +390,23 @@ export function removeSpell(state: Battle, creatureId: number, spellId: number):
   } else {
     spellsAndAbilities = entries.filter((_, i) => i !== index);
   }
-  const removal: Removal = { creatureId, spellId, index, entry };
+  // The Legendary Action pool exists only while the Creature has a Legendary Action.
+  const pool = creature.legendaryActions;
+  const lastLegendary =
+    entry.usedAs === 'legendaryAction' &&
+    !spellsAndAbilities.some(({ usedAs }) => usedAs === 'legendaryAction');
+  const removal: Removal = {
+    creatureId,
+    spellId,
+    index,
+    entry,
+    ...(lastLegendary && pool ? { legendaryActions: pool } : {}),
+  };
   return {
     ...updateCreature(
       state,
       creatureId,
-      { spellsAndAbilities },
+      { spellsAndAbilities, ...(lastLegendary ? { legendaryActions: null } : {}) },
       `removed ${spell.name} from ${creature.name}`,
     ),
     removals: [...(state.removals ?? []), removal],
@@ -426,6 +449,9 @@ export function undoRemoval(state: Battle, creatureId: number, spellId: number):
       {
         spellsAndAbilities,
         totalSpellSlots: use ? slotsFor(creature.totalSpellSlots, use) : creature.totalSpellSlots,
+        ...(removal.legendaryActions && !creature.legendaryActions
+          ? { legendaryActions: removal.legendaryActions }
+          : {}),
       },
       `put ${spell.name} back on ${creature.name}`,
     ),

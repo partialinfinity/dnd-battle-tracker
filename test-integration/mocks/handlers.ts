@@ -8,6 +8,7 @@ export default [
         { index: 'hobgoblin', name: 'Hobgoblin', url: '/api/2024/monsters/hobgoblin' },
         { index: 'mage', name: 'Mage', url: '/api/2024/monsters/mage' },
         { index: 'couatl', name: 'Couatl', url: '/api/2024/monsters/couatl' },
+        { index: 'lich', name: 'Lich', url: '/api/2024/monsters/lich' },
         {
           index: 'adult-red-dragon',
           name: 'Adult Red Dragon',
@@ -88,6 +89,34 @@ export default [
               { name: 'Shield', level: 1 },
             ],
           },
+        },
+      ],
+    }),
+  ),
+
+  http.get('https://www.dnd5eapi.co/api/2024/monsters/lich', () =>
+    HttpResponse.json({
+      index: 'lich',
+      name: 'Lich',
+      hit_points: 315,
+      hit_points_roll: '42d8+126',
+      dexterity: 16,
+      armor_class: [{ type: 'natural', value: 20 }],
+      special_abilities: [
+        {
+          name: 'Legendary Resistance',
+          desc: 'If the lich fails a saving throw, it can choose to succeed instead.',
+          usage: { type: 'per day', times: 4, times_in_lair: 5, rest_types: [] },
+        },
+      ],
+      legendary_actions: [
+        {
+          name: 'Deathly Teleport',
+          desc: 'The lich teleports up to 60 feet. The lich can’t take this action again until the start of its next turn.',
+        },
+        {
+          name: 'Disrupt Life',
+          desc: 'Constitution Saving Throw: DC 20, each creature that isn’t an Undead in a 20-foot Emanation.',
         },
       ],
     }),
