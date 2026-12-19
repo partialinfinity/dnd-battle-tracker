@@ -89,6 +89,27 @@ export type LegendaryAction = Entry & {
 /** One of a Creature's spells and abilities, by how it is used. */
 export type SpellOrAbility = AtWillSpell | SlotSpell | LimitedUse | LegendaryAction;
 
+/** How a spell is used, as the Add and Change forms set it. Level 0 is a cantrip. */
+export type SpellUse =
+  | { usedAs: 'atWill' | 'slots'; level?: number | null }
+  | { usedAs: 'limitedUse'; level?: number | null; limit: Limit; total: number };
+
+/** A spell to add: its name, its SRD link if any, and how it is used. */
+export type SpellDraft = SpellUse & { name: string; srdSpell?: string | null };
+
+/**
+ * A spell taken off a Creature this turn, whole as its entry was, so Undo can
+ * put it back in its place. Only the Dungeon Master's device keeps it.
+ */
+export type Removal = {
+  creatureId: number;
+  /** The removed spell's own id. */
+  spellId: number;
+  /** Where its entry stood in the list. */
+  index: number;
+  entry: SpellOrAbility;
+};
+
 /** A counter beside the list: how many there are, and how many are spent. */
 export type Uses = { total: number; used: number };
 
@@ -188,6 +209,8 @@ export type Battle = {
    * Dungeon Master dismisses it.
    */
   releases?: Record<number, ReleasedControl>;
+  /** Spells removed this turn, to be put back: they go when the turn moves. */
+  removals?: Removal[];
   /** The build that last wrote this Battle. Information only: loading never checks it. */
   battleTrackerVersion: string;
   /**

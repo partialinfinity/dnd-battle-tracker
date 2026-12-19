@@ -758,6 +758,30 @@ describe('createCreature', () => {
     expect(createdCreature.totalSpellSlots).toBeNull();
   });
 
+  test("it adds the SRD monster's at will spells, after its Limited Uses", () => {
+    const createdCreature = fromSrd({
+      id: 'mage',
+      name: 'Mage',
+      atWill: [{ name: 'Light', srdSpell: 'light', level: 0 }],
+      spellsPerDay: [
+        {
+          name: 'Fireball',
+          times: 2,
+          spells: [{ name: 'Fireball', srdSpell: 'fireball', level: 4 }],
+        },
+      ],
+    });
+    expect(createdCreature.spellsAndAbilities?.[1]).toEqual({
+      id: 2,
+      name: 'Light',
+      usedAs: 'atWill',
+      srdSpell: 'light',
+      level: 0,
+      srdMonster: 'mage',
+    });
+    expect(createdCreature.entryIdCount).toBe(3);
+  });
+
   test('it caps a prefilled Limited Use at 9 uses', () => {
     const createdCreature = fromSrd({
       name: 'name',

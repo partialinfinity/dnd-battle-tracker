@@ -152,11 +152,10 @@ describe('when the SRD is unavailable', () => {
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.creatureToolbar.selectTool('goblin', 'Spellcasting');
     await delay(20);
 
-    await dmApp.spellcastingTool.searchSrdSpell('goblin', 'Acid');
+    const dialog = await dmApp.spellRows.searchSrdSpell('goblin', 'At will', 'Acid');
 
-    await dmApp.spellcastingTool.assertSrdSpell('goblin', 'Acid Arrow');
+    await dmApp.spellRows.assertSrdSpell(dialog, 'Acid Arrow');
   });
 });

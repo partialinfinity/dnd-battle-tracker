@@ -246,6 +246,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
                 active={active}
                 focused={false}
                 round={round}
+                turn={turnKey}
                 secondsElapsed={secondsElapsed}
                 playerSession
               />
@@ -269,6 +270,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
                 tie={tiePosition(creatures as Creature[], id)}
                 onInitiativeEntered={onInitiativeEntered}
                 round={round}
+                turn={turnKey}
                 secondsElapsed={secondsElapsed}
                 creatureManagement={props.creatureManagement}
               />

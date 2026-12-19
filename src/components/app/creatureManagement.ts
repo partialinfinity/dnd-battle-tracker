@@ -22,7 +22,13 @@ import {
   showCreatureHitPoints,
   hideCreatureHitPoints,
 } from '../../state/CreatureManager';
-import { addSpell, setLimitedUseUsed, setUsesPerDay } from '../../state/SpellsAndAbilitiesManager';
+import {
+  addSpell,
+  changeSpell,
+  removeSpell,
+  setLimitedUseUsed,
+  undoRemoval,
+} from '../../state/SpellsAndAbilitiesManager';
 import { enterInitiative, moveInTie } from '../../state/InitiativeEntry';
 import type { Battle } from '../../domain/types';
 
@@ -56,7 +62,9 @@ export function createCreatureManagement(updateBattle: UpdateBattle) {
     addTotalSpellSlots: updateBattle(addTotalSpellSlots),
     addUsedSpellSlots: updateBattle(addUsedSpellSlots),
     addSpell: updateBattle(addSpell),
-    setUsesPerDay: updateBattle(setUsesPerDay),
+    changeSpell: updateBattle(changeSpell),
+    removeSpell: updateBattle(removeSpell),
+    undoRemoval: updateBattle(undoRemoval),
     setLimitedUseUsed: updateBattle(setLimitedUseUsed),
     toggleSelect: updateBattle(toggleSelect),
     setAlias: updateBattle(setAlias),

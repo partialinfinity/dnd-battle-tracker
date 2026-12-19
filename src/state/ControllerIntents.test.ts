@@ -380,21 +380,31 @@ describe("A Controller's spellcasting", () => {
     expect(wolfIn(state).usedSpellSlots).toEqual({ '2nd': 1 });
   });
 
-  it('adds a spell, and sets its uses per day and uses, by id', () => {
-    let state = apply(battle(), { op: 'addSpell', creatureId: 0, spell: ' Hunter’s Mark ' });
-    state = apply(state, { op: 'setUsesPerDay', creatureId: 0, spellId: 0, uses: 2 });
+  it('adds a spell, uses it, changes it, and removes it and puts it back, by id', () => {
+    const draft = { name: ' Hunter’s Mark ', usedAs: 'slots', level: 1 } as const;
+    let state = apply(battle(), { op: 'addSpell', creatureId: 0, spell: draft });
+    state = apply(state, {
+      op: 'changeSpell',
+      creatureId: 0,
+      spellId: 0,
+      change: { usedAs: 'limitedUse', level: 1, limit: { type: 'perDay' }, total: 2 },
+    });
     state = apply(state, { op: 'setLimitedUseUsed', creatureId: 0, limitedUseId: 1, used: 1 });
-    expect(wolfIn(state).spellsAndAbilities).toEqual([
-      {
-        id: 1,
-        name: 'Hunter’s Mark',
-        usedAs: 'limitedUse',
-        limit: { type: 'perDay' },
-        total: 2,
-        used: 1,
-        spells: [{ id: 0, name: 'Hunter’s Mark' }],
-      },
-    ]);
+    const used = {
+      id: 1,
+      name: 'Hunter’s Mark',
+      usedAs: 'limitedUse',
+      limit: { type: 'perDay' },
+      total: 2,
+      used: 1,
+      spells: [{ id: 0, name: 'Hunter’s Mark', level: 1 }],
+    };
+    expect(wolfIn(state).spellsAndAbilities).toEqual([used]);
+    expect(wolfIn(state).totalSpellSlots).toEqual({ '1st': 1 });
+    state = apply(state, { op: 'removeSpell', creatureId: 0, spellId: 0 });
+    expect(wolfIn(state).spellsAndAbilities).toEqual([]);
+    state = apply(state, { op: 'undoRemoval', creatureId: 0, spellId: 0 });
+    expect(wolfIn(state).spellsAndAbilities).toEqual([used]);
   });
 
   it.each([
@@ -417,18 +427,34 @@ describe("A Controller's spellcasting", () => {
       'more used slots than the total',
       { op: 'setUsedSpellSlots', creatureId: 0, level: '1st', slots: 1 },
     ],
-    ['a blank spell', { op: 'addSpell', creatureId: 0, spell: '  ' }],
-    ['a spell name too long', { op: 'addSpell', creatureId: 0, spell: 'S'.repeat(101) }],
-    ['a spell that is not text', { op: 'addSpell', creatureId: 0, spell: 7 }],
-    ['uses for a spell it lacks', { op: 'setUsesPerDay', creatureId: 0, spellId: 3, uses: 1 }],
-    ['a spell id that is not one', { op: 'setUsesPerDay', creatureId: 0, spellId: '0', uses: 1 }],
+    ['a blank spell', { op: 'addSpell', creatureId: 0, spell: { name: '  ', usedAs: 'atWill' } }],
+    [
+      'a spell name too long',
+      { op: 'addSpell', creatureId: 0, spell: { name: 'S'.repeat(101), usedAs: 'atWill' } },
+    ],
+    ['a spell that is only its name', { op: 'addSpell', creatureId: 0, spell: 'Shield' }],
+    ['no spell', { op: 'addSpell', creatureId: 0 }],
+    [
+      'a spell used no known way',
+      { op: 'addSpell', creatureId: 0, spell: { name: 'Shield', usedAs: 'innate' } },
+    ],
+    [
+      'an SRD link that is not text',
+      { op: 'addSpell', creatureId: 0, spell: { name: 'Shield', usedAs: 'atWill', srdSpell: 7 } },
+    ],
+    [
+      'a change to a spell it lacks',
+      { op: 'changeSpell', creatureId: 0, spellId: 3, change: { usedAs: 'atWill' } },
+    ],
+    ['a spell id that is not one', { op: 'removeSpell', creatureId: 0, spellId: '0' }],
+    ['a removal it did not make', { op: 'undoRemoval', creatureId: 0, spellId: 0 }],
     [
       'uses for a Limited Use it lacks',
       { op: 'setLimitedUseUsed', creatureId: 0, limitedUseId: 3, used: 0 },
     ],
     [
-      'the old spell ops, by key',
-      { op: 'setSpellUses', creatureId: 0, spellKey: 'shield', uses: 0 },
+      'uses per day, as the Spellcasting menu set them',
+      { op: 'setUsesPerDay', creatureId: 0, spellId: 0, uses: 1 },
     ],
   ])('refuses %s', (_, intent) => {
     const state = battle();
@@ -437,14 +463,17 @@ describe("A Controller's spellcasting", () => {
 });
 
 describe("A Controller's spell uses, out of range", () => {
-  const withShield = () => {
-    const added = apply(battle(), { op: 'addSpell', creatureId: 0, spell: 'Shield' });
-    return apply(added, { op: 'setUsesPerDay', creatureId: 0, spellId: 0, uses: 2 });
-  };
+  const withShield = () =>
+    apply(battle(), {
+      op: 'addSpell',
+      creatureId: 0,
+      spell: { name: 'Shield', usedAs: 'limitedUse', limit: { type: 'perDay' }, total: 2 },
+    });
 
   it('refuses more uses per day than 9', () => {
     const state = withShield();
-    expect(apply(state, { op: 'setUsesPerDay', creatureId: 0, spellId: 0, uses: 10 })).toBe(state);
+    const change = { usedAs: 'limitedUse', limit: { type: 'perDay' }, total: 10 } as const;
+    expect(apply(state, { op: 'changeSpell', creatureId: 0, spellId: 0, change })).toBe(state);
   });
 
   it('refuses more uses than its uses per day', () => {
@@ -464,7 +493,8 @@ describe("A Controller's spell uses, out of range", () => {
       ...battle(),
       creatures: battle().creatures.map((c) => (c.id === 0 ? { ...c, spellsAndAbilities } : c)),
     };
-    expect(apply(full, { op: 'addSpell', creatureId: 0, spell: 'Shield' })).toBe(full);
+    const spell = { name: 'Shield', usedAs: 'atWill' } as const;
+    expect(apply(full, { op: 'addSpell', creatureId: 0, spell })).toBe(full);
   });
 });
 
@@ -492,7 +522,11 @@ describe("A Controller and their Creature's Legendary Actions", () => {
 
   it.each([
     ['uses of one', { op: 'setLimitedUseUsed', creatureId: 0, limitedUseId: 0, used: 1 }],
-    ['it as a spell per day', { op: 'setUsesPerDay', creatureId: 0, spellId: 0, uses: 1 }],
+    [
+      'a change to one',
+      { op: 'changeSpell', creatureId: 0, spellId: 0, change: { usedAs: 'atWill' } },
+    ],
+    ['removing one', { op: 'removeSpell', creatureId: 0, spellId: 0 }],
   ])('refuses %s', (_, intent) => {
     const state = legendary();
     expect(apply(state, intent as ControllerIntent)).toBe(state);

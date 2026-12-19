@@ -1,12 +1,17 @@
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import { monsterSearchUrl } from '../client/dndBeyond';
-import { isSpellLevel, maxSpellSlots, MAX_LIMITED_USES } from '../domain/spellcasting';
+import {
+  isSpellLevel,
+  maxSpellSlots,
+  MAX_LIMITED_USES,
+  SPELL_LEVELS,
+} from '../domain/spellcasting';
 import conditionsData from '../domain/conditions';
 import Creatures from '../domain/creatures';
 import type DomainCreature from '../domain/creature';
 import type { MonsterStats } from '../srd';
-import type { Battle, Creature, DiceRoll, LimitedUse, Note } from '../domain/types';
+import type { Battle, Creature, DiceRoll, LimitedUse, Note, SpellOrAbility } from '../domain/types';
 
 /** What the create creature form gives for one Creature. */
 export type CreatureStats = {
@@ -242,19 +247,23 @@ function prefilledSpells(stats: MonsterStats | null | undefined) {
     return entryIdCount - 1;
   };
   const srdMonster = stats?.id ?? null;
-  const spellsAndAbilities = (stats?.spellsPerDay ?? []).map(
-    ({ name, times, spells }): LimitedUse => ({
-      spells: spells.map((spell) => ({ id: nextId(), ...spell, srdMonster })),
-      id: nextId(),
-      name,
-      usedAs: 'limitedUse',
-      limit: { type: 'perDay' },
-      total: Math.min(times, MAX_LIMITED_USES),
-      used: 0,
-      srdMonster,
-    }),
-  );
-  return { spellsAndAbilities, entryIdCount };
+  const limited = (stats?.spellsPerDay ?? []).map(({ name, times, spells }): LimitedUse => ({
+    spells: spells.map((spell) => ({ id: nextId(), ...spell, srdMonster })),
+    id: nextId(),
+    name,
+    usedAs: 'limitedUse',
+    limit: { type: 'perDay' },
+    total: Math.min(times, MAX_LIMITED_USES),
+    used: 0,
+    srdMonster,
+  }));
+  const atWill = (stats?.atWill ?? []).map((spell): SpellOrAbility => ({
+    id: nextId(),
+    ...spell,
+    usedAs: 'atWill',
+    srdMonster,
+  }));
+  return { spellsAndAbilities: [...limited, ...atWill], entryIdCount };
 }
 
 export function createCreature(
@@ -562,6 +571,12 @@ export function addTotalSpellSlots(
 
   const creature = findCreature(state.creatures, creatureId);
   const { totalSpellSlots, usedSpellSlots } = creature;
+  // A level its spells are cast from keeps a slot.
+  const levelNumber = SPELL_LEVELS.indexOf(level) + 1;
+  const castFrom = (creature.spellsAndAbilities ?? []).some(
+    (entry) => entry.usedAs === 'slots' && entry.level === levelNumber,
+  );
+  if (slots < 1 && castFrom) return state;
 
   const newTotalSpellSlots = {
     ...totalSpellSlots,

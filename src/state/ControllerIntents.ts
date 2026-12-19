@@ -18,11 +18,17 @@ import {
   updateNoteForCreature,
   stabilizeOneCreature,
 } from './CreatureManager';
-import { addSpell, setLimitedUseUsed, setUsesPerDay } from './SpellsAndAbilitiesManager';
+import {
+  addSpell,
+  changeSpell,
+  removeSpell,
+  setLimitedUseUsed,
+  undoRemoval,
+} from './SpellsAndAbilitiesManager';
 import { enterInitiative } from './InitiativeEntry';
 import { releaseControl } from './ControlManager';
 import { isConditionName } from '../domain/conditions';
-import { isSpellLevel, MAX_SPELL_NAME_LENGTH } from '../domain/spellcasting';
+import { isSpellLevel } from '../domain/spellcasting';
 import type { Battle, Creature, SpellLevel } from '../domain/types';
 import type { ControllerIntent, PlayerId } from '../sharing/protocol';
 import type { OpenedIntent } from '../sharing/playerMessages';
@@ -59,6 +65,9 @@ const textWithin = (value: unknown, max: number): string | null => {
 
 /** A spell or ability's id: which one it is, and what it is, the state manager finds. */
 const isId = (value: unknown): value is number => Number.isSafeInteger(value);
+
+const isObject = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** One of the Creature's own notes, by its id. */
 const hasNote = ({ notes }: Creature, noteId: unknown): noteId is number =>
@@ -114,14 +123,17 @@ const APPLY: {
     isLevel(level) && isCount(slots) && slots <= (totalSpellSlots?.[level] ?? 0)
       ? addUsedSpellSlots(battle, creatureId, level, slots)
       : battle,
-  addSpell: (battle, { creatureId, spell }) => {
-    const name = textWithin(spell, MAX_SPELL_NAME_LENGTH);
-    return name ? addSpell(battle, creatureId, name) : battle;
-  },
-  // Found by id among the Spellcasting menu's spells and the Limited Uses, so
-  // never a Legendary Action: the state manager has the uses' ranges.
-  setUsesPerDay: (battle, { creatureId, spellId, uses }) =>
-    isId(spellId) && isCount(uses) ? setUsesPerDay(battle, creatureId, spellId, uses) : battle,
+  // The state manager checks a spell's name, level, way of use and uses as it
+  // checks the Dungeon Master's own, whatever shape they come in.
+  addSpell: (battle, { creatureId, spell }) =>
+    isObject(spell) ? addSpell(battle, creatureId, spell) : battle,
+  // Spells are found by id, so never a Legendary Action.
+  changeSpell: (battle, { creatureId, spellId, change }) =>
+    isId(spellId) && isObject(change) ? changeSpell(battle, creatureId, spellId, change) : battle,
+  removeSpell: (battle, { creatureId, spellId }) =>
+    isId(spellId) ? removeSpell(battle, creatureId, spellId) : battle,
+  undoRemoval: (battle, { creatureId, spellId }) =>
+    isId(spellId) ? undoRemoval(battle, creatureId, spellId) : battle,
   setLimitedUseUsed: (battle, { creatureId, limitedUseId, used }) =>
     isId(limitedUseId) && isCount(used)
       ? setLimitedUseUsed(battle, creatureId, limitedUseId, used)

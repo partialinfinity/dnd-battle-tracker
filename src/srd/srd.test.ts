@@ -76,7 +76,7 @@ describe('caching', () => {
     const served = serve('/spells', list([{ index: 'aid', name: 'Aid' }]));
 
     await listSpells();
-    await expect(listSpells()).resolves.toEqual([{ id: 'aid', name: 'Aid' }]);
+    await expect(listSpells()).resolves.toEqual([{ id: 'aid', name: 'Aid', level: null }]);
     expect(served.requests).toBe(1);
     vi.restoreAllMocks();
   });
@@ -172,6 +172,46 @@ describe('monsters', () => {
       [{ name: 'Dream', srdSpell: 'dream', level: 5 }],
       [{ name: 'Homebrew', srdSpell: null, level: null }],
     ]);
+  });
+
+  it('lists each spell with its level', async () => {
+    serve(
+      '/spells',
+      list([
+        { index: 'light', name: 'Light', level: 0 },
+        { index: 'aid', name: 'Aid', level: 2 },
+      ]),
+    );
+    await expect(listSpells()).resolves.toEqual([
+      { id: 'light', name: 'Light', level: 0 },
+      { id: 'aid', name: 'Aid', level: 2 },
+    ]);
+  });
+
+  it('reads the spells a monster casts at will', async () => {
+    serve(
+      '/monsters/x',
+      monster({
+        actions: [
+          {
+            spellcasting: {
+              spells: [
+                {
+                  name: 'Light',
+                  level: 0,
+                  url: '/api/2024/spells/light',
+                  usage: { type: 'at will' },
+                },
+                { name: 'Fireball', level: 4, usage: { type: 'per day', times: 1 } },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    await expect(getMonster('x')).resolves.toMatchObject({
+      atWill: [{ name: 'Light', srdSpell: 'light', level: 0 }],
+    });
   });
 
   it('counts no spells that are cast at will or recharge', async () => {
