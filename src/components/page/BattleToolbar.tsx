@@ -1,5 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import Timer from './Timer';
+import { CanActNote } from '../../prototype-tracking/Tracking';
+import { isPrototypeTracking } from '../../prototype-tracking/store';
 import { ArrowRight, ChevronLeft, Swords } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import BattleMenu from './battle-toolbar/BattleMenu';
@@ -116,6 +118,7 @@ function BattleToolbar({
       {shareControl}
       {!playerSession && (
         <div className="battle-toolbar--turn-controls">
+          {isPrototypeTracking() && <CanActNote />}
           {previousInitiative && (
             <button
               {...hotkeyHint('Previous turn', hotkeys.previousInitiative)}

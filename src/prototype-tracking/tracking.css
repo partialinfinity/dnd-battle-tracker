@@ -1,0 +1,326 @@
+/* PROTOTYPE (#159), throwaway. */
+/* Unlayered, so it beats the app's layers whatever order the files load in. */
+.pt-a,
+.pt-c {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.pt-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.pt-row {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pt-row--label {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pt-row--body,
+.pt-meters,
+.pt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.pt-group,
+.pt-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pt-group {
+  gap: 5px;
+}
+
+.pt-muted,
+.pt-group small,
+.pt-list small {
+  color: var(--text-muted);
+}
+
+.pt-pip {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.pt-pip__dot::before,
+.pt-pip__diamond::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+.pt-pip__diamond::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.pt-pip__on::before {
+  background: var(--accent);
+}
+
+.pt-pip__crown:not(.pt-pip__on),
+.pt-pip__shield:not(.pt-pip__on) {
+  color: var(--border-strong);
+}
+
+.pt-pip__on svg {
+  fill: currentColor;
+}
+
+.pt-chip,
+.pt-tab,
+.pt-go,
+.pt-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  min-height: 30px;
+  padding: 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.pt-chip__counter {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pt-chip__spent {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.pt-chip__atwill {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.pt-chip__legendary:disabled,
+.pt-go:disabled {
+  opacity: 0.4;
+}
+
+.pt-cost {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.pt-go,
+.pt-tab[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.pt-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  text-decoration: underline;
+}
+
+/* Legendary things are purple, apart from the accent of the Active Creature. */
+.pt-legend,
+.pt-can-act {
+  --legend: light-dark(#5b3a8e, #c4a5f5);
+  --legend-soft: light-dark(#ece4f8, #33264a);
+}
+
+.pt-legend {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--legend-soft);
+}
+
+.pt-legend__cue {
+  border-color: var(--legend);
+}
+
+.pt-legend .pt-pip,
+.pt-legend .pt-row--label {
+  color: var(--legend);
+}
+
+.pt-legend .pt-pip:not(.pt-pip__on) {
+  color: var(--border-strong);
+}
+
+.pt-legend .pt-chip {
+  border-color: var(--legend);
+  background: var(--surface);
+}
+
+.pt-legend .pt-cost {
+  background: var(--legend);
+  color: light-dark(#fff, #1c1511);
+}
+
+.battle-toolbar--turn-controls {
+  position: relative;
+}
+
+.pt-can-act {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: min(70vw, 22rem);
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--legend);
+  border-radius: var(--radius-pill);
+  background: var(--legend-soft);
+  color: var(--legend);
+  box-shadow: var(--shadow-1);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.pt-can-act b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-cue-text,
+.pt-roll {
+  margin: var(--space-1) 0 0;
+  font-weight: 700;
+}
+
+.pt-prompt,
+.pt-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 2px dashed var(--wait);
+  border-radius: var(--radius-sm);
+}
+
+.pt-band {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.pt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pt-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+}
+
+.pt-floating {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(96vw, 36rem);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.pt-floating > * {
+  pointer-events: auto;
+}
+
+.pt-tray {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-height: 45vh;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  font-size: var(--font-size-sm);
+}
+
+.pt-tray--actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pt-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: #111;
+  color: #fff;
+  font: 600 14px system-ui;
+}
+
+.pt-switcher button {
+  width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+}

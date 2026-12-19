@@ -4,6 +4,7 @@ import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
 import CardHeader from './card/CardHeader';
 import SpellPips from './card/SpellPips';
+import PrototypeTracking from '../../prototype-tracking/Tracking';
 import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
 import ConditionChips from './card/ConditionChips';
@@ -247,6 +248,7 @@ class CreatureWrapper extends Component<Props, State> {
             disabled={controller?.away && AWAY}
           />
         </div>
+        <PrototypeTracking id={id} />
         <div className={getColumnClasses(showExpanded, multiColumn)}>
           {showExpanded ? (
             <ExpandedCreature creature={creature} round={round} secondsElapsed={secondsElapsed} />

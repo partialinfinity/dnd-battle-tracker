@@ -36,6 +36,8 @@ import {
   setSelectedLocked,
   toggleConditionOnSelected,
 } from '../../state/SelectionManager';
+import { PrototypeBar } from '../../prototype-tracking/Tracking';
+import { isPrototypeTracking, onTurn } from '../../prototype-tracking/store';
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
 import type { CreaturesHandle } from '../page/Creatures';
 import type { Battle } from '../../domain/types';
@@ -182,6 +184,10 @@ function DungeonMasterApp({
     }
   }, [activeCreatureId]);
 
+  useEffect(() => {
+    if (isPrototypeTracking()) onTurn(state.creatures, activeCreatureId, round);
+  }, [state.creatures, activeCreatureId, round]);
+
   // The next turn closes the Share popover.
   const turnKey = `${round}:${activeCreatureId}`;
   const [shareTurn, setShareTurn] = useState(turnKey);
@@ -224,6 +230,9 @@ function DungeonMasterApp({
     <SrdContext.Provider value>
       <ControlContext.Provider value={control}>
         <BattleManagerContext.Provider value={battleManagement}>
+          {isPrototypeTracking() && (
+            <PrototypeBar names={Object.fromEntries(state.creatures.map((c) => [c.id, c.name]))} />
+          )}
           <BattleToolbar
             initiative={activeCreatureName}
             round={round}
