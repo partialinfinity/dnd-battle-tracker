@@ -58,6 +58,36 @@ describe('addSpell', () => {
     expect(battle.ariaAnnouncements).toEqual(['added spell Light to Wellby']);
   });
 
+  it('adds a spell with what was typed about it, trimmed, on the spell', () => {
+    const battle = addSpell(battleWith({}), 0, {
+      name: 'Bramble',
+      usedAs: 'limitedUse',
+      limit: { type: 'perDay' },
+      total: 1,
+      description: '  Thorns sprout.  ',
+    });
+    expect(entries(battle)).toEqual([
+      {
+        id: 1,
+        name: 'Bramble',
+        usedAs: 'limitedUse',
+        limit: { type: 'perDay' },
+        total: 1,
+        used: 0,
+        spells: [{ id: 0, name: 'Bramble', description: 'Thorns sprout.' }],
+      },
+    ]);
+  });
+
+  it('keeps no description that is blank', () => {
+    const battle = addSpell(battleWith({}), 0, {
+      name: 'Light',
+      usedAs: 'atWill',
+      description: '   ',
+    });
+    expect(entries(battle)).toEqual([{ id: 0, name: 'Light', usedAs: 'atWill' }]);
+  });
+
   it('adds a slot spell, giving its level a slot if it had none', () => {
     const battle = addSpell(battleWith({ totalSpellSlots: { '1st': 2 } }), 0, {
       name: 'Fireball',
@@ -120,6 +150,8 @@ describe('addSpell', () => {
     ['the same way, among spells that share uses', { name: 'shield', usedAs: 'limitedUse' }],
     ['a blank name', { name: '  ', usedAs: 'atWill' }],
     ['a name too long', { name: 'S'.repeat(101), usedAs: 'atWill' }],
+    ['a description too long', { name: 'Blink', usedAs: 'atWill', description: 'x'.repeat(1001) }],
+    ['a description that is not text', { name: 'Blink', usedAs: 'atWill', description: 7 }],
     ['a cantrip cast from slots', { name: 'Light', usedAs: 'slots', level: 0 }],
     ['a level past 9th', { name: 'Wish', usedAs: 'slots', level: 10 }],
     ['no uses', { name: 'Blink', usedAs: 'limitedUse', total: 0 }],
@@ -178,6 +210,31 @@ describe('changeSpell', () => {
     expect(entries(battle)).toEqual([{ ...fireball, level: 4 }, light]);
     expect(wellby(battle).totalSpellSlots).toEqual({ '3rd': 2, '4th': 1 });
   });
+  it("changes what is typed about one of the spells that share uses, and only that", () => {
+    const battle = changeSpell(battleWith({ spellsAndAbilities: [shared] }), 0, 1, {
+      usedAs: 'limitedUse',
+      level: shared.spells[1].level,
+      limit: shared.limit,
+      total: shared.total,
+      description: 'Reaction, when hit. ',
+    });
+    expect(entries(battle)).toEqual([
+      {
+        ...shared,
+        spells: [shared.spells[0], { ...shared.spells[1], description: 'Reaction, when hit.' }],
+      },
+    ]);
+    expect(battle.ariaAnnouncements).toEqual(['changed Shield on Wellby']);
+  });
+
+  it('takes away a description left blank, and keeps one not sent', () => {
+    const noted: SpellOrAbility = { ...light, description: 'Torch-bright.' };
+    const kept = battleWith({ spellsAndAbilities: [noted] });
+    expect(changeSpell(kept, 0, 5, { usedAs: 'atWill', level: 0 })).toBe(kept);
+    const cleared = changeSpell(kept, 0, 5, { usedAs: 'atWill', level: 0, description: ' ' });
+    expect(entries(cleared)).toEqual([light]);
+  });
+
   it('sets a level on a slot spell that had none', () => {
     const bramble: SpellOrAbility = { id: 3, name: 'Bramble', usedAs: 'slots' };
     const battle = changeSpell(battleWith({ spellsAndAbilities: [bramble] }), 0, 3, {
@@ -209,6 +266,7 @@ describe('changeSpell', () => {
     ],
     ['to 10 uses', 0, { usedAs: 'limitedUse', limit: { type: 'perDay' }, total: 10 }],
     ['to a Legendary Action', 0, { usedAs: 'legendaryAction' }],
+    ['to a description too long', 8, { usedAs: 'atWill', description: 'x'.repeat(1001) }],
     ['a spell it does not have', 9, { usedAs: 'atWill' }],
   ])('does nothing to change %s', (_, spellId, change) => {
     const fireballAtWill: SpellOrAbility = { id: 8, name: 'Fireball', usedAs: 'atWill' };

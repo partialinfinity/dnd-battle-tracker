@@ -20,18 +20,25 @@ function placement(anchor: HTMLElement | null, height: number): CSSProperties {
 
 /**
  * A spell row's pop-up: below its button, or a bottom sheet on a phone. It
- * takes focus as it opens. Escape, or a press outside it and its button,
- * closes it; Escape returns focus to the button.
+ * takes focus as it opens, unless it is a preview of what the mouse rests on.
+ * Escape, or a press outside it and its button, closes it; Escape returns
+ * focus to the button.
  */
 export default function SpellPopover({
   title,
   anchorRef,
   onClose,
+  preview = false,
+  onPointerEnter,
+  onPointerLeave,
   children,
 }: {
   title: string;
   anchorRef: RefObject<HTMLElement | null>;
   onClose: () => void;
+  preview?: boolean;
+  onPointerEnter?: () => void;
+  onPointerLeave?: () => void;
   children: ReactNode;
 }) {
   const headingId = useId();
@@ -47,11 +54,12 @@ export default function SpellPopover({
 
   useLayoutEffect(() => {
     if (!phone) setStyle(placement(anchorRef.current, ref.current?.offsetHeight ?? 0));
+    if (preview) return;
     const first = ref.current?.querySelector<HTMLElement>(
       'input:not([tabindex="-1"]), select:not([tabindex="-1"]), button:not([tabindex="-1"])',
     );
     first?.focus();
-  }, [phone, anchorRef]);
+  }, [phone, anchorRef, preview]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -79,7 +87,11 @@ export default function SpellPopover({
       sheetRef={ref}
       style={phone ? undefined : style}
     >
-      <div className="spell-popover--body">
+      <div
+        className="spell-popover--body"
+        onPointerEnter={(e) => e.pointerType === 'mouse' && onPointerEnter?.()}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && onPointerLeave?.()}
+      >
         <h3 id={headingId} className="spell-popover--title">
           {title}
         </h3>

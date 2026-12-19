@@ -9,6 +9,27 @@ export type SpellSummary = { id: string; name: string; level: number | null };
 /** A spell as a monster casts it: its SRD id, and the level the monster casts it at. */
 export type MonsterSpell = { name: string; srdSpell: string | null; level: number | null };
 
+/**
+ * What a spell does, as the SRD writes it. The description and the upcast text
+ * are Markdown: paragraphs on their own lines, and tables.
+ */
+export type SpellText = {
+  id: string;
+  name: string;
+  level: number | null;
+  school: string | null;
+  castingTime: string | null;
+  range: string | null;
+  /** "V, S, M (its material)". */
+  components: string | null;
+  duration: string | null;
+  concentration: boolean;
+  ritual: boolean;
+  description: string;
+  /** What it does from a higher spell slot, when the description doesn't say. */
+  higherLevel: string | null;
+};
+
 /** A limit on casting: one spell, or several that share their uses ("A / B"). */
 export type SpellsPerDay = { name: string; times: number; spells: MonsterSpell[] };
 
@@ -22,4 +43,6 @@ export type MonsterStats = {
   spellsPerDay: SpellsPerDay[];
   /** The spells it casts at will. */
   atWill: MonsterSpell[];
+  /** Notes on how it casts its spells ("Self only"), by SRD spell id. */
+  spellNotes: Record<string, string>;
 };

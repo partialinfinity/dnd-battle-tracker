@@ -8,7 +8,7 @@ import type {
   SpellDraft,
   SpellOrAbility,
   SpellSlots,
-  SpellUse,
+  SpellChange,
 } from '../domain/types';
 import type { ConditionName } from '../domain/conditions';
 
@@ -105,7 +105,7 @@ export type ControllerIntent =
   /** A spell, used the way the row it is added from says. */
   | { op: 'addSpell'; creatureId: number; spell: SpellDraft }
   /** How a spell is used, by its own id. */
-  | { op: 'changeSpell'; creatureId: number; spellId: number; change: SpellUse }
+  | { op: 'changeSpell'; creatureId: number; spellId: number; change: SpellChange }
   | { op: 'removeSpell'; creatureId: number; spellId: number }
   /** Puts back a spell removed this turn. */
   | { op: 'undoRemoval'; creatureId: number; spellId: number }

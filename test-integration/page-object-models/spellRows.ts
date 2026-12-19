@@ -8,6 +8,7 @@ import {
   queryByText,
   getAllByRole,
   within,
+  waitFor,
 } from '@testing-library/react';
 
 export type Row = 'Slots' | 'Limited' | 'At will';
@@ -16,7 +17,8 @@ export type Row = 'Slots' | 'Limited' | 'At will';
 export type SpellOptions = {
   srd?: boolean;
   level?: string;
-  usedAs?: Row;
+  /** What is typed about it: an empty string clears it. */
+  description?: string;
   limit?: 'Per day' | 'Per rest' | 'Recharge';
   rechargeFrom?: string;
   uses?: number;
@@ -59,10 +61,7 @@ export default class SpellRows {
   }
 
   async setOptions(dialog: HTMLElement, options: SpellOptions) {
-    const { level, usedAs, limit, rechargeFrom, uses } = options;
-    if (usedAs) {
-      await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Used' }), usedAs);
-    }
+    const { level, limit, rechargeFrom, uses, description } = options;
     if (level) {
       await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Level' }), level);
     }
@@ -79,6 +78,11 @@ export default class SpellRows {
       const field = getByRole(dialog, 'spinbutton', { name: 'Uses' });
       await this.user.clear(field);
       await this.user.type(field, String(uses));
+    }
+    if (description !== undefined) {
+      const field = getByRole(dialog, 'textbox', { name: 'Description' });
+      await this.user.clear(field);
+      if (description) await this.user.type(field, description);
     }
   }
 
@@ -204,6 +208,24 @@ export default class SpellRows {
     const rows = await this.findRows(name);
     await this.user.click(getByRole(rows, 'button', { name: `${spell} details` }));
     return screen.findByRole('dialog', { name: spell });
+  }
+
+  /** Rests the mouse on a spell's ⓘ, or its name where that opens its details. */
+  async hoverDetails(name: string, spell: string) {
+    const rows = await this.findRows(name);
+    await this.user.hover(getByRole(rows, 'button', { name: `${spell} details` }));
+  }
+
+  async unhoverDetails(name: string, spell: string) {
+    const rows = await this.findRows(name);
+    await this.user.unhover(getByRole(rows, 'button', { name: `${spell} details` }));
+  }
+
+  /** The SRD's part of a spell's details, once it has been looked up. */
+  async findSrdText(dialog: HTMLElement) {
+    const srd = getByRole(dialog, 'region', { name: 'From the SRD' });
+    await waitFor(() => expect(srd).not.toHaveTextContent('Looking up'));
+    return srd;
   }
 
   async closeDetails() {

@@ -380,6 +380,20 @@ describe("A Controller's spellcasting", () => {
     expect(wolfIn(state).usedSpellSlots).toEqual({ '2nd': 1 });
   });
 
+  it('adds a spell with what they typed about it, changes that, and refuses one too long', () => {
+    const draft = { name: 'Bramble', usedAs: 'atWill', description: 'Thorns.' } as const;
+    let state = apply(battle(), { op: 'addSpell', creatureId: 0, spell: draft });
+    const tooLong = { usedAs: 'atWill', description: 'x'.repeat(1001) } as const;
+    expect(
+      apply(state, { op: 'changeSpell', creatureId: 0, spellId: 0, change: tooLong }),
+    ).toBe(state);
+    const change = { usedAs: 'atWill', description: 'Thorns, then vines.' } as const;
+    state = apply(state, { op: 'changeSpell', creatureId: 0, spellId: 0, change });
+    expect(wolfIn(state).spellsAndAbilities).toEqual([
+      { id: 0, name: 'Bramble', usedAs: 'atWill', description: 'Thorns, then vines.' },
+    ]);
+  });
+
   it('adds a spell, uses it, changes it, and removes it and puts it back, by id', () => {
     const draft = {
       name: ' Hunter’s Mark ',

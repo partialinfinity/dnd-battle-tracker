@@ -3,6 +3,7 @@ import ComboboxList from '../../../form/ComboboxList';
 import SrdContext from '../../../app/SrdContext';
 import useSrdList from '../../../app/useSrdList';
 import Stepper from './Stepper';
+import DescriptionField from './DescriptionField';
 import SpellUseFields, { spellUse, usesValid, type UsedAs, type UseFields } from './SpellUseFields';
 import {
   maxSpellSlots,
@@ -32,6 +33,7 @@ export default function AddSpellPanel({
 }) {
   const { id: creatureId } = creature;
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [fields, setFields] = useState<UseFields>({
     usedAs,
     level: null,
@@ -62,8 +64,10 @@ export default function AddSpellPanel({
       ...spellUse(fields),
       name: srdSpell?.name ?? name.trim(),
       ...(srdSpell ? { srdSpell: srdSpell.id } : {}),
+      ...(description.trim() ? { description } : {}),
     });
     setName('');
+    setDescription('');
     setFields((current) => ({ ...current, level: null }));
   };
 
@@ -92,6 +96,7 @@ export default function AddSpellPanel({
           {searching && spells.loading && 'Loading SRD spells…'}
         </p>
         <SpellUseFields fields={fields} onChange={setFields} />
+        <DescriptionField value={description} onChange={setDescription} />
         <button type="submit" className="spell-popover--action" disabled={!valid}>
           Add
         </button>
