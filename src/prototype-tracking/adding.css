@@ -447,3 +447,118 @@
 .pa-num {
   justify-self: start;
 }
+
+/* A, condensed. 24px is the smallest target that still passes WCAG 2.2 AA. */
+.pa-compact {
+  gap: 4px;
+  font-size: var(--font-size-xs);
+}
+
+.pa-compact .pt-row {
+  grid-template-columns: 5.75rem 1fr;
+  gap: 6px;
+}
+
+.pa-compact .pt-row--body {
+  gap: 4px 6px;
+}
+
+.pa-compact .pt-row > .pa-label {
+  min-height: 24px;
+}
+
+.pa-compact .pa-rowtool {
+  width: 24px;
+  min-height: 24px;
+}
+
+.pa-compact .pa-chip button {
+  min-height: 24px;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+  line-height: 1.2;
+}
+
+.pa-compact .pa-chip .pa-chip--use {
+  padding: 0 7px;
+}
+
+.pa-compact .pa-chip .pa-chip--info {
+  min-width: 24px;
+  padding: 0 3px 0 1px;
+}
+
+.pa-compact .pa-chip--info svg {
+  width: 13px;
+  height: 13px;
+}
+
+.pa-compact .pa-chip {
+  border-radius: var(--radius-sm);
+}
+
+.pa-compact .pt-cost {
+  min-width: 14px;
+  height: 14px;
+  font-size: 0.7rem;
+}
+
+.pa-compact .pt-pips {
+  gap: 0;
+}
+
+.pa-compact .pt-pip {
+  width: 18px;
+  height: 24px;
+  min-height: 24px;
+}
+
+.pa-compact .pt-group {
+  gap: 4px;
+}
+
+/* A shared or counted limit stays together, a little apart from its neighbour. */
+.pa-compact .pa-limited {
+  margin-right: 6px;
+}
+
+.pa-compact .pt-legend {
+  gap: 4px;
+  padding: 4px 6px;
+}
+
+/* The block's padding and border come out of the label, so the columns line up. */
+.pa-compact .pt-legend .pt-row {
+  grid-template-columns: calc(5.75rem - 8px) 1fr;
+}
+
+.pa-compact .pa-open {
+  min-height: 24px;
+}
+
+/* The app fixes every button at 44px high, so the height is set too. */
+.pa-compact .pa-chip button,
+.pa-compact .pa-rowtool,
+.pa-compact .pt-pip,
+.pa-compact .pa-open,
+.pa-compact .pa-panel .pa-icon,
+.pa-compact .pt-quiet {
+  height: 24px;
+  min-height: 24px;
+}
+
+/* A finger gets more room than a mouse. */
+@media (pointer: coarse) {
+  .pa-compact .pa-chip button {
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .pa-compact .pa-chip .pa-chip--info {
+    min-width: 28px;
+  }
+
+  .pa-compact .pt-row > .pa-label {
+    min-height: 30px;
+  }
+}

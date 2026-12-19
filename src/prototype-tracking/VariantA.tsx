@@ -270,7 +270,7 @@ export default function VariantA({
   const entry = open && t.entries.find((e) => e.id === open.entryId);
 
   return (
-    <div className="pt-a">
+    <div className="pt-a pa-compact">
       {t.prompts.map((entryId) => {
         const e = t.entries.find((x) => x.id === entryId);
         return (
