@@ -1,4 +1,4 @@
-// PROTOTYPE (#159), throwaway. In-memory spellcasting state for seeded Creatures,
+// PROTOTYPE (#158), throwaway. In-memory spellcasting state for seeded Creatures,
 // keyed by Creature id. Nothing is saved: reload to reset.
 import { useSyncExternalStore } from 'react';
 import { nextInitiative } from '../state/InitiativeManager';
@@ -6,12 +6,20 @@ import { newBattleState } from '../state/BattleManager';
 import type { Battle, Creature } from '../domain/types';
 
 export const isPrototypeTracking = () =>
-  new URLSearchParams(window.location.search).get('prototype') === 'tracking';
+  new URLSearchParams(window.location.search).get('prototype') === 'adding';
+
+export type Kind = 'atWill' | 'slot' | 'limited' | 'legendary';
 
 export type Entry = {
   id: string;
   name: string;
-  kind: 'atWill' | 'slot' | 'limited' | 'legendary';
+  kind: Kind;
+  /** Typed by the Dungeon Master or Controller. */
+  note?: string;
+  /** Not a spell: a monster's or homebrew ability. */
+  ability?: boolean;
+  /** The spells sharing a Limited Use's count. */
+  spells?: string[];
   detail?: string;
   level?: string;
   /** Limited Uses. */
@@ -37,7 +45,18 @@ export type Tracking = {
   /** Spent recharge abilities to roll for, this turn. */
   prompts: string[];
   lastRoll?: string;
+  undo?: { name: string; before: Tracking };
 };
+
+/** An entry being added or changed. */
+export type Draft = Omit<Entry, 'id'> & {
+  id?: string;
+  joinId?: string;
+  groupName?: string;
+  slotTotal?: number;
+};
+
+export const LEVELS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
 const legendary = (id: string, name: string, cost: number, detail: string): Entry => ({
   id,
@@ -106,6 +125,7 @@ const initial: Record<number, Tracking> = {
       legendary('dg', 'Disrupt Life', 3, 'Each creature within 20 feet takes Necrotic damage.'),
       legendary('fg', 'Frightening Gaze', 2, 'Casts Fear.'),
     ],
+    undo: undefined,
     slots: {
       '1st': { total: 4, used: 0 },
       '2nd': { total: 3, used: 1 },
@@ -116,7 +136,35 @@ const initial: Record<number, Tracking> = {
     cue: false,
     prompts: [],
   },
+  // Borin: nothing yet
+  3: { entries: [], slots: {}, cue: false, prompts: [] },
 };
+
+// The seeded abilities aren't spells.
+['fb', 'cp', 'fr', 'pn'].forEach(
+  (id) => (initial[0].entries.find((e) => e.id === id)!.ability = true),
+);
+['dt', 'dg', 'fg'].forEach((id) => (initial[2].entries.find((e) => e.id === id)!.ability = true));
+initial[1].entries.find((e) => e.id === 'recovery')!.ability = true;
+
+const monsterAbilities: Record<number, Draft[]> = Object.fromEntries(
+  [0, 2].map((id) => [id, structuredClone(initial[id].entries.filter((e) => e.ability))]),
+);
+/** What a monster link offers to add back. */
+export const abilitiesOf = (id: number): Draft[] =>
+  (monsterAbilities[id] ?? [])
+    .filter((a) => !data[id].entries.some((e) => e.name === a.name))
+    .map(({ id: _, ...rest }) => ({ level: '1st', per: '/day', max: 1, cost: 1, ...rest }));
+
+let view = { controller: false, offline: false };
+export const setView = (patch: Partial<typeof view>) => {
+  view = { ...view, ...patch };
+  emit();
+};
+const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
+export const useView = () => useSyncExternalStore(subscribe, () => view);
+export const useCreatureName = (id: number) =>
+  useSyncExternalStore(subscribe, () => names[id] ?? '');
 
 let data = structuredClone(initial);
 let seenTurn: string | null = null;
@@ -153,11 +201,92 @@ function change(id: number, update: (t: Tracking) => void) {
   emit();
 }
 
+let nextId = 0;
+
+/** Writes a draft into the list, keeping the counts that already exist. */
+function place(t: Tracking, draft: Draft, at = t.entries.length): string {
+  const { joinId, groupName, slotTotal, ...fields } = draft;
+  const joined = t.entries.find((e) => e.id === joinId);
+  if (fields.kind === 'limited' && joined) {
+    joined.spells = [...(joined.spells ?? [joined.name]), fields.name];
+    joined.name = groupName ?? joined.name;
+    return joined.id;
+  }
+  const entry: Entry = { ...fields, id: fields.id ?? `new${nextId++}` };
+  if (entry.kind === 'limited') {
+    entry.max ||= 1;
+    entry.used = Math.min(entry.used ?? 0, entry.max);
+    entry.per ||= '/day';
+  }
+  if (entry.kind === 'legendary') {
+    entry.cost ||= 1;
+    t.pool ??= { total: 3, used: 0 };
+  }
+  if (entry.kind === 'slot') {
+    entry.level ||= '1st';
+    const count = t.slots[entry.level];
+    const total = slotTotal ?? count?.total ?? 2;
+    t.slots[entry.level] = { total, used: Math.min(count?.used ?? 0, total) };
+  }
+  t.entries.splice(at, 0, entry);
+  return entry.id;
+}
+
+/** The pool goes with the last Legendary Action. */
+function tidy(t: Tracking) {
+  if (!t.entries.some((e) => e.kind === 'legendary')) {
+    t.pool = undefined;
+    t.cue = false;
+  }
+}
+
 const step = (count: Count, by: number) => {
   count.used = Math.max(0, Math.min(count.total, count.used + by));
 };
 
 export const actions = {
+  add: (id: number, draft: Draft) => {
+    let entryId = '';
+    change(id, (t) => {
+      t.undo = undefined;
+      entryId = place(t, draft);
+    });
+    return entryId;
+  },
+  change: (id: number, entryId: string, draft: Draft) =>
+    change(id, (t) => {
+      const at = t.entries.findIndex((e) => e.id === entryId);
+      t.entries.splice(at, 1);
+      place(t, { ...draft, id: entryId }, at);
+      tidy(t);
+    }),
+  remove: (id: number, entryId: string, spell?: string) =>
+    change(id, (t) => {
+      const before = structuredClone({ ...t, undo: undefined });
+      const entry = t.entries.find((e) => e.id === entryId)!;
+      if (spell && entry.spells && entry.spells.length > 1) {
+        entry.spells = entry.spells.filter((s) => s !== spell);
+      } else {
+        t.entries = t.entries.filter((e) => e.id !== entryId);
+      }
+      t.prompts = t.prompts.filter((p) => p !== entryId);
+      tidy(t);
+      t.undo = { name: spell ?? entry.name, before };
+    }),
+  undo: (id: number) =>
+    change(id, (t) => {
+      Object.assign(t, { pool: undefined, resistance: undefined }, t.undo!.before);
+    }),
+  setPool: (id: number, total: number) =>
+    change(id, (t) => void (t.pool = { total, used: Math.min(t.pool?.used ?? 0, total) })),
+  setResistance: (id: number, total: number) =>
+    change(
+      id,
+      (t) =>
+        void (t.resistance = total
+          ? { total, used: Math.min(t.resistance?.used ?? 0, total) }
+          : undefined),
+    ),
   slot: (id: number, level: string, by: number) => change(id, (t) => step(t.slots[level], by)),
   uses: (id: number, entryId: string, by: number) =>
     change(id, (t) => {

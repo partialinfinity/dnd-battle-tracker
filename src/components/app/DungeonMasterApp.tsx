@@ -230,9 +230,7 @@ function DungeonMasterApp({
     <SrdContext.Provider value>
       <ControlContext.Provider value={control}>
         <BattleManagerContext.Provider value={battleManagement}>
-          {isPrototypeTracking() && (
-            <PrototypeBar names={Object.fromEntries(state.creatures.map((c) => [c.id, c.name]))} />
-          )}
+          {isPrototypeTracking() && <PrototypeBar />}
           <BattleToolbar
             initiative={activeCreatureName}
             round={round}
