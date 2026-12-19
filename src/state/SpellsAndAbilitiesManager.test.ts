@@ -123,7 +123,7 @@ describe('setUsesPerDay', () => {
     expect(battle.ariaAnnouncements).toEqual(['Wellby has 2 uses of Fireball']);
   });
 
-  it("sets a per-day spell's uses, found by the spell's id", () => {
+  it("sets the uses of a spell's per-day Limited Use, found by the spell's id", () => {
     const battle = setUsesPerDay(battleWith({ spellsAndAbilities: [perDay(2)] }), 0, 0, 4);
     expect(entries(battle)).toEqual([perDay(4)]);
   });
@@ -141,15 +141,18 @@ describe('setUsesPerDay', () => {
   it.each([
     ['at will', {}, 'atWill'],
     ['from slots', withSlots, 'slots'],
-  ])('makes a per-day spell set to none a spell cast %s', (_, slots, usedAs) => {
-    const battle = setUsesPerDay(
-      battleWith({ ...slots, spellsAndAbilities: [perDay(2, 1)] }),
-      0,
-      0,
-      0,
-    );
-    expect(entries(battle)).toEqual([{ id: 0, name: 'Fireball', usedAs }]);
-  });
+  ])(
+    'makes a spell whose per-day Limited Use is set to none a spell cast %s',
+    (_, slots, usedAs) => {
+      const battle = setUsesPerDay(
+        battleWith({ ...slots, spellsAndAbilities: [perDay(2, 1)] }),
+        0,
+        0,
+        0,
+      );
+      expect(entries(battle)).toEqual([{ id: 0, name: 'Fireball', usedAs }]);
+    },
+  );
 
   it('does nothing to spells that share their uses set to none', () => {
     const battle = battleWith({ spellsAndAbilities: [shared] });
@@ -166,6 +169,11 @@ describe('setUsesPerDay', () => {
     expect(setUsesPerDay(battle, 0, 7, 1)).toBe(battle);
   });
 
+  it('does nothing when its uses per day are unchanged', () => {
+    const battle = battleWith({ spellsAndAbilities: [perDay(2)] });
+    expect(setUsesPerDay(battle, 0, 0, 2)).toBe(battle);
+  });
+
   it('does nothing to a spell already with none set to none', () => {
     const battle = battleWith({ spellsAndAbilities: [{ id: 0, name: 'Light', usedAs: 'atWill' }] });
     expect(setUsesPerDay(battle, 0, 0, 0)).toBe(battle);
@@ -173,6 +181,11 @@ describe('setUsesPerDay', () => {
 });
 
 describe('setLimitedUseUsed', () => {
+  it('does nothing when its spent uses are unchanged', () => {
+    const battle = battleWith({ spellsAndAbilities: [perDay(3, 1)] });
+    expect(setLimitedUseUsed(battle, 0, 1, 1)).toBe(battle);
+  });
+
   it('sets how many uses are spent', () => {
     const battle = setLimitedUseUsed(battleWith({ spellsAndAbilities: [perDay(3)] }), 0, 1, 2);
     expect(entries(battle)).toEqual([perDay(3, 2)]);

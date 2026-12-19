@@ -1,4 +1,5 @@
 import { MAX_LIMITED_USES } from '../domain/spellcasting';
+import { uncountedUse } from './SpellsAndAbilitiesManager';
 import type { SpellOrAbility, SpellSlots } from '../domain/types';
 
 /**
@@ -38,7 +39,7 @@ const count = (value: unknown) =>
 // cast from spell slots if the Creature has any, and at will if it has none.
 // None is linked to the SRD.
 function convertCreature({ spells, ...creature }: Version5Creature) {
-  const hasSlots = Object.values(creature.totalSpellSlots ?? {}).some((slots) => count(slots) > 0);
+  const usedAs = uncountedUse(creature);
   let entryIdCount = 0;
   const nextId = () => {
     entryIdCount += 1;
@@ -47,7 +48,7 @@ function convertCreature({ spells, ...creature }: Version5Creature) {
   const spellsAndAbilities = Object.values(spells ?? {}).map(
     ({ label, total, used }): SpellOrAbility => {
       const perDay = Math.min(count(total), MAX_LIMITED_USES);
-      if (perDay === 0) return { id: nextId(), name: label, usedAs: hasSlots ? 'slots' : 'atWill' };
+      if (perDay === 0) return { id: nextId(), name: label, usedAs };
       const spell = { id: nextId(), name: label };
       return {
         id: nextId(),

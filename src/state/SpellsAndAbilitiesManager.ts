@@ -37,16 +37,24 @@ export function spellAndAbilityCount(entries: SpellOrAbility[]) {
 /** How a spell is matched against one the Creature has: case and spaces ignored. */
 const nameKey = (name: string) => name.replace(/\s/g, '').toLowerCase();
 
-const hasSlots = ({ totalSpellSlots }: Creature) =>
-  Object.values(totalSpellSlots ?? {}).some((slots) => slots > 0);
-
-/** A spell with nothing to count: cast from slots if the Creature has any, else at will. */
-function uncounted(creature: Creature, spell: Spell): SpellOrAbility {
-  return { ...spell, usedAs: hasSlots(creature) ? 'slots' : 'atWill' };
+/** How a spell with nothing to count is cast: from slots if the Creature has any, else at will. */
+export function uncountedUse({
+  totalSpellSlots,
+}: Pick<Creature, 'totalSpellSlots'>): 'slots' | 'atWill' {
+  const hasSlots = Object.values(totalSpellSlots ?? {}).some((slots) => slots > 0);
+  return hasSlots ? 'slots' : 'atWill';
 }
 
-/** The spells the Spellcasting menu lists: those cast at will, from slots, or per day. */
-export function spellsPerDay(entries: SpellOrAbility[]) {
+const uncounted = (creature: Creature, spell: Spell): SpellOrAbility => ({
+  ...spell,
+  usedAs: uncountedUse(creature),
+});
+
+/**
+ * The spells the Spellcasting menu lists, each with its uses per day: those
+ * cast at will or from slots (none), and per-day Limited Uses.
+ */
+export function spellcastingMenuSpells(entries: SpellOrAbility[]) {
   return entries.flatMap((entry) => {
     if (entry.usedAs === 'atWill' || entry.usedAs === 'slots') {
       return [{ id: entry.id, name: entry.name, total: 0, shared: false }];
@@ -69,7 +77,7 @@ export function addSpell(state: Battle, creatureId: number, name: string): Battl
   if (!creature || !trimmed) return state;
   const entries = creature.spellsAndAbilities ?? [];
   if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
-  if (spellsPerDay(entries).some((spell) => nameKey(spell.name) === nameKey(trimmed))) {
+  if (spellcastingMenuSpells(entries).some((spell) => nameKey(spell.name) === nameKey(trimmed))) {
     return state;
   }
 
@@ -98,8 +106,8 @@ export function setUsesPerDay(
   const creature = findCreature(state, creatureId);
   if (!creature || !isUses(uses, 0, MAX_LIMITED_USES)) return state;
   const entries = creature.spellsAndAbilities ?? [];
-  const listed = spellsPerDay(entries).find(({ id }) => id === spellId);
-  if (!listed || (listed.shared && uses === 0) || (listed.total === 0 && uses === 0)) return state;
+  const listed = spellcastingMenuSpells(entries).find(({ id }) => id === spellId);
+  if (!listed || listed.total === uses || (listed.shared && uses === 0)) return state;
 
   let { entryIdCount = 0 } = creature;
   const replace = (entry: SpellOrAbility): SpellOrAbility => {
@@ -146,7 +154,9 @@ export function setLimitedUseUsed(
   const limited = entries.find(
     (entry): entry is LimitedUse => entry.id === limitedUseId && entry.usedAs === 'limitedUse',
   );
-  if (!creature || !limited || !isUses(used, 0, limited.total)) return state;
+  if (!creature || !limited || used === limited.used || !isUses(used, 0, limited.total)) {
+    return state;
+  }
   return updateCreature(
     state,
     creatureId,

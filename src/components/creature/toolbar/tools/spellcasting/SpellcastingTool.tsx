@@ -1,5 +1,5 @@
 import { maxSpellSlots, maxSpellsPerDay } from '../../../../../domain/spellcasting';
-import { spellsPerDay } from '../../../../../state/SpellsAndAbilitiesManager';
+import { spellcastingMenuSpells } from '../../../../../state/SpellsAndAbilitiesManager';
 import Stepper from './Stepper';
 import SpellAdder from './SpellAdder';
 import type { SpellLevel, SpellOrAbility, SpellSlots } from '../../../../../domain/types';
@@ -30,7 +30,7 @@ export default function SpellcastingTool({
 } & Pick<CreatureManagement, 'addTotalSpellSlots' | 'addSpell' | 'setUsesPerDay'>) {
   const slotsId = `${toolMenuId}-spell-slots`;
   const spellsId = `${toolMenuId}-spells-per-day`;
-  const spells = spellsPerDay(spellsAndAbilities);
+  const spells = spellcastingMenuSpells(spellsAndAbilities);
   return (
     <div className="spellcasting-tool" aria-labelledby={`${toolMenuId}-spellcasting`}>
       <p className="spellcasting-tool--heading" id={slotsId}>
