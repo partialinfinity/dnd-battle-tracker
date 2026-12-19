@@ -384,9 +384,9 @@ describe("A Controller's spellcasting", () => {
     const draft = { name: 'Bramble', usedAs: 'atWill', description: 'Thorns.' } as const;
     let state = apply(battle(), { op: 'addSpell', creatureId: 0, spell: draft });
     const tooLong = { usedAs: 'atWill', description: 'x'.repeat(1001) } as const;
-    expect(
-      apply(state, { op: 'changeSpell', creatureId: 0, spellId: 0, change: tooLong }),
-    ).toBe(state);
+    expect(apply(state, { op: 'changeSpell', creatureId: 0, spellId: 0, change: tooLong })).toBe(
+      state,
+    );
     const change = { usedAs: 'atWill', description: 'Thorns, then vines.' } as const;
     state = apply(state, { op: 'changeSpell', creatureId: 0, spellId: 0, change });
     expect(wolfIn(state).spellsAndAbilities).toEqual([

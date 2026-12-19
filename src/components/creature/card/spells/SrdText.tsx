@@ -6,16 +6,13 @@ function Markdown({ text }: { text: string }) {
   return markdownBlocks(text).map((block, i) =>
     block.kind === 'paragraph' ? (
       // The SRD's text doesn't change while it is shown: its order is its key.
-      // eslint-disable-next-line react/no-array-index-key
       <p key={i}>{block.text}</p>
     ) : (
-      // eslint-disable-next-line react/no-array-index-key
       <div className="srd-text--table" key={i}>
         <table>
           <thead>
             <tr>
               {block.header.map((cell, j) => (
-                // eslint-disable-next-line react/no-array-index-key
                 <th key={j} scope="col">
                   {cell}
                 </th>
@@ -24,10 +21,8 @@ function Markdown({ text }: { text: string }) {
           </thead>
           <tbody>
             {block.rows.map((row, j) => (
-              // eslint-disable-next-line react/no-array-index-key
               <tr key={j}>
                 {row.map((cell, k) => (
-                  // eslint-disable-next-line react/no-array-index-key
                   <td key={k}>{cell}</td>
                 ))}
               </tr>

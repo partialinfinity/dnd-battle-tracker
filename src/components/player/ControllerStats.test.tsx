@@ -271,6 +271,46 @@ describe("A Controller's spellcasting and notes", () => {
     expect(ribbon()).toHaveTextContent('Sending Spells…');
   });
 
+  it('looks up a spell’s SRD text and its monster’s notes on the Controller’s own device', async () => {
+    const user = userEvent.setup();
+    const sense: ControlledCreature['spellsAndAbilities'] = [
+      {
+        id: 2,
+        name: 'Detect Evil and Good',
+        usedAs: 'atWill',
+        level: 1,
+        srdSpell: 'detect-evil-and-good',
+        srdMonster: 'couatl',
+        description: 'Before every door.',
+      },
+    ];
+    renderController({ creature: { ...wolf, spellsAndAbilities: sense } });
+    await user.click(within(card()).getByRole('button', { name: 'Detect Evil and Good details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Detect Evil and Good' });
+    expect(dialog).toHaveTextContent('Before every door.');
+    const srd = within(dialog).getByRole('region', { name: 'From the SRD' });
+    expect(await within(srd).findByText(/you sense the location of any Aberration/)).toBeVisible();
+    expect(within(dialog).getByRole('note', { name: 'From its stat block' })).toHaveTextContent(
+      'Self only',
+    );
+  });
+
+  it('sends what was typed about a spell it adds', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
+    await user.click(within(card()).getByRole('button', { name: 'Add to At will' }));
+    const panel = screen.getByRole('dialog', { name: 'Add to At will for Wolf' });
+    await user.type(within(panel).getByRole('combobox', { name: 'Spell' }), 'Howl');
+    await user.type(within(panel).getByRole('textbox', { name: 'Description' }), 'Loud.');
+    await user.click(within(panel).getByRole('button', { name: 'Add' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'addSpell',
+      creatureId: 1,
+      spell: { name: 'Howl', usedAs: 'atWill', level: null, description: 'Loud.' },
+    });
+  });
+
   it('adds a spell from a row, typed as homebrew', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController();
@@ -304,7 +344,13 @@ describe("A Controller's spellcasting and notes", () => {
       op: 'changeSpell',
       creatureId: 1,
       spellId: 3,
-      change: { usedAs: 'limitedUse', level: 1, limit: { type: 'perRest' }, total: 2 },
+      change: {
+        usedAs: 'limitedUse',
+        level: 1,
+        limit: { type: 'perRest' },
+        total: 2,
+        description: '',
+      },
     });
     await user.click(within(card()).getByRole('button', { name: 'Shield details' }));
     details = screen.getByRole('dialog', { name: 'Shield' });

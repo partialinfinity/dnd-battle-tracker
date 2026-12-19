@@ -60,7 +60,9 @@ describe('SRD text in a spell’s details', () => {
     await dmApp.createCreatureForm.addSrdCreature('Couatl');
     const dialog = await dmApp.spellRows.openDetails('Couatl', 'Detect Evil and Good');
     await dmApp.spellRows.findSrdText(dialog);
-    expect(getByRole(dialog, 'note', { name: 'From its stat block' })).toHaveTextContent('Self only');
+    expect(getByRole(dialog, 'note', { name: 'From its stat block' })).toHaveTextContent(
+      'Self only',
+    );
   });
 
   it('says the SRD text is unavailable when the lookup fails, and tries again next time', async () => {

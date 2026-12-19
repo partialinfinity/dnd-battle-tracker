@@ -210,7 +210,7 @@ describe('changeSpell', () => {
     expect(entries(battle)).toEqual([{ ...fireball, level: 4 }, light]);
     expect(wellby(battle).totalSpellSlots).toEqual({ '3rd': 2, '4th': 1 });
   });
-  it("changes what is typed about one of the spells that share uses, and only that", () => {
+  it('changes what is typed about one of the spells that share uses, and only that', () => {
     const battle = changeSpell(battleWith({ spellsAndAbilities: [shared] }), 0, 1, {
       usedAs: 'limitedUse',
       level: shared.spells[1].level,

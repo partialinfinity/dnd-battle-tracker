@@ -37,9 +37,7 @@ export type SpellLine = { text: string; undo: () => void; focus?: boolean };
 
 /** What is open: a row's + panel, or a spell's details, as a preview while the mouse rests on it. */
 type Open =
-  | { kind: 'add'; usedAs: UsedAs }
-  | { kind: 'details'; spellId: number; preview?: boolean }
-  | null;
+  { kind: 'add'; usedAs: UsedAs } | { kind: 'details'; spellId: number; preview?: boolean } | null;
 
 /** How long the mouse rests on a spell before its details preview, and leaves before they go. */
 const PREVIEW_DELAY = 400;

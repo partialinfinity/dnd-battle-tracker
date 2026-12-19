@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useEffectEvent, useMemo, useRef } fro
 import isHotkey from 'is-hotkey';
 import Creatures from '../page/Creatures';
 import Footer from '../page/footer/Footer';
+import SrdContext from './SrdContext';
 import RulesSearchBar from '../page/RulesSearchBar';
 import getSecondsElapsed from '../../state/TimeManager';
 import { hotkeys } from '../../hotkeys/hotkeys';
@@ -159,16 +160,19 @@ function PlayerApp({
             <p className="player-empty">No battle to show yet.</p>
           )}
           {battleShown && (
-            <Creatures
-              ref={creaturesRef}
-              creatures={creatures}
-              activeCreatureId={activeCreatureId}
-              round={round}
-              secondsElapsed={secondsElapsed}
-              controlled={controlled}
-              controllerMode={controllerMode}
-              playerSession
-            />
+            // A Controller's device looks up SRD text itself (ADR 0006).
+            <SrdContext.Provider value>
+              <Creatures
+                ref={creaturesRef}
+                creatures={creatures}
+                activeCreatureId={activeCreatureId}
+                round={round}
+                secondsElapsed={secondsElapsed}
+                controlled={controlled}
+                controllerMode={controllerMode}
+                playerSession
+              />
+            </SrdContext.Provider>
           )}
         </main>
         <Footer playerSession />

@@ -1,7 +1,13 @@
 import { useContext, useEffect, useState } from 'react';
 import SrdContext from '../../../app/SrdContext';
 import { SpellList } from '../../../../domain/spellcasting';
-import { getMonster, getSpell, listSpells, monsterSpellNotes, type SpellText } from '../../../../srd';
+import {
+  getMonster,
+  getSpell,
+  listSpells,
+  monsterSpellNotes,
+  type SpellText,
+} from '../../../../srd';
 import type { Spell } from '../../../../domain/types';
 
 /** What the SRD says of a spell, as its details show it. */

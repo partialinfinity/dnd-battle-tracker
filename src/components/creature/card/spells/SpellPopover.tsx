@@ -7,15 +7,25 @@ import useMediaQuery, { PHONE_QUERY } from '../../../widgets/useMediaQuery';
 const WIDTH = 360;
 const GAP = 4;
 
-/** Below its button, or above it if there is more room there, kept on the screen. */
+/** As tall as it may grow, as text looked up after it opens fills it: 32rem. */
+const MAX_HEIGHT = 512;
+
+/**
+ * Below its button, or above it if there is more room there, kept on the
+ * screen: it scrolls rather than grow past the room on its side.
+ */
 function placement(anchor: HTMLElement | null, height: number): CSSProperties {
   if (!anchor) return {};
   const box = anchor.getBoundingClientRect();
   const width = Math.min(WIDTH, window.innerWidth - 2 * GAP);
   const left = Math.max(GAP, Math.min(box.left, window.innerWidth - width - GAP));
-  const below = window.innerHeight - box.bottom - GAP;
-  if (height <= below || below >= box.top) return { top: box.bottom + GAP, left, width };
-  return { bottom: window.innerHeight - box.top + GAP, left, width };
+  const below = window.innerHeight - box.bottom - 2 * GAP;
+  const above = box.top - 2 * GAP;
+  if (height <= below || below >= above) {
+    return { top: box.bottom + GAP, left, width, maxHeight: Math.min(below, MAX_HEIGHT) };
+  }
+  const maxHeight = Math.min(above, MAX_HEIGHT);
+  return { bottom: window.innerHeight - box.top + GAP, left, width, maxHeight };
 }
 
 /**

@@ -22,7 +22,6 @@ import type {
   SpellSlots,
   SpellDraft,
   SpellChange,
-  SpellUse,
 } from '../domain/types';
 import { textWithin } from '../util/text';
 

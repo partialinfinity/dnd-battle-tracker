@@ -2,8 +2,7 @@
 // line, and tables. Read into plain data for React to render: never HTML.
 
 export type MarkdownBlock =
-  | { kind: 'paragraph'; text: string }
-  | { kind: 'table'; header: string[]; rows: string[][] };
+  { kind: 'paragraph'; text: string } | { kind: 'table'; header: string[]; rows: string[][] };
 
 const isTableLine = (line: string) => line.startsWith('|');
 /** The line under a table's header: `|---|:---:|`. */

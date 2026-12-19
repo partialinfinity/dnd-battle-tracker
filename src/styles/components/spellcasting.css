@@ -416,6 +416,73 @@
     margin: 0;
   }
 
+  /* What was typed: first, kept as typed, line breaks and all. */
+  .spell-details--own {
+    margin: var(--space-2) 0 0;
+    white-space: pre-line;
+  }
+
+  .spell-details--notes {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-sm);
+    font-style: italic;
+  }
+
+  .spell-field__description {
+    margin-top: var(--space-2);
+  }
+
+  .spell-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 4.5rem;
+    resize: vertical;
+    font: inherit;
+  }
+
+  .srd-text {
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+  }
+
+  .srd-text:empty {
+    display: none;
+  }
+
+  .srd-text p {
+    margin: 0 0 var(--space-2);
+  }
+
+  .srd-text h4 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+
+  .srd-text--casting,
+  .srd-text--quiet {
+    color: var(--text-muted);
+  }
+
+  /* A wide table scrolls on its own, not the pop-up. */
+  .srd-text--table {
+    overflow-x: auto;
+    margin: 0 0 var(--space-2);
+  }
+
+  .srd-text table {
+    border-collapse: collapse;
+    font-size: var(--font-size-xs);
+  }
+
+  .srd-text th,
+  .srd-text td {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
   .spell-slots {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));

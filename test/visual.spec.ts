@@ -157,6 +157,62 @@ for (const theme of themes) {
       await expectAccessible(page);
     });
 
+    // The SRD answered here, so the text is the same on every run.
+    test("(2a) a spell's details open, with SRD text and a description", async ({ page }) => {
+      await page.route('**/api/2024/spells/fireball', (route) =>
+        route.fulfill({
+          json: {
+            index: 'fireball',
+            name: 'Fireball',
+            level: 3,
+            school: { name: 'Evocation' },
+            casting_time: 'Action',
+            range: '150 feet',
+            components: ['V', 'S', 'M'],
+            material: 'a ball of bat guano and sulfur',
+            duration: 'Instantaneous',
+            description:
+              'A bright streak flashes from you to a point you choose within range and then blossoms into a fiery explosion.\n  Flammable objects in the area start burning.',
+            higher_level: 'The damage increases by 1d6 for each spell slot level above 3.',
+          },
+        }),
+      );
+      const fireball = {
+        id: 1,
+        name: 'Fireball',
+        usedAs: 'limitedUse' as const,
+        limit: { type: 'perDay' as const },
+        total: 1,
+        used: 0,
+        spells: [
+          {
+            id: 0,
+            name: 'Fireball',
+            level: 3,
+            srdSpell: 'fireball',
+            description: 'Saved for the bridge.',
+          },
+        ],
+      };
+      const battle = {
+        ...midRoundBattle,
+        creatures: midRoundBattle.creatures.map((creature) =>
+          creature.id === 1
+            ? { ...creature, spellsAndAbilities: [fireball], entryIdCount: 2 }
+            : creature,
+        ),
+      };
+      await open(page, '', theme, { battle });
+      await page.getByRole('button', { name: 'Fireball details' }).click();
+      const details = page.getByRole('dialog', { name: 'Fireball' });
+      await expect(details.getByRole('region', { name: 'From the SRD' })).toContainText(
+        'Using a Higher-Level Spell Slot',
+      );
+
+      await expectScreenshot(page, `spell-details-${theme}.png`);
+      await expectAccessible(page);
+    });
+
     // A fixed Battle ID, Suspended so that nothing connects: the screenshot
     // is the same on every run.
     test('(3) the Share popover open', async ({ page }) => {
