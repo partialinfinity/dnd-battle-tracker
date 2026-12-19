@@ -3,7 +3,17 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Hourglass, Info, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { actions, useView, type Draft, type Entry, type Kind, type Tracking } from './store';
+import { maxSpellSlots } from '../domain/spellcasting';
+import type { SpellLevel } from '../domain/types';
+import {
+  actions,
+  LEVELS,
+  useView,
+  type Draft,
+  type Entry,
+  type Kind,
+  type Tracking,
+} from './store';
 import {
   Details,
   KIND_LABEL,
@@ -205,6 +215,22 @@ export default function VariantA({
             } else setDraft(picked);
           }}
         />
+      )}
+      {kind === 'slot' && !draft && (
+        <div className="pa-usage" role="group" aria-label="Slots per level">
+          <span className="pa-muted">Slots per level</span>
+          {LEVELS.map((level) => (
+            <Num
+              key={level}
+              label={level}
+              value={t.slots[level]?.total ?? 0}
+              // A level with spells keeps at least one slot.
+              min={t.entries.some((e) => e.kind === 'slot' && e.level === level) ? 1 : 0}
+              max={maxSpellSlots[level as SpellLevel]}
+              onChange={(n) => actions.setSlots(id, level, n)}
+            />
+          ))}
+        </div>
       )}
       {kind === 'legendary' && t.pool && !draft && (
         <Num label="Pool size" value={t.pool.total} onChange={(n) => actions.setPool(id, n)} />

@@ -693,3 +693,12 @@
     grid-template-columns: calc(6rem - 8px) 1fr;
   }
 }
+
+.pa-compact .pa-num button {
+  height: 28px;
+  min-height: 28px;
+}
+
+.pa-compact .pa-usage > .pa-muted {
+  width: 100%;
+}

@@ -305,6 +305,11 @@ export const actions = {
     change(id, (t) => {
       Object.assign(t, { pool: undefined, resistance: undefined }, t.undo!.before);
     }),
+  setSlots: (id: number, level: string, total: number) =>
+    change(id, (t) => {
+      if (total) t.slots[level] = { total, used: Math.min(t.slots[level]?.used ?? 0, total) };
+      else delete t.slots[level];
+    }),
   setPool: (id: number, total: number) =>
     change(id, (t) => void (t.pool = { total, used: Math.min(t.pool?.used ?? 0, total) })),
   setResistance: (id: number, total: number) =>

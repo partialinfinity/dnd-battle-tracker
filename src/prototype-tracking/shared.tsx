@@ -1,6 +1,8 @@
 // PROTOTYPE (#158), throwaway. The pieces all three variants lay out their own way:
 // searching, saying how an entry is used, and its details.
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { maxSpellSlots } from '../domain/spellcasting';
+import type { SpellLevel } from '../domain/types';
 import { listSpells, type SpellSummary } from '../srd';
 import {
   abilitiesOf,
@@ -406,7 +408,7 @@ export function UsageFields({
           <Num
             label={`${draft.level}-level slots`}
             value={t.slots[draft.level!]?.total ?? draft.slotTotal ?? 2}
-            max={4}
+            max={maxSpellSlots[draft.level as SpellLevel]}
             onChange={(slotTotal) => set({ slotTotal })}
           />
         </>
