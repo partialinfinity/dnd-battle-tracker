@@ -58,7 +58,12 @@ async function expectAccessible(page: Page) {
   expect(serious).toEqual([]);
 }
 
-async function expectScreenshot(page: Page, name: string, mask: string[] = []) {
+async function expectScreenshot(
+  page: Page,
+  name: string,
+  mask: string[] = [],
+  { fullPage = true } = {},
+) {
   if (!compareScreenshots) return;
   const reference = test.info().snapshotPath(name, { kind: 'screenshot' });
   if (!updating && !existsSync(reference)) {
@@ -70,7 +75,7 @@ async function expectScreenshot(page: Page, name: string, mask: string[] = []) {
     return;
   }
   await expect(page).toHaveScreenshot(name, {
-    fullPage: true,
+    fullPage,
     animations: 'disabled',
     caret: 'hide',
     // The build time changes with every build.
@@ -353,14 +358,12 @@ for (const theme of themes) {
         await open(page, '', theme);
         await page.getByRole('button', { name: button }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
-        // The click scrolls the footer into view, which can happen before the
-        // page reaches its full height, and the panel sits in the viewport:
-        // scroll to the bottom so the panel and toolbar land in the same place.
-        await page.evaluate(() =>
-          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
-        );
 
-        await expectScreenshot(page, `${name}-${theme}.png`);
+        // The panel and its backdrop are fixed to the viewport, which the click
+        // leaves scrolled to the footer. A full-page screenshot stretches the
+        // viewport to the page's height and sometimes clamps that scroll
+        // partway, moving the panel and toolbar: so this state is the viewport.
+        await expectScreenshot(page, `${name}-${theme}.png`, [], { fullPage: false });
         await expectAccessible(page);
       });
     }
