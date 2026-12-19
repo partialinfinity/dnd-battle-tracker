@@ -94,6 +94,7 @@ export default function SpellRows({
   creature,
   edits,
   showLegendary = false,
+  cue,
   disabled = false,
   onLine,
 }: {
@@ -102,6 +103,8 @@ export default function SpellRows({
   edits?: SpellEdits;
   /** The Dungeon Master's card: Legendary Actions and Resistance are theirs alone. */
   showLegendary?: boolean;
+  /** Its Legendary Action cue, during another Creature's turn: whose, and Skip. */
+  cue?: { turnOf: string; onSkip: () => void };
   /** Greyed out, with why: a Controller's card while the Dungeon Master is away. */
   disabled?: string | false;
   onLine: (line: SpellLine | null) => void;
@@ -403,7 +406,30 @@ export default function SpellRows({
   return (
     <div role="group" aria-label={`${name} spells`} className="spell-rows" ref={group}>
       {legendaryShown && (
-        <div className="spell-legendary">
+        <div className={`spell-legendary${cue ? ' spell-legendary__cued' : ''}`}>
+          {cue && (
+            <div className="spell-legendary--cue" role="group" aria-label="Legendary Action cue">
+              <span>When {cue.turnOf}&rsquo;s turn ends: Legendary Action?</span>
+              <button
+                type="button"
+                className="spell-legendary--skip"
+                onClick={() => {
+                  cue.onSkip();
+                  // Skip goes with the cue: the focus goes to the first Legendary
+                  // Action, or else the Legendary row's +.
+                  requestAnimationFrame(() => {
+                    const block = group.current?.querySelector('.spell-legendary');
+                    const target =
+                      block?.querySelector<HTMLElement>('.spell-pill--use') ??
+                      block?.querySelector<HTMLElement>('.spell-row--add');
+                    target?.focus();
+                  });
+                }}
+              >
+                Skip
+              </button>
+            </div>
+          )}
           {shown('legendaryAction') &&
             row(
               'legendaryAction',

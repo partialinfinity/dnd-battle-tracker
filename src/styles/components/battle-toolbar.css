@@ -127,9 +127,28 @@
 
   /* Previous turn and Next turn sit together. */
   .battle-toolbar--turn-controls {
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: var(--space-1);
+  }
+
+  /* Under Next turn, in Legendary purple: who can take a Legendary Action (#170). */
+  .battle-toolbar--can-act {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    max-width: min(320px, 90vw);
+    margin: 0;
+    padding: 2px var(--space-2);
+    border: 1px solid var(--legendary);
+    border-radius: var(--radius-pill);
+    background: var(--legendary-soft);
+    color: var(--legendary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    text-align: right;
+    pointer-events: none;
   }
 
   /* Previous turn: icon-only, quieter than Next turn. */

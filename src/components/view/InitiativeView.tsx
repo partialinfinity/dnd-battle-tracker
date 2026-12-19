@@ -1,3 +1,4 @@
+import type { LegendaryCue } from '../../state/LegendaryManager';
 import { useState } from 'react';
 import Footer from '../page/footer/Footer';
 import { addCreature } from '../../state/CreatureListManager';
@@ -17,6 +18,7 @@ export default function InitiativeView({
   activeCreatureId,
   turnPositions,
   rechargePrompts,
+  legendaryCue,
   focusedCreature,
   round,
   secondsElapsed,
@@ -30,6 +32,7 @@ export default function InitiativeView({
   activeCreatureId: number | null;
   turnPositions: Record<number, TurnPosition>;
   rechargePrompts?: RechargePrompt[];
+  legendaryCue?: LegendaryCue | null;
   focusedCreature?: number | null;
   round: number;
   secondsElapsed: number;
@@ -64,6 +67,7 @@ export default function InitiativeView({
             activeCreatureId={activeCreatureId}
             turnPositions={turnPositions}
             rechargePrompts={rechargePrompts}
+            legendaryCue={legendaryCue}
             focusedCreature={focusedCreature}
             round={round}
             secondsElapsed={secondsElapsed}

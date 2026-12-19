@@ -1,3 +1,4 @@
+import type { LegendaryCue } from '../../state/LegendaryManager';
 import React, {
   useImperativeHandle,
   useLayoutEffect,
@@ -36,6 +37,8 @@ type CreaturesProps = {
   controlled?: Set<number>;
   /** Recharges asking for a roll this turn: the Dungeon Master's all, a Controller's their own. */
   rechargePrompts?: RechargePrompt[];
+  /** The Dungeon Master's Legendary Action cues: whose turn it is, and the Creatures cued. */
+  legendaryCue?: LegendaryCue | null;
   /** How those cards act. */
   controllerMode?: ControllerMode;
 } & CreatureListProps;
@@ -93,6 +96,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     controlled,
     controllerMode,
     rechargePrompts,
+    legendaryCue,
   } = props;
   const rowClass = (id: number) =>
     shownAtLoad && !shownAtLoad.has(id)
@@ -278,6 +282,9 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
                 turn={turnKey}
                 secondsElapsed={secondsElapsed}
                 recharges={pendingRecharges({ rechargePrompts }, creature)}
+                legendaryCueTurnOf={
+                  legendaryCue?.creatureIds.includes(id) ? legendaryCue.turnOf : undefined
+                }
                 creatureManagement={props.creatureManagement}
               />
             )}

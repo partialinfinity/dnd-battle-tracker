@@ -74,6 +74,13 @@ describe('Shared Battle projection', () => {
     expect(shared.activeCreatureId).toBe(1);
   });
 
+  it('sends no Legendary Action cues, nor Legendary Actions', () => {
+    const whole = { ...battle([creature(0, 'Wellby')], 2, 0), legendaryCuesSettled: [0] };
+    const json = JSON.stringify(projectSharedBattle(whole));
+    expect(json).not.toContain('legendary');
+    expect(json).not.toContain('Tail');
+  });
+
   it('drops Creatures that are not shared', () => {
     const shared = projectSharedBattle(
       battle([creature(0, 'Wellby'), creature(1, 'Ambusher', { shownToPlayers: false })]),
@@ -281,7 +288,9 @@ describe("A Controller's view", () => {
   });
 
   it('sends nothing about Legendary Actions or Legendary Resistance', () => {
-    const views = projectControllerViews(battle([controlled(0, 'Owl')]));
+    // The Dungeon Master's whole Battle, cues settled this turn included.
+    const whole = { ...battle([controlled(0, 'Owl')]), legendaryCuesSettled: [0] };
+    const views = projectControllerViews(whole);
     const json = JSON.stringify(views);
     expect(json).not.toContain('Tail');
     expect(json).not.toContain('legendary');

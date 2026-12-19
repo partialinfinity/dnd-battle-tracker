@@ -2,7 +2,7 @@ import Creatures from '../domain/creatures';
 import { forgetReleases } from './ControlManager';
 import { forgetRemovals } from './SpellsAndAbilitiesManager';
 import { forgetRechargePrompts, rechargePromptsFor } from './RechargeManager';
-import { refillLegendary } from './LegendaryManager';
+import { forgetSettledCues, refillLegendary } from './LegendaryManager';
 import Encounter from '../domain/Encounter';
 import MissingInitiativeError from '../domain/MissingInitiativeError';
 import type CreatureModel from '../domain/creature';
@@ -72,12 +72,15 @@ export function nextInitiative(state: Battle): Battle {
     const activeCreature = creatures.get(turn);
     const activeCreatureIndex = creatures.getIndex(turn);
     // Its turn starts: its Legendary Action pool refills and its marks clear.
+    // As the Battle starts, every Creature that hasn't had a turn starts full.
     const serialized = creatures
       .serialize()
-      .map((creature) => (creature.id === turn ? refillLegendary(creature) : creature));
+      .map((creature) =>
+        creature.id === turn || originalRound === 0 ? refillLegendary(creature) : creature,
+      );
     // Its turn starts: each spent Recharge asks for a roll, and last turn's prompts go.
     const prompts = rechargePromptsFor(serialized.find(({ id }) => id === turn));
-    const rest = forgetRechargePrompts(forgetRemovals(forgetReleases(state)));
+    const rest = forgetSettledCues(forgetRechargePrompts(forgetRemovals(forgetReleases(state))));
 
     return {
       // A release is seen this turn or not at all, and a removal undone this turn or never.
@@ -122,7 +125,7 @@ export function previousInitiative(state: Battle): Battle {
     : 'battle not started';
 
   // Back starts no turn: prompts go with the turn they belonged to.
-  const rest = forgetRechargePrompts(forgetRemovals(state));
+  const rest = forgetSettledCues(forgetRechargePrompts(forgetRemovals(state)));
   return {
     ...rest,
     creatures: creatures.serialize(),

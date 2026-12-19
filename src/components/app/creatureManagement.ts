@@ -39,6 +39,7 @@ import {
   setLegendaryPool,
   setLegendaryResistance,
   setLegendaryResistanceUsed,
+  skipLegendaryCue,
   takeBackLegendaryAction,
   takeLegendaryAction,
 } from '../../state/LegendaryManager';
@@ -81,6 +82,7 @@ export function createCreatureManagement(updateBattle: UpdateBattle) {
     changeLegendaryAction: updateBattle(changeLegendaryAction),
     takeLegendaryAction: updateBattle(takeLegendaryAction),
     takeBackLegendaryAction: updateBattle(takeBackLegendaryAction),
+    skipLegendaryCue: updateBattle(skipLegendaryCue),
     setLegendaryActionsUsed: updateBattle(setLegendaryActionsUsed),
     setLegendaryPool: updateBattle(setLegendaryPool),
     setLegendaryResistance: updateBattle(setLegendaryResistance),

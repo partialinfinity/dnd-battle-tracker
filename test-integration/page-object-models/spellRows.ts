@@ -291,6 +291,25 @@ export default class SpellRows {
     expect(pill).toHaveAttribute('aria-pressed', String(taken));
   }
 
+  /** The Legendary Action cue on a card, during another Creature's turn. */
+  async assertCue(name: string, turnOf: string) {
+    const rows = await this.findRows(name);
+    const cue = getByRole(rows, 'group', { name: 'Legendary Action cue' });
+    expect(cue).toHaveTextContent(`When ${turnOf}’s turn ends: Legendary Action?`);
+    expect(cue.parentElement).toHaveClass('spell-legendary__cued');
+  }
+
+  async assertNoCue(name: string) {
+    const rows = await this.findRows(name);
+    expect(queryByRole(rows, 'group', { name: 'Legendary Action cue' })).toBeNull();
+  }
+
+  async skipCue(name: string) {
+    const rows = await this.findRows(name);
+    const cue = getByRole(rows, 'group', { name: 'Legendary Action cue' });
+    await this.user.click(getByRole(cue, 'button', { name: 'Skip' }));
+  }
+
   /** Adds a Legendary Action from the Legendary row's +, typed or from the search. */
   async addLegendaryAction(
     name: string,

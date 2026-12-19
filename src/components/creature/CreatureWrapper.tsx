@@ -48,6 +48,8 @@ type Props = {
   turn?: string;
   /** Its spent Recharges asking for a roll this turn. */
   recharges?: LimitedUse[];
+  /** Whose turn it is, while this Creature has a Legendary Action cue. */
+  legendaryCueTurnOf?: string;
 } & CreatureListProps;
 
 type State = {
@@ -123,8 +125,18 @@ class CreatureWrapper extends Component<Props, State> {
    * is updated.
    */
   shouldComponentUpdate(nextProps: Props, nextState: State) {
-    const { creature, active, focused, round, current, tie, controller, turn, recharges } =
-      this.props;
+    const {
+      creature,
+      active,
+      focused,
+      round,
+      current,
+      tie,
+      controller,
+      turn,
+      recharges,
+      legendaryCueTurnOf,
+    } = this.props;
 
     const { expanded, spellLine } = this.state;
 
@@ -137,6 +149,7 @@ class CreatureWrapper extends Component<Props, State> {
       nextState.spellLine !== spellLine ||
       nextProps.turn !== turn ||
       JSON.stringify(nextProps.recharges ?? []) !== JSON.stringify(recharges ?? []) ||
+      nextProps.legendaryCueTurnOf !== legendaryCueTurnOf ||
       nextProps.round !== round ||
       // A Controller's away or pending marks, on the ribbon and the toolbar.
       nextProps.controller !== controller ||
@@ -203,6 +216,7 @@ class CreatureWrapper extends Component<Props, State> {
       ribbon,
       controller,
       recharges,
+      legendaryCueTurnOf,
     } = this.props;
 
     const {
@@ -304,6 +318,14 @@ class CreatureWrapper extends Component<Props, State> {
           edits={chipEdits}
           // Legendary Actions and Resistance are the Dungeon Master's alone.
           showLegendary={!playerSession}
+          cue={
+            legendaryCueTurnOf && creatureManagement
+              ? {
+                  turnOf: legendaryCueTurnOf,
+                  onSkip: () => creatureManagement.skipLegendaryCue(creature.id),
+                }
+              : undefined
+          }
           disabled={controller?.away && AWAY}
           onLine={this.setSpellLine}
         />

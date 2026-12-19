@@ -258,6 +258,11 @@ export type Battle = {
   removals?: Removal[];
   /** Recharges asking for a roll at the start of this turn: they go when the turn moves. */
   rechargePrompts?: RechargePrompt[];
+  /**
+   * Creatures whose Legendary Action cue is settled this turn, by id: they
+   * took a Legendary Action or pressed Skip. They go when the turn moves.
+   */
+  legendaryCuesSettled?: number[];
   /** The build that last wrote this Battle. Information only: loading never checks it. */
   battleTrackerVersion: string;
   /**
