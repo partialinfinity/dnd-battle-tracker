@@ -8,6 +8,11 @@ export default [
         { index: 'hobgoblin', name: 'Hobgoblin', url: '/api/2024/monsters/hobgoblin' },
         { index: 'mage', name: 'Mage', url: '/api/2024/monsters/mage' },
         { index: 'couatl', name: 'Couatl', url: '/api/2024/monsters/couatl' },
+        {
+          index: 'adult-red-dragon',
+          name: 'Adult Red Dragon',
+          url: '/api/2024/monsters/adult-red-dragon',
+        },
       ],
     }),
   ),
@@ -83,6 +88,32 @@ export default [
               { name: 'Shield', level: 1 },
             ],
           },
+        },
+      ],
+    }),
+  ),
+
+  http.get('https://www.dnd5eapi.co/api/2024/monsters/adult-red-dragon', () =>
+    HttpResponse.json({
+      index: 'adult-red-dragon',
+      name: 'Adult Red Dragon',
+      hit_points: 256,
+      hit_points_roll: '19d12+133',
+      dexterity: 10,
+      armor_class: [{ type: 'natural', value: 19 }],
+      special_abilities: [
+        {
+          name: 'Legendary Resistance',
+          desc: 'If the dragon fails a saving throw, it can choose to succeed instead.',
+          usage: { type: 'per day', times: 3, times_in_lair: 4, rest_types: [] },
+        },
+      ],
+      actions: [
+        { name: 'Multiattack', desc: 'The dragon makes three Rend attacks.' },
+        {
+          name: 'Fire Breath',
+          desc: 'Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone.',
+          usage: { type: 'recharge on roll', dice: '1d6', min_value: 5 },
         },
       ],
     }),

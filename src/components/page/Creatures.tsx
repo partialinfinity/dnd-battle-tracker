@@ -15,7 +15,8 @@ import UnselectedCreature from '../creature/UnselectedCreature';
 import { getTurnPositionsByOrder, type TurnPosition } from '../../state/turnPositions';
 import { missingInitiative, tiePosition } from '../../state/InitiativeEntry';
 import { focusInitiative, focusStartButton } from './initiativeFocus';
-import type { Creature, DisplayedCreature } from '../../domain/types';
+import { pendingRecharges } from '../../state/RechargeManager';
+import type { Creature, DisplayedCreature, RechargePrompt } from '../../domain/types';
 
 /** What a creature list's ref gives: scrolling a Creature into view by its id. */
 export type CreaturesHandle = { scrollToCreature: (id: number | null) => void };
@@ -33,6 +34,8 @@ type CreaturesProps = {
   shownAtLoad?: Set<number>;
   /** In a Player Session, the Creatures the Player Controls: each shows its full card. */
   controlled?: Set<number>;
+  /** Recharges asking for a roll this turn: the Dungeon Master's all, a Controller's their own. */
+  rechargePrompts?: RechargePrompt[];
   /** How those cards act. */
   controllerMode?: ControllerMode;
 } & CreatureListProps;
@@ -89,6 +92,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
     shownAtLoad,
     controlled,
     controllerMode,
+    rechargePrompts,
   } = props;
   const rowClass = (id: number) =>
     shownAtLoad && !shownAtLoad.has(id)
@@ -248,6 +252,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
                 round={round}
                 turn={turnKey}
                 secondsElapsed={secondsElapsed}
+                recharges={pendingRecharges({ rechargePrompts }, creature)}
                 playerSession
               />
             )}
@@ -272,6 +277,7 @@ function Creatures(props: CreaturesProps, forwardedRef: ForwardedRef<CreaturesHa
                 round={round}
                 turn={turnKey}
                 secondsElapsed={secondsElapsed}
+                recharges={pendingRecharges({ rechargePrompts }, creature)}
                 creatureManagement={props.creatureManagement}
               />
             )}

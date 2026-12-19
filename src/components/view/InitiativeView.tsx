@@ -3,7 +3,7 @@ import Footer from '../page/footer/Footer';
 import { addCreature } from '../../state/CreatureListManager';
 import AddCreature from '../page/create-creature-form/AddCreature';
 import Creatures, { type CreaturesHandle } from '../page/Creatures';
-import type { Creature } from '../../domain/types';
+import type { Creature, RechargePrompt } from '../../domain/types';
 import type { TurnPosition } from '../../state/turnPositions';
 import type { CreatureManagement, UpdateBattle } from '../app/creatureManagement';
 import Welcome from '../page/Welcome';
@@ -16,6 +16,7 @@ export default function InitiativeView({
   creatures,
   activeCreatureId,
   turnPositions,
+  rechargePrompts,
   focusedCreature,
   round,
   secondsElapsed,
@@ -28,6 +29,7 @@ export default function InitiativeView({
   creatures: Creature[];
   activeCreatureId: number | null;
   turnPositions: Record<number, TurnPosition>;
+  rechargePrompts?: RechargePrompt[];
   focusedCreature?: number | null;
   round: number;
   secondsElapsed: number;
@@ -61,6 +63,7 @@ export default function InitiativeView({
             creatures={creatures}
             activeCreatureId={activeCreatureId}
             turnPositions={turnPositions}
+            rechargePrompts={rechargePrompts}
             focusedCreature={focusedCreature}
             round={round}
             secondsElapsed={secondsElapsed}

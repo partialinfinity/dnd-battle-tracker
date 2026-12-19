@@ -16,7 +16,7 @@ import {
 import { SPELL_LEVELS } from '../../../../domain/spellcasting';
 import type { DisplayedCreature, LimitedUse, Spell } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
-import { locateSpell } from '../../../../state/SpellsAndAbilitiesManager';
+import { locateSpell, spellsOf } from '../../../../state/SpellsAndAbilitiesManager';
 
 /** What the rows change: through the state managers, or on a Controller's card by intents. */
 export type SpellEdits = Pick<
@@ -25,6 +25,7 @@ export type SpellEdits = Pick<
   | 'addTotalSpellSlots'
   | 'setLimitedUseUsed'
   | 'addSpell'
+  | 'addAbility'
   | 'changeSpell'
   | 'removeSpell'
   | 'undoRemoval'
@@ -34,7 +35,8 @@ export type SpellEdits = Pick<
  * The line at the bottom of the card: what was just spent or removed, and its
  * Undo, which takes focus after a removal, when what had it is gone.
  */
-export type SpellLine = { text: string; undo: () => void; focus?: boolean };
+/** What the card last reported of its spells: Undo, when it can be undone; focus, to take the focus. */
+export type SpellLine = { text: string; undo?: () => void; focus?: boolean };
 
 /** What is open: a row's + panel, or a spell's details, as a preview while the mouse rests on it. */
 type Open =
@@ -290,7 +292,7 @@ export default function SpellRows({
           'limitedUse',
           rows.limited.map(({ entry, pips }) => (
             <div className="spell-limited" key={entry.id}>
-              {entry.spells.map((spell) =>
+              {spellsOf(entry).map((spell) =>
                 pill(spell, entry.used >= entry.total, () => spendLimitedUse(entry, spell)),
               )}
               <span className="spell-limited--limit">{limitLabel(entry.limit, entry.total)}</span>
@@ -330,6 +332,10 @@ export default function SpellRows({
             usedAs={open.usedAs}
             onAdd={(spell) => {
               edits.addSpell(creatureId, spell);
+              close();
+            }}
+            onAddAbility={(ability) => {
+              edits.addAbility(creatureId, ability);
               close();
             }}
             onSetSlots={(level, slots) => edits.addTotalSpellSlots(creatureId, level, slots)}

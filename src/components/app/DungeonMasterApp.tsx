@@ -255,6 +255,7 @@ function DungeonMasterApp({
               creatures={creatures}
               activeCreatureId={activeCreatureId}
               turnPositions={getTurnPositions(state)}
+              rechargePrompts={state.rechargePrompts}
               focusedCreature={focusedCreature}
               round={round}
               secondsElapsed={secondsElapsed}

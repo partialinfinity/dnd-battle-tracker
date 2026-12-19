@@ -3,7 +3,7 @@
 // refreshed behind it at most once per load.
 
 // Change the version when a saved value's shape changes.
-const PREFIX = 'srd:v4:';
+const PREFIX = 'srd:v5:';
 
 const memory = new Map<string, Promise<unknown>>();
 

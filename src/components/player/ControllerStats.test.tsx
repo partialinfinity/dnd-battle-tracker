@@ -49,8 +49,12 @@ function renderController({
       battle={shared(round)}
     />
   );
-  const { rerender } = render(app(status));
-  return { onIntent, setStatus: (now: PlayerViewStatus) => rerender(app(now)) };
+  const { rerender, unmount } = render(app(status));
+  return {
+    onIntent,
+    setStatus: (now: PlayerViewStatus) => rerender(app(now)),
+    unmountAll: unmount,
+  };
 }
 
 const card = () => screen.getByRole('region', { name: /^Wolf/ });
@@ -317,7 +321,7 @@ describe("A Controller's spellcasting and notes", () => {
     await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
     await user.click(within(card()).getByRole('button', { name: 'Add to Limited' }));
     const panel = screen.getByRole('dialog', { name: 'Add to Limited for Wolf' });
-    await user.type(within(panel).getByRole('combobox', { name: 'Spell' }), 'Bless');
+    await user.type(within(panel).getByRole('combobox', { name: 'Spell or ability' }), 'Bless');
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
     expect(onIntent).toHaveBeenCalledExactlyOnceWith({
       op: 'addSpell',
@@ -359,6 +363,100 @@ describe("A Controller's spellcasting and notes", () => {
     const line = within(card()).getByRole('status', { name: 'Last spell change' });
     await user.click(within(line).getByRole('button', { name: 'Undo' }));
     expect(onIntent).toHaveBeenLastCalledWith({ op: 'undoRemoval', creatureId: 1, spellId: 3 });
+  });
+
+  const howl: LimitedUse = {
+    id: 6,
+    name: 'Howl',
+    usedAs: 'limitedUse',
+    limit: { type: 'recharge', from: 5 },
+    total: 1,
+    used: 1,
+    spells: [],
+  };
+  const prompted = { ...wolf, spellsAndAbilities: [howl], rechargePrompts: [6] };
+
+  it("sees its spent Recharge's prompt, and sends the d6 their device rolled", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    const { onIntent } = renderController({ creature: prompted });
+    const prompt = within(card()).getByRole('group', { name: 'Recharge Howl' });
+    await user.click(within(prompt).getByRole('button', { name: 'Roll d6' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'answerRecharge',
+      creatureId: 1,
+      limitedUseId: 6,
+      roll: 6,
+    });
+    expect(within(card()).getByRole('status', { name: 'Last spell change' })).toHaveTextContent(
+      'Rolled 6 for Howl: sent to the Dungeon Master',
+    );
+    vi.restoreAllMocks();
+  });
+
+  it('sends Not now without rolling', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ creature: prompted });
+    await user.click(within(card()).getByRole('button', { name: 'Not now' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'answerRecharge',
+      creatureId: 1,
+      limitedUseId: 6,
+      roll: null,
+    });
+  });
+
+  it('sees no prompt for a Recharge its part does not say is asking', async () => {
+    renderController({ creature: { ...prompted, rechargePrompts: undefined } });
+    expect(within(card()).queryByRole('group', { name: 'Recharge Howl' })).toBeNull();
+  });
+
+  it('greys out the prompt while the Dungeon Master is away', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ status: 'waiting', creature: prompted });
+    const roll = within(card()).getByRole('button', { name: 'Roll d6' });
+    expect(roll).toHaveAttribute('aria-disabled', 'true');
+    await user.click(roll);
+    expect(onIntent).not.toHaveBeenCalled();
+  });
+
+  it('adds a homebrew ability from the Limited row', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
+    await user.click(within(card()).getByRole('button', { name: 'Add to Limited' }));
+    const panel = screen.getByRole('dialog', { name: 'Add to Limited for Wolf' });
+    await user.type(within(panel).getByRole('combobox', { name: 'Spell or ability' }), 'Howl');
+    await user.selectOptions(within(panel).getByRole('combobox', { name: 'Add as' }), 'Ability');
+    expect(within(panel).queryByRole('combobox', { name: 'Level' })).toBeNull();
+    await user.click(within(panel).getByRole('button', { name: 'Add' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'addAbility',
+      creatureId: 1,
+      ability: { name: 'Howl', limit: { type: 'perDay' }, total: 1 },
+    });
+  });
+
+  it("offers its monster's abilities, but none behind an Alias", async () => {
+    const user = userEvent.setup();
+    const search = async () => {
+      await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
+      await user.click(within(card()).getByRole('button', { name: 'Add to Limited' }));
+      const panel = screen.getByRole('dialog', { name: 'Add to Limited for Wolf' });
+      await user.type(within(panel).getByRole('combobox', { name: 'Spell or ability' }), 'Fire');
+      return panel;
+    };
+    const own = renderController({ creature: { ...wolf, srdMonster: 'adult-red-dragon' } });
+    const panel = await search();
+    const results = (p: HTMLElement) =>
+      within(p).getByRole('listbox', { name: 'Spell and ability search results', hidden: true });
+    expect(await within(results(panel)).findByText('Fire Breath')).toBeInTheDocument();
+    own.unmountAll();
+
+    renderController({ creature: { ...wolf, aliased: true } });
+    const aliased = await search();
+    await within(results(aliased)).findByText('Fireball');
+    expect(within(results(aliased)).queryByText('Fire Breath')).toBeNull();
   });
 
   it('adds a note from Notes', async () => {

@@ -7,12 +7,15 @@ import SpellRows, { type SpellLine } from './card/spells/SpellRows';
 import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
 import ConditionChips from './card/ConditionChips';
+import RechargePrompts from './card/RechargePrompts';
+import { isRecharged } from '../../state/RechargeManager';
 import { shouldShowHitPoints } from '../../display/displayLogic';
 import { healthState } from '../../display/health';
 import type {
   Creature,
   DisplayedCondition,
   DisplayedCreature,
+  LimitedUse,
   Note,
   SpellOrAbility,
   SpellSlots,
@@ -43,6 +46,8 @@ type Props = {
   controller?: ControllerMode;
   /** Changes when the turn moves: the round and the Active Creature. */
   turn?: string;
+  /** Its spent Recharges asking for a roll this turn. */
+  recharges?: LimitedUse[];
 } & CreatureListProps;
 
 type State = {
@@ -118,7 +123,8 @@ class CreatureWrapper extends Component<Props, State> {
    * is updated.
    */
   shouldComponentUpdate(nextProps: Props, nextState: State) {
-    const { creature, active, focused, round, current, tie, controller, turn } = this.props;
+    const { creature, active, focused, round, current, tie, controller, turn, recharges } =
+      this.props;
 
     const { expanded, spellLine } = this.state;
 
@@ -130,6 +136,7 @@ class CreatureWrapper extends Component<Props, State> {
       nextState.expanded !== expanded ||
       nextState.spellLine !== spellLine ||
       nextProps.turn !== turn ||
+      JSON.stringify(nextProps.recharges ?? []) !== JSON.stringify(recharges ?? []) ||
       nextProps.round !== round ||
       // A Controller's away or pending marks, on the ribbon and the toolbar.
       nextProps.controller !== controller ||
@@ -142,10 +149,14 @@ class CreatureWrapper extends Component<Props, State> {
 
   undoRef = createRef<HTMLButtonElement>();
 
+  lineRef = createRef<HTMLParagraphElement>();
+
   componentDidUpdate(prevProps: Props, prevState: State) {
     const { spellLine } = this.state;
     // After a removal, what had focus is gone: Undo takes it.
-    if (spellLine?.focus && spellLine !== prevState.spellLine) this.undoRef.current?.focus();
+    if (spellLine?.focus && spellLine !== prevState.spellLine) {
+      (this.undoRef.current ?? this.lineRef.current)?.focus();
+    }
     // The Undo line goes when the turn moves.
     if (prevProps.turn !== this.props.turn && this.state.spellLine) {
       this.setState({ spellLine: null });
@@ -154,6 +165,21 @@ class CreatureWrapper extends Component<Props, State> {
 
   setSpellLine(spellLine: SpellLine | null) {
     this.setState({ spellLine });
+  }
+
+  answerRecharge(edits: CreatureManagement, recharge: LimitedUse, roll: number | null) {
+    const { id } = this.props.creature;
+    edits.answerRecharge(id, recharge.id, roll);
+    let text = `${recharge.name} stays spent until its next turn`;
+    if (roll !== null && this.props.controller) {
+      // The Dungeon Master settles it, and may have already: the card's pips show how.
+      text = `Rolled ${roll} for ${recharge.name}: sent to the Dungeon Master`;
+    } else if (roll !== null) {
+      const outcome = isRecharged(recharge.limit, roll) ? 'recharged' : 'is still spent';
+      text = `Rolled ${roll}: ${recharge.name} ${outcome}`;
+    }
+    // The prompt goes: what it said takes the focus.
+    this.setSpellLine({ text, focus: true });
   }
 
   expandCreatureHandler() {
@@ -176,6 +202,7 @@ class CreatureWrapper extends Component<Props, State> {
       onInitiativeEntered,
       ribbon,
       controller,
+      recharges,
     } = this.props;
 
     const {
@@ -252,6 +279,13 @@ class CreatureWrapper extends Component<Props, State> {
           onInitiativeEntered={onInitiativeEntered}
           controller={edits ? controller : undefined}
         />
+        <RechargePrompts
+          recharges={recharges ?? []}
+          disabled={controller?.away && AWAY}
+          onAnswer={
+            chipEdits && ((recharge, roll) => this.answerRecharge(chipEdits, recharge, roll))
+          }
+        />
         {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
           <HitPointsBar hp={healthPoints} maxHp={maxHealthPoints} tempHp={temporaryHealthPoints} />
         )}
@@ -295,22 +329,30 @@ class CreatureWrapper extends Component<Props, State> {
           />
         )}
         {spellLine && (
-          <p className="spell-line" role="status" aria-label="Last spell change">
+          <p
+            ref={this.lineRef}
+            className="spell-line"
+            role="status"
+            aria-label="Last spell change"
+            tabIndex={spellLine.undo ? undefined : -1}
+          >
             <span>{spellLine.text}</span>
-            <button
-              ref={this.undoRef}
-              type="button"
-              className="spell-line--undo"
-              aria-disabled={controller?.away ? 'true' : undefined}
-              title={(controller?.away && AWAY) || undefined}
-              onClick={() => {
-                if (controller?.away) return;
-                spellLine.undo();
-                this.setSpellLine(null);
-              }}
-            >
-              Undo
-            </button>
+            {spellLine.undo && (
+              <button
+                ref={this.undoRef}
+                type="button"
+                className="spell-line--undo"
+                aria-disabled={controller?.away ? 'true' : undefined}
+                title={(controller?.away && AWAY) || undefined}
+                onClick={() => {
+                  if (controller?.away) return;
+                  spellLine.undo?.();
+                  this.setSpellLine(null);
+                }}
+              >
+                Undo
+              </button>
+            )}
           </p>
         )}
       </section>

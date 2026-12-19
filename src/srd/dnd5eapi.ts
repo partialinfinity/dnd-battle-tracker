@@ -3,6 +3,8 @@
 
 import initiativeBonuses from './initiativeBonuses.json';
 import type {
+  MonsterAbility,
+  MonsterLimit,
   MonsterSpell,
   MonsterStats,
   MonsterSummary,
@@ -14,7 +16,7 @@ import type {
 const API = 'https://www.dnd5eapi.co/api/2024';
 const TIMEOUT = 10_000;
 
-type ApiUsage = { type?: string; times?: number };
+type ApiUsage = { type?: string; times?: number; min_value?: number };
 
 type ApiSpell = {
   name: string;
@@ -26,6 +28,8 @@ type ApiSpell = {
 };
 
 type ApiAction = {
+  name?: string;
+  desc?: string;
   usage?: ApiUsage;
   spellcasting?: { spells?: ApiSpell[] };
 };
@@ -124,6 +128,35 @@ function actionSpellsPerDay({ usage, spellcasting }: ApiAction): SpellsPerDay[] 
   return isPerDay(usage) ? [{ name, times: usage.times, spells: spells.map(monsterSpell) }] : [];
 }
 
+const isUses = (times: unknown): times is number =>
+  Number.isInteger(times) && (times as number) >= 1;
+
+/** An entry's limit and uses, as Limited Uses count them, or null for none it can be. */
+function limitOf(usage: ApiUsage | undefined): { limit: MonsterLimit; total: number } | null {
+  const { type, times, min_value: from } = usage ?? {};
+  if (type === 'recharge on roll') {
+    // A Recharge is from 2–6 to 6, with one use.
+    const valid = typeof from === 'number' && Number.isInteger(from) && from >= 2 && from <= 6;
+    return valid ? { limit: { type: 'recharge', from }, total: 1 } : null;
+  }
+  if (type === 'recharge after rest') {
+    return { limit: { type: 'perRest' }, total: isUses(times) ? times : 1 };
+  }
+  if (type === 'per day' && isUses(times)) return { limit: { type: 'perDay' }, total: times };
+  return null;
+}
+
+// Legendary Resistance is a per-day ability too, but tracked in its own place (#164).
+const LEGENDARY_RESISTANCE = /^legendary resistance\b/i;
+
+/** An entry with a limit and no spells: an ability, such as Fire Breath. */
+function abilityOf({ name, desc, usage, spellcasting }: ApiAction): MonsterAbility[] {
+  const limited = limitOf(usage);
+  if (!limited || !name || LEGENDARY_RESISTANCE.test(name)) return [];
+  if ((spellcasting?.spells ?? []).length > 0) return [];
+  return [{ name, ...limited, description: typeof desc === 'string' ? desc : '' }];
+}
+
 function initiativeModifier({ index, dexterity }: ApiMonster) {
   const bonus = (initiativeBonuses as Record<string, number>)[index as string];
   if (bonus !== undefined) return bonus;
@@ -156,6 +189,7 @@ export async function fetchMonster(id: string): Promise<MonsterStats> {
         .map(monsterSpell),
     ),
     spellNotes: spellNotes(actions),
+    abilities: actions.flatMap(abilityOf),
   };
 }
 

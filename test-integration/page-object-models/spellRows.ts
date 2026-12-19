@@ -14,11 +14,17 @@ import {
 export type Row = 'Slots' | 'Limited' | 'At will';
 
 /** How a spell is added or changed: a level ("3rd", "Cantrip", "None"), and a Limited Use's limit. */
+/** The + panel's search: Spell, or on the Limited row Spell or ability. */
+const SEARCH = /^Spell( or ability)?$/;
+const RESULTS = /^Spell( and ability)? search results$/;
+
 export type SpellOptions = {
   srd?: boolean;
   level?: string;
   /** What is typed about it: an empty string clears it. */
   description?: string;
+  /** On the Limited row: what it is added as. */
+  kind?: 'Spell' | 'Ability';
   limit?: 'Per day' | 'Per rest' | 'Recharge';
   rechargeFrom?: string;
   uses?: number;
@@ -61,7 +67,10 @@ export default class SpellRows {
   }
 
   async setOptions(dialog: HTMLElement, options: SpellOptions) {
-    const { level, limit, rechargeFrom, uses, description } = options;
+    const { kind, level, limit, rechargeFrom, uses, description } = options;
+    if (kind) {
+      await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Add as' }), kind);
+    }
     if (level) {
       await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Level' }), level);
     }
@@ -89,9 +98,9 @@ export default class SpellRows {
   /** Adds a spell from a row's +, as typed (homebrew) or chosen from the SRD search. */
   async addSpell(name: string, row: Row, spell: string, options: SpellOptions = {}) {
     const dialog = await this.openAdd(name, row);
-    await this.user.type(getByRole(dialog, 'combobox', { name: 'Spell' }), spell);
+    await this.user.type(getByRole(dialog, 'combobox', { name: SEARCH }), spell);
     if (options.srd) {
-      const results = await findByRole(dialog, 'listbox', { name: 'Spell search results' });
+      const results = await findByRole(dialog, 'listbox', { name: RESULTS });
       await this.user.click(await findByText(results, spell));
     }
     await this.setOptions(dialog, options);
@@ -100,7 +109,7 @@ export default class SpellRows {
 
   async searchSrdSpell(name: string, row: Row, spell: string) {
     const dialog = await this.openAdd(name, row);
-    await this.user.type(getByRole(dialog, 'combobox', { name: 'Spell' }), spell);
+    await this.user.type(getByRole(dialog, 'combobox', { name: SEARCH }), spell);
     return dialog;
   }
 
@@ -256,6 +265,22 @@ export default class SpellRows {
     expect(await findByRole(card, 'status', { name: 'Last spell change' })).toHaveTextContent(text);
   }
 
+  /** A spent Recharge's prompt at the top of the card, as its turn starts. */
+  async findRechargePrompt(name: string, ability: string) {
+    const card = await this.findCard(name);
+    return findByRole(card, 'group', { name: `Recharge ${ability}` });
+  }
+
+  async assertNoRechargePrompt(name: string, ability: string) {
+    const card = await this.findCard(name);
+    expect(queryByRole(card, 'group', { name: `Recharge ${ability}` })).toBeNull();
+  }
+
+  async answerRecharge(name: string, ability: string, answer: 'Roll d6' | 'Not now') {
+    const prompt = await this.findRechargePrompt(name, ability);
+    await this.user.click(getByRole(prompt, 'button', { name: answer }));
+  }
+
   async assertNoUndoLine(name: string) {
     const card = await this.findCard(name);
     expect(queryByRole(card, 'button', { name: /^Undo/ })).toBeNull();
@@ -269,10 +294,10 @@ export default class SpellRows {
 
   async assertSrdSpell(dialog: HTMLElement, spell: string, shown = true) {
     if (shown) {
-      const results = await findByRole(dialog, 'listbox', { name: 'Spell search results' });
+      const results = await findByRole(dialog, 'listbox', { name: RESULTS });
       expect(await findByText(results, spell)).toBeVisible();
     } else {
-      const results = queryByRole(dialog, 'listbox', { name: 'Spell search results' });
+      const results = queryByRole(dialog, 'listbox', { name: RESULTS });
       expect(results && queryByText(results, spell)).toBeFalsy();
     }
   }

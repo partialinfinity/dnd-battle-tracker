@@ -40,7 +40,7 @@ function casting({ school, ritual, castingTime, range, components, duration }: S
   return [school, time, range, components, duration].filter(Boolean).join(' · ');
 }
 
-/** The SRD's part of a spell's details: what it does, from this device's lookup. */
+/** The SRD's part of a spell's or ability's details: what it does, from this device's lookup. */
 export default function SrdText({ found }: { found: SpellLookup }) {
   if (found.status === 'none') return null;
   return (
@@ -49,6 +49,7 @@ export default function SrdText({ found }: { found: SpellLookup }) {
       {found.status === 'unavailable' && (
         <p className="srd-text--quiet">The SRD text is unavailable.</p>
       )}
+      {found.status === 'ready' && found.ability && <Markdown text={found.ability} />}
       {found.status === 'ready' && found.text && (
         <>
           <p className="srd-text--casting">{casting(found.text)}</p>

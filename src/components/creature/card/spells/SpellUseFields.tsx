@@ -36,11 +36,14 @@ export default function SpellUseFields({
   fields,
   onChange,
   allowCantrip = true,
+  ability = false,
 }: {
   fields: UseFields;
   onChange: (fields: UseFields) => void;
   /** Change keeps a slot spell in Slots, where a cantrip can't be. */
   allowCantrip?: boolean;
+  /** An ability isn't a spell: it has no level. */
+  ability?: boolean;
 }) {
   const id = useId();
   const set = (change: Partial<UseFields>) => onChange({ ...fields, ...change });
@@ -54,23 +57,24 @@ export default function SpellUseFields({
 
   return (
     <div className="spell-fields">
-      {field(
-        'level',
-        'Level',
-        <select
-          id={`${id}-level`}
-          value={fields.level ?? ''}
-          onChange={(e) => set({ level: e.target.value === '' ? null : Number(e.target.value) })}
-        >
-          <option value="">None</option>
-          {allowCantrip && <option value="0">Cantrip</option>}
-          {SPELL_LEVELS.map((level, i) => (
-            <option key={level} value={i + 1}>
-              {level}
-            </option>
-          ))}
-        </select>,
-      )}
+      {!ability &&
+        field(
+          'level',
+          'Level',
+          <select
+            id={`${id}-level`}
+            value={fields.level ?? ''}
+            onChange={(e) => set({ level: e.target.value === '' ? null : Number(e.target.value) })}
+          >
+            <option value="">None</option>
+            {allowCantrip && <option value="0">Cantrip</option>}
+            {SPELL_LEVELS.map((level, i) => (
+              <option key={level} value={i + 1}>
+                {level}
+              </option>
+            ))}
+          </select>,
+        )}
       {limited &&
         field(
           'limit',
@@ -123,13 +127,19 @@ export default function SpellUseFields({
   );
 }
 
+/** A Limited Use's limit and uses, from the fields: a Recharge has one. */
+export function limitedUse({ limit, rechargeFrom, uses }: UseFields): {
+  limit: Limit;
+  total: number;
+} {
+  if (limit === 'recharge') return { limit: { type: 'recharge', from: rechargeFrom }, total: 1 };
+  return { limit: { type: limit }, total: uses };
+}
+
 /** The fields as the state manager takes them: a cantrip added to Slots is cast at will. */
-export function spellUse({ usedAs, level, limit, rechargeFrom, uses }: UseFields): SpellUse {
-  if (usedAs === 'limitedUse') {
-    const checked: Limit =
-      limit === 'recharge' ? { type: 'recharge', from: rechargeFrom } : { type: limit };
-    return { usedAs, level, limit: checked, total: limit === 'recharge' ? 1 : uses };
-  }
+export function spellUse(fields: UseFields): SpellUse {
+  const { usedAs, level } = fields;
+  if (usedAs === 'limitedUse') return { usedAs, level, ...limitedUse(fields) };
   return { usedAs: usedAs === 'slots' && level === 0 ? 'atWill' : usedAs, level };
 }
 

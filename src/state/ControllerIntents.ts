@@ -19,6 +19,7 @@ import {
   stabilizeOneCreature,
 } from './CreatureManager';
 import {
+  addAbility,
   addSpell,
   changeSpell,
   removeSpell,
@@ -26,6 +27,7 @@ import {
   undoRemoval,
 } from './SpellsAndAbilitiesManager';
 import { enterInitiative } from './InitiativeEntry';
+import { answerRecharge } from './RechargeManager';
 import { releaseControl } from './ControlManager';
 import { isConditionName } from '../domain/conditions';
 import { isSpellLevel } from '../domain/spellcasting';
@@ -121,6 +123,8 @@ const APPLY: {
   // checks the Dungeon Master's own, whatever shape they come in.
   addSpell: (battle, { creatureId, spell }) =>
     isObject(spell) ? addSpell(battle, creatureId, spell) : battle,
+  addAbility: (battle, { creatureId, ability }) =>
+    isObject(ability) ? addAbility(battle, creatureId, ability) : battle,
   // Spells are found by id, so never a Legendary Action.
   changeSpell: (battle, { creatureId, spellId, change }) =>
     isId(spellId) && isObject(change) ? changeSpell(battle, creatureId, spellId, change) : battle,
@@ -132,6 +136,9 @@ const APPLY: {
     isId(limitedUseId) && isCount(used)
       ? setLimitedUseUsed(battle, creatureId, limitedUseId, used)
       : battle,
+  // Their device rolled the d6: it is checked to be 1 to 6, and the first answer settles it.
+  answerRecharge: (battle, { creatureId, limitedUseId, roll }) =>
+    isId(limitedUseId) ? answerRecharge(battle, creatureId, limitedUseId, roll) : battle,
   addNote: (battle, { creatureId, text }) => {
     const note = textWithin(text, MAX_NOTE_LENGTH);
     return note ? addNoteToCreature(battle, creatureId, note, false) : battle;

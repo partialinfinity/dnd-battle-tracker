@@ -4,7 +4,7 @@ import DescriptionField from './DescriptionField';
 import SrdText from './SrdText';
 import useSpellLookup from './useSpellLookup';
 import { levelLabel, limitLabel } from '../../../../display/spellRows';
-import type { Located } from '../../../../state/SpellsAndAbilitiesManager';
+import { isAbility, type Located } from '../../../../state/SpellsAndAbilitiesManager';
 import type { SpellChange } from '../../../../domain/types';
 
 /** A spell as its details have it: the spell, and the entry that says how it is used. */
@@ -15,6 +15,7 @@ function summary({ spell, entry }: SpellInEntry) {
     spell.level === undefined || spell.level === null ? 'No level' : levelLabel(spell.level);
   const levelText = level === 'Cantrip' || level === 'No level' ? level : `${level} level`;
   if (entry.usedAs === 'limitedUse') {
+    if (isAbility(entry)) return `Ability · ${limitLabel(entry.limit, entry.total)}`;
     const shared = entry.spells.length > 1 ? ` · ${entry.name}, shared` : '';
     return `${levelText} · ${limitLabel(entry.limit, entry.total)}${shared}`;
   }
@@ -55,7 +56,8 @@ export default function SpellDetails({
 }) {
   const [fields, setFields] = useState<ChangeFields | null>(null);
   const { entry, spell } = inEntry;
-  const found = useSpellLookup(spell);
+  const ability = isAbility(entry);
+  const found = useSpellLookup(spell, ability);
 
   if (fields) {
     const save = (e: FormEvent) => {
@@ -70,6 +72,7 @@ export default function SpellDetails({
           fields={fields}
           onChange={(use) => setFields({ ...fields, ...use })}
           allowCantrip={entry.usedAs !== 'slots'}
+          ability={ability}
         />
         <DescriptionField
           value={fields.description}

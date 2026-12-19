@@ -8,6 +8,7 @@ import { fetchMonster, fetchMonsterList, fetchSpell, fetchSpellList } from './dn
 import type { MonsterStats, MonsterSummary, SpellSummary, SpellText } from './types';
 
 export type {
+  MonsterAbility,
   MonsterSpell,
   MonsterStats,
   MonsterSummary,
