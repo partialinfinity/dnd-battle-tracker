@@ -1,7 +1,14 @@
 import { http, HttpResponse } from 'msw';
 import msw from '../../test-integration/mocks/server';
 import initiativeBonuses from './initiativeBonuses.json';
-import { clearSrdCache, getMonster, listMonsters, listSpells } from '.';
+import {
+  clearSrdCache,
+  getMonster,
+  getSpell,
+  listMonsters,
+  listSpells,
+  monsterSpellNotes,
+} from '.';
 
 const API = 'https://www.dnd5eapi.co/api/2024';
 const goblins = [{ id: 'goblin', name: 'Goblin' }];
@@ -230,9 +237,100 @@ describe('monsters', () => {
     await expect(getMonster('x')).resolves.toMatchObject({ spellsPerDay: [] });
   });
 
+  it('reads the notes on how a monster casts a spell', async () => {
+    serve(
+      '/monsters/x',
+      monster({
+        actions: [
+          {
+            spellcasting: {
+              spells: [
+                { name: 'Mage Armor', index: 'mage-armor', level: 1, notes: 'Included in AC' },
+                { name: 'Light', index: 'light', level: 0, notes: '' },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const stats = await getMonster('x');
+    expect(monsterSpellNotes(stats, 'mage-armor')).toBe('Included in AC');
+    expect(monsterSpellNotes(stats, 'light')).toBeNull();
+    expect(monsterSpellNotes(stats, 'fireball')).toBeNull();
+  });
+
   it('has an initiative bonus for all 341 SRD monsters, shapeshifters included', () => {
     expect(Object.keys(initiativeBonuses)).toHaveLength(341);
     // Open5e has one Vampire: each of dnd5eapi's forms takes its bonus.
     expect([initiativeBonuses['vampire-bat'], initiativeBonuses['vampire-mist']]).toEqual([14, 14]);
+  });
+});
+
+describe('spells', () => {
+  const fireball = {
+    index: 'fireball',
+    name: 'Fireball',
+    level: 3,
+    school: { name: 'Evocation' },
+    casting_time: 'Action',
+    range: '150 feet',
+    components: ['V', 'S', 'M'],
+    material: 'a ball of bat guano and sulfur',
+    duration: 'Instantaneous',
+    concentration: false,
+    ritual: false,
+    description: 'A bright streak flashes.\n  Flammable objects start burning.',
+    higher_level: 'The damage increases by 1d6 for each spell slot level above 3.',
+  };
+
+  it('reads what a spell does, how it is cast, and what it does from a higher slot', async () => {
+    serve('/spells/fireball', () => HttpResponse.json(fireball));
+    await expect(getSpell('fireball')).resolves.toEqual({
+      id: 'fireball',
+      name: 'Fireball',
+      level: 3,
+      school: 'Evocation',
+      castingTime: 'Action',
+      range: '150 feet',
+      components: 'V, S, M (a ball of bat guano and sulfur)',
+      duration: 'Instantaneous',
+      concentration: false,
+      ritual: false,
+      description: 'A bright streak flashes.\n  Flammable objects start burning.',
+      higherLevel: 'The damage increases by 1d6 for each spell slot level above 3.',
+    });
+  });
+
+  it('reads a spell with only its name and description', async () => {
+    serve('/spells/x', () =>
+      HttpResponse.json({ index: 'x', name: 'X', description: 'It happens.' }),
+    );
+    await expect(getSpell('x')).resolves.toEqual({
+      id: 'x',
+      name: 'X',
+      level: null,
+      school: null,
+      castingTime: null,
+      range: null,
+      components: null,
+      duration: null,
+      concentration: false,
+      ritual: false,
+      description: 'It happens.',
+      higherLevel: null,
+    });
+  });
+
+  it('rejects a response that is not a spell', async () => {
+    serve('/spells/x', () => HttpResponse.json({ name: 'X' }));
+    await expect(getSpell('x')).rejects.toThrow('malformed');
+  });
+
+  it('keeps a spell it has read, for reading offline', async () => {
+    serve('/spells/fireball', () => HttpResponse.json(fireball));
+    await getSpell('fireball');
+    clearSrdCache();
+    msw.use(http.get(`${API}/spells/fireball`, () => HttpResponse.error()));
+    await expect(getSpell('fireball')).resolves.toMatchObject({ name: 'Fireball' });
   });
 });

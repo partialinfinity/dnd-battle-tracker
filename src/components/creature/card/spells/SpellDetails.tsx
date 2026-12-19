@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import SpellUseFields, { spellUse, usesValid, USED_AS, type UseFields } from './SpellUseFields';
+import DescriptionField from './DescriptionField';
+import SrdText from './SrdText';
+import useSpellLookup from './useSpellLookup';
 import { levelLabel, limitLabel } from '../../../../display/spellRows';
 import type { Located } from '../../../../state/SpellsAndAbilitiesManager';
-import type { SpellUse } from '../../../../domain/types';
+import type { SpellChange } from '../../../../domain/types';
 
 /** A spell as its details have it: the spell, and the entry that says how it is used. */
 export type SpellInEntry = Pick<Located, 'spell' | 'entry'>;
@@ -19,7 +22,9 @@ function summary({ spell, entry }: SpellInEntry) {
   return `${levelText} · ${USED_AS.slots}`;
 }
 
-function fieldsOf({ spell, entry }: SpellInEntry): UseFields {
+type ChangeFields = UseFields & { description: string };
+
+function fieldsOf({ spell, entry }: SpellInEntry): ChangeFields {
   const limited = entry.usedAs === 'limitedUse' ? entry : null;
   return {
     usedAs: entry.usedAs === 'legendaryAction' ? 'atWill' : entry.usedAs,
@@ -27,12 +32,14 @@ function fieldsOf({ spell, entry }: SpellInEntry): UseFields {
     limit: limited?.limit.type ?? 'perDay',
     rechargeFrom: limited?.limit.type === 'recharge' ? limited.limit.from : 6,
     uses: limited?.total ?? 1,
+    description: spell.description ?? '',
   };
 }
 
 /**
- * A spell's details: its level and how it is used, with Change (its level,
- * and a Limited Use's limit and count) and Remove. SRD text comes later.
+ * A spell's details: its level and how it is used, what was typed about it,
+ * then what the SRD says of it, looked up on this device. Change sets its
+ * level, description, and a Limited Use's limit and count; Remove takes it off.
  */
 export default function SpellDetails({
   inEntry,
@@ -42,26 +49,31 @@ export default function SpellDetails({
 }: {
   inEntry: SpellInEntry;
   /** Absent where nothing can be changed. */
-  onChange?: (change: SpellUse) => void;
+  onChange?: (change: SpellChange) => void;
   onRemove?: () => void;
   disabled?: string | false;
 }) {
-  const [fields, setFields] = useState<UseFields | null>(null);
-  const { entry } = inEntry;
+  const [fields, setFields] = useState<ChangeFields | null>(null);
+  const { entry, spell } = inEntry;
+  const found = useSpellLookup(spell);
 
   if (fields) {
     const save = (e: FormEvent) => {
       e.preventDefault();
       if (!usesValid(fields)) return;
-      onChange?.(spellUse(fields));
+      onChange?.({ ...spellUse(fields), description: fields.description });
       setFields(null);
     };
     return (
       <form className="spell-change" onSubmit={save}>
         <SpellUseFields
           fields={fields}
-          onChange={setFields}
+          onChange={(use) => setFields({ ...fields, ...use })}
           allowCantrip={entry.usedAs !== 'slots'}
+        />
+        <DescriptionField
+          value={fields.description}
+          onChange={(description) => setFields({ ...fields, description })}
         />
         <div className="spell-popover--actions">
           <button type="submit" className="spell-popover--action" disabled={!usesValid(fields)}>
@@ -75,9 +87,18 @@ export default function SpellDetails({
     );
   }
 
+  const notes = found.status === 'ready' ? found.notes : null;
   return (
     <>
       <p className="spell-details--summary">{summary(inEntry)}</p>
+      {spell.description && <p className="spell-details--own">{spell.description}</p>}
+      {notes && (
+        <p className="spell-details--notes" role="note" aria-label="From its stat block">
+          <span aria-hidden="true">Stat block: </span>
+          {notes}
+        </p>
+      )}
+      <SrdText found={found} />
       {onChange && onRemove && (
         <div className="spell-popover--actions">
           <button

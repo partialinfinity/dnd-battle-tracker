@@ -5,6 +5,7 @@
 // buttons and a Controller's intents (ADR 0004).
 
 import {
+  MAX_DESCRIPTION_LENGTH,
   MAX_LIMITED_USES,
   MAX_SPELL_NAME_LENGTH,
   MAX_SPELLS_AND_ABILITIES,
@@ -20,7 +21,7 @@ import type {
   SpellOrAbility,
   SpellSlots,
   SpellDraft,
-  SpellUse,
+  SpellChange,
 } from '../domain/types';
 import { textWithin } from '../util/text';
 
@@ -81,6 +82,24 @@ function checkedUse(use: unknown): CheckedUse | null {
   const checked = checkedLimit(limit);
   if (!checked || !isUses(total, 1, MAX_LIMITED_USES)) return null;
   return { usedAs, level, limit: checked, total: checked.type === 'recharge' ? 1 : total };
+}
+
+/**
+ * What was typed about a spell, trimmed: null when blank or absent, and
+ * undefined when it can't be kept (not text, or over 1,000 characters).
+ */
+function checkedDescription(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') return undefined;
+  if (value.trim() === '') return null;
+  return textWithin(value, MAX_DESCRIPTION_LENGTH) ?? undefined;
+}
+
+/** A spell with this description, or none. */
+function withDescription(spell: Spell, description: string | null): Spell {
+  if (description) return { ...spell, description };
+  const { description: _none, ...plain } = spell;
+  return plain;
 }
 
 /** Its spells and abilities: one each, and one for each spell that shares its uses. */
@@ -192,13 +211,17 @@ export function addSpell(state: Battle, creatureId: number, draft: SpellDraft): 
   const use = checkedUse(draft);
   const { srdSpell = null } = draft ?? {};
   const linked = srdSpell === null || textWithin(srdSpell, MAX_SPELL_NAME_LENGTH);
-  if (!creature || !name || !use || !linked) return state;
+  const description = checkedDescription(draft?.description);
+  if (!creature || !name || !use || !linked || description === undefined) return state;
   const entries = creature.spellsAndAbilities ?? [];
   if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
   if (namesUsedAs(entries, use.usedAs).has(nameKey(name))) return state;
 
   const ids = idCounter(creature.entryIdCount ?? 0);
-  const spell: Spell = { id: ids.next(), name, ...(srdSpell ? { srdSpell } : {}) };
+  const spell = withDescription(
+    { id: ids.next(), name, ...(srdSpell ? { srdSpell } : {}) },
+    description,
+  );
   const entry = entryFor(spell, use, ids.next);
   return updateCreature(
     state,
@@ -213,15 +236,16 @@ export function addSpell(state: Battle, creatureId: number, draft: SpellDraft): 
 }
 
 /**
- * Changes a spell in its place: its level, and for a Limited Use its limit and
- * count, keeping no more spent than there are. It stays in its row: a change
- * to another way of use is refused.
+ * Changes a spell in its place: its level, what is typed about it, and for a
+ * Limited Use its limit and count, keeping no more spent than there are. It
+ * stays in its row: a change to another way of use is refused. A description
+ * not sent is kept; a blank one is taken away.
  */
 export function changeSpell(
   state: Battle,
   creatureId: number,
   spellId: number,
-  change: SpellUse,
+  change: SpellChange,
 ): Battle {
   const creature = findCreature(state, creatureId);
   const use = checkedUse(change);
@@ -229,8 +253,14 @@ export function changeSpell(
   const located = locateSpell(entries, spellId);
   if (!creature || !use || !located) return state;
   const { index, entry, spell } = located;
-  if (entry.usedAs !== use.usedAs || sameUse(located, use)) return state;
+  const description =
+    change.description === undefined
+      ? (spell.description ?? null)
+      : checkedDescription(change.description);
+  if (entry.usedAs !== use.usedAs || description === undefined) return state;
+  if (sameUse(located, use) && description === (spell.description ?? null)) return state;
 
+  const changedSpell = (s: Spell) => withDescription(withLevel(s, use.level), description);
   const changed: SpellOrAbility =
     use.usedAs === 'limitedUse' && entry.usedAs === 'limitedUse'
       ? {
@@ -238,9 +268,9 @@ export function changeSpell(
           limit: use.limit,
           total: use.total,
           used: Math.min(entry.used, use.total),
-          spells: entry.spells.map((s) => (s.id === spellId ? withLevel(s, use.level) : s)),
+          spells: entry.spells.map((s) => (s.id === spellId ? changedSpell(s) : s)),
         }
-      : ({ ...withLevel(entry as Spell, use.level), usedAs: entry.usedAs } as SpellOrAbility);
+      : ({ ...changedSpell(entry as Spell), usedAs: entry.usedAs } as SpellOrAbility);
   return updateCreature(
     state,
     creatureId,

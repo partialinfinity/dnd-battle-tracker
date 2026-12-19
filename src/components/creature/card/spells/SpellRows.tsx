@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Info, Plus } from 'lucide-react';
 import SpellPopover from './SpellPopover';
+import { forMouse } from './forMouse';
 import AddSpellPanel from './AddSpellPanel';
 import SpellDetails from './SpellDetails';
 import { USED_AS, type UsedAs } from './SpellUseFields';
@@ -35,7 +36,13 @@ export type SpellEdits = Pick<
  */
 export type SpellLine = { text: string; undo: () => void; focus?: boolean };
 
-type Open = { kind: 'add'; usedAs: UsedAs } | { kind: 'details'; spellId: number } | null;
+/** What is open: a row's + panel, or a spell's details, as a preview while the mouse rests on it. */
+type Open =
+  { kind: 'add'; usedAs: UsedAs } | { kind: 'details'; spellId: number; preview?: boolean } | null;
+
+/** How long the mouse rests on a spell before its details preview, and leaves before they go. */
+const PREVIEW_DELAY = 400;
+const PREVIEW_LINGER = 200;
 
 const ROWS: UsedAs[] = ['slots', 'limitedUse', 'atWill'];
 const icon = { size: 14, strokeWidth: 2, 'aria-hidden': true } as const;
@@ -72,8 +79,16 @@ export default function SpellRows({
 
   // Focus lost with what had it (Add another kind, or a pop-up's form) goes to
   // the revealed row's +, the pop-up's button, or else the rows' first +.
+  // Hovering with a mouse previews a spell's details, taking no focus.
+  const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const previewing = open?.kind === 'details' && !!open.preview;
+  const wasPreview = useRef(false);
+  useEffect(() => () => clearTimeout(hover.current), []);
+
   useEffect(() => {
-    if (open || document.activeElement !== document.body) return;
+    const preview = wasPreview.current;
+    wasPreview.current = previewing;
+    if (open || preview || document.activeElement !== document.body) return;
     const add = (row: UsedAs) =>
       group.current?.querySelector<HTMLElement>(`[aria-label="Add to ${USED_AS[row]}"]`);
     const target = revealedFirst.current
@@ -83,7 +98,7 @@ export default function SpellRows({
         : group.current?.querySelector<HTMLElement>('.spell-row--add');
     revealedFirst.current = null;
     target?.focus();
-  }, [open, revealed]);
+  }, [open, revealed, previewing]);
 
   const filled: Record<UsedAs, boolean> = {
     slots: rows.slotLevels.length + rows.unlevelled.length > 0,
@@ -104,6 +119,19 @@ export default function SpellRows({
   const close = () => {
     setOpen(null);
     setRevealed(false);
+  };
+
+  const hoverOn = (target: HTMLElement, spellId: number) => {
+    clearTimeout(hover.current);
+    if (open && !previewing) return;
+    hover.current = setTimeout(
+      () => openFrom(target, { kind: 'details', spellId, preview: true }),
+      open ? 0 : PREVIEW_DELAY,
+    );
+  };
+  const hoverOff = () => {
+    clearTimeout(hover.current);
+    if (previewing) hover.current = setTimeout(close, PREVIEW_LINGER);
   };
 
   const spendSlot = (level: (typeof SPELL_LEVELS)[number], spell?: Spell) => {
@@ -169,7 +197,12 @@ export default function SpellRows({
         title={label ? 'Details' : undefined}
         aria-haspopup="dialog"
         aria-expanded={opened}
-        onClick={(e) => openFrom(e.currentTarget, { kind: 'details', spellId: spell.id })}
+        onClick={(e) => {
+          clearTimeout(hover.current);
+          openFrom(e.currentTarget, { kind: 'details', spellId: spell.id });
+        }}
+        onPointerEnter={(e) => forMouse(() => hoverOn(e.currentTarget, spell.id))(e)}
+        onPointerLeave={(e) => forMouse(hoverOff)(e)}
       >
         {content}
       </button>
@@ -304,7 +337,15 @@ export default function SpellRows({
         </SpellPopover>
       )}
       {details && (
-        <SpellPopover title={details.spell.name} anchorRef={anchor} onClose={close}>
+        <SpellPopover
+          key={details.spell.id}
+          title={details.spell.name}
+          anchorRef={anchor}
+          onClose={close}
+          preview={previewing}
+          onPointerEnter={() => previewing && clearTimeout(hover.current)}
+          onPointerLeave={hoverOff}
+        >
           <SpellDetails
             inEntry={details}
             disabled={disabled}

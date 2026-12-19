@@ -94,8 +94,15 @@ export type SpellUse =
   | { usedAs: 'atWill' | 'slots'; level?: number | null }
   | { usedAs: 'limitedUse'; level?: number | null; limit: Limit; total: number };
 
-/** A spell to add: its name, its SRD link if any, and how it is used. */
-export type SpellDraft = SpellUse & { name: string; srdSpell?: string | null };
+/** A spell to add: its name, its SRD link if any, what was typed about it, and how it is used. */
+export type SpellDraft = SpellUse & {
+  name: string;
+  srdSpell?: string | null;
+  description?: string | null;
+};
+
+/** A spell changed: how it is used, and what is typed about it, blank for none. */
+export type SpellChange = SpellUse & { description?: string | null };
 
 /**
  * A spell taken off a Creature this turn, whole as its entry was, so Undo can

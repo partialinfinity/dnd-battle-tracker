@@ -317,7 +317,7 @@
       position: fixed;
       z-index: 5;
       box-sizing: border-box;
-      max-height: min(70vh, 32rem);
+      max-height: min(70vh, 32rem, var(--room, 70vh));
       overflow-y: auto;
       padding: var(--space-3);
       border: 1px solid var(--border);
@@ -326,6 +326,17 @@
       box-shadow: var(--shadow-2);
       color: var(--text);
       text-align: left;
+    }
+  }
+
+  /* Long SRD text scrolls under the actions, which stay in reach. */
+  @media only screen and (min-width: 621px) {
+    .spell-popover .spell-popover--actions {
+      position: sticky;
+      bottom: calc(-1 * var(--space-3));
+      margin-bottom: calc(-1 * var(--space-3));
+      padding-block: var(--space-2) var(--space-3);
+      background-color: var(--surface);
     }
   }
 
@@ -414,6 +425,73 @@
 
   .spell-details--summary {
     margin: 0;
+  }
+
+  /* What was typed: first, kept as typed, line breaks and all. */
+  .spell-details--own {
+    margin: var(--space-2) 0 0;
+    white-space: pre-line;
+  }
+
+  .spell-details--notes {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-sm);
+    font-style: italic;
+  }
+
+  .spell-field__description {
+    margin-top: var(--space-2);
+  }
+
+  .spell-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 4.5rem;
+    resize: vertical;
+    font: inherit;
+  }
+
+  .srd-text {
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+  }
+
+  .srd-text:empty {
+    display: none;
+  }
+
+  .srd-text p {
+    margin: 0 0 var(--space-2);
+  }
+
+  .srd-text h4 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+
+  .srd-text--casting,
+  .srd-text--quiet {
+    color: var(--text-muted);
+  }
+
+  /* A wide table scrolls on its own, not the pop-up. */
+  .srd-text--table {
+    overflow-x: auto;
+    margin: 0 0 var(--space-2);
+  }
+
+  .srd-text table {
+    border-collapse: collapse;
+    font-size: var(--font-size-xs);
+  }
+
+  .srd-text th,
+  .srd-text td {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
   }
 
   .spell-slots {

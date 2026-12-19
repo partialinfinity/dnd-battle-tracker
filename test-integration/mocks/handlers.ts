@@ -109,6 +109,7 @@ export default [
                 name: 'Detect Evil and Good',
                 level: 1,
                 url: '/api/2024/spells/detect-evil-and-good',
+                notes: 'Self only',
                 usage: {
                   type: 'at will',
                   rest_types: [],
@@ -174,7 +175,63 @@ export default [
           level: 0,
           url: '/api/2024/spells/light',
         },
+        {
+          index: 'teleport',
+          name: 'Teleport',
+          level: 7,
+          url: '/api/2024/spells/teleport',
+        },
       ],
     }),
   ),
+
+  http.get('https://www.dnd5eapi.co/api/2024/spells/:index', ({ params }) => {
+    const spell = spellTexts[String(params.index)];
+    return spell ? HttpResponse.json(spell) : new HttpResponse(null, { status: 404 });
+  }),
 ];
+
+/** What the SRD says of the spells the tests open. */
+const spellTexts: Record<string, object> = {
+  fireball: {
+    index: 'fireball',
+    name: 'Fireball',
+    level: 3,
+    school: { name: 'Evocation' },
+    casting_time: 'Action',
+    range: '150 feet',
+    components: ['V', 'S', 'M'],
+    material: 'a ball of bat guano and sulfur',
+    duration: 'Instantaneous',
+    concentration: false,
+    ritual: false,
+    description:
+      'A bright streak flashes from you to a point you choose within range.\n  Flammable objects in the area start burning.',
+    higher_level: 'The damage increases by 1d6 for each spell slot level above 3.',
+  },
+  'detect-evil-and-good': {
+    index: 'detect-evil-and-good',
+    name: 'Detect Evil and Good',
+    level: 1,
+    school: { name: 'Divination' },
+    casting_time: 'Action',
+    range: 'Self',
+    components: ['V', 'S'],
+    duration: 'Concentration, up to 10 minutes',
+    concentration: true,
+    ritual: false,
+    description: 'For the duration, you sense the location of any Aberration.',
+  },
+  teleport: {
+    index: 'teleport',
+    name: 'Teleport',
+    level: 7,
+    school: { name: 'Conjuration' },
+    casting_time: 'Action',
+    range: '10 feet',
+    components: ['V'],
+    duration: 'Instantaneous',
+    description:
+      'This spell instantly transports you.\nTeleportation Outcome\n\n| Familiarity | Mishap | On Target |\n|---|---|---|\n| Permanent circle | — | 01-00 |\n| Seen casually | 01-33 | 54-00 |',
+  },
+};

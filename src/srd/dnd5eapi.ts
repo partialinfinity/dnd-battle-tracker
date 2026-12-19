@@ -8,6 +8,7 @@ import type {
   MonsterSummary,
   SpellsPerDay,
   SpellSummary,
+  SpellText,
 } from './types';
 
 const API = 'https://www.dnd5eapi.co/api/2024';
@@ -15,7 +16,14 @@ const TIMEOUT = 10_000;
 
 type ApiUsage = { type?: string; times?: number };
 
-type ApiSpell = { name: string; level?: number; url?: string; usage?: ApiUsage };
+type ApiSpell = {
+  name: string;
+  index?: string;
+  level?: number;
+  url?: string;
+  usage?: ApiUsage;
+  notes?: string;
+};
 
 type ApiAction = {
   usage?: ApiUsage;
@@ -61,7 +69,7 @@ export async function fetchSpellList(): Promise<SpellSummary[]> {
   return (await fetchSummaries('spells')).map(({ index, name, level }) => ({
     id: index as string,
     name: name as string,
-    level: Number.isInteger(level) ? (level as number) : null,
+    level: levelOf(level),
   }));
 }
 
@@ -70,12 +78,32 @@ const isPerDay = (usage: ApiUsage | undefined): usage is { type: string; times: 
 
 const SPELL_URL = /\/spells\/([^/]+)$/;
 
-function monsterSpell({ name, level, url }: ApiSpell): MonsterSpell {
+/** A spell's level: 0 for a cantrip, null if not given. */
+const levelOf = (level: unknown) => (Number.isInteger(level) ? (level as number) : null);
+
+const spellId = ({ index, url }: ApiSpell) =>
+  index || (typeof url === 'string' && SPELL_URL.exec(url)?.[1]) || null;
+
+function monsterSpell(spell: ApiSpell): MonsterSpell {
+  const { name, level } = spell;
   return {
     name,
-    srdSpell: (typeof url === 'string' && SPELL_URL.exec(url)?.[1]) || null,
-    level: Number.isInteger(level) ? (level as number) : null,
+    srdSpell: spellId(spell),
+    level: levelOf(level),
   };
+}
+
+/** Each spell's notes ("Self only"), by its SRD id, whatever its limit. */
+function spellNotes(actions: ApiAction[]): Record<string, string> {
+  return Object.fromEntries(
+    actions
+      .flatMap(({ spellcasting }) => spellcasting?.spells ?? [])
+      .flatMap((spell) => {
+        const id = spellId(spell);
+        const notes = typeof spell.notes === 'string' ? spell.notes.trim() : '';
+        return id && notes ? [[id, notes]] : [];
+      }),
+  );
 }
 
 // A spell's limit is its own, or else its action's: an action that limits several
@@ -127,5 +155,47 @@ export async function fetchMonster(id: string): Promise<MonsterStats> {
         .filter(({ usage }) => usage?.type === 'at will')
         .map(monsterSpell),
     ),
+    spellNotes: spellNotes(actions),
+  };
+}
+
+type ApiSpellText = {
+  index?: string;
+  name?: string;
+  level?: number;
+  school?: { name?: string };
+  casting_time?: string;
+  range?: string;
+  components?: string[];
+  material?: string;
+  duration?: string;
+  concentration?: boolean;
+  ritual?: boolean;
+  description?: string;
+  higher_level?: string;
+};
+
+const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null);
+
+export async function fetchSpell(id: string): Promise<SpellText> {
+  const spell = (await get(`/spells/${encodeURIComponent(id)}`)) as ApiSpellText;
+  if (!spell?.index || typeof spell.description !== 'string') {
+    throw new Error(`SRD spell ${id} is malformed`);
+  }
+  const components = Array.isArray(spell.components) ? spell.components.join(', ') : '';
+  const material = text(spell.material);
+  return {
+    id: spell.index,
+    name: spell.name ?? '',
+    level: levelOf(spell.level),
+    school: text(spell.school?.name),
+    castingTime: text(spell.casting_time),
+    range: text(spell.range),
+    components: components ? `${components}${material ? ` (${material})` : ''}` : null,
+    duration: text(spell.duration),
+    concentration: spell.concentration === true,
+    ritual: spell.ritual === true,
+    description: spell.description,
+    higherLevel: text(spell.higher_level),
   };
 }

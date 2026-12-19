@@ -4,8 +4,8 @@
  */
 
 import { cached } from './cache';
-import { fetchMonster, fetchMonsterList, fetchSpellList } from './dnd5eapi';
-import type { MonsterStats, MonsterSummary, SpellSummary } from './types';
+import { fetchMonster, fetchMonsterList, fetchSpell, fetchSpellList } from './dnd5eapi';
+import type { MonsterStats, MonsterSummary, SpellSummary, SpellText } from './types';
 
 export type {
   MonsterSpell,
@@ -13,6 +13,7 @@ export type {
   MonsterSummary,
   SpellsPerDay,
   SpellSummary,
+  SpellText,
 } from './types';
 export { clearMemoryCache as clearSrdCache } from './cache';
 
@@ -26,4 +27,14 @@ export function listSpells(): Promise<SpellSummary[]> {
 
 export function getMonster(id: string): Promise<MonsterStats> {
   return cached(`monster:${id}`, () => fetchMonster(id));
+}
+
+/** What a spell does: fetched when first asked for, then kept on this device. */
+export function getSpell(id: string): Promise<SpellText> {
+  return cached(`spell:${id}`, () => fetchSpell(id));
+}
+
+/** The notes on how a monster casts one of its spells ("Self only"), if any. */
+export function monsterSpellNotes(monster: MonsterStats, srdSpell: string): string | null {
+  return Object.hasOwn(monster.spellNotes, srdSpell) ? monster.spellNotes[srdSpell] : null;
 }
