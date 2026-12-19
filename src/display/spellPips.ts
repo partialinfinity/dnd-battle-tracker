@@ -1,39 +1,47 @@
 import { maxSpellSlots } from '../domain/spellcasting';
 import type { Creature, SpellLevel } from '../domain/types';
 
-/** A row of pips on the card: one spell-slot level, or one per-day spell. */
-export type PipGroup = {
-  kind: 'slot' | 'spell';
-  /** The spell level ("1st"), or the spell's key. */
-  key: string;
-  label: string;
-  total: number;
-  used: number;
-};
+type Counted = { label: string; total: number; used: number };
 
-type Spellcasting = Partial<Pick<Creature, 'totalSpellSlots' | 'usedSpellSlots' | 'spells'>>;
+/** A row of pips on the card: one spell-slot level, or one Limited Use, by its id. */
+export type PipGroup =
+  (Counted & { kind: 'slot'; key: SpellLevel }) | (Counted & { kind: 'limitedUse'; key: number });
 
-// A battle saved with uses but no total shows that many, all spent.
-function group(kind: PipGroup['kind'], key: string, label: string, total = 0, used = 0) {
+type Spellcasting = Partial<
+  Pick<Creature, 'totalSpellSlots' | 'usedSpellSlots' | 'spellsAndAbilities'>
+>;
+
+// A battle saved with used slots but no total shows that many, all spent.
+function slotGroup(level: SpellLevel, total = 0, used = 0): PipGroup | null {
   const shown = total || used;
   if (shown === 0) return null;
-  return { kind, key, label, total: shown, used: Math.min(used, shown) };
+  return { kind: 'slot', key: level, label: level, total: shown, used: Math.min(used, shown) };
 }
 
-/** The card's pips: slots by level, then per-day spells. */
+/** The card's pips: slots by level, then Limited Uses. */
 export function spellPipGroups({
   totalSpellSlots,
   usedSpellSlots,
-  spells = {},
+  spellsAndAbilities = [],
 }: Spellcasting): PipGroup[] {
   const levels = Object.keys(maxSpellSlots) as SpellLevel[];
   const slots = levels.map((level) =>
-    group('slot', level, level, totalSpellSlots?.[level], usedSpellSlots?.[level]),
+    slotGroup(level, totalSpellSlots?.[level], usedSpellSlots?.[level]),
   );
-  const perDay = Object.entries(spells).map(([key, { label, total, used }]) =>
-    group('spell', key, label, total, used),
+  const limited = spellsAndAbilities.flatMap((entry): PipGroup[] =>
+    entry.usedAs === 'limitedUse'
+      ? [
+          {
+            kind: 'limitedUse',
+            key: entry.id,
+            label: entry.name,
+            total: entry.total,
+            used: Math.min(entry.used, entry.total),
+          },
+        ]
+      : [],
   );
-  return [...slots, ...perDay].filter((pip): pip is PipGroup => pip !== null);
+  return [...slots.filter((pip): pip is PipGroup => pip !== null), ...limited];
 }
 
 /** Pips fill from the left: the first (total − used) are available. */

@@ -330,7 +330,7 @@ test('A Controller adds a condition to their Creature alone, which every screen 
   );
 });
 
-test("A Controller spends a spell slot and adds a note, which the Dungeon Master's card shows", async ({
+test("A Controller spends a spell slot, adds a spell and a note, which the Dungeon Master's card shows", async ({
   page,
   newContext,
 }) => {
@@ -355,6 +355,17 @@ test("A Controller spends a spell slot and adds a note, which the Dungeon Master
     card(page, 'Wolf').getByRole('button', { name: '2nd-level slot 1 of 1, spent' }),
   ).toBeVisible();
 
+  // Tapping a pip closed the menu.
+  await wolf.getByRole('button', { name: 'Spellcasting' }).click();
+  await wolf.getByRole('combobox', { name: 'Add spells for Wolf' }).fill('Bless');
+  await wolf.getByRole('button', { name: 'Add spell' }).click();
+  await wolf.getByRole('button', { name: 'More Bless uses per day' }).click();
+  await expect(
+    card(page, 'Wolf').getByRole('button', { name: 'Bless use 1 of 1, available' }),
+  ).toBeVisible();
+
+  // Faster than anyone at the table: past 5 intents a second, the relay closes the socket.
+  await alice.waitForTimeout(1000);
   await wolf.getByRole('button', { name: 'Notes' }).click();
   await wolf.getByRole('combobox', { name: 'add note for Wolf' }).fill('Hunter’s Mark on Goblin 2');
   await wolf.getByRole('button', { name: 'Add Note' }).click();

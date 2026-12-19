@@ -18,6 +18,13 @@ import useControlNotice from '../player/useControlNotice';
 import type { ControllerIntent, ControllerView, SharedBattle } from '../../sharing/protocol';
 import usePendingIntents from '../player/usePendingIntents';
 import { SENDING } from '../player/controllerMode';
+import type { VersionMismatch } from '../../sharing/playerClient';
+
+/** What a Player is told while their build and the Dungeon Master's send different messages. */
+const VERSION_NOTICE: Record<VersionMismatch, string> = {
+  playerBehind: 'Reload to keep up',
+  dungeonMasterBehind: 'The Dungeon Master needs to reload',
+};
 
 const noBattle: Omit<SharedBattle, 'battleId'> = {
   round: 0,
@@ -38,6 +45,7 @@ function PlayerApp({
   player = null,
   view = null,
   viewAwaited = false,
+  versionMismatch = null,
   onIntent,
 }: {
   battleId: string | null;
@@ -52,6 +60,8 @@ function PlayerApp({
   view?: ControllerView | null;
   /** They hold Control, but their part hasn't opened yet. */
   viewAwaited?: boolean;
+  /** Their build and the Dungeon Master's differ: they only watch, with no part. */
+  versionMismatch?: VersionMismatch | null;
   /** Sends a Controller's edit to the Dungeon Master: false when it couldn't go. */
   onIntent?: (intent: ControllerIntent) => boolean;
 }) {
@@ -78,12 +88,18 @@ function PlayerApp({
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
+  // A part from another version may not read as this one's, so it is left out:
+  // the Player watches the Shared Battle, with no editing controls.
+  const part = versionMismatch ? null : view;
   const { round, creatures, activeCreatureId, controlled } = withControllerView(
     battle ?? noBattle,
-    view,
+    part,
   );
   // Until a battle arrives, what the Player holds isn't known yet.
-  const [controlNotice, markReleased] = useControlNotice(view, viewAwaited || battle === null);
+  const [controlNotice, markReleased] = useControlNotice(
+    part,
+    viewAwaited || battle === null || !!versionMismatch,
+  );
   const secondsElapsed = getSecondsElapsed(round);
   const { showsBattle, stale } = sessionStatus(status);
   const battleShown = showsBattle && !!battle;
@@ -125,6 +141,11 @@ function PlayerApp({
         <PlayerNotice status={status} onRetry={onRetry} />
         {battleShown && (
           <NowLine round={round} creatures={creatures} activeCreatureId={activeCreatureId} />
+        )}
+        {versionMismatch && (
+          <p className="control-notice" role="status" aria-label="Version">
+            {VERSION_NOTICE[versionMismatch]}
+          </p>
         )}
         {battleShown && (
           <p className="control-notice" role="status" aria-label="Control">

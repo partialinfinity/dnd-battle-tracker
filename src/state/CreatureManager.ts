@@ -1,12 +1,12 @@
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import { monsterSearchUrl } from '../client/dndBeyond';
-import { isSpellLevel, maxSpellSlots } from '../domain/spellcasting';
+import { isSpellLevel, maxSpellSlots, MAX_LIMITED_USES } from '../domain/spellcasting';
 import conditionsData from '../domain/conditions';
 import Creatures from '../domain/creatures';
 import type DomainCreature from '../domain/creature';
 import type { MonsterStats } from '../srd';
-import type { Battle, Creature, DiceRoll, Note, Spells } from '../domain/types';
+import type { Battle, Creature, DiceRoll, LimitedUse, Note } from '../domain/types';
 
 /** What the create creature form gives for one Creature. */
 export type CreatureStats = {
@@ -233,17 +233,28 @@ export function getRawName(name: string) {
   return name.replace(/[0-9]|#/g, '').trim();
 }
 
-function getTotalSpells(stats: MonsterStats | null | undefined): Spells {
-  return (stats?.spellsPerDay ?? []).reduce<Spells>((spells, { name, times }) => {
-    const key = name.toLowerCase().replace(/\s/g, '');
-    return {
-      ...spells,
-      [key]: {
-        label: name,
-        total: times,
-      },
-    };
-  }, {});
+// Each limit on an SRD monster's casting is one per-day Limited Use, holding
+// the spells that share it, each linked to its monster for its notes.
+function prefilledSpells(stats: MonsterStats | null | undefined) {
+  let entryIdCount = 0;
+  const nextId = () => {
+    entryIdCount += 1;
+    return entryIdCount - 1;
+  };
+  const srdMonster = stats?.id ?? null;
+  const spellsAndAbilities = (stats?.spellsPerDay ?? []).map(
+    ({ name, times, spells }): LimitedUse => ({
+      spells: spells.map((spell) => ({ id: nextId(), ...spell, srdMonster })),
+      id: nextId(),
+      name,
+      usedAs: 'limitedUse',
+      limit: { type: 'perDay' },
+      total: Math.min(times, MAX_LIMITED_USES),
+      used: 0,
+      srdMonster,
+    }),
+  );
+  return { spellsAndAbilities, entryIdCount };
 }
 
 export function createCreature(
@@ -278,7 +289,8 @@ export function createCreature(
     statBlock,
     totalSpellSlots: null,
     usedSpellSlots: null,
-    spells: getTotalSpells(stats),
+    ...prefilledSpells(stats),
+    srdMonster: stats?.id ?? null,
     selected: false,
   };
 }
@@ -596,88 +608,5 @@ export function addUsedSpellSlots(
   const update = { usedSpellSlots: newUsedSpellSlots };
 
   const ariaAnnouncement = `${creature.name} has used ${slots} ${level} level spell slots`;
-  return updateCreature(state, creatureId, update, ariaAnnouncement);
-}
-
-export function addSpell(state: Battle, creatureId: number, spell: string): Battle {
-  const creature = findCreature(state.creatures, creatureId);
-  const { spells } = creature;
-  const key = spell.replace(/\s/g, '').toLowerCase();
-
-  if (spells?.[key]) return state;
-
-  const newSpells = {
-    ...spells,
-    [key]: {
-      label: spell,
-    },
-  };
-
-  const update = { spells: newSpells };
-
-  const ariaAnnouncement = `added spell ${spell} to ${creature.name}`;
-  return updateCreature(state, creatureId, update, ariaAnnouncement);
-}
-
-export function addSpellTotalUses(
-  state: Battle,
-  creatureId: number,
-  spellKey: string,
-  uses: number,
-): Battle {
-  if (uses < 0 || uses > 5) return state;
-
-  const creature = findCreature(state.creatures, creatureId);
-  const { spells } = creature;
-  const oldSpell = spells?.[spellKey];
-
-  if (!oldSpell) return state;
-
-  const { used } = oldSpell;
-
-  const newUsed = uses < (used as number) ? uses : used;
-
-  const newSpells = {
-    ...spells,
-    [spellKey]: {
-      ...oldSpell,
-      used: newUsed,
-      total: uses,
-    },
-  };
-
-  const update = { spells: newSpells };
-
-  const ariaAnnouncement = `${creature.name} has ${uses} uses of ${oldSpell.label}`;
-  return updateCreature(state, creatureId, update, ariaAnnouncement);
-}
-
-export function addSpellUses(
-  state: Battle,
-  creatureId: number,
-  spellKey: string,
-  uses: number,
-): Battle {
-  if (uses < 0 || uses > 5) return state;
-  const creature = findCreature(state.creatures, creatureId);
-  const { spells } = creature;
-  const oldSpell = spells?.[spellKey];
-
-  if (!oldSpell) return state;
-
-  const { total } = oldSpell;
-  if (uses > (total as number)) return state;
-
-  const newSpells = {
-    ...spells,
-    [spellKey]: {
-      ...oldSpell,
-      used: uses,
-    },
-  };
-
-  const update = { spells: newSpells };
-
-  const ariaAnnouncement = `${creature.name} has used ${uses} ${oldSpell.label}`;
   return updateCreature(state, creatureId, update, ariaAnnouncement);
 }

@@ -3,7 +3,7 @@
 // and the relay forwards it without keeping it.
 
 import type { BattleId } from './battleId';
-import type { SpellSlots, Spells } from '../domain/types';
+import type { LegendaryAction, SpellOrAbility, SpellSlots } from '../domain/types';
 import type { ConditionName } from '../domain/conditions';
 
 /** A Player ID: the Player key's SHA-256, in base64url. */
@@ -59,10 +59,16 @@ export type ControlledCreature = {
   notes: Note[];
   totalSpellSlots?: SpellSlots | null;
   usedSpellSlots?: SpellSlots | null;
-  spells?: Spells;
+  /** Its spells and Limited Uses: never a Legendary Action. */
+  spellsAndAbilities?: ControlledSpellOrAbility[];
+  /** The SRD monster it was created from: never sent with an Alias, which it would give away. */
+  srdMonster?: string | null;
   shownToPlayers: boolean;
   hitPointsShownToPlayers: boolean;
 };
+
+/** A spell or ability as a Controller sees it. With an Alias, it has no SRD monster. */
+export type ControlledSpellOrAbility = Exclude<SpellOrAbility, LegendaryAction>;
 
 /** What one Controller sees beyond the Shared Battle (ADR 0004). */
 export type ControllerView = {
@@ -91,8 +97,10 @@ export type ControllerIntent =
   | { op: 'setTotalSpellSlots'; creatureId: number; level: string; slots: number }
   | { op: 'setUsedSpellSlots'; creatureId: number; level: string; slots: number }
   | { op: 'addSpell'; creatureId: number; spell: string }
-  | { op: 'setSpellTotalUses'; creatureId: number; spellKey: string; uses: number }
-  | { op: 'setSpellUses'; creatureId: number; spellKey: string; uses: number }
+  /** A spell's uses per day, by the id the Spellcasting menu lists it by: 0 for none. */
+  | { op: 'setUsesPerDay'; creatureId: number; spellId: number; uses: number }
+  /** How many of a Limited Use's uses are spent, sent as a total: the last write wins. */
+  | { op: 'setLimitedUseUsed'; creatureId: number; limitedUseId: number; used: number }
   | { op: 'addNote'; creatureId: number; text: string }
   | { op: 'updateNote'; creatureId: number; noteId: number; text: string }
   | { op: 'removeNote'; creatureId: number; noteId: number }
@@ -114,8 +122,8 @@ export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
   'setTotalSpellSlots',
   'setUsedSpellSlots',
   'addSpell',
-  'setSpellTotalUses',
-  'setSpellUses',
+  'setUsesPerDay',
+  'setLimitedUseUsed',
   'addNote',
   'updateNote',
   'removeNote',
@@ -129,11 +137,25 @@ export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
 export type ControllerParts = Record<PlayerId, string | null>;
 
 /**
+ * The shape of what the Dungeon Master sends: raise it whenever that changes,
+ * a part or an intent included. A Player whose build has another number only
+ * watches: their Controller's editing controls are hidden until both reload
+ * to the same build. 1 is the first with spells and abilities by id (#164).
+ */
+export const MESSAGE_VERSION = 1;
+
+/**
  * Dungeon Master to Players, through the relay. Sent as a binary frame sealed
  * with the Battle Key (battleKey.ts): the relay forwards the bytes it can't read.
  */
 export type DungeonMasterMessage =
-  | { type: 'battle'; battle: SharedBattle; controllers?: ControllerParts }
+  | {
+      type: 'battle';
+      /** MESSAGE_VERSION, as the Dungeon Master's build has it. Absent from builds before it. */
+      version?: number;
+      battle: SharedBattle;
+      controllers?: ControllerParts;
+    }
   | { type: 'suspended' }
   | { type: 'stopped' };
 

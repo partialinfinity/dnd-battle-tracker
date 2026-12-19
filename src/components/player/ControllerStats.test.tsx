@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PlayerApp from '../app/PlayerApp';
 import type { PlayerViewStatus } from '../../display/playerSession';
+import type { LimitedUse } from '../../domain/types';
 import type {
   ControlledCreature,
   ControllerIntent,
@@ -243,6 +244,39 @@ describe("A Controller's spellcasting and notes", () => {
       level: '1st',
       slots: 1,
     });
+  });
+
+  it('adds a spell, sets its uses per day and spends one, each by id', async () => {
+    const user = userEvent.setup();
+    const shield: LimitedUse = {
+      id: 4,
+      name: 'Shield',
+      usedAs: 'limitedUse',
+      limit: { type: 'perDay' },
+      total: 2,
+      used: 0,
+      spells: [{ id: 3, name: 'Shield' }],
+    };
+    const { onIntent } = renderController({ creature: { ...wolf, spellsAndAbilities: [shield] } });
+    await user.click(within(card()).getByRole('button', { name: 'Shield use 1 of 2, available' }));
+    expect(onIntent).toHaveBeenLastCalledWith({
+      op: 'setLimitedUseUsed',
+      creatureId: 1,
+      limitedUseId: 4,
+      used: 1,
+    });
+    await openMenu(user, 'Spellcasting');
+    await user.click(within(card()).getByRole('button', { name: 'More Shield uses per day' }));
+    expect(onIntent).toHaveBeenLastCalledWith({
+      op: 'setUsesPerDay',
+      creatureId: 1,
+      spellId: 3,
+      uses: 3,
+    });
+    await user.type(within(card()).getByRole('combobox', { name: 'Add spells for Wolf' }), 'Bless');
+    await user.click(within(card()).getByRole('button', { name: 'Add spell' }));
+    expect(onIntent).toHaveBeenLastCalledWith({ op: 'addSpell', creatureId: 1, spell: 'Bless' });
+    expect(ribbon()).toHaveTextContent('Sending Spells…');
   });
 
   it('adds a note from Notes', async () => {

@@ -122,7 +122,18 @@ for (const theme of themes) {
       const spellcasting = {
         totalSpellSlots: { '1st': 4, '2nd': 2 },
         usedSpellSlots: { '1st': 1 },
-        spells: { fireball: { label: 'Fireball', total: 1, used: 0 } },
+        spellsAndAbilities: [
+          {
+            id: 1,
+            name: 'Fireball',
+            usedAs: 'limitedUse' as const,
+            limit: { type: 'perDay' as const },
+            total: 1,
+            used: 0,
+            spells: [{ id: 0, name: 'Fireball' }],
+          },
+        ],
+        entryIdCount: 2,
       };
       const battle = {
         ...midRoundBattle,

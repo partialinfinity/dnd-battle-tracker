@@ -198,6 +198,27 @@ describe('serialize', () => {
     const creature = new Creature(defaultState.creatures[0]);
     expect(creature.serialize()).toEqual(defaultState.creatures[0]);
   });
+
+  it('keeps its spells and abilities and the counters beside them', () => {
+    const spellcasting = {
+      spellsAndAbilities: [
+        {
+          id: 0,
+          name: 'Tail',
+          usedAs: 'legendaryAction' as const,
+          cost: 2,
+          oncePerTurn: true,
+          usedThisTurn: true,
+        },
+      ],
+      entryIdCount: 1,
+      legendaryActions: { total: 3, used: 2 },
+      legendaryResistance: { total: 3, used: 1 },
+      srdMonster: 'adult-red-dragon',
+    };
+    const creature = new Creature({ ...defaultState.creatures[0], ...spellcasting });
+    expect(creature.kill(1).lock().serialize()).toMatchObject(spellcasting);
+  });
 });
 
 describe('lock', () => {

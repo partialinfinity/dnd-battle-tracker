@@ -264,7 +264,7 @@ describe('load', () => {
     const results = await load(defaultState, file);
 
     expect(results.battleTrackerVersion).toBe('5.0.0');
-    expect(results.saveFormatVersion).toBe(5);
+    expect(results.saveFormatVersion).toBe(6);
   });
 
   it('sets an error in app state if the loaded battle has a different save format', async () => {
@@ -272,7 +272,7 @@ describe('load', () => {
     const fileContents = {
       ...state,
       battleTrackerVersion: '2027.01.05-1+a1b2c3d',
-      saveFormatVersion: 6,
+      saveFormatVersion: 7,
     };
     vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(fileContents));
 
@@ -481,5 +481,84 @@ describe('Alias in a save', () => {
     const loaded = await autoLoad(defaultState);
     expect(loaded.creatures.every(({ alias }) => !alias)).toBe(true);
     expect(loaded.creatures).toHaveLength(defaultState.creatures.length);
+  });
+});
+
+describe('A save from save format 5', () => {
+  const caster = {
+    ...defaultState.creatures[0],
+    totalSpellSlots: { '1st': 3, '3rd': 2 },
+    usedSpellSlots: { '1st': 1 },
+    spells: {
+      fireball: { label: 'Fireball', total: 2, used: 1 },
+      light: { label: 'Light' },
+    },
+  };
+
+  async function autoLoadVersion5(creature: object) {
+    const { spellsAndAbilities, entryIdCount, ...rest } = defaultState.creatures[0];
+    const old = { ...defaultState, saveFormatVersion: 5, creatures: [{ ...rest, ...creature }] };
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify(old));
+    return autoLoad(defaultState);
+  }
+
+  it('loads as save format 6', async () => {
+    const loaded = await autoLoadVersion5(caster);
+    expect(loaded.errors).toEqual([]);
+    expect(loaded.saveFormatVersion).toBe(6);
+  });
+
+  it('makes a spell with a per-day count a per-day Limited Use', async () => {
+    const [creature] = (await autoLoadVersion5(caster)).creatures;
+    expect(creature.spellsAndAbilities?.[0]).toEqual({
+      id: 1,
+      name: 'Fireball',
+      usedAs: 'limitedUse',
+      limit: { type: 'perDay' },
+      total: 2,
+      used: 1,
+      spells: [{ id: 0, name: 'Fireball' }],
+    });
+  });
+
+  it('makes a spell without a count a slot spell when the Creature has spell slots', async () => {
+    const [creature] = (await autoLoadVersion5(caster)).creatures;
+    expect(creature.spellsAndAbilities?.[1]).toEqual({ id: 2, name: 'Light', usedAs: 'slots' });
+  });
+
+  it('makes a spell without a count at will when the Creature has no spell slots', async () => {
+    const [creature] = (
+      await autoLoadVersion5({ ...caster, totalSpellSlots: { '1st': 0 }, usedSpellSlots: null })
+    ).creatures;
+    expect(creature.spellsAndAbilities?.[1]).toEqual({ id: 2, name: 'Light', usedAs: 'atWill' });
+  });
+
+  it('keeps the spell slots, and gives the next spell or ability a new id', async () => {
+    const [creature] = (await autoLoadVersion5(caster)).creatures;
+    expect(creature).toMatchObject({
+      totalSpellSlots: { '1st': 3, '3rd': 2 },
+      usedSpellSlots: { '1st': 1 },
+      entryIdCount: 3,
+    });
+    expect(creature).not.toHaveProperty('spells');
+  });
+
+  it('caps a count at 9, and its uses at the count', async () => {
+    const spells = { blink: { label: 'Blink', total: 12, used: 12 } };
+    const [creature] = (await autoLoadVersion5({ ...caster, spells })).creatures;
+    expect(creature.spellsAndAbilities?.[0]).toMatchObject({ total: 9, used: 9 });
+  });
+
+  it('loads a Creature without spells with none', async () => {
+    const [creature] = (await autoLoadVersion5({})).creatures;
+    expect(creature).toMatchObject({ spellsAndAbilities: [], entryIdCount: 0 });
+  });
+
+  it('converts a file as it loads, too', async () => {
+    const { spellsAndAbilities, entryIdCount, ...rest } = defaultState.creatures[0];
+    const old = { ...defaultState, saveFormatVersion: 5, creatures: [{ ...rest, ...caster }] };
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(old));
+    const [creature] = (await load(defaultState, new Blob())).creatures;
+    expect(creature.spellsAndAbilities).toHaveLength(2);
   });
 });

@@ -134,10 +134,44 @@ describe('monsters', () => {
 
     await expect(getMonster('x')).resolves.toMatchObject({
       spellsPerDay: [
-        { name: 'Misty Step', times: 3 },
-        { name: 'Counterspell / Shield', times: 3 },
+        { name: 'Misty Step', times: 3, spells: [{ name: 'Misty Step' }] },
+        {
+          name: 'Counterspell / Shield',
+          times: 3,
+          spells: [{ name: 'Counterspell' }, { name: 'Shield' }],
+        },
       ],
     });
+  });
+
+  it("gives each spell its SRD id and the monster's level for it", async () => {
+    serve(
+      '/monsters/x',
+      monster({
+        actions: [
+          {
+            spellcasting: {
+              spells: [
+                {
+                  name: 'Dream',
+                  level: 5,
+                  url: '/api/2024/spells/dream',
+                  usage: { type: 'per day', times: 1 },
+                },
+                { name: 'Homebrew', usage: { type: 'per day', times: 1 } },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+
+    const { spellsPerDay } = await getMonster('x');
+
+    expect(spellsPerDay.map(({ spells }) => spells)).toEqual([
+      [{ name: 'Dream', srdSpell: 'dream', level: 5 }],
+      [{ name: 'Homebrew', srdSpell: null, level: null }],
+    ]);
   });
 
   it('counts no spells that are cast at will or recharge', async () => {

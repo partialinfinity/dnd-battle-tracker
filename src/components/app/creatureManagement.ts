@@ -15,9 +15,6 @@ import {
   unlockCreature,
   addTotalSpellSlots,
   addUsedSpellSlots,
-  addSpell,
-  addSpellTotalUses,
-  addSpellUses,
   toggleSelect,
   setAlias,
   showCreature,
@@ -25,6 +22,7 @@ import {
   showCreatureHitPoints,
   hideCreatureHitPoints,
 } from '../../state/CreatureManager';
+import { addSpell, setLimitedUseUsed, setUsesPerDay } from '../../state/SpellsAndAbilitiesManager';
 import { enterInitiative, moveInTie } from '../../state/InitiativeEntry';
 import type { Battle } from '../../domain/types';
 
@@ -58,8 +56,8 @@ export function createCreatureManagement(updateBattle: UpdateBattle) {
     addTotalSpellSlots: updateBattle(addTotalSpellSlots),
     addUsedSpellSlots: updateBattle(addUsedSpellSlots),
     addSpell: updateBattle(addSpell),
-    addSpellTotalUses: updateBattle(addSpellTotalUses),
-    addSpellUses: updateBattle(addSpellUses),
+    setUsesPerDay: updateBattle(setUsesPerDay),
+    setLimitedUseUsed: updateBattle(setLimitedUseUsed),
     toggleSelect: updateBattle(toggleSelect),
     setAlias: updateBattle(setAlias),
   };

@@ -193,7 +193,8 @@ The app is a Cloudflare Worker serving the build as static assets (`wrangler.jso
 - **Deploy** (`deploy.yml`): every push to `main` runs the checks, then deploys [production](https://github.com/partialinfinity/dnd-battle-tracker/deployments/activity_log?environment=production), one deploy at a time, and smoke tests it. Every merge to `main` deploys and releases: there is no version to bump.
   - **Versions** are dates: `YYYY.MM.DD-N+<commit>`, the day in New York and that day's Nth release (`scripts/version.ts`). The pipeline works the version out first, from today's release tags, and builds it into the app, which shows it in the footer. Pushes run the pipeline one at a time, so no two releases get the same number. A PR preview is `YYYY.MM.DD-pr<number>+<commit>`, and any other build is `dev+<commit>`. `package.json`'s version is a placeholder.
   - **Releases**: after the deploy and smoke test pass, the release job tags `vYYYY.MM.DD-N` and creates its GitHub release. The release has generated notes (grouped by `.github/release.yml`), links to production, the run and the deployment, and the Offline Download attached. The Cloudflare Worker version carries the same tag.
-  - **Saved battles** load if their `saveFormatVersion` matches (`src/state/saveFormat.ts`), whatever version saved them.
+  - **Saved battles** load if their `saveFormatVersion` matches (`src/state/saveFormat.ts`), whatever version saved them. The format is 6. Saves and autosaves in format 5 are converted as they load, and builds from before format 6 refuse a format 6 save.
+  - **Players' messages**: the Dungeon Master's messages carry `MESSAGE_VERSION` (`src/sharing/protocol.ts`), raised whenever their shape changes. A Player with another version only watches, with no Controller editing, and is told who needs to reload.
 
 To smoke test a deployed address by hand:
 

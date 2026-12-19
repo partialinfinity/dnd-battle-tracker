@@ -4,11 +4,19 @@
 
 import type { PlayerId } from './playerIdentity';
 import type { BattleId } from './battleId';
-import type { ControlledCreature, ControllerView, SharedBattle, SharedCreature } from './protocol';
+import type {
+  ControlledCreature,
+  ControlledSpellOrAbility,
+  ControllerView,
+  SharedBattle,
+  SharedCreature,
+} from './protocol';
+import type { SpellOrAbility } from '../domain/types';
 
 // An Alias is what Players see in place of the name: the name stays here.
 type Creature = Omit<SharedCreature, 'shownToPlayers'> &
-  Pick<ControlledCreature, 'armorClass' | 'totalSpellSlots' | 'usedSpellSlots' | 'spells'> & {
+  Pick<ControlledCreature, 'armorClass' | 'totalSpellSlots' | 'usedSpellSlots' | 'srdMonster'> & {
+    spellsAndAbilities?: SpellOrAbility[];
     shownToPlayers?: boolean;
     alias?: string | null;
     controllerId?: string | null;
@@ -85,9 +93,25 @@ export function projectSharedBattle(battle: Battle): SharedBattle {
   };
 }
 
+// What a Controller is sent of a Creature's spells and abilities: never a
+// Legendary Action, nor, behind an Alias, the SRD monster that would give it away.
+function controlledSpellsAndAbilities(
+  entries: SpellOrAbility[] | undefined,
+  aliased: boolean,
+): ControlledSpellOrAbility[] | undefined {
+  if (!entries) return undefined;
+  const unlinked = <T extends { srdMonster?: string | null }>({ srdMonster, ...rest }: T) =>
+    aliased ? rest : { ...rest, srdMonster };
+  return entries.flatMap((entry): ControlledSpellOrAbility[] => {
+    if (entry.usedAs === 'legendaryAction') return [];
+    if (entry.usedAs !== 'limitedUse') return [unlinked(entry)];
+    return [{ ...unlinked(entry), spells: entry.spells.map(unlinked) }];
+  });
+}
+
 // Listed field by field, so nothing the Dungeon Master alone sees (the name
-// behind an Alias, the stat block, initiative rolls, Locked, selection) can
-// slip into a part.
+// behind an Alias, the stat block, initiative rolls, Locked, selection,
+// Legendary Actions and Legendary Resistance) can slip into a part.
 function controlledCreature(creature: Creature): ControlledCreature {
   const {
     id,
@@ -104,7 +128,8 @@ function controlledCreature(creature: Creature): ControlledCreature {
     notes,
     totalSpellSlots,
     usedSpellSlots,
-    spells,
+    spellsAndAbilities,
+    srdMonster,
     shownToPlayers,
     hitPointsShownToPlayers,
   } = creature;
@@ -124,7 +149,8 @@ function controlledCreature(creature: Creature): ControlledCreature {
     notes,
     totalSpellSlots,
     usedSpellSlots,
-    spells,
+    spellsAndAbilities: controlledSpellsAndAbilities(spellsAndAbilities, !!alias),
+    ...(alias ? {} : { srdMonster }),
     shownToPlayers: !!shownToPlayers,
     hitPointsShownToPlayers,
   };

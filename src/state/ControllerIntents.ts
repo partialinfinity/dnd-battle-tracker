@@ -5,9 +5,6 @@
 
 import {
   addArmorClassToCreature,
-  addSpell,
-  addSpellTotalUses,
-  addSpellUses,
   addTotalSpellSlots,
   addUsedSpellSlots,
   addNoteToCreature,
@@ -21,10 +18,11 @@ import {
   updateNoteForCreature,
   stabilizeOneCreature,
 } from './CreatureManager';
+import { addSpell, setLimitedUseUsed, setUsesPerDay } from './SpellsAndAbilitiesManager';
 import { enterInitiative } from './InitiativeEntry';
 import { releaseControl } from './ControlManager';
 import { isConditionName } from '../domain/conditions';
-import { isSpellLevel } from '../domain/spellcasting';
+import { isSpellLevel, MAX_SPELL_NAME_LENGTH } from '../domain/spellcasting';
 import type { Battle, Creature, SpellLevel } from '../domain/types';
 import type { ControllerIntent, PlayerId } from '../sharing/protocol';
 import type { OpenedIntent } from '../sharing/playerMessages';
@@ -49,8 +47,6 @@ const isLevel = (value: unknown): value is SpellLevel =>
 
 // The Dungeon Master's spell and note forms set no limits: a Controller's
 // text has its own (ADR 0004).
-/** The longest name a Controller can give a spell. */
-export const MAX_SPELL_NAME_LENGTH = 100;
 /** The longest note a Controller can write. */
 export const MAX_NOTE_LENGTH = 1000;
 
@@ -61,9 +57,8 @@ const textWithin = (value: unknown, max: number): string | null => {
   return trimmed && trimmed.length <= max ? trimmed : null;
 };
 
-/** One of the Creature's own spells, never a name every object has. */
-const hasSpell = ({ spells }: Creature, spellKey: unknown): spellKey is string =>
-  typeof spellKey === 'string' && !!spells && Object.hasOwn(spells, spellKey);
+/** A spell or ability's id: which one it is, and what it is, the state manager finds. */
+const isId = (value: unknown): value is number => Number.isSafeInteger(value);
 
 /** One of the Creature's own notes, by its id. */
 const hasNote = ({ notes }: Creature, noteId: unknown): noteId is number =>
@@ -123,13 +118,13 @@ const APPLY: {
     const name = textWithin(spell, MAX_SPELL_NAME_LENGTH);
     return name ? addSpell(battle, creatureId, name) : battle;
   },
-  setSpellTotalUses: (battle, { creatureId, spellKey, uses }, creature) =>
-    hasSpell(creature, spellKey) && isCount(uses)
-      ? addSpellTotalUses(battle, creatureId, spellKey, uses)
-      : battle,
-  setSpellUses: (battle, { creatureId, spellKey, uses }, creature) =>
-    hasSpell(creature, spellKey) && isCount(uses)
-      ? addSpellUses(battle, creatureId, spellKey, uses)
+  // Found by id among the Spellcasting menu's spells and the Limited Uses, so
+  // never a Legendary Action: the state manager has the uses' ranges.
+  setUsesPerDay: (battle, { creatureId, spellId, uses }) =>
+    isId(spellId) && isCount(uses) ? setUsesPerDay(battle, creatureId, spellId, uses) : battle,
+  setLimitedUseUsed: (battle, { creatureId, limitedUseId, used }) =>
+    isId(limitedUseId) && isCount(used)
+      ? setLimitedUseUsed(battle, creatureId, limitedUseId, used)
       : battle,
   addNote: (battle, { creatureId, text }) => {
     const note = textWithin(text, MAX_NOTE_LENGTH);

@@ -19,7 +19,8 @@ const battle: Battle = {
       armorClass: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
-      spells: {},
+      spellsAndAbilities: [],
+      entryIdCount: 0,
       selected: false,
     },
     {
@@ -41,7 +42,8 @@ const battle: Battle = {
       armorClass: 15,
       totalSpellSlots: null,
       usedSpellSlots: null,
-      spells: {},
+      spellsAndAbilities: [],
+      entryIdCount: 0,
       selected: false,
     },
     {
@@ -63,7 +65,8 @@ const battle: Battle = {
       armorClass: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
-      spells: {},
+      spellsAndAbilities: [],
+      entryIdCount: 0,
       selected: false,
     },
   ],
@@ -75,7 +78,7 @@ const battle: Battle = {
   errors: [],
   sharing: 'notShared',
   battleTrackerVersion: '5.0.0',
-  saveFormatVersion: 5,
+  saveFormatVersion: 6,
 };
 
 export default battle;
