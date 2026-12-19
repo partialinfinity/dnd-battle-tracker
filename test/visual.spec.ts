@@ -158,7 +158,8 @@ for (const theme of themes) {
     });
 
     // The SRD answered here, so the text is the same on every run.
-    test("(2a) a spell's details open, with SRD text and a description", async ({ page }) => {
+    // Goblin #1's Fireball, with what was typed about it, its details open.
+    const openSpellDetails = async (page: Page) => {
       await page.route('**/api/2024/spells/fireball', (route) =>
         route.fulfill({
           json: {
@@ -208,8 +209,23 @@ for (const theme of themes) {
       await expect(details.getByRole('region', { name: 'From the SRD' })).toContainText(
         'Using a Higher-Level Spell Slot',
       );
+    };
+
+    test("(2a) a spell's details open, with SRD text and a description", async ({ page }) => {
+      await openSpellDetails(page);
 
       await expectScreenshot(page, `spell-details-${theme}.png`);
+      await expectAccessible(page);
+    });
+
+    test("(2b) a spell's details on a phone, as a sheet", { tag: '@phone' }, async ({ page }) => {
+      await openSpellDetails(page);
+      // The sheet has slid in before the scan.
+      await page.waitForFunction(() =>
+        document.getAnimations().every(({ playState }) => playState !== 'running'),
+      );
+
+      await expectScreenshot(page, `phone-spell-details-${theme}.png`);
       await expectAccessible(page);
     });
 

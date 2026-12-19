@@ -2,17 +2,16 @@ import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } f
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import Sheet from '../../../widgets/Sheet';
+import { forMouse } from './forMouse';
 import useMediaQuery, { PHONE_QUERY } from '../../../widgets/useMediaQuery';
 
 const WIDTH = 360;
 const GAP = 4;
 
-/** As tall as it may grow, as text looked up after it opens fills it: 32rem. */
-const MAX_HEIGHT = 512;
-
 /**
  * Below its button, or above it if there is more room there, kept on the
- * screen: it scrolls rather than grow past the room on its side.
+ * screen. Its CSS caps its height at the room on its side (--room), so text
+ * looked up after it opens scrolls rather than run off the screen.
  */
 function placement(anchor: HTMLElement | null, height: number): CSSProperties {
   if (!anchor) return {};
@@ -22,10 +21,10 @@ function placement(anchor: HTMLElement | null, height: number): CSSProperties {
   const below = window.innerHeight - box.bottom - 2 * GAP;
   const above = box.top - 2 * GAP;
   if (height <= below || below >= above) {
-    return { top: box.bottom + GAP, left, width, maxHeight: Math.min(below, MAX_HEIGHT) };
+    return { top: box.bottom + GAP, left, width, '--room': `${below}px` } as CSSProperties;
   }
-  const maxHeight = Math.min(above, MAX_HEIGHT);
-  return { bottom: window.innerHeight - box.top + GAP, left, width, maxHeight };
+  const room = { '--room': `${above}px` };
+  return { bottom: window.innerHeight - box.top + GAP, left, width, ...room } as CSSProperties;
 }
 
 /**
@@ -99,8 +98,8 @@ export default function SpellPopover({
     >
       <div
         className="spell-popover--body"
-        onPointerEnter={(e) => e.pointerType === 'mouse' && onPointerEnter?.()}
-        onPointerLeave={(e) => e.pointerType === 'mouse' && onPointerLeave?.()}
+        onPointerEnter={forMouse(() => onPointerEnter?.())}
+        onPointerLeave={forMouse(() => onPointerLeave?.())}
       >
         <h3 id={headingId} className="spell-popover--title">
           {title}

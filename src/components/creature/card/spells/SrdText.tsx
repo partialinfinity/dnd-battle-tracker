@@ -1,6 +1,6 @@
 import { markdownBlocks } from '../../../../display/markdown';
 import type { SpellText } from '../../../../srd';
-import type { SrdSpellText } from './useSrdSpellText';
+import type { SpellLookup } from './useSpellLookup';
 
 function Markdown({ text }: { text: string }) {
   return markdownBlocks(text).map((block, i) =>
@@ -41,7 +41,7 @@ function casting({ school, ritual, castingTime, range, components, duration }: S
 }
 
 /** The SRD's part of a spell's details: what it does, from this device's lookup. */
-export default function SrdText({ found }: { found: SrdSpellText }) {
+export default function SrdText({ found }: { found: SpellLookup }) {
   if (found.status === 'none') return null;
   return (
     <section className="srd-text" aria-label="From the SRD" aria-busy={found.status === 'loading'}>

@@ -317,7 +317,7 @@
       position: fixed;
       z-index: 5;
       box-sizing: border-box;
-      max-height: min(70vh, 32rem);
+      max-height: min(70vh, 32rem, var(--room, 70vh));
       overflow-y: auto;
       padding: var(--space-3);
       border: 1px solid var(--border);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Info, Plus } from 'lucide-react';
 import SpellPopover from './SpellPopover';
+import { forMouse } from './forMouse';
 import AddSpellPanel from './AddSpellPanel';
 import SpellDetails from './SpellDetails';
 import { USED_AS, type UsedAs } from './SpellUseFields';
@@ -200,8 +201,8 @@ export default function SpellRows({
           clearTimeout(hover.current);
           openFrom(e.currentTarget, { kind: 'details', spellId: spell.id });
         }}
-        onPointerEnter={(e) => e.pointerType === 'mouse' && hoverOn(e.currentTarget, spell.id)}
-        onPointerLeave={(e) => e.pointerType === 'mouse' && hoverOff()}
+        onPointerEnter={(e) => forMouse(() => hoverOn(e.currentTarget, spell.id))(e)}
+        onPointerLeave={(e) => forMouse(hoverOff)(e)}
       >
         {content}
       </button>

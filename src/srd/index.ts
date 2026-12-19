@@ -36,5 +36,5 @@ export function getSpell(id: string): Promise<SpellText> {
 
 /** The notes on how a monster casts one of its spells ("Self only"), if any. */
 export function monsterSpellNotes(monster: MonsterStats, srdSpell: string): string | null {
-  return Object.hasOwn(monster.spellNotes ?? {}, srdSpell) ? monster.spellNotes[srdSpell] : null;
+  return Object.hasOwn(monster.spellNotes, srdSpell) ? monster.spellNotes[srdSpell] : null;
 }

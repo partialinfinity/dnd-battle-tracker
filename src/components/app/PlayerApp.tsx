@@ -160,7 +160,8 @@ function PlayerApp({
             <p className="player-empty">No battle to show yet.</p>
           )}
           {battleShown && (
-            // A Controller's device looks up SRD text itself (ADR 0006).
+            // This device looks up SRD text itself (ADR 0006). Only a Controller's cards
+            // carry spells, so only a Controller ever opens or searches them.
             <SrdContext.Provider value>
               <Creatures
                 ref={creaturesRef}

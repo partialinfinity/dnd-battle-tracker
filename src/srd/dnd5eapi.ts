@@ -69,7 +69,7 @@ export async function fetchSpellList(): Promise<SpellSummary[]> {
   return (await fetchSummaries('spells')).map(({ index, name, level }) => ({
     id: index as string,
     name: name as string,
-    level: Number.isInteger(level) ? (level as number) : null,
+    level: levelOf(level),
   }));
 }
 
@@ -77,6 +77,9 @@ const isPerDay = (usage: ApiUsage | undefined): usage is { type: string; times: 
   usage?.type === 'per day' && typeof usage.times === 'number';
 
 const SPELL_URL = /\/spells\/([^/]+)$/;
+
+/** A spell's level: 0 for a cantrip, null if not given. */
+const levelOf = (level: unknown) => (Number.isInteger(level) ? (level as number) : null);
 
 const spellId = ({ index, url }: ApiSpell) =>
   index || (typeof url === 'string' && SPELL_URL.exec(url)?.[1]) || null;
@@ -86,7 +89,7 @@ function monsterSpell(spell: ApiSpell): MonsterSpell {
   return {
     name,
     srdSpell: spellId(spell),
-    level: Number.isInteger(level) ? (level as number) : null,
+    level: levelOf(level),
   };
 }
 
@@ -184,7 +187,7 @@ export async function fetchSpell(id: string): Promise<SpellText> {
   return {
     id: spell.index,
     name: spell.name ?? '',
-    level: Number.isInteger(spell.level) ? (spell.level as number) : null,
+    level: levelOf(spell.level),
     school: text(spell.school?.name),
     castingTime: text(spell.casting_time),
     range: text(spell.range),

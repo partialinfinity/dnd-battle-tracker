@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import SpellUseFields, { spellUse, usesValid, USED_AS, type UseFields } from './SpellUseFields';
 import DescriptionField from './DescriptionField';
 import SrdText from './SrdText';
-import useSrdSpellText from './useSrdSpellText';
+import useSpellLookup from './useSpellLookup';
 import { levelLabel, limitLabel } from '../../../../display/spellRows';
 import type { Located } from '../../../../state/SpellsAndAbilitiesManager';
 import type { SpellChange } from '../../../../domain/types';
@@ -55,7 +55,7 @@ export default function SpellDetails({
 }) {
   const [fields, setFields] = useState<ChangeFields | null>(null);
   const { entry, spell } = inEntry;
-  const found = useSrdSpellText(spell);
+  const found = useSpellLookup(spell);
 
   if (fields) {
     const save = (e: FormEvent) => {
