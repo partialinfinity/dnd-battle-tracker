@@ -17,6 +17,12 @@ export class SpellList {
         id: spell.id,
       }));
   }
+
+  /** The SRD spell of exactly this name, case and surrounding spaces ignored. */
+  find(name: string): SpellSummary | null {
+    const key = name.trim().toLowerCase();
+    return this.spells.find((spell) => spell.name.toLowerCase() === key) ?? null;
+  }
 }
 
 export const maxSpellSlots: Record<SpellLevel, number> = {
@@ -31,12 +37,15 @@ export const maxSpellSlots: Record<SpellLevel, number> = {
   '9th': 1,
 };
 
+/** The levels, 1st to 9th. */
+export const SPELL_LEVELS = Object.keys(maxSpellSlots) as SpellLevel[];
+
+/** A spell level's name, from 1 for 1st to 9 for 9th. */
+export const spellLevelKey = (level: number): SpellLevel => SPELL_LEVELS[level - 1];
+
 export function isSpellLevel(level: string): level is SpellLevel {
   return Object.hasOwn(maxSpellSlots, level);
 }
-
-/** The most uses the Spellcasting menu sets for a spell per day. */
-export const maxSpellsPerDay = 4;
 
 /** The most uses a Limited Use, the Legendary Action pool or Legendary Resistance has. */
 export const MAX_LIMITED_USES = 9;

@@ -3,7 +3,13 @@
 // and the relay forwards it without keeping it.
 
 import type { BattleId } from './battleId';
-import type { LegendaryAction, SpellOrAbility, SpellSlots } from '../domain/types';
+import type {
+  LegendaryAction,
+  SpellDraft,
+  SpellOrAbility,
+  SpellSlots,
+  SpellUse,
+} from '../domain/types';
 import type { ConditionName } from '../domain/conditions';
 
 /** A Player ID: the Player key's SHA-256, in base64url. */
@@ -96,9 +102,13 @@ export type ControllerIntent =
   | { op: 'removeCondition'; creatureId: number; condition: ConditionName }
   | { op: 'setTotalSpellSlots'; creatureId: number; level: string; slots: number }
   | { op: 'setUsedSpellSlots'; creatureId: number; level: string; slots: number }
-  | { op: 'addSpell'; creatureId: number; spell: string }
-  /** A spell's uses per day, by the id the Spellcasting menu lists it by: 0 for none. */
-  | { op: 'setUsesPerDay'; creatureId: number; spellId: number; uses: number }
+  /** A spell, used the way the row it is added from says. */
+  | { op: 'addSpell'; creatureId: number; spell: SpellDraft }
+  /** How a spell is used, by its own id. */
+  | { op: 'changeSpell'; creatureId: number; spellId: number; change: SpellUse }
+  | { op: 'removeSpell'; creatureId: number; spellId: number }
+  /** Puts back a spell removed this turn. */
+  | { op: 'undoRemoval'; creatureId: number; spellId: number }
   /** How many of a Limited Use's uses are spent, sent as a total: the last write wins. */
   | { op: 'setLimitedUseUsed'; creatureId: number; limitedUseId: number; used: number }
   | { op: 'addNote'; creatureId: number; text: string }
@@ -122,7 +132,9 @@ export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
   'setTotalSpellSlots',
   'setUsedSpellSlots',
   'addSpell',
-  'setUsesPerDay',
+  'changeSpell',
+  'removeSpell',
+  'undoRemoval',
   'setLimitedUseUsed',
   'addNote',
   'updateNote',
@@ -140,9 +152,10 @@ export type ControllerParts = Record<PlayerId, string | null>;
  * The shape of what the Dungeon Master sends: raise it whenever that changes,
  * a part or an intent included. A Player whose build has another number only
  * watches: their Controller's editing controls are hidden until both reload
- * to the same build. 1 is the first with spells and abilities by id (#164).
+ * to the same build. 1 is the first with spells and abilities by id (#164),
+ * and 2 the first that adds, changes and removes them from the card's rows.
  */
-export const MESSAGE_VERSION = 1;
+export const MESSAGE_VERSION = 2;
 
 /**
  * Dungeon Master to Players, through the relay. Sent as a binary frame sealed

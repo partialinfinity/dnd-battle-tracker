@@ -1,5 +1,5 @@
 import type { UserEvent } from '@testing-library/user-event';
-import { screen, findByRole, findByText, fireEvent } from '@testing-library/react';
+import { screen, findByRole, findByText, fireEvent, queryByRole } from '@testing-library/react';
 
 function findNoteTool(name: string) {
   return screen.findByRole('combobox', { name: `add note for ${name}` });
@@ -232,6 +232,11 @@ export default class CreatureToolbar {
   async assertToolVisible(name: string, tool: string) {
     const toolbarButton = await this.findTool(name, tool);
     return expect(toolbarButton).toBeVisible();
+  }
+
+  async assertNoTool(name: string, tool: string) {
+    const toolbar = await this.findToolbar(name);
+    expect(queryByRole(toolbar, 'button', { name: tool })).toBeNull();
   }
 
   async assertToolNotFocused(name: string, tool: string) {

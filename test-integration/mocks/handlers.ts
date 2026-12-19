@@ -162,6 +162,18 @@ export default [
           level: 2,
           url: '/api/2024/spells/aid',
         },
+        {
+          index: 'fireball',
+          name: 'Fireball',
+          level: 3,
+          url: '/api/2024/spells/fireball',
+        },
+        {
+          index: 'light',
+          name: 'Light',
+          level: 0,
+          url: '/api/2024/spells/light',
+        },
       ],
     }),
   ),

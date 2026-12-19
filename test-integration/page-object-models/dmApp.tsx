@@ -7,7 +7,7 @@ import StatusTool from './statusTool';
 import HpTool from './hpTool';
 import InitiativeTool from './initiativeTool';
 import ConditionsTool from './conditionsTool';
-import SpellcastingTool from './spellcastingTool';
+import SpellRows from './spellRows';
 import BattleToolbar from './battleToolbar';
 import AcTool from './acTool';
 import Alert from './alert';
@@ -22,7 +22,7 @@ export default class DmApp extends DndBattleTracker {
   alert: Alert;
   selectionBar: SelectionBar;
   battleToolbar: BattleToolbar;
-  spellcastingTool: SpellcastingTool;
+  spellRows: SpellRows;
   conditionsTool: ConditionsTool;
   initiativeTool: InitiativeTool;
   acTool: AcTool;
@@ -43,7 +43,7 @@ export default class DmApp extends DndBattleTracker {
     this.acTool = new AcTool(this.user);
     this.initiativeTool = new InitiativeTool(this.user);
     this.conditionsTool = new ConditionsTool(this.user);
-    this.spellcastingTool = new SpellcastingTool(this.user);
+    this.spellRows = new SpellRows(this.user);
     this.battleToolbar = new BattleToolbar(this.user);
     this.alert = new Alert(this.user);
     this.selectionBar = new SelectionBar(this.user);

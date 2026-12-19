@@ -41,14 +41,28 @@ async function get(path: string): Promise<unknown> {
   return response.json();
 }
 
-export async function fetchList(
-  resource: 'monsters' | 'spells',
-): Promise<(MonsterSummary | SpellSummary)[]> {
-  const { results } = (await get(`/${resource}`)) as {
-    results?: { index?: string; name?: string }[];
-  };
+type ApiSummary = { index?: string; name?: string; level?: number };
+
+async function fetchSummaries(resource: 'monsters' | 'spells'): Promise<ApiSummary[]> {
+  const { results } = (await get(`/${resource}`)) as { results?: ApiSummary[] };
   if (!Array.isArray(results)) throw new Error(`SRD ${resource} list is malformed`);
-  return results.flatMap(({ index, name }) => (index && name ? [{ id: index, name }] : []));
+  return results.filter(({ index, name }) => index && name);
+}
+
+export async function fetchMonsterList(): Promise<MonsterSummary[]> {
+  return (await fetchSummaries('monsters')).map(({ index, name }) => ({
+    id: index as string,
+    name: name as string,
+  }));
+}
+
+/** Each spell with its level: 0 for a cantrip. */
+export async function fetchSpellList(): Promise<SpellSummary[]> {
+  return (await fetchSummaries('spells')).map(({ index, name, level }) => ({
+    id: index as string,
+    name: name as string,
+    level: Number.isInteger(level) ? (level as number) : null,
+  }));
 }
 
 const isPerDay = (usage: ApiUsage | undefined): usage is { type: string; times: number } =>
@@ -108,5 +122,10 @@ export async function fetchMonster(id: string): Promise<MonsterStats> {
     armorClass: armorClass ?? null,
     initiativeModifier: initiativeModifier(monster),
     spellsPerDay: actions.flatMap(actionSpellsPerDay),
+    atWill: actions.flatMap(({ spellcasting }) =>
+      (spellcasting?.spells ?? [])
+        .filter(({ usage }) => usage?.type === 'at will')
+        .map(monsterSpell),
+    ),
   };
 }

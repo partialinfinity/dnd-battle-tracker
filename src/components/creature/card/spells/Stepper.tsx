@@ -2,7 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 
 const icon = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const;
 
-/** − value +, for one count with a range: a level's slots, a spell's uses per day. */
+/** − value +, for one count with a range: a level's slots in the Slots panel. */
 export default function Stepper({
   label,
   shortLabel,

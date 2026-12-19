@@ -69,6 +69,7 @@ The D&D Battle Tracker simply aims to automate the process of tracking combat us
 * Provide links to D&D Beyond's list of condition descriptions and monsters.
 * Manage the health points of enemy creatures or NPCs allowing HP to be added and removed whilst supporting adding PCs to the creature list without HP.
 * Allowing creatures to be killed/made unconscious and making it obvious to the DM that this has happened.
+* Track a creature's spells on its card: spell slots by level, Limited Uses (per day, per rest or Recharge) and at will spells. Tap a spell to use it, and undo the last use or removal until the turn moves.
 * Creatures can be added to or removed from the list at any time, even after combat has started.
 * Save and load battles in case they continue into another session.
 * Share your battle with your players so they can see the initiative order and follow along. Requires internet access. Sharing runs through a relay on Cloudflare that stores nothing about the battle.

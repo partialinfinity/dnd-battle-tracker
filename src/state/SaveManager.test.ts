@@ -484,6 +484,17 @@ describe('Alias in a save', () => {
   });
 });
 
+describe('Removals in a save', () => {
+  it('loads none: their Undo line is gone with the page', async () => {
+    const removals = [
+      { creatureId: 0, spellId: 0, index: 0, entry: { id: 0, name: 'Light', usedAs: 'atWill' } },
+    ];
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify({ ...defaultState, removals }));
+    const loaded = await autoLoad(defaultState);
+    expect(loaded.removals).toBeUndefined();
+  });
+});
+
 describe('A save from save format 5', () => {
   const caster = {
     ...defaultState.creatures[0],

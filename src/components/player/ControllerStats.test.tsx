@@ -233,11 +233,13 @@ describe("A Controller's spellcasting and notes", () => {
     expect(ribbon()).toHaveTextContent('Sending Spell slots…');
   });
 
-  it('sets a level’s slots from Spellcasting', async () => {
+  it('sets a level’s slots from the Slots panel', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController();
-    await openMenu(user, 'Spellcasting');
-    await user.click(within(card()).getByRole('button', { name: 'More 1st-level slots' }));
+    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
+    await user.click(within(card()).getByRole('button', { name: 'Add to Slots' }));
+    const panel = screen.getByRole('dialog', { name: 'Add to Slots for Wolf' });
+    await user.click(within(panel).getByRole('button', { name: 'More 1st-level slots' }));
     expect(onIntent).toHaveBeenCalledExactlyOnceWith({
       op: 'setTotalSpellSlots',
       creatureId: 1,
@@ -246,37 +248,71 @@ describe("A Controller's spellcasting and notes", () => {
     });
   });
 
-  it('adds a spell, sets its uses per day and spends one, each by id', async () => {
+  const shield: LimitedUse = {
+    id: 4,
+    name: 'Shield',
+    usedAs: 'limitedUse',
+    limit: { type: 'perDay' },
+    total: 2,
+    used: 0,
+    spells: [{ id: 3, name: 'Shield', level: 1 }],
+  };
+
+  it('uses a spell by its name, and its Undo sends the old count back', async () => {
     const user = userEvent.setup();
-    const shield: LimitedUse = {
-      id: 4,
-      name: 'Shield',
-      usedAs: 'limitedUse',
-      limit: { type: 'perDay' },
-      total: 2,
-      used: 0,
-      spells: [{ id: 3, name: 'Shield' }],
-    };
     const { onIntent } = renderController({ creature: { ...wolf, spellsAndAbilities: [shield] } });
-    await user.click(within(card()).getByRole('button', { name: 'Shield use 1 of 2, available' }));
-    expect(onIntent).toHaveBeenLastCalledWith({
-      op: 'setLimitedUseUsed',
+    await user.click(within(card()).getByRole('button', { name: 'Use Shield' }));
+    const using = { op: 'setLimitedUseUsed', creatureId: 1, limitedUseId: 4 };
+    expect(onIntent).toHaveBeenLastCalledWith({ ...using, used: 1 });
+    const line = within(card()).getByRole('status', { name: 'Last spell change' });
+    expect(line).toHaveTextContent('Used Shield');
+    await user.click(within(line).getByRole('button', { name: 'Undo' }));
+    expect(onIntent).toHaveBeenLastCalledWith({ ...using, used: 0 });
+    expect(ribbon()).toHaveTextContent('Sending Spells…');
+  });
+
+  it('adds a spell from a row, typed as homebrew', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController();
+    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
+    await user.click(within(card()).getByRole('button', { name: 'Add to Limited' }));
+    const panel = screen.getByRole('dialog', { name: 'Add to Limited for Wolf' });
+    await user.type(within(panel).getByRole('combobox', { name: 'Spell' }), 'Bless');
+    await user.click(within(panel).getByRole('button', { name: 'Add' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'addSpell',
       creatureId: 1,
-      limitedUseId: 4,
-      used: 1,
+      spell: {
+        name: 'Bless',
+        usedAs: 'limitedUse',
+        level: null,
+        limit: { type: 'perDay' },
+        total: 1,
+      },
     });
-    await openMenu(user, 'Spellcasting');
-    await user.click(within(card()).getByRole('button', { name: 'More Shield uses per day' }));
+  });
+
+  it('changes a spell, and removes it and puts it back, by id', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ creature: { ...wolf, spellsAndAbilities: [shield] } });
+    await user.click(within(card()).getByRole('button', { name: 'Shield details' }));
+    let details = screen.getByRole('dialog', { name: 'Shield' });
+    await user.click(within(details).getByRole('button', { name: 'Change' }));
+    await user.selectOptions(within(details).getByRole('combobox', { name: 'Limit' }), 'Per rest');
+    await user.click(within(details).getByRole('button', { name: 'Save' }));
     expect(onIntent).toHaveBeenLastCalledWith({
-      op: 'setUsesPerDay',
+      op: 'changeSpell',
       creatureId: 1,
       spellId: 3,
-      uses: 3,
+      change: { usedAs: 'limitedUse', level: 1, limit: { type: 'perRest' }, total: 2 },
     });
-    await user.type(within(card()).getByRole('combobox', { name: 'Add spells for Wolf' }), 'Bless');
-    await user.click(within(card()).getByRole('button', { name: 'Add spell' }));
-    expect(onIntent).toHaveBeenLastCalledWith({ op: 'addSpell', creatureId: 1, spell: 'Bless' });
-    expect(ribbon()).toHaveTextContent('Sending Spells…');
+    await user.click(within(card()).getByRole('button', { name: 'Shield details' }));
+    details = screen.getByRole('dialog', { name: 'Shield' });
+    await user.click(within(details).getByRole('button', { name: 'Remove' }));
+    expect(onIntent).toHaveBeenLastCalledWith({ op: 'removeSpell', creatureId: 1, spellId: 3 });
+    const line = within(card()).getByRole('status', { name: 'Last spell change' });
+    await user.click(within(line).getByRole('button', { name: 'Undo' }));
+    expect(onIntent).toHaveBeenLastCalledWith({ op: 'undoRemoval', creatureId: 1, spellId: 3 });
   });
 
   it('adds a note from Notes', async () => {
@@ -296,14 +332,20 @@ describe("A Controller's spellcasting and notes", () => {
     expect(ribbon()).toHaveTextContent('Sending Notes…');
   });
 
-  it('greys out the pips, Spellcasting and Notes while the Dungeon Master is away', async () => {
+  it('greys out the dots, pills, rows and Notes while the Dungeon Master is away', async () => {
     const user = userEvent.setup();
-    const { onIntent } = renderController({ status: 'waiting', creature: caster });
+    const { onIntent } = renderController({
+      status: 'waiting',
+      creature: { ...caster, spellsAndAbilities: [shield] },
+    });
     const pip = within(card()).getByRole('button', { name: '2nd-level slot 1 of 3, available' });
     expect(pip).toHaveAttribute('aria-disabled', 'true');
     await user.click(pip);
-    for (const menu of ['Spellcasting', 'Notes']) {
-      expect(within(card()).getByRole('button', { name: menu })).toHaveAttribute(
+    const use = within(card()).getByRole('button', { name: 'Use Shield' });
+    expect(use).toHaveAttribute('aria-disabled', 'true');
+    await user.click(use);
+    for (const button of ['Add to Slots', 'Notes']) {
+      expect(within(card()).getByRole('button', { name: button })).toHaveAttribute(
         'aria-disabled',
         'true',
       );

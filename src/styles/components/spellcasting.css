@@ -1,7 +1,7 @@
 /*
- * Spellcasting (#87): pips on the card, sharing the conditions row under the
- * HP bar, and the Spellcasting menu's steppers. Pips are CSS shapes: a filled
- * accent dot is available, a ring spent; per-day spells are diamonds.
+ * Spells on the card (#166): the Slots, Limited and At will rows, their
+ * pills, dots and diamonds, the + panels and details pop-ups, and the Undo
+ * line. Dots and diamonds are CSS shapes: filled is available, a ring spent.
  */
 
 @layer components {
@@ -18,32 +18,6 @@
 
   .card-row:not(:empty) {
     margin-top: var(--space-2);
-  }
-
-  .spell-pips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .spell-pips--group {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .spell-pips--label {
-    margin-right: 4px;
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-  }
-
-  .spell-pips--group__spell .spell-pips--label {
-    text-transform: capitalize;
   }
 
   /* A pip is a 12px shape in a 24px target. */
@@ -75,7 +49,7 @@
     background-color: var(--accent);
   }
 
-  .spell-pips--group__spell .spell-pip::before {
+  .spell-pips__limitedUse .spell-pip::before {
     width: 10px;
     height: 10px;
     border-radius: 1px;
@@ -86,27 +60,13 @@
     transform: scale(1.2);
   }
 
-  .spell-pips--group__spell button.spell-pip:hover::before {
+  .spell-pips__limitedUse button.spell-pip:hover::before {
     transform: rotate(45deg) scale(1.2);
   }
 
   button.spell-pip:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 0;
-  }
-
-  /* The Spellcasting menu. */
-  .spellcasting-tool--heading {
-    margin: var(--space-2) 0 var(--space-1);
-    font-weight: 700;
-  }
-
-  .spellcasting-tool--steppers,
-  .spellcasting-tool--spells {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-    gap: var(--space-2) var(--space-4);
-    margin-bottom: var(--space-3);
   }
 
   .stepper {
@@ -149,14 +109,325 @@
     text-align: center;
   }
 
-  .spellcasting-spell-input {
-    width: min(100%, 24rem);
-    margin-bottom: var(--space-3);
+  .spell-rows {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
   }
 
-  .spellcasting-spell-status {
+  .spell-rows:empty {
+    display: none;
+  }
+
+  .spell-row {
+    display: grid;
+    grid-template-columns: 5.75rem 1fr;
+    align-items: start;
+    gap: var(--space-2);
+  }
+
+  .spell-row--label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    min-height: 30px;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .spell-row--add,
+  .spell-rows--more {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-muted);
+  }
+
+  .spell-rows--more {
+    display: inline-flex;
+    justify-self: start;
+    gap: var(--space-1);
+    width: auto;
+    padding: 0 10px;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    /* Muted text is too faint at this size on the current card's tint. */
+    color: var(--text);
+  }
+
+  .spell-row--add:hover,
+  .spell-row--add[aria-expanded='true'],
+  .spell-rows--more:hover {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  /* Add another kind is the card's tool, as its toolbar is. */
+  .creature-wrapper:not(.creature-wrapper__active, .creature-wrapper__current) .spell-rows--more,
+  .creature-wrapper:not(.creature-wrapper__active, .creature-wrapper__current)
+    .spell-rows:not(:has(.spell-row)) {
+    display: none;
+  }
+
+  .spell-row--body,
+  .spell-level,
+  .spell-limited {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .spell-row--body {
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .spell-level--label,
+  .spell-limited--limit {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+  }
+
+  .spell-pips {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* A pill: the name uses it, ⓘ opens its details. 24px high with a mouse, 30px on touch. */
+  .spell-pill {
+    display: inline-flex;
+    align-items: stretch;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+  }
+
+  .spell-pill button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: auto;
+    min-height: 24px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .spell-pill .spell-pill--info {
+    min-width: 24px;
+    padding: 0 var(--space-1) 0 2px;
+    border-left: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .spell-pill button:not([aria-disabled='true']):hover,
+  .spell-pill .spell-pill--info[aria-expanded='true'],
+  .spell-pill .spell-pill--name[aria-expanded='true'] {
+    background: var(--accent-soft);
+  }
+
+  .spell-pill button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .spell-pill__muted {
+    border-color: transparent;
+  }
+
+  .spell-pill__muted .spell-pill--name {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* Expended: hatched, with a dashed border. Its ⓘ still works. */
+  .spell-pill__expended {
+    border-style: dashed;
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 4px,
+      color-mix(in srgb, var(--border-strong) 45%, transparent) 4px 6px
+    );
+  }
+
+  .spell-pill__expended .spell-pill--use {
+    color: var(--text-muted);
+    cursor: default;
+  }
+
+  @media (pointer: coarse) {
+    .spell-pill button,
+    .spell-row--add {
+      min-height: 30px;
+    }
+
+    .spell-row--add {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  /* The line at the bottom of the card: what was spent or removed, with Undo. */
+  .spell-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .spell-line--undo {
+    width: auto;
+    height: auto;
+    min-height: 24px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  /* A + panel or a spell's details: below its button, or a bottom sheet on a phone. */
+  /* Wider than a phone; on a phone it is a bottom sheet (sheet.css). */
+  @media only screen and (min-width: 621px) {
+    .spell-popover {
+      position: fixed;
+      z-index: 5;
+      box-sizing: border-box;
+      max-height: min(70vh, 32rem);
+      overflow-y: auto;
+      padding: var(--space-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background-color: var(--surface);
+      box-shadow: var(--shadow-2);
+      color: var(--text);
+      text-align: left;
+    }
+  }
+
+  .spell-popover--title {
+    margin: 0 0 var(--space-2);
+    font-size: 1rem;
+  }
+
+  .spell-popover--actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+
+  .spell-popover--action,
+  .spell-popover--quiet {
+    width: auto;
+    height: auto;
+    min-height: 32px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+  }
+
+  .spell-popover--action {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .spell-popover--quiet {
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text);
+  }
+
+  .spell-popover--action:disabled,
+  .spell-popover [aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .spell-add,
+  .spell-change {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .spell-add .spell-popover--action {
+    align-self: flex-start;
+  }
+
+  .spell-add--status {
     margin: 0;
     color: var(--text-muted);
     font-size: var(--font-size-sm);
+  }
+
+  .spell-add--status:empty {
+    display: none;
+  }
+
+  .spell-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: var(--space-2);
+  }
+
+  .spell-field {
+    display: grid;
+    gap: 2px;
+  }
+
+  .spell-field label {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+  }
+
+  .spell-field select,
+  .spell-field input {
+    min-height: 32px;
+  }
+
+  .spell-details--summary {
+    margin: 0;
+  }
+
+  .spell-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .spell-slots legend {
+    margin-bottom: var(--space-1);
+    padding: 0;
+    font-weight: 700;
   }
 }

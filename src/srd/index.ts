@@ -4,18 +4,24 @@
  */
 
 import { cached } from './cache';
-import { fetchList, fetchMonster } from './dnd5eapi';
+import { fetchMonster, fetchMonsterList, fetchSpellList } from './dnd5eapi';
 import type { MonsterStats, MonsterSummary, SpellSummary } from './types';
 
-export type { MonsterStats, MonsterSummary, SpellsPerDay, SpellSummary } from './types';
+export type {
+  MonsterSpell,
+  MonsterStats,
+  MonsterSummary,
+  SpellsPerDay,
+  SpellSummary,
+} from './types';
 export { clearMemoryCache as clearSrdCache } from './cache';
 
 export function listMonsters(): Promise<MonsterSummary[]> {
-  return cached('monsters', () => fetchList('monsters'));
+  return cached('monsters', fetchMonsterList);
 }
 
 export function listSpells(): Promise<SpellSummary[]> {
-  return cached('spells', () => fetchList('spells'));
+  return cached('spells', fetchSpellList);
 }
 
 export function getMonster(id: string): Promise<MonsterStats> {

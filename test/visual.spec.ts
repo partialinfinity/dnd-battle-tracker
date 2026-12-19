@@ -130,10 +130,12 @@ for (const theme of themes) {
             limit: { type: 'perDay' as const },
             total: 1,
             used: 0,
-            spells: [{ id: 0, name: 'Fireball' }],
+            spells: [{ id: 0, name: 'Fireball', level: 3 }],
           },
+          { id: 2, name: 'Magic Missile', usedAs: 'slots' as const, level: 1 },
+          { id: 3, name: 'Light', usedAs: 'atWill' as const, level: 0 },
         ],
-        entryIdCount: 2,
+        entryIdCount: 4,
       };
       const battle = {
         ...midRoundBattle,
@@ -149,7 +151,7 @@ for (const theme of themes) {
       );
       await expect(page.getByRole('region', { name: 'active creature Goblin #1' })).toBeVisible();
       await expect(page.locator('.turn-banner')).toBeVisible();
-      await expect(page.getByRole('list', { name: 'Goblin #1 spellcasting' })).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Goblin #1 spells' })).toBeVisible();
 
       await expectScreenshot(page, `mid-round-${theme}.png`);
       await expectAccessible(page);

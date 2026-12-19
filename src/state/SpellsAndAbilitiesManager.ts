@@ -1,8 +1,28 @@
 // A Creature's one list of spells and abilities, and the Limited Uses in it
-// (#164). Entries are found by their id, which is never given twice.
+// (#164). Every spell has an id, never given twice, and is found by it: on its
+// own entry for one cast at will or from slots, inside its Limited Use for one
+// that has limited uses. The checks here are the same for the Dungeon Master's
+// buttons and a Controller's intents (ADR 0004).
 
-import { MAX_LIMITED_USES, MAX_SPELLS_AND_ABILITIES } from '../domain/spellcasting';
-import type { Battle, Creature, LimitedUse, Spell, SpellOrAbility } from '../domain/types';
+import {
+  MAX_LIMITED_USES,
+  MAX_SPELL_NAME_LENGTH,
+  MAX_SPELLS_AND_ABILITIES,
+  spellLevelKey,
+} from '../domain/spellcasting';
+import type {
+  Battle,
+  Creature,
+  Limit,
+  LimitedUse,
+  Removal,
+  Spell,
+  SpellOrAbility,
+  SpellSlots,
+  SpellDraft,
+  SpellUse,
+} from '../domain/types';
+import { textWithin } from '../util/text';
 
 const findCreature = (state: Battle, creatureId: number) =>
   state.creatures.find(({ id }) => id === creatureId);
@@ -22,8 +42,46 @@ function updateCreature(
   };
 }
 
-const isUses = (value: number, min: number, max: number) =>
-  Number.isInteger(value) && value >= min && value <= max;
+const isUses = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+
+/** Ids from where the Creature's count stands: none is given twice. */
+export function idCounter(start: number) {
+  let count = start;
+  return {
+    next: () => {
+      count += 1;
+      return count - 1;
+    },
+    count: () => count,
+  };
+}
+
+type CheckedUse =
+  | { usedAs: 'atWill' | 'slots'; level: number | null }
+  | { usedAs: 'limitedUse'; level: number | null; limit: Limit; total: number };
+
+function checkedLimit(limit: unknown): Limit | null {
+  const { type, from } = (limit ?? {}) as Record<string, unknown>;
+  if (type === 'perDay' || type === 'perRest') return { type };
+  if (type === 'recharge' && isUses(from, 2, 6)) return { type, from };
+  return null;
+}
+
+/**
+ * A use as it may be stored, or null: a level of 0 (cantrip) to 9th or none,
+ * never a cantrip from slots, and 1 to 9 Limited Uses. A Recharge has one.
+ */
+function checkedUse(use: unknown): CheckedUse | null {
+  const { usedAs, level = null, limit, total } = (use ?? {}) as Record<string, unknown>;
+  if (level !== null && !isUses(level, 0, 9)) return null;
+  if (usedAs === 'atWill') return { usedAs, level };
+  if (usedAs === 'slots') return level === 0 ? null : { usedAs, level };
+  if (usedAs !== 'limitedUse') return null;
+  const checked = checkedLimit(limit);
+  if (!checked || !isUses(total, 1, MAX_LIMITED_USES)) return null;
+  return { usedAs, level, limit: checked, total: checked.type === 'recharge' ? 1 : total };
+}
 
 /** Its spells and abilities: one each, and one for each spell that shares its uses. */
 export function spellAndAbilityCount(entries: SpellOrAbility[]) {
@@ -37,6 +95,21 @@ export function spellAndAbilityCount(entries: SpellOrAbility[]) {
 /** How a spell is matched against one the Creature has: case and spaces ignored. */
 const nameKey = (name: string) => name.replace(/\s/g, '').toLowerCase();
 
+/** The spells used one way, by name: a spell is used each way at most once. */
+function namesUsedAs(
+  entries: SpellOrAbility[],
+  usedAs: SpellOrAbility['usedAs'],
+  exceptSpellId?: number,
+) {
+  return new Set(
+    entries.flatMap((entry) => {
+      if (entry.usedAs !== usedAs) return [];
+      const spells = entry.usedAs === 'limitedUse' ? entry.spells : [entry];
+      return spells.filter(({ id }) => id !== exceptSpellId).map(({ name }) => nameKey(name));
+    }),
+  );
+}
+
 /** How a spell with nothing to count is cast: from slots if the Creature has any, else at will. */
 export function uncountedUse({
   totalSpellSlots,
@@ -45,104 +118,224 @@ export function uncountedUse({
   return hasSlots ? 'slots' : 'atWill';
 }
 
-const uncounted = (creature: Creature, spell: Spell): SpellOrAbility => ({
-  ...spell,
-  usedAs: uncountedUse(creature),
-});
+/** A spell, wherever it is: its own entry, or one of a Limited Use's spells. */
+export type Located = { index: number; entry: SpellOrAbility; spell: Spell; shared: boolean };
 
-/**
- * The spells the Spellcasting menu lists, each with its uses per day: those
- * cast at will or from slots (none), and per-day Limited Uses.
- */
-export function spellcastingMenuSpells(entries: SpellOrAbility[]) {
-  return entries.flatMap((entry) => {
-    if (entry.usedAs === 'atWill' || entry.usedAs === 'slots') {
-      return [{ id: entry.id, name: entry.name, total: 0, shared: false }];
+/** One of the Creature's spells, by its id. */
+export function locateSpell(entries: SpellOrAbility[], spellId: number): Located | null {
+  for (const [index, entry] of entries.entries()) {
+    if ((entry.usedAs === 'atWill' || entry.usedAs === 'slots') && entry.id === spellId) {
+      const { usedAs, ...spell } = entry;
+      return { index, entry, spell, shared: false };
     }
-    if (entry.usedAs !== 'limitedUse' || entry.limit.type !== 'perDay') return [];
-    // One spell is found by its own id, so its menu row stays put as it gains uses.
-    const id = entry.spells.length === 1 ? entry.spells[0].id : entry.id;
-    return [{ id, name: entry.name, total: entry.total, shared: entry.spells.length !== 1 }];
-  });
+    if (entry.usedAs === 'limitedUse') {
+      const spell = entry.spells.find(({ id }) => id === spellId);
+      if (spell) return { index, entry, spell, shared: entry.spells.length > 1 };
+    }
+  }
+  return null;
 }
 
-/**
- * Adds a spell by name, as the Spellcasting menu does: cast from spell slots
- * if the Creature has any, and at will if not. Nothing changes if it has a
- * spell of that name in the menu already, or 50 spells and abilities.
- */
-export function addSpell(state: Battle, creatureId: number, name: string): Battle {
-  const creature = findCreature(state, creatureId);
-  const trimmed = name.trim();
-  if (!creature || !trimmed) return state;
-  const entries = creature.spellsAndAbilities ?? [];
-  if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
-  if (spellcastingMenuSpells(entries).some((spell) => nameKey(spell.name) === nameKey(trimmed))) {
-    return state;
-  }
+function withLevel(spell: Spell, level: number | null): Spell {
+  if (level !== null) return { ...spell, level };
+  const { level: _none, ...unlevelled } = spell;
+  return unlevelled;
+}
 
-  const id = creature.entryIdCount ?? 0;
-  const spell = uncounted(creature, { id, name: trimmed });
-  return updateCreature(
-    state,
-    creatureId,
-    { spellsAndAbilities: [...entries, spell], entryIdCount: id + 1 },
-    `added spell ${trimmed} to ${creature.name}`,
+/** Whether a spell is used the way it already is: its way, level, limit and count. */
+function sameUse({ entry, spell }: Located, use: CheckedUse) {
+  if (entry.usedAs !== use.usedAs || (spell.level ?? null) !== use.level) return false;
+  if (entry.usedAs !== 'limitedUse' || use.usedAs !== 'limitedUse') return true;
+  const from = (limit: Limit) => (limit.type === 'recharge' ? limit.from : null);
+  return (
+    entry.limit.type === use.limit.type &&
+    from(entry.limit) === from(use.limit) &&
+    entry.total === use.total
   );
 }
 
-/**
- * Sets a spell's uses per day, as the Spellcasting menu's stepper does, by the
- * id it lists. A spell without them becomes a per-day Limited Use; one set to
- * none goes back to being cast from slots or at will. Spells that share their
- * uses keep at least 1.
- */
-export function setUsesPerDay(
-  state: Battle,
-  creatureId: number,
-  spellId: number,
-  uses: number,
-): Battle {
-  const creature = findCreature(state, creatureId);
-  if (!creature || !isUses(uses, 0, MAX_LIMITED_USES)) return state;
-  const entries = creature.spellsAndAbilities ?? [];
-  const listed = spellcastingMenuSpells(entries).find(({ id }) => id === spellId);
-  if (!listed || listed.total === uses || (listed.shared && uses === 0)) return state;
+/** A level its slot spells are cast from keeps a slot. */
+export function levelHasSlotSpells(entries: SpellOrAbility[] | undefined, level: number) {
+  return (entries ?? []).some((entry) => entry.usedAs === 'slots' && entry.level === level);
+}
 
-  let { entryIdCount = 0 } = creature;
-  const replace = (entry: SpellOrAbility): SpellOrAbility => {
-    if (entry.usedAs === 'atWill' || entry.usedAs === 'slots') {
-      const { usedAs, ...spell } = entry;
-      entryIdCount += 1;
-      return {
-        id: entryIdCount - 1,
-        name: entry.name,
-        usedAs: 'limitedUse',
-        limit: { type: 'perDay' },
-        total: uses,
-        used: 0,
-        spells: [spell],
-      };
-    }
-    const limited = entry as LimitedUse;
-    if (uses === 0) return uncounted(creature, limited.spells[0]);
-    return { ...limited, total: uses, used: Math.min(limited.used, uses) };
+/** A level gets a slot when a spell is cast from it and it has none. */
+function slotsFor(totalSpellSlots: SpellSlots | null | undefined, use: CheckedUse) {
+  if (use.usedAs !== 'slots' || !use.level) return totalSpellSlots;
+  const level = spellLevelKey(use.level);
+  if ((totalSpellSlots?.[level] ?? 0) > 0) return totalSpellSlots;
+  return { ...totalSpellSlots, [level]: 1 };
+}
+
+function entryFor(spell: Spell, use: CheckedUse, nextId: () => number): SpellOrAbility {
+  const levelled = withLevel(spell, use.level);
+  if (use.usedAs !== 'limitedUse') return { ...levelled, usedAs: use.usedAs };
+  const { limit, total } = use;
+  return {
+    id: nextId(),
+    name: spell.name,
+    usedAs: 'limitedUse',
+    limit,
+    total,
+    used: 0,
+    spells: [levelled],
   };
-  const matches = (entry: SpellOrAbility) =>
-    entry.id === spellId ||
-    (entry.usedAs === 'limitedUse' && entry.spells.length === 1 && entry.spells[0].id === spellId);
+}
+
+/**
+ * Adds a spell, used the way its row says. Nothing changes if the Creature
+ * has a spell of that name used that way already, or 50 spells and abilities.
+ */
+export function addSpell(state: Battle, creatureId: number, draft: SpellDraft): Battle {
+  const creature = findCreature(state, creatureId);
+  const name = textWithin(draft?.name, MAX_SPELL_NAME_LENGTH);
+  const use = checkedUse(draft);
+  const { srdSpell = null } = draft ?? {};
+  const linked = srdSpell === null || textWithin(srdSpell, MAX_SPELL_NAME_LENGTH);
+  if (!creature || !name || !use || !linked) return state;
+  const entries = creature.spellsAndAbilities ?? [];
+  if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
+  if (namesUsedAs(entries, use.usedAs).has(nameKey(name))) return state;
+
+  const ids = idCounter(creature.entryIdCount ?? 0);
+  const spell: Spell = { id: ids.next(), name, ...(srdSpell ? { srdSpell } : {}) };
+  const entry = entryFor(spell, use, ids.next);
   return updateCreature(
     state,
     creatureId,
     {
-      spellsAndAbilities: entries.map((entry) => (matches(entry) ? replace(entry) : entry)),
-      entryIdCount,
+      spellsAndAbilities: [...entries, entry],
+      entryIdCount: ids.count(),
+      totalSpellSlots: slotsFor(creature.totalSpellSlots, use),
     },
-    `${creature.name} has ${uses} uses of ${listed.name}`,
+    `added spell ${name} to ${creature.name}`,
   );
 }
 
-/** Sets how many of a Limited Use's uses are spent, as its pips on the card do. */
+/**
+ * Changes a spell in its place: its level, and for a Limited Use its limit and
+ * count, keeping no more spent than there are. It stays in its row: a change
+ * to another way of use is refused.
+ */
+export function changeSpell(
+  state: Battle,
+  creatureId: number,
+  spellId: number,
+  change: SpellUse,
+): Battle {
+  const creature = findCreature(state, creatureId);
+  const use = checkedUse(change);
+  const entries = creature?.spellsAndAbilities ?? [];
+  const located = locateSpell(entries, spellId);
+  if (!creature || !use || !located) return state;
+  const { index, entry, spell } = located;
+  if (entry.usedAs !== use.usedAs || sameUse(located, use)) return state;
+
+  const changed: SpellOrAbility =
+    use.usedAs === 'limitedUse' && entry.usedAs === 'limitedUse'
+      ? {
+          ...entry,
+          limit: use.limit,
+          total: use.total,
+          used: Math.min(entry.used, use.total),
+          spells: entry.spells.map((s) => (s.id === spellId ? withLevel(s, use.level) : s)),
+        }
+      : ({ ...withLevel(entry as Spell, use.level), usedAs: entry.usedAs } as SpellOrAbility);
+  return updateCreature(
+    state,
+    creatureId,
+    {
+      spellsAndAbilities: entries.map((e, i) => (i === index ? changed : e)),
+      totalSpellSlots: slotsFor(creature.totalSpellSlots, use),
+    },
+    `changed ${spell.name} on ${creature.name}`,
+  );
+}
+
+/**
+ * Removes a spell. One of several that share their uses leaves the rest, the
+ * last of them under its own name; the last spell of a Limited Use takes it
+ * with it. Until the turn moves, Undo puts back the entry as it was.
+ */
+export function removeSpell(state: Battle, creatureId: number, spellId: number): Battle {
+  const creature = findCreature(state, creatureId);
+  const entries = creature?.spellsAndAbilities ?? [];
+  const located = locateSpell(entries, spellId);
+  if (!creature || !located) return state;
+  const { index, entry, spell, shared } = located;
+
+  let spellsAndAbilities: SpellOrAbility[];
+  if (shared) {
+    const limited = entry as LimitedUse;
+    const rest = limited.spells.filter(({ id }) => id !== spellId);
+    const name = rest.length === 1 ? rest[0].name : limited.name;
+    spellsAndAbilities = entries.map((e, i) =>
+      i === index ? { ...limited, name, spells: rest } : e,
+    );
+  } else {
+    spellsAndAbilities = entries.filter((_, i) => i !== index);
+  }
+  const removal: Removal = { creatureId, spellId, index, entry };
+  return {
+    ...updateCreature(
+      state,
+      creatureId,
+      { spellsAndAbilities },
+      `removed ${spell.name} from ${creature.name}`,
+    ),
+    removals: [...(state.removals ?? []), removal],
+  };
+}
+
+/** Puts back a spell removed this turn, its entry whole and in its place. */
+export function undoRemoval(state: Battle, creatureId: number, spellId: number): Battle {
+  const creature = findCreature(state, creatureId);
+  const removal = state.removals?.find((r) => r.creatureId === creatureId && r.spellId === spellId);
+  if (!creature || !removal) return state;
+  const entries = creature.spellsAndAbilities ?? [];
+  const { entry, index } = removal;
+  const others = entries.filter(({ id }) => id !== entry.id);
+  if (spellAndAbilityCount(others) + spellAndAbilityCount([entry]) > MAX_SPELLS_AND_ABILITIES) {
+    return state;
+  }
+  const restored = entry.usedAs === 'limitedUse' ? entry.spells : [entry];
+  const clash = restored.some(({ name }) => namesUsedAs(others, entry.usedAs).has(nameKey(name)));
+  if (clash) return state;
+
+  // A spell that shared uses goes back among the rest, which keep their uses
+  // since: only the name and the order of its spells are the removed entry's.
+  const current = entries.findIndex(({ id }) => id === entry.id);
+  const rejoin = (now: SpellOrAbility): SpellOrAbility => {
+    if (now.usedAs !== 'limitedUse' || entry.usedAs !== 'limitedUse') return entry;
+    const kept = new Map(now.spells.map((s) => [s.id, s]));
+    return { ...now, name: entry.name, spells: entry.spells.map((s) => kept.get(s.id) ?? s) };
+  };
+  const spellsAndAbilities =
+    current >= 0
+      ? entries.map((e, i) => (i === current ? rejoin(e) : e))
+      : [...entries.slice(0, index), entry, ...entries.slice(index)];
+  const spell = restored.find(({ id }) => id === spellId) ?? entry;
+  const use = checkedUse({ usedAs: entry.usedAs, level: 'level' in entry ? entry.level : null });
+  return {
+    ...updateCreature(
+      state,
+      creatureId,
+      {
+        spellsAndAbilities,
+        totalSpellSlots: use ? slotsFor(creature.totalSpellSlots, use) : creature.totalSpellSlots,
+      },
+      `put ${spell.name} back on ${creature.name}`,
+    ),
+    removals: state.removals?.filter((r) => r !== removal),
+  };
+}
+
+/** Removals last until the turn moves. */
+export function forgetRemovals({ removals: _gone, ...battle }: Battle): Battle {
+  return battle;
+}
+
+/** Sets how many of a Limited Use's uses are spent, as its diamonds on the card do. */
 export function setLimitedUseUsed(
   state: Battle,
   creatureId: number,

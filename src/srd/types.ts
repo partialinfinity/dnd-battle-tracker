@@ -3,7 +3,8 @@
 
 export type MonsterSummary = { id: string; name: string };
 
-export type SpellSummary = { id: string; name: string };
+/** A spell in the SRD's list: its level is 0 for a cantrip, null if not given. */
+export type SpellSummary = { id: string; name: string; level: number | null };
 
 /** A spell as a monster casts it: its SRD id, and the level the monster casts it at. */
 export type MonsterSpell = { name: string; srdSpell: string | null; level: number | null };
@@ -19,4 +20,6 @@ export type MonsterStats = {
   armorClass: number | null;
   initiativeModifier: number | null;
   spellsPerDay: SpellsPerDay[];
+  /** The spells it casts at will. */
+  atWill: MonsterSpell[];
 };

@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 
 /**
  * A phone's bottom sheet: a dialog that rises over a scrim, and drops as it
@@ -13,6 +13,7 @@ export default function Sheet({
   onDismiss,
   sheetRef,
   modal,
+  style,
   children,
 }: {
   id: string;
@@ -25,6 +26,8 @@ export default function Sheet({
   sheetRef?: Ref<HTMLDivElement>;
   /** It dims the page at every width, so nothing behind it is in play. */
   modal?: boolean;
+  /** Where it sits when it is not a sheet: the stylesheet drops this on a phone. */
+  style?: CSSProperties;
   children: ReactNode;
 }) {
   return (
@@ -41,6 +44,7 @@ export default function Sheet({
         aria-labelledby={labelledBy}
         className={`sheet ${className} ${leaving ? 'sheet__leaving' : ''}`}
         ref={sheetRef}
+        style={style}
       >
         {children}
       </div>

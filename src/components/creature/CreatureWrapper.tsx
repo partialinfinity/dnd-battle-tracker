@@ -1,9 +1,9 @@
-import { Component, type ReactNode } from 'react';
+import { Component, createRef, type ReactNode } from 'react';
 import CollapsedCreature from './CollapsedCreature';
 import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
 import CardHeader from './card/CardHeader';
-import SpellPips from './card/SpellPips';
+import SpellRows, { type SpellLine } from './card/spells/SpellRows';
 import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
 import ConditionChips from './card/ConditionChips';
@@ -41,9 +41,15 @@ type Props = {
   ribbon?: ReactNode;
   /** In a Player Session, a Creature the Player Controls: its toolbar sends intents. */
   controller?: ControllerMode;
+  /** Changes when the turn moves: the round and the Active Creature. */
+  turn?: string;
 } & CreatureListProps;
 
-type State = { expanded: boolean };
+type State = {
+  expanded: boolean;
+  /** What was last spent or removed from the spell rows, until the turn moves. */
+  spellLine: SpellLine | null;
+};
 
 function getCreatureAriaLabel(creature: DisplayedCreature, active: boolean, expanded: boolean) {
   const { name } = creature;
@@ -99,9 +105,11 @@ class CreatureWrapper extends Component<Props, State> {
 
     this.state = {
       expanded: false,
+      spellLine: null,
     };
 
     this.expandCreatureHandler = this.expandCreatureHandler.bind(this);
+    this.setSpellLine = this.setSpellLine.bind(this);
   }
 
   /*
@@ -110,9 +118,9 @@ class CreatureWrapper extends Component<Props, State> {
    * is updated.
    */
   shouldComponentUpdate(nextProps: Props, nextState: State) {
-    const { creature, active, focused, round, current, tie, controller } = this.props;
+    const { creature, active, focused, round, current, tie, controller, turn } = this.props;
 
-    const { expanded } = this.state;
+    const { expanded, spellLine } = this.state;
 
     const shouldUpdate =
       JSON.stringify(nextProps.creature) !== JSON.stringify(creature) ||
@@ -120,6 +128,8 @@ class CreatureWrapper extends Component<Props, State> {
       nextProps.focused !== focused ||
       nextProps.current !== current ||
       nextState.expanded !== expanded ||
+      nextState.spellLine !== spellLine ||
+      nextProps.turn !== turn ||
       nextProps.round !== round ||
       // A Controller's away or pending marks, on the ribbon and the toolbar.
       nextProps.controller !== controller ||
@@ -128,6 +138,22 @@ class CreatureWrapper extends Component<Props, State> {
       !nextProps.tie !== !tie;
 
     return shouldUpdate;
+  }
+
+  undoRef = createRef<HTMLButtonElement>();
+
+  componentDidUpdate(prevProps: Props, prevState: State) {
+    const { spellLine } = this.state;
+    // After a removal, what had focus is gone: Undo takes it.
+    if (spellLine?.focus && spellLine !== prevState.spellLine) this.undoRef.current?.focus();
+    // The Undo line goes when the turn moves.
+    if (prevProps.turn !== this.props.turn && this.state.spellLine) {
+      this.setState({ spellLine: null });
+    }
+  }
+
+  setSpellLine(spellLine: SpellLine | null) {
+    this.setState({ spellLine });
   }
 
   expandCreatureHandler() {
@@ -166,7 +192,7 @@ class CreatureWrapper extends Component<Props, State> {
       spellsAndAbilities,
     } = creature;
 
-    const { expanded } = this.state;
+    const { expanded, spellLine } = this.state;
 
     const showExpanded = active || expanded;
     const modifiers = [
@@ -238,18 +264,13 @@ class CreatureWrapper extends Component<Props, State> {
             }
             disabled={controller?.away && AWAY}
           />
-          <SpellPips
-            creature={creature}
-            onChange={
-              chipEdits &&
-              ((pips, used) =>
-                pips.kind === 'slot'
-                  ? chipEdits.addUsedSpellSlots(id, pips.key, used)
-                  : chipEdits.setLimitedUseUsed(id, pips.key, used))
-            }
-            disabled={controller?.away && AWAY}
-          />
         </div>
+        <SpellRows
+          creature={creature}
+          edits={chipEdits}
+          disabled={controller?.away && AWAY}
+          onLine={this.setSpellLine}
+        />
         <div className={getColumnClasses(showExpanded, multiColumn)}>
           {showExpanded ? (
             <ExpandedCreature creature={creature} round={round} secondsElapsed={secondsElapsed} />
@@ -272,6 +293,25 @@ class CreatureWrapper extends Component<Props, State> {
             active={active}
             controller={controller}
           />
+        )}
+        {spellLine && (
+          <p className="spell-line" role="status" aria-label="Last spell change">
+            <span>{spellLine.text}</span>
+            <button
+              ref={this.undoRef}
+              type="button"
+              className="spell-line--undo"
+              aria-disabled={controller?.away ? 'true' : undefined}
+              title={(controller?.away && AWAY) || undefined}
+              onClick={() => {
+                if (controller?.away) return;
+                spellLine.undo();
+                this.setSpellLine(null);
+              }}
+            >
+              Undo
+            </button>
+          </p>
         )}
       </section>
     );

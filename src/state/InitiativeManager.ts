@@ -1,5 +1,6 @@
 import Creatures from '../domain/creatures';
 import { forgetReleases } from './ControlManager';
+import { forgetRemovals } from './SpellsAndAbilitiesManager';
 import Encounter from '../domain/Encounter';
 import MissingInitiativeError from '../domain/MissingInitiativeError';
 import type CreatureModel from '../domain/creature';
@@ -70,8 +71,8 @@ export function nextInitiative(state: Battle): Battle {
     const activeCreatureIndex = creatures.getIndex(turn);
 
     return {
-      // A release is seen this turn or not at all.
-      ...forgetReleases(state),
+      // A release is seen this turn or not at all, and a removal undone this turn or never.
+      ...forgetRemovals(forgetReleases(state)),
       creatures: creatures.serialize(),
       round,
       activeCreature: activeCreatureIndex,
@@ -111,7 +112,7 @@ export function previousInitiative(state: Battle): Battle {
     : 'battle not started';
 
   return {
-    ...state,
+    ...forgetRemovals(state),
     creatures: creatures.serialize(),
     round,
     activeCreature: activeCreatureIndex,

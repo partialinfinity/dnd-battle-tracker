@@ -330,7 +330,7 @@ test('A Controller adds a condition to their Creature alone, which every screen 
   );
 });
 
-test("A Controller spends a spell slot, adds a spell and a note, which the Dungeon Master's card shows", async ({
+test("A Controller spends a spell slot, adds a spell, removes it and puts it back, and adds a note, which the Dungeon Master's card shows", async ({
   page,
   newContext,
 }) => {
@@ -345,8 +345,11 @@ test("A Controller spends a spell slot, adds a spell and a note, which the Dunge
   const wolf = card(alice, 'Wolf');
   await expect(wolf).toContainText('Yours');
 
-  await wolf.getByRole('button', { name: 'Spellcasting' }).click();
-  await wolf.getByRole('button', { name: 'More 2nd-level slots' }).click();
+  await wolf.getByRole('button', { name: 'Add another kind' }).click();
+  await wolf.getByRole('button', { name: 'Add to Slots' }).click();
+  const slots = alice.getByRole('dialog', { name: 'Add to Slots for Wolf' });
+  await slots.getByRole('button', { name: 'More 2nd-level slots' }).click();
+  await alice.keyboard.press('Escape');
   await expect(
     wolf.getByRole('button', { name: '2nd-level slot 1 of 1, available' }),
   ).toBeVisible();
@@ -355,15 +358,29 @@ test("A Controller spends a spell slot, adds a spell and a note, which the Dunge
     card(page, 'Wolf').getByRole('button', { name: '2nd-level slot 1 of 1, spent' }),
   ).toBeVisible();
 
-  // Tapping a pip closed the menu.
-  await wolf.getByRole('button', { name: 'Spellcasting' }).click();
-  await wolf.getByRole('combobox', { name: 'Add spells for Wolf' }).fill('Bless');
-  await wolf.getByRole('button', { name: 'Add spell' }).click();
-  await wolf.getByRole('button', { name: 'More Bless uses per day' }).click();
+  // A homebrew 1/day spell, from the Limited row's +.
+  await wolf.getByRole('button', { name: 'Add another kind' }).click();
+  await wolf.getByRole('button', { name: 'Add to Limited' }).click();
+  const limited = alice.getByRole('dialog', { name: 'Add to Limited for Wolf' });
+  await limited.getByRole('combobox', { name: 'Spell' }).fill('Bless');
+  await limited.getByRole('button', { name: 'Add' }).click();
   await expect(
     card(page, 'Wolf').getByRole('button', { name: 'Bless use 1 of 1, available' }),
   ).toBeVisible();
 
+  // Faster than anyone at the table: past 5 intents a second, the relay closes the socket.
+  await alice.waitForTimeout(1000);
+  await wolf.getByRole('button', { name: 'Bless details' }).click();
+  await alice
+    .getByRole('dialog', { name: 'Bless' })
+    .getByRole('button', { name: 'Remove' })
+    .click();
+  await expect(card(page, 'Wolf').getByRole('button', { name: 'Use Bless' })).toHaveCount(0);
+  await wolf
+    .getByRole('status', { name: 'Last spell change' })
+    .getByRole('button', { name: 'Undo' })
+    .click();
+  await expect(card(page, 'Wolf').getByRole('button', { name: 'Use Bless' })).toBeVisible();
   // Faster than anyone at the table: past 5 intents a second, the relay closes the socket.
   await alice.waitForTimeout(1000);
   await wolf.getByRole('button', { name: 'Notes' }).click();

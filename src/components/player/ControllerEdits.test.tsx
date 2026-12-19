@@ -97,15 +97,7 @@ describe("A Controller's HP field", () => {
       within(toolbar)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label') ?? b.textContent),
-    ).toEqual([
-      'Damage Wolf',
-      'Heal Wolf',
-      'Hit point options',
-      'Conditions',
-      'Notes',
-      'Spellcasting',
-      'More',
-    ]);
+    ).toEqual(['Damage Wolf', 'Heal Wolf', 'Hit point options', 'Conditions', 'Notes', 'More']);
   });
 });
 

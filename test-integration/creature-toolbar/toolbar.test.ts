@@ -8,7 +8,6 @@ const tools = (name: string) => [
   'Hit point options',
   'Conditions',
   'Notes',
-  'Spellcasting',
   'More',
 ];
 
@@ -19,12 +18,13 @@ describe('Creature toolbar', () => {
     await dmApp.creatureToolbar.assertToolbarVisible('goblin');
   });
 
-  it('has the HP field, Conditions, Notes, Spellcasting and More', async () => {
+  it('has the HP field, Conditions, Notes and More, and no Spellcasting', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     for (const tool of tools('goblin')) {
       await dmApp.creatureToolbar.assertToolVisible('goblin', tool);
     }
+    await dmApp.creatureToolbar.assertNoTool('goblin', 'Spellcasting');
   });
 
   it('has a select checkbox on the card', async () => {

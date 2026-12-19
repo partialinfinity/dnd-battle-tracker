@@ -1,0 +1,257 @@
+import type { UserEvent } from '@testing-library/user-event';
+import {
+  screen,
+  findByRole,
+  findByText,
+  getByRole,
+  queryByRole,
+  queryByText,
+  getAllByRole,
+  within,
+} from '@testing-library/react';
+
+export type Row = 'Slots' | 'Limited' | 'At will';
+
+/** How a spell is added or changed: a level ("3rd", "Cantrip", "None"), and a Limited Use's limit. */
+export type SpellOptions = {
+  srd?: boolean;
+  level?: string;
+  usedAs?: Row;
+  limit?: 'Per day' | 'Per rest' | 'Recharge';
+  rechargeFrom?: string;
+  uses?: number;
+};
+
+/**
+ * A Creature's spell rows on its card: Slots, Limited and At will. Pills use
+ * a spell by its name, dots and diamonds use and restore, each row's + adds
+ * one, and a spell's details change or remove it.
+ */
+export default class SpellRows {
+  user: UserEvent;
+  constructor(user: UserEvent) {
+    this.user = user;
+  }
+
+  async findCard(name: string) {
+    return screen.findByRole('region', {
+      name: new RegExp(`^(active creature )?${name}( expanded)?$`),
+    });
+  }
+
+  async findRows(name: string) {
+    return findByRole(await this.findCard(name), 'group', { name: `${name} spells` });
+  }
+
+  async findRow(name: string, row: Row) {
+    return findByRole(await this.findRows(name), 'group', { name: row });
+  }
+
+  /** A row's + button, from under Add another kind if the Creature has nothing in it. */
+  async openAdd(name: string, row: Row) {
+    const rows = await this.findRows(name);
+    const label = `Add to ${row}`;
+    if (!queryByRole(rows, 'button', { name: label })) {
+      await this.user.click(getByRole(rows, 'button', { name: 'Add another kind' }));
+    }
+    await this.user.click(getByRole(rows, 'button', { name: label }));
+    return screen.findByRole('dialog', { name: `Add to ${row} for ${name}` });
+  }
+
+  async setOptions(dialog: HTMLElement, options: SpellOptions) {
+    const { level, usedAs, limit, rechargeFrom, uses } = options;
+    if (usedAs) {
+      await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Used' }), usedAs);
+    }
+    if (level) {
+      await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Level' }), level);
+    }
+    if (limit) {
+      await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Limit' }), limit);
+    }
+    if (rechargeFrom) {
+      await this.user.selectOptions(
+        getByRole(dialog, 'combobox', { name: 'Recharges on' }),
+        rechargeFrom,
+      );
+    }
+    if (uses !== undefined) {
+      const field = getByRole(dialog, 'spinbutton', { name: 'Uses' });
+      await this.user.clear(field);
+      await this.user.type(field, String(uses));
+    }
+  }
+
+  /** Adds a spell from a row's +, as typed (homebrew) or chosen from the SRD search. */
+  async addSpell(name: string, row: Row, spell: string, options: SpellOptions = {}) {
+    const dialog = await this.openAdd(name, row);
+    await this.user.type(getByRole(dialog, 'combobox', { name: 'Spell' }), spell);
+    if (options.srd) {
+      const results = await findByRole(dialog, 'listbox', { name: 'Spell search results' });
+      await this.user.click(await findByText(results, spell));
+    }
+    await this.setOptions(dialog, options);
+    await this.user.click(getByRole(dialog, 'button', { name: 'Add' }));
+  }
+
+  async searchSrdSpell(name: string, row: Row, spell: string) {
+    const dialog = await this.openAdd(name, row);
+    await this.user.type(getByRole(dialog, 'combobox', { name: 'Spell' }), spell);
+    return dialog;
+  }
+
+  async assertLevel(dialog: HTMLElement, level: string) {
+    const select = getByRole(dialog, 'combobox', { name: 'Level' }) as HTMLSelectElement;
+    expect(select.selectedOptions[0]).toHaveTextContent(level);
+  }
+
+  /** Slots per level, in the Slots + panel. */
+  async findSlotsStepper(name: string, level: string) {
+    const dialog = await this.openAdd(name, 'Slots');
+    return findByRole(dialog, 'group', { name: `${level}-level slots` });
+  }
+
+  async stepSlots(name: string, level: string, direction: 'More' | 'Fewer', times = 1) {
+    const stepper = await this.findSlotsStepper(name, level);
+    const button = getByRole(stepper, 'button', { name: `${direction} ${level}-level slots` });
+    for (let i = 0; i < times; i += 1) await this.user.click(button);
+    await this.user.keyboard('{Escape}');
+  }
+
+  /** Sets a level's slots from none, like setSlots('Mage', '1st', 2). */
+  setSlots(name: string, level: string, slots: number) {
+    return this.stepSlots(name, level, 'More', slots);
+  }
+
+  async assertSlotsStepper(
+    name: string,
+    level: string,
+    slots: number,
+    bounds: Record<string, boolean>,
+  ) {
+    const stepper = await this.findSlotsStepper(name, level);
+    expect(getByRole(stepper, 'status')).toHaveTextContent(String(slots));
+    const button = (direction: string) =>
+      getByRole(stepper, 'button', { name: `${direction} ${level}-level slots` });
+    expect(button('Fewer')).toHaveProperty('disabled', !bounds.fewer);
+    expect(button('More')).toHaveProperty('disabled', !bounds.more);
+    await this.user.keyboard('{Escape}');
+  }
+
+  /** Presses a button of the rows from the keyboard: focused, then Enter. */
+  async pressButton(name: string, button: string | RegExp) {
+    const target = getByRole(await this.findRows(name), 'button', { name: button });
+    target.focus();
+    await this.user.keyboard('{Enter}');
+  }
+
+  /** Which control has focus, by its accessible name. */
+  assertFocused(control: string) {
+    expect(document.activeElement).toHaveAccessibleName(control);
+  }
+
+  /** Clicks a spell pill's name: it uses the spell, or for an at will one opens its details. */
+  async useSpell(name: string, spell: string) {
+    const rows = await this.findRows(name);
+    return this.user.click(getByRole(rows, 'button', { name: `Use ${spell}` }));
+  }
+
+  async assertExpended(name: string, spell: string, expended = true) {
+    const rows = await this.findRows(name);
+    const use = getByRole(rows, 'button', { name: `Use ${spell}` });
+    if (expended) expect(use).toHaveAttribute('aria-disabled', 'true');
+    else expect(use).not.toHaveAttribute('aria-disabled');
+  }
+
+  /** Taps a dot or diamond, by its name ("1st-level slot 1 of 4, available"). */
+  async tapPip(name: string, pip: string) {
+    return this.user.click(getByRole(await this.findRows(name), 'button', { name: pip }));
+  }
+
+  /** How many of a group's pips are available and spent, like ('1st-level slot', 3, 1). */
+  async assertPips(name: string, what: string, available: number, spent: number) {
+    const rows = await this.findRows(name);
+    const total = available + spent;
+    const names = getAllByRole(rows, 'button')
+      .map((pip) => pip.getAttribute('aria-label') ?? '')
+      .filter((pip) => pip.startsWith(`${what} `) && pip.includes(` of ${total}, `));
+    expect(names.filter((pip) => pip.endsWith('available'))).toHaveLength(available);
+    expect(names.filter((pip) => pip.endsWith('spent'))).toHaveLength(spent);
+  }
+
+  /** The spells shown in a row, in order. */
+  async assertRow(name: string, row: Row, spells: string[]) {
+    const found = within(await this.findRow(name, row))
+      .queryAllByRole('button', { name: /^(Use .+|.+ details)$/ })
+      .filter((button) => !button.classList.contains('spell-pill--info'))
+      .map((button) => button.textContent);
+    expect(found).toEqual(spells);
+  }
+
+  async assertNoRow(name: string, row: Row) {
+    const rows = await this.findRows(name);
+    expect(queryByRole(rows, 'group', { name: row })).toBeNull();
+  }
+
+  async assertNoSpells(name: string) {
+    const card = await this.findCard(name);
+    const rows = queryByRole(card, 'group', { name: `${name} spells` });
+    if (rows) expect(queryByRole(rows, 'group', { name: /^(Slots|Limited|At will)$/ })).toBeNull();
+  }
+
+  /** ⓘ, or an at will or unlevelled spell's own name. */
+  async openDetails(name: string, spell: string) {
+    const rows = await this.findRows(name);
+    await this.user.click(getByRole(rows, 'button', { name: `${spell} details` }));
+    return screen.findByRole('dialog', { name: spell });
+  }
+
+  async closeDetails() {
+    await this.user.keyboard('{Escape}');
+  }
+
+  async changeSpell(name: string, spell: string, options: SpellOptions) {
+    const dialog = await this.openDetails(name, spell);
+    await this.user.click(getByRole(dialog, 'button', { name: 'Change' }));
+    await this.setOptions(dialog, options);
+    await this.user.click(getByRole(dialog, 'button', { name: 'Save' }));
+  }
+
+  async removeSpell(name: string, spell: string) {
+    const dialog = await this.openDetails(name, spell);
+    await this.user.click(getByRole(dialog, 'button', { name: 'Remove' }));
+  }
+
+  async assertDetails(name: string, spell: string, text: string) {
+    const dialog = await this.openDetails(name, spell);
+    expect(dialog).toHaveTextContent(text);
+    await this.closeDetails();
+  }
+
+  /** The line at the bottom of the card, with Undo. */
+  async assertUndoLine(name: string, text: string) {
+    const card = await this.findCard(name);
+    expect(await findByRole(card, 'status', { name: 'Last spell change' })).toHaveTextContent(text);
+  }
+
+  async assertNoUndoLine(name: string) {
+    const card = await this.findCard(name);
+    expect(queryByRole(card, 'button', { name: /^Undo/ })).toBeNull();
+  }
+
+  async undo(name: string) {
+    const card = await this.findCard(name);
+    const line = await findByRole(card, 'status', { name: 'Last spell change' });
+    return this.user.click(getByRole(line, 'button', { name: /^Undo/ }));
+  }
+
+  async assertSrdSpell(dialog: HTMLElement, spell: string, shown = true) {
+    if (shown) {
+      const results = await findByRole(dialog, 'listbox', { name: 'Spell search results' });
+      expect(await findByText(results, spell)).toBeVisible();
+    } else {
+      const results = queryByRole(dialog, 'listbox', { name: 'Spell search results' });
+      expect(results && queryByText(results, spell)).toBeFalsy();
+    }
+  }
+}

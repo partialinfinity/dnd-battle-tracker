@@ -1,39 +1,28 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Activity, ChevronDown, Ellipsis, NotebookPen, WandSparkles } from 'lucide-react';
+import { Activity, ChevronDown, Ellipsis, NotebookPen } from 'lucide-react';
 import useAutoClosable from '../../widgets/useAutoClosable';
 import { iconProps } from '../../glyphs/iconProps';
 import HitPointsField from './HitPointsField';
 import { HpToolMenu } from './tool-menus/hp';
 import { ConditionsToolMenu } from './tool-menus/conditions';
 import { NotesToolMenu } from './tool-menus/notes';
-import { SpellcastingToolMenu } from './tool-menus/spellcasting';
 import { MoreToolMenu } from './tool-menus/more';
 import type { ToolMenuProps } from './toolbar';
 import type { Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
 import { AWAY, type ControllerMode } from '../../player/controllerMode';
 
-type Menu = 'hp' | 'conditions' | 'notes' | 'spellcasting' | 'more';
+type Menu = 'hp' | 'conditions' | 'notes' | 'more';
 
 const MENUS: Record<Menu, (props: ToolMenuProps) => ReactNode> = {
   hp: HpToolMenu,
   conditions: ConditionsToolMenu,
   notes: NotesToolMenu,
-  spellcasting: SpellcastingToolMenu,
   more: MoreToolMenu,
 };
 
 /** The toolbar's controls in order: the roving tabindex moves between them. */
-const TOOLS = [
-  'damage',
-  'hp',
-  'heal',
-  'hp-menu',
-  'conditions',
-  'notes',
-  'spellcasting',
-  'more',
-] as const;
+const TOOLS = ['damage', 'hp', 'heal', 'hp-menu', 'conditions', 'notes', 'more'] as const;
 type Tool = (typeof TOOLS)[number];
 const toolIndex = (tool: Tool) => TOOLS.indexOf(tool);
 
@@ -50,7 +39,7 @@ function navigationKey(e: KeyboardEvent): NavigationKey | null {
 
 /**
  * The creature toolbar, at the bottom of the card: the HP field (− · amount ·
- * + · the HP menu) · Conditions · Notes · Spellcasting · More. Arrow keys,
+ * + · the HP menu) · Conditions · Notes · More. Arrow keys,
  * Home and End move between its controls; one menu at a time opens under it.
  */
 export default function CreatureToolbar({
@@ -220,12 +209,6 @@ export default function CreatureToolbar({
               <span className="creature-toolbar-button--badge" title="Has notes" />
             ) : undefined,
         })}
-        {menuButton(
-          'spellcasting',
-          'spellcasting',
-          'Spellcasting',
-          <WandSparkles {...iconProps} />,
-        )}
         {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}
       </div>
       <div
