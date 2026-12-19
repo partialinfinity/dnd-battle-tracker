@@ -36,6 +36,10 @@ const config: PlaywrightTestConfig = {
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
+  /* A test that passes only on a retry fails the run, so a flaky test blocks
+     its PR instead of passing it and failing the Deploy on main. The retries
+     stay to tell flaky from broken in the report and to record a trace. */
+  failOnFlakyTests: !!process.env.CI,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
