@@ -415,14 +415,15 @@ export default function SpellRows({
                 className="spell-legendary--skip"
                 onClick={() => {
                   cue.onSkip();
-                  // Skip goes with the cue: the focus stays in the Legendary row.
-                  requestAnimationFrame(() =>
-                    group.current
-                      ?.querySelector<HTMLElement>(
-                        `[aria-label="${rowControlLabel('legendaryAction')}"]`,
-                      )
-                      ?.focus(),
-                  );
+                  // Skip goes with the cue: the focus goes to the first Legendary
+                  // Action, or else the Legendary row's +.
+                  requestAnimationFrame(() => {
+                    const block = group.current?.querySelector('.spell-legendary');
+                    const target =
+                      block?.querySelector<HTMLElement>('.spell-pill--use') ??
+                      block?.querySelector<HTMLElement>('.spell-row--add');
+                    target?.focus();
+                  });
                 }}
               >
                 Skip

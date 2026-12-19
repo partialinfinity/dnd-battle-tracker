@@ -74,6 +74,13 @@ describe('Shared Battle projection', () => {
     expect(shared.activeCreatureId).toBe(1);
   });
 
+  it('sends no Legendary Action cues, nor Legendary Actions', () => {
+    const whole = { ...battle([creature(0, 'Wellby')], 2, 0), legendaryCuesSettled: [0] };
+    const json = JSON.stringify(projectSharedBattle(whole));
+    expect(json).not.toContain('legendary');
+    expect(json).not.toContain('Tail');
+  });
+
   it('drops Creatures that are not shared', () => {
     const shared = projectSharedBattle(
       battle([creature(0, 'Wellby'), creature(1, 'Ambusher', { shownToPlayers: false })]),

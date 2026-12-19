@@ -60,13 +60,11 @@ describe('Legendary Action cue', () => {
     await dmApp.battleToolbar.assertCanAct([DRAGON]);
   });
 
-  it('keeps the Skip focused in the Legendary row', async () => {
+  it('moves the focus from Skip to the first Legendary Action', async () => {
     const dmApp = await herosTurn();
     await dmApp.spellRows.skipCue(LICH);
-    const rows = await dmApp.spellRows.findRows(LICH);
-    await vi.waitFor(() =>
-      expect(rows.querySelector('[aria-label="Add to Legendary"]')).toHaveFocus(),
-    );
+    const first = await dmApp.spellRows.findLegendaryAction(LICH, 'Deathly Teleport');
+    await vi.waitFor(() => expect(first).toHaveFocus());
   });
 
   it('gives no cue once the pool can pay for nothing', async () => {

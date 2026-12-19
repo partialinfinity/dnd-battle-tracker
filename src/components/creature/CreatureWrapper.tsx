@@ -49,7 +49,7 @@ type Props = {
   /** Its spent Recharges asking for a roll this turn. */
   recharges?: LimitedUse[];
   /** Whose turn it is, while this Creature has a Legendary Action cue. */
-  legendaryCue?: string;
+  legendaryCueTurnOf?: string;
 } & CreatureListProps;
 
 type State = {
@@ -135,7 +135,7 @@ class CreatureWrapper extends Component<Props, State> {
       controller,
       turn,
       recharges,
-      legendaryCue,
+      legendaryCueTurnOf,
     } = this.props;
 
     const { expanded, spellLine } = this.state;
@@ -149,7 +149,7 @@ class CreatureWrapper extends Component<Props, State> {
       nextState.spellLine !== spellLine ||
       nextProps.turn !== turn ||
       JSON.stringify(nextProps.recharges ?? []) !== JSON.stringify(recharges ?? []) ||
-      nextProps.legendaryCue !== legendaryCue ||
+      nextProps.legendaryCueTurnOf !== legendaryCueTurnOf ||
       nextProps.round !== round ||
       // A Controller's away or pending marks, on the ribbon and the toolbar.
       nextProps.controller !== controller ||
@@ -216,7 +216,7 @@ class CreatureWrapper extends Component<Props, State> {
       ribbon,
       controller,
       recharges,
-      legendaryCue,
+      legendaryCueTurnOf,
     } = this.props;
 
     const {
@@ -319,9 +319,9 @@ class CreatureWrapper extends Component<Props, State> {
           // Legendary Actions and Resistance are the Dungeon Master's alone.
           showLegendary={!playerSession}
           cue={
-            legendaryCue && creatureManagement
+            legendaryCueTurnOf && creatureManagement
               ? {
-                  turnOf: legendaryCue,
+                  turnOf: legendaryCueTurnOf,
                   onSkip: () => creatureManagement.skipLegendaryCue(creature.id),
                 }
               : undefined

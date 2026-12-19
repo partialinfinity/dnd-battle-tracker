@@ -286,6 +286,20 @@ describe('Legendary Action cue', () => {
     expect(cued(takeLegendaryAction(taken, 1, 2))).toEqual([]);
   });
 
+  it('settles the cue when a crown is spent by hand, but not when one is restored', () => {
+    expect(cued(setLegendaryActionsUsed(wellbysTurn(), 1, 1))).toEqual([]);
+    expect(setLegendaryActionsUsed(wellbysTurn({}, 1), 1, 0).legendaryCuesSettled).toBeUndefined();
+  });
+
+  it('cues a Creature hidden from Players all the same', () => {
+    expect(cued(wellbysTurn({}, 0, { shownToPlayers: false }))).toEqual(['Goblin #1']);
+  });
+
+  it('gives no cue to the Creature newly highlighted when the Active Creature is removed', () => {
+    // Wellby (index 0) is removed: the Lich takes index 0, highlighted without its turn starting.
+    expect(cued(removeCreature(wellbysTurn(), 0))).toEqual([]);
+  });
+
   it('cues again when the turn moves, forward or back', () => {
     const skipped = skipLegendaryCue(wellbysTurn(), 1);
     expect(nextInitiative(skipped).legendaryCuesSettled).toBeUndefined();

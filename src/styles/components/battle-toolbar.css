@@ -151,10 +151,6 @@
     pointer-events: none;
   }
 
-  .battle-toolbar--can-act:empty {
-    display: none;
-  }
-
   /* Previous turn: icon-only, quieter than Next turn. */
   .battle-toolbar--button__previous {
     display: inline-flex;

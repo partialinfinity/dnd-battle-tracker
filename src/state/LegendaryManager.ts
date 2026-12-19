@@ -19,6 +19,7 @@ import {
   MAX_SPELL_NAME_LENGTH,
 } from '../domain/spellcasting';
 import { textWithin } from '../util/text';
+import conditionsData from '../domain/conditions';
 import type {
   Battle,
   Creature,
@@ -210,7 +211,10 @@ function setUses(
  * back can't give its cost back twice.
  */
 export function setLegendaryActionsUsed(state: Battle, creatureId: number, used: number): Battle {
-  const next = setUses(state, creatureId, 'legendaryActions', used, 'Legendary Actions');
+  const before = findCreature(state, creatureId)?.legendaryActions?.used ?? 0;
+  const set = setUses(state, creatureId, 'legendaryActions', used, 'Legendary Actions');
+  // A crown spent by hand is an action used: it settles the cue, as taking one does.
+  const next = set !== state && used > before ? settleCue(set, creatureId) : set;
   const creature = findCreature(next, creatureId);
   if (next === state || !creature) return next;
   const marked = (creature.spellsAndAbilities ?? []).filter(
@@ -282,13 +286,14 @@ export function refillLegendary(creature: Creature): Creature {
 }
 
 /** The conditions under which a Creature gets no cue, though its pool still refills. */
-const INCAPACITATING = new Set([
-  'Incapacitated',
-  'Paralyzed',
-  'Petrified',
-  'Stunned',
-  'Unconscious',
-]);
+const INCAPACITATING = new Set<string>(
+  (['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'] as const).map(
+    (name) => conditionsData[name].text,
+  ),
+);
+
+/** The Dungeon Master's cues this turn: whose turn it is, and the Creatures cued. */
+export type LegendaryCue = { turnOf: string; creatureIds: number[] };
 
 function settleCue(state: Battle, creatureId: number): Battle {
   const settled = state.legendaryCuesSettled ?? [];
@@ -297,7 +302,7 @@ function settleCue(state: Battle, creatureId: number): Battle {
 }
 
 /** Whether a Creature can take a Legendary Action at the end of another's turn. */
-function canAct(creature: Creature) {
+function canTakeLegendaryAction(creature: Creature) {
   const pool = creature.legendaryActions;
   if (!pool || !creature.alive || creature.healthPoints === 0) return false;
   if (creature.conditions.some(({ text }) => INCAPACITATING.has(text))) return false;
@@ -323,7 +328,8 @@ export function legendaryCues(
   const active = battle.creatures[battle.activeCreature];
   const settled = new Set(battle.legendaryCuesSettled ?? []);
   return battle.creatures.filter(
-    (creature) => creature !== active && !settled.has(creature.id) && canAct(creature),
+    (creature) =>
+      creature !== active && !settled.has(creature.id) && canTakeLegendaryAction(creature),
   );
 }
 

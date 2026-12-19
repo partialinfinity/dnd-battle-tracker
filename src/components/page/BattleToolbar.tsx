@@ -22,7 +22,7 @@ type BattleToolbarProps = {
       previousInitiative?: undefined;
       missingInitiative?: undefined;
       shareControl?: undefined;
-      canAct?: undefined;
+      legendaryCueNames?: undefined;
     }
   | {
       playerSession?: false;
@@ -34,7 +34,7 @@ type BattleToolbarProps = {
       /** The Share button, where the app shares at all. */
       shareControl?: ReactNode;
       /** The Creatures with a Legendary Action cue, in initiative order. */
-      canAct?: string[];
+      legendaryCueNames?: string[];
     }
 );
 
@@ -48,7 +48,7 @@ function BattleToolbar({
   missingInitiative,
   playerSession,
   shareControl,
-  canAct = [],
+  legendaryCueNames = [],
   rulesSearchOpen,
   toggleRulesSearch,
   onScrollActiveInitiative,
@@ -148,10 +148,11 @@ function BattleToolbar({
               {nextButtonShort}
             </span>
           </button>
-          {/* A reminder only: it never stops the turn moving on. */}
-          <p className="battle-toolbar--can-act" role="status">
-            {canAct.length > 0 && `Can act: ${canAct.join(', ')}`}
-          </p>
+          {/* A reminder only: it never stops the turn moving on. Not a live
+              region: Skip and Next turn already announce themselves. */}
+          {legendaryCueNames.length > 0 && (
+            <p className="battle-toolbar--can-act">Can act: {legendaryCueNames.join(', ')}</p>
+          )}
         </div>
       )}
     </header>
