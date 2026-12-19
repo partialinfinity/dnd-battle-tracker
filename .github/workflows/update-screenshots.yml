@@ -29,10 +29,13 @@ jobs:
       - run: npm run build
       - run: npm run build:offline
       - run: npx playwright install --with-deps chromium
+      # Only images that fail the comparison, or have none yet, are remade:
+      # remaking all of them rewrites dozens with a few anti-aliased pixels of
+      # churn, under the 1% the comparison allows.
       - name: Make the reference images
         env:
           UPDATE_SCREENSHOTS: '1'
-        run: npx playwright test test/visual.spec.ts --update-snapshots=all
+        run: npx playwright test test/visual.spec.ts --update-snapshots=changed
       - name: Commit them to the branch
         env:
           BRANCH: ${{ github.ref_name }}
