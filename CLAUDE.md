@@ -33,13 +33,17 @@ A PR that changes what the README or one of its linked docs (`CONTRIBUTING.md`, 
 
 A new feature a Dungeon Master or Player can see goes somewhere in the README: one of the four showcase features, the hero, or at least the "And also…" list. A diagram keeps to the rules in [Drawing a diagram](docs/architecture.md#drawing-a-diagram).
 
-The README's images can't go stale: a UI change fails the screenshot comparison, and **Update screenshots** remakes them on the PR's branch. Its push starts no checks, and `main` requires them, so push an empty commit (`git commit --allow-empty`) to the branch after it. When a change is known to alter screenshots, remake them without being asked, before calling the PR done: `npm run screenshots:update -- <branch>` runs the workflow, waits, pulls its commit and pushes the empty one; for a stack, `npm run screenshots:update -- --stack <bottom> <middle> <top>`, naming the layers bottom first. Start it from a branch that has the script, such as `main`, once each branch is pushed. A removed feature that a README scene uses fails that scene. CI also checks that every relative link, image and anchor in the README and `docs/` resolves (`npm run check:links`), and that `docs/self-hosting.md` names every `vars` and `secrets` name the workflows use (`npm run check:names`).
+## Done
+
+Work is done when `npm run check` passes. For a change to the UI, also run `npm run build && npm run build:offline && npm run test:e2e`: off Linux it skips the screenshot comparisons but still runs the accessibility (axe) scans and the behaviour specs.
+
+A UI change fails the screenshot comparison, the README's images included. Remake them without being asked, before calling the PR done, with `npm run screenshots:update` (CONTRIBUTING.md, "Screenshots").
 
 ## Shell
 
 The shell is PowerShell. Inside a double-quoted PowerShell string a backtick escapes the next character (`` `n `` is a newline, `` `t `` a tab, `` `$ `` a literal `$`), so text containing JavaScript or TypeScript template literals is silently mangled. To write or replace code that has backticks or `${...}`, use the Edit or Write tool, or a single-quoted here-string (`@'...'@`, closing `'@` at column 0), never a double-quoted string.
 
-Never edit an issue or PR body by passing it through a PowerShell variable. `$x = gh issue view … --jq .body` captures an array of lines. `-replace` runs on each line on its own, so a pattern that spans lines never matches, and `Set-Content -NoNewline` joins the lines with nothing between them, squashing the body onto one line. Instead, write the whole new body to a file with the Write tool (or change it with the Edit tool) and pass it with `--body-file`. Afterwards, check the line count of the published body.
+Never edit an issue or PR body by passing it through a PowerShell variable. `$x = gh issue view … --jq .body` captures an array of lines. `-replace` runs on each line on its own, so a pattern that spans lines never matches, and `Set-Content -NoNewline` joins the lines with nothing between them, squashing the body onto one line. Instead, write the whole new body to a file with the Write tool (or change it with the Edit tool) and pass it with `--body-file`. Afterwards, make sure the published body isn't squashed onto one line: `gh pr view <n> -R partialinfinity/dnd-battle-tracker --json body --jq .body | Measure-Object -Line` counts its non-blank lines, so a body of several paragraphs gives more than 1.
 
 ## Agent skills
 
