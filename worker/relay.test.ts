@@ -199,6 +199,15 @@ describe('before a Durable Object wakes, the relay refuses', () => {
     expect(statuses[20]).toBe(429);
   });
 
+  // Only wrangler dev sees loopback, and every browser in the e2e suite shares it.
+  it.each(['127.0.0.1', '::1', '::ffff:127.0.0.1'])(
+    'nothing by address from loopback (%s)',
+    async (ip) => {
+      const statuses = await connectsFrom(21, async () => ({ battleId: await newBattleId(), ip }));
+      expect(statuses.every((status) => status === 101)).toBe(true);
+    },
+  );
+
   // Players at the Dungeon Master's address can't use up the Dungeon Master's
   // allowance, across Battle IDs or at their own Battle.
   it("the Dungeon Master's connects apart from Players' at the same address", async () => {

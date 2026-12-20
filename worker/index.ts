@@ -6,7 +6,7 @@
 import { Server, routePartykitRequest } from 'partyserver';
 import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
 import { isBattleId, verifyProof } from '../src/sharing/battleId';
-import { addressKey } from './addressKey';
+import { addressKey, isLoopback } from './addressKey';
 import {
   LIMITS,
   PROOF_PROTOCOL_PREFIX,
@@ -227,7 +227,8 @@ async function beforeConnect(request: Request, battleId: string, env: Env) {
   // Across every Battle ID, so a new Battle ID doesn't mean a fresh allowance.
   // The Dungeon Master's connects count apart, so Players' can't use theirs
   // up. Anyone can make a proof for a Battle ID of their own, so they count.
-  if (env.ADDRESS_LIMITER) {
+  // Loopback is left out: every browser in the e2e suite shares it.
+  if (env.ADDRESS_LIMITER && !isLoopback(ip)) {
     const { success } = await env.ADDRESS_LIMITER.limit({ key: `${role}:${addressKey(ip)}` });
     if (!success) return refuse(429, 'Too many connections');
   }

@@ -2,6 +2,14 @@
 const MAPPED_IPV4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
 
 /**
+ * Only `wrangler dev` sees a loopback address: on Cloudflare, CF-Connecting-IP
+ * is the client's own address, and a value the client sends is overwritten.
+ */
+export function isLoopback(ip: string): boolean {
+  return ip === '::1' || addressKey(ip).startsWith('127.');
+}
+
+/**
  * Who an address counts as for the relay's caps and limits: an IPv4 address,
  * or an IPv6 address's /64, since one network is usually handed a whole /64.
  */
