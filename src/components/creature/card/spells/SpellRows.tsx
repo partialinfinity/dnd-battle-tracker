@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Crown, Info, Pencil, Plus, Shield } from 'lucide-react';
 import SpellPopover from './SpellPopover';
 import { forMouse } from './forMouse';
@@ -6,7 +6,7 @@ import AddSpellPanel from './AddSpellPanel';
 import AddLegendaryPanel from './AddLegendaryPanel';
 import SpellDetails from './SpellDetails';
 import Stepper from './Stepper';
-import { usePrototype } from '../../../../prototype-card-rows/store';
+import { OPEN_EVENT, usePrototype } from '../../../../prototype-card-rows/store';
 import { USED_AS, type UsedAs } from './SpellUseFields';
 import {
   canTake,
@@ -66,7 +66,7 @@ const ROW_LABEL: Record<Row, string> = {
  */
 type Open =
   | { kind: 'menu' }
-  | { kind: 'add'; row: Exclude<Row, 'legendaryResistance'> }
+  | { kind: 'add'; row: Exclude<Row, 'legendaryResistance'>; part?: 'slots' }
   | { kind: 'resistance' }
   | { kind: 'details'; spellId: number; preview?: boolean }
   | null;
@@ -125,7 +125,7 @@ export default function SpellRows({
 }) {
   const { id: creatureId, name, totalSpellSlots, usedSpellSlots } = creature;
   const entries = creature.spellsAndAbilities ?? [];
-  const { variant, controller } = usePrototype();
+  const { variant, controller, label: spellsName } = usePrototype();
   const showLegendary = dmCard && !controller;
   const rows = spellRows(creature);
   const [open, setOpen] = useState<Open>(null);
@@ -173,7 +173,17 @@ export default function SpellRows({
   const offered = showLegendary ? [...LEGENDARY_ROWS, ...SPELL_ROWS] : SPELL_ROWS;
   const missing = offered.filter((row) => !filled[row]);
   // Shown on the card being worked on, as its toolbar is.
-  const offerKinds = !!edits && (variant === 'B' || missing.length > 0);
+  const offerKinds = !!edits && variant !== 'B' && missing.length > 0;
+  const openFromToolbar = useEffectEvent((e: Event) => {
+    const { id, anchor: button } = (e as CustomEvent<{ id: number; anchor: HTMLElement }>).detail;
+    if (id !== creatureId || !live) return;
+    anchor.current = button;
+    setOpen(panelFor(offered.find((r) => filled[r]) ?? 'slots'));
+  });
+  useEffect(() => {
+    window.addEventListener(OPEN_EVENT, openFromToolbar);
+    return () => window.removeEventListener(OPEN_EVENT, openFromToolbar);
+  }, []);
   if (!hasSpellRows(rows) && !offerKinds && !revealed && !open) return null;
 
   const openFrom = (target: HTMLElement, next: Open) => {
@@ -515,27 +525,15 @@ export default function SpellRows({
           ))}
         </div>
       )}
-      {offerKinds && variant !== 'A' && (
+      {offerKinds && variant === 'C' && (
         <button
           type="button"
           className="spell-rows--more"
           aria-haspopup="dialog"
           aria-disabled={disabled ? 'true' : undefined}
-          onClick={(e) => {
-            if (disabled) return;
-            const first = offered.find((r) => filled[r]) ?? 'slots';
-            openFrom(e.currentTarget, variant === 'B' ? panelFor(first) : { kind: 'menu' });
-          }}
+          onClick={(e) => !disabled && openFrom(e.currentTarget, { kind: 'menu' })}
         >
-          {variant === 'B' && hasSpellRows(rows) ? (
-            <>
-              <Pencil {...icon} /> Edit spells and abilities
-            </>
-          ) : (
-            <>
-              <Plus {...icon} /> {hasSpellRows(rows) ? 'Add\u2026' : 'Add spells or abilities'}
-            </>
-          )}
+          <Plus {...icon} /> {hasSpellRows(rows) ? 'Add\u2026' : 'Add spells or abilities'}
         </button>
       )}
       {open?.kind === 'menu' && (
@@ -555,7 +553,7 @@ export default function SpellRows({
           key={variant === 'B' ? 'tabs' : open.kind}
           title={
             variant === 'B'
-              ? `Spells and abilities for ${name}`
+              ? `${spellsName} for ${name}`
               : `${variant === 'A' ? 'Edit ' : ''}${
                   ROW_LABEL[open.kind === 'add' ? open.row : 'legendaryResistance']
                 } for ${name}`
@@ -565,22 +563,41 @@ export default function SpellRows({
         >
           {variant === 'B' && (
             <div className="proto-tabs">
-              {offered.map((target) => (
-                <button
-                  key={target}
-                  type="button"
-                  aria-pressed={target === (open.kind === 'add' ? open.row : 'legendaryResistance')}
-                  onClick={() => setOpen(panelFor(target))}
-                >
-                  {ROW_LABEL[target]}
-                </button>
-              ))}
+              {offered
+                .flatMap((target) =>
+                  target === 'slots'
+                    ? [
+                        {
+                          text: 'Leveled',
+                          panel: panelFor(target),
+                          hint: 'Spells cast from spell slots',
+                        },
+                        {
+                          text: 'Slots',
+                          panel: { kind: 'add', row: 'slots', part: 'slots' } as Open,
+                          hint: 'Spell slots per level',
+                        },
+                      ]
+                    : [
+                        {
+                          text: ROW_LABEL[target],
+                          panel: panelFor(target),
+                          hint: ROW_HINT[target],
+                        },
+                      ],
+                )
+                .map(({ text, panel, hint }) => (
+                  <button
+                    key={text}
+                    type="button"
+                    title={hint}
+                    aria-pressed={JSON.stringify(panel) === JSON.stringify(open)}
+                    onClick={() => setOpen(panel)}
+                  >
+                    {text}
+                  </button>
+                ))}
             </div>
-          )}
-          {variant === 'B' && (
-            <p className="spell-add--status">
-              {ROW_HINT[open.kind === 'add' ? open.row : 'legendaryResistance']}
-            </p>
           )}
           {open.kind === 'resistance' ? (
             <Stepper
@@ -604,7 +621,8 @@ export default function SpellRows({
             />
           ) : (
             <AddSpellPanel
-              key={open.row}
+              key={`${open.row}-${open.part}`}
+              part={variant === 'B' && open.row === 'slots' ? (open.part ?? 'form') : undefined}
               countsFirst={variant === 'A'}
               creature={creature}
               usedAs={open.row}

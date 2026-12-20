@@ -77,8 +77,10 @@ export default function AddSpellPanel({
   onAddAbility,
   onSetSlots,
   countsFirst = false,
+  part,
 }: {
   countsFirst?: boolean;
+  part?: 'form' | 'slots';
   creature: DisplayedCreature;
   usedAs: UsedAs;
   onAdd: (spell: SpellDraft) => void;
@@ -222,6 +224,7 @@ export default function AddSpellPanel({
       ))}
     </fieldset>
   );
+  if (part) return part === 'form' ? form : slots;
   return countsFirst && usedAs === 'slots' ? (
     <>
       {slots}
