@@ -1,6 +1,6 @@
 /*
  * Spells on the card (#166): the Slots, Limited and At will rows, their
- * pills, dots and diamonds, the + panels and details pop-ups, and the Undo
+ * pills, dots and diamonds, the Spells & Abilities dialog and details pop-ups, and the Undo
  * line. Dots and diamonds are CSS shapes: filled is available, a ring spent.
  */
 
@@ -137,46 +137,6 @@
     font-size: var(--font-size-xs);
     font-weight: 700;
     text-transform: uppercase;
-  }
-
-  .spell-row--add,
-  .spell-rows--more {
-    display: inline-grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    min-height: 24px;
-    padding: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--text-muted);
-  }
-
-  .spell-rows--more {
-    display: inline-flex;
-    justify-self: start;
-    gap: var(--space-1);
-    width: auto;
-    padding: 0 10px;
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    /* Muted text is too faint at this size on the current card's tint. */
-    color: var(--text);
-  }
-
-  .spell-row--add:hover,
-  .spell-row--add[aria-expanded='true'],
-  .spell-rows--more:hover {
-    background: var(--accent-soft);
-    color: var(--text);
-  }
-
-  /* Add another kind is the card's tool, as its toolbar is. */
-  .creature-wrapper:not(.creature-wrapper__active, .creature-wrapper__current) .spell-rows--more,
-  .creature-wrapper:not(.creature-wrapper__active, .creature-wrapper__current)
-    .spell-rows:not(:has(.spell-row)) {
-    display: none;
   }
 
   .spell-row--body,
@@ -380,14 +340,8 @@
   }
 
   @media (pointer: coarse) {
-    .spell-pill button,
-    .spell-row--add {
+    .spell-pill button {
       min-height: 30px;
-    }
-
-    .spell-row--add {
-      width: 30px;
-      height: 30px;
     }
   }
 
@@ -478,7 +432,7 @@
     font-weight: 600;
   }
 
-  /* A + panel or a spell's details: below its button, or a bottom sheet on a phone. */
+  /* The Spells & Abilities dialog or a spell's details: below its button, or a bottom sheet on a phone. */
   /* Wider than a phone; on a phone it is a bottom sheet (sheet.css). */
   @media only screen and (min-width: 621px) {
     .spell-popover {
@@ -508,9 +462,127 @@
     }
   }
 
+  .spell-popover--body {
+    position: relative;
+  }
+
+  /* Clear of the X in the corner. */
   .spell-popover--title {
     margin: 0 0 var(--space-2);
+    padding-right: 36px;
     font-size: 1rem;
+  }
+
+  .spell-popover--close,
+  .spell-add--info,
+  .spell-list--remove {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-muted);
+  }
+
+  .spell-popover--close {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+  }
+
+  .spell-popover--close:hover,
+  .spell-add--info:hover,
+  .spell-list--remove:hover {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  .spell-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+  }
+
+  .spell-tabs--tab {
+    width: auto;
+    height: auto;
+    min-height: 30px;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font-size: var(--font-size-sm);
+  }
+
+  .spell-tabs--tab[aria-selected='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 700;
+  }
+
+  /* The name, and its ⓘ once it matches the SRD. */
+  .spell-add--name {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-1);
+  }
+
+  .spell-add--name > .combobox-wrapper {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .spell-add--info {
+    margin-bottom: 4px;
+  }
+
+  /* What the Creature has on a tab: one line with a count until it is opened. */
+  .spell-list {
+    margin-top: var(--space-3);
+  }
+
+  .spell-list--toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: auto;
+    height: auto;
+    min-height: 30px;
+    padding: 0 var(--space-1);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .spell-list--chevron {
+    transition: transform 120ms ease;
+  }
+
+  .spell-list--toggle[aria-expanded='true'] .spell-list--chevron {
+    transform: rotate(90deg);
+  }
+
+  .spell-list ul {
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .spell-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-left: var(--space-5);
+    font-size: var(--font-size-sm);
   }
 
   .spell-popover--actions {

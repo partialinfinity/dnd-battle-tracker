@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Crown, Info, Pencil, Plus, Shield } from 'lucide-react';
+import { Crown, Info, Shield } from 'lucide-react';
 import SpellPopover from './SpellPopover';
 import { forMouse } from './forMouse';
-import AddSpellPanel from './AddSpellPanel';
-import AddLegendaryPanel from './AddLegendaryPanel';
 import SpellDetails from './SpellDetails';
-import Stepper from './Stepper';
 import { USED_AS, type UsedAs } from './SpellUseFields';
 import {
   canTake,
-  hasSpellRows,
   isAvailable,
   limitLabel,
   pipName,
   spellRows,
   type PipGroup,
 } from '../../../../display/spellRows';
-import { MAX_LIMITED_USES, SPELL_LEVELS } from '../../../../domain/spellcasting';
+import { SPELL_LEVELS } from '../../../../domain/spellcasting';
 import type {
   DisplayedCreature,
   LegendaryAction,
@@ -59,27 +55,14 @@ const ROW_LABEL: Record<Row, string> = {
   ...USED_AS,
 };
 
-/**
- * What is open: a row's + panel, Legendary Resistance's count, or a spell's
- * details, as a preview while the mouse rests on it.
- */
-type Open =
-  | { kind: 'add'; row: Exclude<Row, 'legendaryResistance'> }
-  | { kind: 'resistance' }
-  | { kind: 'details'; spellId: number; preview?: boolean }
-  | null;
+/** What is open: a spell's details, as a preview while the mouse rests on it. */
+type Open = { kind: 'details'; spellId: number; preview?: boolean } | null;
 
 /** How long the mouse rests on a spell before its details preview, and leaves before they go. */
 const PREVIEW_DELAY = 400;
 const PREVIEW_LINGER = 200;
 
-const SPELL_ROWS: Row[] = ['slots', 'limitedUse', 'atWill'];
-const LEGENDARY_ROWS: Row[] = ['legendaryAction', 'legendaryResistance'];
 const icon = { size: 14, strokeWidth: 2, 'aria-hidden': true } as const;
-
-/** What takes a row's focus: its +, or Legendary Resistance's pencil. */
-const rowControlLabel = (row: Row) =>
-  row === 'legendaryResistance' ? 'Change Legendary Resistance' : `Add to ${ROW_LABEL[row]}`;
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
@@ -87,8 +70,8 @@ const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '
  * The card's rows (#166, #169): Legendary and Resistance in one purple block
  * for the Dungeon Master, then Slots, Limited and At will. A pill's name uses
  * the spell or takes the action; its ⓘ, or an at will spell's name, opens its
- * details. Dots, diamonds, crowns and shields use and restore. Each row's +
- * adds to it, and the rows the Creature lacks are under Add another kind.
+ * details. Dots, diamonds, crowns and shields use and restore. What they hold
+ * is added from the toolbar's Spells & Abilities dialog (#221).
  */
 export default function SpellRows({
   creature,
@@ -113,15 +96,11 @@ export default function SpellRows({
   const entries = creature.spellsAndAbilities ?? [];
   const rows = spellRows(creature);
   const [open, setOpen] = useState<Open>(null);
-  const [revealed, setRevealed] = useState(false);
   const anchor = useRef<HTMLElement | null>(null);
   const group = useRef<HTMLDivElement>(null);
-  /** The row whose + takes focus from Add another kind, which goes as it reveals the rows. */
-  const revealedFirst = useRef<Row | null>(null);
   const live = !!edits && !disabled;
 
-  // Focus lost with what had it (Add another kind, or a pop-up's form) goes to
-  // the revealed row's +, the pop-up's button, or else the rows' first +.
+  // Focus lost with a pop-up's form goes back to its button, while it is there.
   // Hovering with a mouse previews a spell's details, taking no focus.
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
   const previewing = open?.kind === 'details' && !!open.preview;
@@ -132,42 +111,23 @@ export default function SpellRows({
     const preview = wasPreview.current;
     wasPreview.current = previewing;
     if (open || preview || document.activeElement !== document.body) return;
-    const control = (row: Row) =>
-      group.current?.querySelector<HTMLElement>(`[aria-label="${rowControlLabel(row)}"]`);
-    const target = revealedFirst.current
-      ? control(revealedFirst.current)
-      : anchor.current?.isConnected
-        ? anchor.current
-        : group.current?.querySelector<HTMLElement>('.spell-row--add');
-    revealedFirst.current = null;
-    target?.focus();
-  }, [open, revealed, previewing]);
+    if (anchor.current?.isConnected) anchor.current.focus();
+  }, [open, previewing]);
 
-  const filled: Record<Row, boolean> = {
-    legendaryAction: rows.legendary.actions.length > 0,
-    legendaryResistance: !!rows.resistance,
+  const shown: Record<Row, boolean> = {
+    legendaryAction: showLegendary && rows.legendary.actions.length > 0,
+    legendaryResistance: showLegendary && !!rows.resistance,
     slots: rows.slotLevels.length + rows.unlevelled.length > 0,
     limitedUse: rows.limited.length > 0,
     atWill: rows.atWill.length > 0,
   };
-  const opened = (row: Row) =>
-    (open?.kind === 'add' && open.row === row) ||
-    (open?.kind === 'resistance' && row === 'legendaryResistance');
-  const shown = (row: Row) => filled[row] || (!!edits && (revealed || opened(row)));
-  const offered = showLegendary ? [...LEGENDARY_ROWS, ...SPELL_ROWS] : SPELL_ROWS;
-  const missing = offered.filter((row) => !filled[row]);
-  // Shown on the card being worked on, as its toolbar is.
-  const offerKinds = !!edits && !revealed && missing.length > 0;
-  if (!hasSpellRows(rows) && !offerKinds && !revealed && !open) return null;
+  if (!Object.values(shown).some(Boolean) && !open) return null;
 
   const openFrom = (target: HTMLElement, next: Open) => {
     anchor.current = target;
     setOpen(next);
   };
-  const close = () => {
-    setOpen(null);
-    setRevealed(false);
-  };
+  const close = () => setOpen(null);
 
   const hoverOn = (target: HTMLElement, spellId: number) => {
     clearTimeout(hover.current);
@@ -358,39 +318,10 @@ export default function SpellRows({
     </span>
   );
 
-  const rowControl = (target: Row) => {
-    if (!edits) return null;
-    const label = rowControlLabel(target);
-    const resistance = target === 'legendaryResistance';
-    return (
-      <button
-        type="button"
-        className="spell-row--add"
-        aria-label={label}
-        title={disabled || label}
-        aria-haspopup="dialog"
-        aria-expanded={opened(target)}
-        aria-disabled={disabled ? 'true' : undefined}
-        onClick={(e) => {
-          if (disabled) return;
-          openFrom(
-            e.currentTarget,
-            resistance
-              ? { kind: 'resistance' }
-              : { kind: 'add', row: target as Exclude<Row, 'legendaryResistance'> },
-          );
-        }}
-      >
-        {resistance ? <Pencil {...icon} /> : <Plus {...icon} />}
-      </button>
-    );
-  };
-
   const row = (target: Row, children: ReactNode) => (
     <div role="group" aria-label={ROW_LABEL[target]} className="spell-row" key={target}>
       <div className="spell-row--label">
         <span aria-hidden="true">{ROW_LABEL[target]}</span>
-        {rowControl(target)}
       </div>
       <div className="spell-row--body">{children}</div>
     </div>
@@ -400,8 +331,7 @@ export default function SpellRows({
     (usedSpellSlots?.[level] ?? 0) >= (totalSpellSlots?.[level] ?? 0);
 
   const details = open?.kind === 'details' ? locateSpell(entries, open.spellId) : null;
-  const legendaryShown =
-    showLegendary && (shown('legendaryAction') || shown('legendaryResistance'));
+  const legendaryShown = shown.legendaryAction || shown.legendaryResistance;
 
   return (
     <div role="group" aria-label={`${name} spells`} className="spell-rows" ref={group}>
@@ -416,12 +346,13 @@ export default function SpellRows({
                 onClick={() => {
                   cue.onSkip();
                   // Skip goes with the cue: the focus goes to the first Legendary
-                  // Action, or else the Legendary row's +.
+                  // Action, or else the card's Spells & Abilities button.
                   requestAnimationFrame(() => {
                     const block = group.current?.querySelector('.spell-legendary');
+                    const card = group.current?.closest('.creature-wrapper');
                     const target =
                       block?.querySelector<HTMLElement>('.spell-pill--use') ??
-                      block?.querySelector<HTMLElement>('.spell-row--add');
+                      card?.querySelector<HTMLElement>('[data-tool="spells"]');
                     target?.focus();
                   });
                 }}
@@ -430,7 +361,7 @@ export default function SpellRows({
               </button>
             </div>
           )}
-          {shown('legendaryAction') &&
+          {shown.legendaryAction &&
             row(
               'legendaryAction',
               <>
@@ -438,11 +369,11 @@ export default function SpellRows({
                 {actions.map(actionPill)}
               </>,
             )}
-          {shown('legendaryResistance') &&
+          {shown.legendaryResistance &&
             row('legendaryResistance', rows.resistance && pipButtons(rows.resistance))}
         </div>
       )}
-      {shown('slots') &&
+      {shown.slots &&
         row(
           'slots',
           <>
@@ -464,7 +395,7 @@ export default function SpellRows({
             )}
           </>,
         )}
-      {shown('limitedUse') &&
+      {shown.limitedUse &&
         row(
           'limitedUse',
           rows.limited.map(({ entry, pips }) => (
@@ -477,72 +408,11 @@ export default function SpellRows({
             </div>
           )),
         )}
-      {shown('atWill') &&
+      {shown.atWill &&
         row(
           'atWill',
           rows.atWill.map((spell) => namePill(spell, true)),
         )}
-      {offerKinds && (
-        <button
-          type="button"
-          className="spell-rows--more"
-          title={disabled || undefined}
-          aria-disabled={disabled ? 'true' : undefined}
-          onClick={(e) => {
-            if (disabled) return;
-            // Most Creatures aren't legendary: focus goes to the first spell row it reveals.
-            revealedFirst.current = missing.find((r) => SPELL_ROWS.includes(r)) ?? missing[0];
-            e.currentTarget.blur();
-            setRevealed(true);
-          }}
-        >
-          <Plus {...icon} /> Add another kind
-        </button>
-      )}
-      {open?.kind === 'add' && edits && (
-        <SpellPopover
-          title={`Add to ${ROW_LABEL[open.row]} for ${name}`}
-          anchorRef={anchor}
-          onClose={close}
-        >
-          {open.row === 'legendaryAction' ? (
-            <AddLegendaryPanel
-              creature={creature}
-              pool={pool}
-              onAdd={(action) => {
-                edits.addLegendaryAction(creatureId, action);
-                close();
-              }}
-              onSetPool={(total) => edits.setLegendaryPool(creatureId, total)}
-            />
-          ) : (
-            <AddSpellPanel
-              creature={creature}
-              usedAs={open.row}
-              onAdd={(spell) => {
-                edits.addSpell(creatureId, spell);
-                close();
-              }}
-              onAddAbility={(ability) => {
-                edits.addAbility(creatureId, ability);
-                close();
-              }}
-              onSetSlots={(level, slots) => edits.addTotalSpellSlots(creatureId, level, slots)}
-            />
-          )}
-        </SpellPopover>
-      )}
-      {open?.kind === 'resistance' && edits && (
-        <SpellPopover title={`Legendary Resistance for ${name}`} anchorRef={anchor} onClose={close}>
-          <Stepper
-            label="Legendary Resistance"
-            shortLabel="Per day"
-            value={rows.resistance?.total ?? 0}
-            max={MAX_LIMITED_USES}
-            onChange={(total) => edits.setLegendaryResistance(creatureId, total)}
-          />
-        </SpellPopover>
-      )}
       {details && (
         <SpellPopover
           key={details.spell.id}

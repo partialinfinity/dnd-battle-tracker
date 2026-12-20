@@ -6,7 +6,7 @@ import { clearSrdCache } from '../../src/srd';
 
 const SPELL = 'https://www.dnd5eapi.co/api/2024/spells/:index';
 
-async function goblinWith(spell: string, row: 'Slots' | 'Limited' | 'At will' = 'Slots') {
+async function goblinWith(spell: string, row: 'Leveled' | 'Limited' | 'At will' = 'Leveled') {
   const dmApp = new DmApp();
   await dmApp.createCreatureForm.addCreature('goblin');
   await dmApp.spellRows.addSpell('goblin', row, spell, {
@@ -107,7 +107,7 @@ describe('What is typed about a spell', () => {
   it('shows first, alongside the SRD text', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await dmApp.spellRows.addSpell('goblin', 'Slots', 'Fireball', {
+    await dmApp.spellRows.addSpell('goblin', 'Leveled', 'Fireball', {
       srd: true,
       description: 'Only at the bridge.',
     });
@@ -143,7 +143,7 @@ describe('What is typed about a spell', () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
     const dialog = await dmApp.spellRows.openAdd('goblin', 'At will');
-    expect(getByRole(dialog, 'textbox', { name: 'Description' })).toHaveAttribute(
+    expect(getByRole(dialog, 'textbox', { name: 'Custom Description (Optional)' })).toHaveAttribute(
       'maxlength',
       '1000',
     );

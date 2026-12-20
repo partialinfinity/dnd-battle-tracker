@@ -13,10 +13,14 @@ import {
 
 export type Row = 'Legendary' | 'Resistance' | 'Slots' | 'Limited' | 'At will';
 
-/** How a spell is added or changed: a level ("3rd", "Cantrip", "None"), and a Limited Use's limit. */
-/** The + panel's search: Spell, or on the Limited row Spell or ability. */
+/** The Spells & Abilities dialog's tabs: Leveled adds a slot spell, Slots sets the slots. */
+export type Tab = 'Legendary' | 'Resistance' | 'Leveled' | 'Slots' | 'Limited' | 'At will';
+
+/** The search: Spell, or on the Limited tab Spell or ability. */
 const SEARCH = /^Spell( or ability)?$/;
 const RESULTS = /^Spell( and ability)? search results$/;
+/** A tab's list toggle: "Spells (5)", "Spells & Abilities (2)", "Legendary Actions (1)". */
+const LIST = /^(Spells|Spells & Abilities|Legendary Actions) \(\d+\)$/;
 
 export type SpellOptions = {
   srd?: boolean;
@@ -55,15 +59,63 @@ export default class SpellRows {
     return findByRole(await this.findRows(name), 'group', { name: row });
   }
 
-  /** A row's + button, from under Add another kind if the Creature has nothing in it. */
-  async openAdd(name: string, row: Row) {
-    const rows = await this.findRows(name);
-    const label = `Add to ${row}`;
-    if (!queryByRole(rows, 'button', { name: label })) {
-      await this.user.click(getByRole(rows, 'button', { name: 'Add another kind' }));
-    }
-    await this.user.click(getByRole(rows, 'button', { name: label }));
-    return screen.findByRole('dialog', { name: `Add to ${row} for ${name}` });
+  /** The toolbar's Spells & Abilities button, on the Creature's card. */
+  async findSpellsButton(name: string) {
+    const card = await this.findCard(name);
+    const toolbar = getByRole(card, 'toolbar', { name: `${name} toolbar` });
+    return getByRole(toolbar, 'button', { name: 'Spells & Abilities' });
+  }
+
+  /** Opens the Spells & Abilities dialog from the card's toolbar, on the tab it opens on. */
+  async openSpells(name: string) {
+    await this.user.click(await this.findSpellsButton(name));
+    return screen.findByRole('dialog', { name: `Spells & Abilities for ${name}` });
+  }
+
+  findDialog(name: string) {
+    return screen.findByRole('dialog', { name: `Spells & Abilities for ${name}` });
+  }
+
+  queryDialog(name: string) {
+    return screen.queryByRole('dialog', { name: `Spells & Abilities for ${name}` });
+  }
+
+  /** Which tab is showing, by its name. */
+  assertTab(dialog: HTMLElement, tab: Tab) {
+    expect(getByRole(dialog, 'tab', { selected: true })).toHaveAccessibleName(tab);
+  }
+
+  /** The dialog's tab, opening the dialog if it isn't. */
+  async openAdd(name: string, tab: Tab) {
+    const dialog = this.queryDialog(name) ?? (await this.openSpells(name));
+    await this.user.click(getByRole(dialog, 'tab', { name: tab }));
+    return dialog;
+  }
+
+  async closeDialog(name: string) {
+    const dialog = await this.findDialog(name);
+    await this.user.click(getByRole(dialog, 'button', { name: 'Close' }));
+  }
+
+  /** A tab's list of what the Creature has: opened if it is closed. */
+  async openList(dialog: HTMLElement) {
+    const toggle = getByRole(dialog, 'button', { name: LIST });
+    if (toggle.getAttribute('aria-expanded') !== 'true') await this.user.click(toggle);
+    return getByRole(dialog, 'list');
+  }
+
+  /** The lines of a tab's open list, as they read. */
+  async assertList(dialog: HTMLElement, lines: string[]) {
+    const list = await this.openList(dialog);
+    const found = within(list)
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('.spell-list--line')?.textContent);
+    expect(found).toEqual(lines);
+  }
+
+  async removeFromList(dialog: HTMLElement, spell: string) {
+    const list = await this.openList(dialog);
+    await this.user.click(getByRole(list, 'button', { name: `Remove ${spell}` }));
   }
 
   async setOptions(dialog: HTMLElement, options: SpellOptions) {
@@ -89,26 +141,33 @@ export default class SpellRows {
       await this.user.type(field, String(uses));
     }
     if (description !== undefined) {
-      const field = getByRole(dialog, 'textbox', { name: 'Description' });
+      const field = getByRole(dialog, 'textbox', { name: 'Custom Description (Optional)' });
       await this.user.clear(field);
       if (description) await this.user.type(field, description);
     }
   }
 
-  /** Adds a spell from a row's +, as typed (homebrew) or chosen from the SRD search. */
-  async addSpell(name: string, row: Row, spell: string, options: SpellOptions = {}) {
-    const dialog = await this.openAdd(name, row);
+  /** Adds a spell from a tab of the dialog, as typed (homebrew) or chosen from the SRD search. */
+  async addSpell(name: string, tab: Tab, spell: string, options: SpellOptions = {}) {
+    const dialog = await this.typeSpell(name, tab, spell, options);
+    await this.user.click(getByRole(dialog, 'button', { name: 'Add' }));
+    await this.closeDialog(name);
+  }
+
+  /** Fills a tab's Add form, leaving the dialog open. */
+  async typeSpell(name: string, tab: Tab, spell: string, options: SpellOptions = {}) {
+    const dialog = await this.openAdd(name, tab);
     await this.user.type(getByRole(dialog, 'combobox', { name: SEARCH }), spell);
     if (options.srd) {
       const results = await findByRole(dialog, 'listbox', { name: RESULTS });
       await this.user.click(await findByText(results, spell));
     }
     await this.setOptions(dialog, options);
-    await this.user.click(getByRole(dialog, 'button', { name: 'Add' }));
+    return dialog;
   }
 
-  async searchSrdSpell(name: string, row: Row, spell: string) {
-    const dialog = await this.openAdd(name, row);
+  async searchSrdSpell(name: string, tab: Tab, spell: string) {
+    const dialog = await this.openAdd(name, tab);
     await this.user.type(getByRole(dialog, 'combobox', { name: SEARCH }), spell);
     return dialog;
   }
@@ -118,7 +177,7 @@ export default class SpellRows {
     expect(select.selectedOptions[0]).toHaveTextContent(level);
   }
 
-  /** Slots per level, in the Slots + panel. */
+  /** Slots per level, on the dialog's Slots tab. */
   async findSlotsStepper(name: string, level: string) {
     const dialog = await this.openAdd(name, 'Slots');
     return findByRole(dialog, 'group', { name: `${level}-level slots` });
@@ -201,9 +260,11 @@ export default class SpellRows {
     expect(found).toEqual(spells);
   }
 
+  /** The card has no such row: none at all, once it has nothing to show. */
   async assertNoRow(name: string, row: Row) {
-    const rows = await this.findRows(name);
-    expect(queryByRole(rows, 'group', { name: row })).toBeNull();
+    const card = await this.findCard(name);
+    const rows = queryByRole(card, 'group', { name: `${name} spells` });
+    if (rows) expect(queryByRole(rows, 'group', { name: row })).toBeNull();
   }
 
   async assertNoSpells(name: string) {
@@ -310,7 +371,7 @@ export default class SpellRows {
     await this.user.click(getByRole(cue, 'button', { name: 'Skip' }));
   }
 
-  /** Adds a Legendary Action from the Legendary row's +, typed or from the search. */
+  /** Adds a Legendary Action from the dialog's Legendary tab, typed or from the search. */
   async addLegendaryAction(
     name: string,
     action: string,
@@ -330,17 +391,13 @@ export default class SpellRows {
       await this.user.click(onceBox);
     }
     await this.user.click(getByRole(dialog, 'button', { name: 'Add' }));
+    await this.closeDialog(name);
   }
 
-  /** Steps Legendary Resistance from its pencil, like ('Lich', 'More', 2). */
+  /** Steps Legendary Resistance on the dialog's Resistance tab, like ('Lich', 'More', 2). */
   async stepLegendaryResistance(name: string, direction: 'More' | 'Fewer', times = 1) {
-    const rows = await this.findRows(name);
-    const pencil = { name: 'Change Legendary Resistance' };
-    if (!queryByRole(rows, 'button', pencil)) {
-      await this.user.click(getByRole(rows, 'button', { name: 'Add another kind' }));
-    }
-    await this.user.click(getByRole(rows, 'button', pencil));
-    const stepper = await screen.findByRole('group', { name: 'Legendary Resistance' });
+    const dialog = await this.openAdd(name, 'Resistance');
+    const stepper = await findByRole(dialog, 'group', { name: 'Legendary Resistance' });
     const button = getByRole(stepper, 'button', { name: `${direction} Legendary Resistance` });
     for (let i = 0; i < times; i += 1) await this.user.click(button);
     await this.user.keyboard('{Escape}');

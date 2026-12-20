@@ -64,6 +64,14 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>, label: string)
   await user.click(within(card()).getByRole('button', { name: label }));
 }
 
+/** The toolbar's Spells & Abilities dialog, on one of its tabs. */
+async function openTab(user: ReturnType<typeof userEvent.setup>, tab: string) {
+  await openMenu(user, 'Spells & Abilities');
+  const dialog = screen.getByRole('dialog', { name: 'Spells & Abilities for Wolf' });
+  await user.click(within(dialog).getByRole('tab', { name: tab }));
+  return dialog;
+}
+
 describe("A Controller's stats", () => {
   it('sends the AC typed into the AC chip, and says it is on its way', async () => {
     const user = userEvent.setup();
@@ -237,12 +245,10 @@ describe("A Controller's spellcasting and notes", () => {
     expect(ribbon()).toHaveTextContent('Sending Spell slots…');
   });
 
-  it('sets a level’s slots from the Slots panel', async () => {
+  it('sets a level’s slots from the Slots tab', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController();
-    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
-    await user.click(within(card()).getByRole('button', { name: 'Add to Slots' }));
-    const panel = screen.getByRole('dialog', { name: 'Add to Slots for Wolf' });
+    const panel = await openTab(user, 'Slots');
     await user.click(within(panel).getByRole('button', { name: 'More 1st-level slots' }));
     expect(onIntent).toHaveBeenCalledExactlyOnceWith({
       op: 'setTotalSpellSlots',
@@ -302,11 +308,12 @@ describe("A Controller's spellcasting and notes", () => {
   it('sends what was typed about a spell it adds', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController();
-    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
-    await user.click(within(card()).getByRole('button', { name: 'Add to At will' }));
-    const panel = screen.getByRole('dialog', { name: 'Add to At will for Wolf' });
+    const panel = await openTab(user, 'At will');
     await user.type(within(panel).getByRole('combobox', { name: 'Spell' }), 'Howl');
-    await user.type(within(panel).getByRole('textbox', { name: 'Description' }), 'Loud.');
+    await user.type(
+      within(panel).getByRole('textbox', { name: 'Custom Description (Optional)' }),
+      'Loud.',
+    );
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
     expect(onIntent).toHaveBeenCalledExactlyOnceWith({
       op: 'addSpell',
@@ -315,12 +322,10 @@ describe("A Controller's spellcasting and notes", () => {
     });
   });
 
-  it('adds a spell from a row, typed as homebrew', async () => {
+  it('adds a spell from the dialog, typed as homebrew', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController();
-    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
-    await user.click(within(card()).getByRole('button', { name: 'Add to Limited' }));
-    const panel = screen.getByRole('dialog', { name: 'Add to Limited for Wolf' });
+    const panel = await openTab(user, 'Limited');
     await user.type(within(panel).getByRole('combobox', { name: 'Spell or ability' }), 'Bless');
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
     expect(onIntent).toHaveBeenCalledExactlyOnceWith({
@@ -420,12 +425,10 @@ describe("A Controller's spellcasting and notes", () => {
     expect(onIntent).not.toHaveBeenCalled();
   });
 
-  it('adds a homebrew ability from the Limited row', async () => {
+  it('adds a homebrew ability from the Limited tab', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController();
-    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
-    await user.click(within(card()).getByRole('button', { name: 'Add to Limited' }));
-    const panel = screen.getByRole('dialog', { name: 'Add to Limited for Wolf' });
+    const panel = await openTab(user, 'Limited');
     await user.type(within(panel).getByRole('combobox', { name: 'Spell or ability' }), 'Howl');
     await user.selectOptions(within(panel).getByRole('combobox', { name: 'Add as' }), 'Ability');
     expect(within(panel).queryByRole('combobox', { name: 'Level' })).toBeNull();
@@ -440,9 +443,7 @@ describe("A Controller's spellcasting and notes", () => {
   it("offers its monster's abilities, but none behind an Alias", async () => {
     const user = userEvent.setup();
     const search = async () => {
-      await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
-      await user.click(within(card()).getByRole('button', { name: 'Add to Limited' }));
-      const panel = screen.getByRole('dialog', { name: 'Add to Limited for Wolf' });
+      const panel = await openTab(user, 'Limited');
       await user.type(within(panel).getByRole('combobox', { name: 'Spell or ability' }), 'Fire');
       return panel;
     };
@@ -459,15 +460,27 @@ describe("A Controller's spellcasting and notes", () => {
     expect(within(results(aliased)).queryByText('Fire Breath')).toBeNull();
   });
 
-  it('offers no Legendary or Resistance rows: they are the Dungeon Master’s alone', async () => {
+  it('offers no Legendary or Resistance tabs: they are the Dungeon Master’s alone', async () => {
     const user = userEvent.setup();
     renderController();
-    await user.click(within(card()).getByRole('button', { name: 'Add another kind' }));
-    expect(within(card()).getByRole('button', { name: 'Add to Slots' })).toBeVisible();
-    expect(within(card()).queryByRole('button', { name: 'Add to Legendary' })).toBeNull();
-    expect(
-      within(card()).queryByRole('button', { name: 'Change Legendary Resistance' }),
-    ).toBeNull();
+    await openMenu(user, 'Spells & Abilities');
+    const dialog = screen.getByRole('dialog', { name: 'Spells & Abilities for Wolf' });
+    const tabs = within(dialog)
+      .getAllByRole('tab')
+      .map((tab) => tab.textContent);
+    expect(tabs).toEqual(['Leveled', 'Slots', 'Limited', 'At will']);
+  });
+
+  it('removes a spell from its tab’s list, and its Undo on the card sends it back', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ creature: { ...wolf, spellsAndAbilities: [shield] } });
+    const dialog = await openTab(user, 'Limited');
+    await user.click(within(dialog).getByRole('button', { name: 'Spells & Abilities (1)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Remove Shield' }));
+    expect(onIntent).toHaveBeenLastCalledWith({ op: 'removeSpell', creatureId: 1, spellId: 3 });
+    const line = within(card()).getByRole('status', { name: 'Last spell change' });
+    await user.click(within(line).getByRole('button', { name: 'Undo' }));
+    expect(onIntent).toHaveBeenLastCalledWith({ op: 'undoRemoval', creatureId: 1, spellId: 3 });
   });
 
   it('adds a note from Notes', async () => {
@@ -487,7 +500,7 @@ describe("A Controller's spellcasting and notes", () => {
     expect(ribbon()).toHaveTextContent('Sending Notes…');
   });
 
-  it('greys out the dots, pills, rows and Notes while the Dungeon Master is away', async () => {
+  it('greys out the dots, pills, Spells & Abilities and Notes while the Dungeon Master is away', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController({
       status: 'waiting',
@@ -499,7 +512,7 @@ describe("A Controller's spellcasting and notes", () => {
     const use = within(card()).getByRole('button', { name: 'Use Shield' });
     expect(use).toHaveAttribute('aria-disabled', 'true');
     await user.click(use);
-    for (const button of ['Add to Slots', 'Notes']) {
+    for (const button of ['Spells & Abilities', 'Notes']) {
       expect(within(card()).getByRole('button', { name: button })).toHaveAttribute(
         'aria-disabled',
         'true',

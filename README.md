@@ -44,7 +44,7 @@ Everything you send is encrypted in your browser with a key that lives only in t
 
 ### Spells, with the rules right there
 
-Give a Creature its spell slots, its spells per day and its cantrips, then tap a spell as it's cast. Open one to see your own note ("Saved for when they bunch up on the causeway.") above the full SRD 5.2 text, fetched once and kept for when you're offline. Tapped the wrong one? Undo it until the turn moves on.
+From **Spells & Abilities** in a card's toolbar, give a Creature its spell slots, its spells per day and its cantrips, then tap a spell as it's cast. Open one to see your own note ("Saved for when they bunch up on the causeway.") above the full SRD 5.2 text, fetched once and kept for when you're offline. Tapped the wrong one? Undo it until the turn moves on.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="test/__screenshots__/readme-scenes.spec.ts/spells-dark.png">
