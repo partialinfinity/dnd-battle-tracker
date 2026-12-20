@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import { licenseComment } from './scripts/license';
-import { maintainer, repositoryUrl, type Source } from './scripts/repository';
+import { licenseComment } from './scripts/license.ts';
+import { maintainer, repositoryUrl, type Source } from './scripts/repository.ts';
 
 // Where the hosted app lives. The Offline Download points Dungeon Masters
 // there for sharing. CI sets it for a release; any other build points at
