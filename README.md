@@ -74,6 +74,7 @@ Type a name or search the SRD monsters, and give initiative and hit points as di
 - Works offline, installs as an app, and comes as a single-file Offline Download.
 - Saves as you go, and saves and loads Battles to carry a fight into next session.
 - Conditions and notes, with how long they've lasted.
+- Each Creature's Reaction, which comes back as its turn starts.
 - The round, and how long the fight has taken.
 - Select several Creatures and damage, down or hide them in one go.
 - Keyboard shortcuts, for Next turn and more.

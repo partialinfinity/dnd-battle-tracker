@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Drama, EyeOff, Lock, ScrollText, Shield } from 'lucide-react';
 import CreatureHeader from '../CreatureHeader';
 import StatChip from './StatChip';
+import ReactionChip from './ReactionChip';
 import ControllerPill from './ControllerPill';
 import ReleaseRibbon from './ReleaseRibbon';
 import InitiativeField from './InitiativeField';
@@ -44,8 +45,8 @@ function StatBlockLink({ name, statBlock }: { name: string; statBlock?: string |
 
 /**
  * The card's header row: select checkbox · name, with Hidden from Players and
- * Locked markers · stat-block link · Controller pill, while shared · AC and
- * Init chips, edited in place.
+ * Locked markers · stat-block link · Controller pill, while shared · Reaction,
+ * AC and Init chips, edited in place.
  */
 export default function CardHeader({
   creature,
@@ -74,7 +75,7 @@ export default function CardHeader({
   /** After Enter or Tab commits the round-0 initiative field. */
   onInitiativeEntered?: () => void;
   /**
-   * On a Controller's own card: the AC and Init chips send their edits,
+   * On a Controller's own card: the Reaction, AC and Init chips send their edits,
    * greyed out while the Dungeon Master is away (ADR 0004).
    */
   controller?: ControllerMode;
@@ -146,6 +147,14 @@ export default function CardHeader({
         )}
       </div>
       <div className="card-header--chips">
+        {/* The Dungeon Master's and its Controller's alone: other Players aren't sent it. */}
+        {edits && (
+          <ReactionChip
+            creature={creature}
+            blockedReason={away}
+            onChange={(used) => edits.setReactionUsed(id, used)}
+          />
+        )}
         <StatChip
           label="AC"
           name={name}

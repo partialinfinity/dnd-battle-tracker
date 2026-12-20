@@ -32,6 +32,7 @@ import {
 } from '../../state/SpellsAndAbilitiesManager';
 import { enterInitiative, moveInTie } from '../../state/InitiativeEntry';
 import { answerRecharge } from '../../state/RechargeManager';
+import { setReactionUsed } from '../../state/ReactionManager';
 import {
   addLegendaryAction,
   changeLegendaryAction,
@@ -78,6 +79,7 @@ export function createCreatureManagement(updateBattle: UpdateBattle) {
     addAbility: updateBattle(addAbility),
     changeSpell: updateBattle(changeSpell),
     answerRecharge: updateBattle(answerRecharge),
+    setReactionUsed: updateBattle(setReactionUsed),
     addLegendaryAction: updateBattle(addLegendaryAction),
     changeLegendaryAction: updateBattle(changeLegendaryAction),
     takeLegendaryAction: updateBattle(takeLegendaryAction),

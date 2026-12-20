@@ -83,6 +83,41 @@ describe("A Controller's stats", () => {
     expect(ribbon()).toHaveTextContent('Sending AC…');
   });
 
+  it('marks their Reaction used from its chip, and restores it', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ creature: { ...wolf, reactionUsed: true } });
+    await user.click(within(card()).getByRole('button', { name: 'Wolf: Reaction used' }));
+    expect(onIntent).toHaveBeenCalledExactlyOnceWith({
+      op: 'setReactionUsed',
+      creatureId: 1,
+      used: false,
+    });
+    expect(ribbon()).toHaveTextContent('Sending Reaction…');
+  });
+
+  it('greys out the Reaction chip while the Dungeon Master is away', async () => {
+    const user = userEvent.setup();
+    const { onIntent } = renderController({ status: 'waiting' });
+    const chip = within(card()).getByRole('button', { name: 'Wolf: Reaction available' });
+    expect(chip).toHaveAttribute('aria-disabled', 'true');
+    await user.click(chip);
+    expect(onIntent).not.toHaveBeenCalled();
+  });
+
+  it('shows no Reaction on a card the Player does not Control', () => {
+    render(
+      <PlayerApp
+        battleId="B"
+        onRetry={null}
+        view={{ creatures: [] }}
+        onIntent={() => true}
+        status="live"
+        battle={shared()}
+      />,
+    );
+    expect(within(card()).queryByRole('button', { name: /Reaction|react/ })).toBeNull();
+  });
+
   it('sends the initiative typed into the Init chip', async () => {
     const user = userEvent.setup();
     const { onIntent } = renderController();

@@ -37,6 +37,7 @@ export const SENDING: Record<ControllerIntent['op'], string> = {
   addNote: 'Notes',
   updateNote: 'Notes',
   removeNote: 'Notes',
+  setReactionUsed: 'Reaction',
   releaseControl: 'Release',
 };
 
@@ -91,5 +92,6 @@ export function controllerEdits({ send }: ControllerMode): CreatureManagement {
       send({ op: 'setLimitedUseUsed', creatureId, limitedUseId, used }),
     answerRecharge: (creatureId, limitedUseId, roll) =>
       send({ op: 'answerRecharge', creatureId, limitedUseId, roll }),
+    setReactionUsed: (creatureId, used) => send({ op: 'setReactionUsed', creatureId, used }),
   };
 }

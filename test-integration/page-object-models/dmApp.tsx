@@ -8,6 +8,7 @@ import HpTool from './hpTool';
 import InitiativeTool from './initiativeTool';
 import ConditionsTool from './conditionsTool';
 import SpellRows from './spellRows';
+import ReactionChip from './reactionChip';
 import BattleToolbar from './battleToolbar';
 import AcTool from './acTool';
 import Alert from './alert';
@@ -23,6 +24,7 @@ export default class DmApp extends DndBattleTracker {
   selectionBar: SelectionBar;
   battleToolbar: BattleToolbar;
   spellRows: SpellRows;
+  reactionChip: ReactionChip;
   conditionsTool: ConditionsTool;
   initiativeTool: InitiativeTool;
   acTool: AcTool;
@@ -44,6 +46,7 @@ export default class DmApp extends DndBattleTracker {
     this.initiativeTool = new InitiativeTool(this.user);
     this.conditionsTool = new ConditionsTool(this.user);
     this.spellRows = new SpellRows(this.user);
+    this.reactionChip = new ReactionChip(this.user);
     this.battleToolbar = new BattleToolbar(this.user);
     this.alert = new Alert(this.user);
     this.selectionBar = new SelectionBar(this.user);

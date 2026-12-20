@@ -16,7 +16,10 @@ import type { RechargePrompt, SpellOrAbility } from '../domain/types';
 
 // An Alias is what Players see in place of the name: the name stays here.
 type Creature = Omit<SharedCreature, 'shownToPlayers'> &
-  Pick<ControlledCreature, 'armorClass' | 'totalSpellSlots' | 'usedSpellSlots' | 'srdMonster'> & {
+  Pick<
+    ControlledCreature,
+    'armorClass' | 'totalSpellSlots' | 'usedSpellSlots' | 'srdMonster' | 'reactionUsed'
+  > & {
     spellsAndAbilities?: SpellOrAbility[];
     shownToPlayers?: boolean;
     alias?: string | null;
@@ -114,7 +117,8 @@ function controlledSpellsAndAbilities(
 
 // Listed field by field, so nothing the Dungeon Master alone sees (the name
 // behind an Alias, the stat block, initiative rolls, Locked, selection,
-// Legendary Actions and Legendary Resistance) can slip into a part.
+// Legendary Actions and Legendary Resistance, a Reaction's turn bookkeeping)
+// can slip into a part.
 function controlledCreature(creature: Creature, battle: Battle): ControlledCreature {
   const {
     id,
@@ -133,6 +137,7 @@ function controlledCreature(creature: Creature, battle: Battle): ControlledCreat
     usedSpellSlots,
     spellsAndAbilities,
     srdMonster,
+    reactionUsed,
     shownToPlayers,
     hitPointsShownToPlayers,
   } = creature;
@@ -155,6 +160,7 @@ function controlledCreature(creature: Creature, battle: Battle): ControlledCreat
     spellsAndAbilities: controlledSpellsAndAbilities(spellsAndAbilities, !!alias),
     ...(alias ? {} : { srdMonster }),
     ...rechargePromptsOf(battle, creature),
+    reactionUsed: !!reactionUsed,
     shownToPlayers: !!shownToPlayers,
     hitPointsShownToPlayers,
   };

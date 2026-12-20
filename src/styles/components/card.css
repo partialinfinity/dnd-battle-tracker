@@ -25,13 +25,17 @@
     gap: 6px var(--space-2);
   }
 
+  /*
+   * Sized from nothing, not from the name and its Alias side by side, so the
+   * chips stay beside it until the name itself needs the room.
+   */
   .card-header--name {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: min(100%, 16rem);
     flex-wrap: wrap;
     align-items: center;
     gap: 0 6px;
-    min-width: 0;
   }
 
   /* The Alias, under the name: what Players see. */
@@ -137,6 +141,49 @@
 
   .stat-chip--input:focus-visible {
     outline: none;
+  }
+
+  /* The Reaction (#223): filled like AC and Init while available; used, it
+     loses its fill, fades and is struck through; can't react adds a dashed
+     outline. No outline otherwise. */
+  .reaction-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .reaction-chip--label {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  .reaction-chip__used,
+  .reaction-chip__cantReact {
+    background-color: transparent;
+    color: var(--text-muted);
+    opacity: 0.7;
+  }
+
+  .reaction-chip__used .reaction-chip--label,
+  .reaction-chip__cantReact .reaction-chip--label {
+    text-decoration: line-through;
+  }
+
+  .reaction-chip__cantReact {
+    border: 1px dashed var(--border-strong);
+  }
+
+  button.reaction-chip[aria-disabled='true'] {
+    cursor: not-allowed;
   }
 
   /* The HP bar: the hit points left are filled; the lost part is shaded by

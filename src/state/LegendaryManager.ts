@@ -5,14 +5,13 @@
 
 import {
   checkedDescription,
-  findCreature,
   idCounter,
   isUses,
   nameKey,
   namesUsedAs,
   spellAndAbilityCount,
-  updateCreature,
 } from './SpellsAndAbilitiesManager';
+import { findCreature, updateCreature } from './creatureUpdates';
 import {
   MAX_LIMITED_USES,
   MAX_SPELLS_AND_ABILITIES,
