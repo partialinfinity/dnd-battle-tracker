@@ -358,6 +358,16 @@ for (const theme of themes) {
         await open(page, '', theme);
         await page.getByRole('button', { name: button }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
+        // The maintainer is each copy's own (vite.config.mts): one fixed name
+        // keeps the pixels the same in every fork.
+        if (button === 'About') {
+          await page
+            .getByRole('dialog')
+            .getByText(/^This project is maintained by /)
+            .evaluate((element) => {
+              element.textContent = 'This project is maintained by Example Maintainer.';
+            });
+        }
 
         // The panel and its backdrop are fixed to the viewport, which the click
         // leaves scrolled to the footer. A full-page screenshot stretches the

@@ -9,6 +9,8 @@ globalThis.__BUILD_TIME__ = undefined;
 globalThis.__SHARING__ = false;
 globalThis.__OFFLINE__ = false;
 globalThis.__HOSTED_URL__ = 'https://dnd-battle-tracker.example';
+globalThis.__REPOSITORY_URL__ = 'https://github.example/owner/repo';
+globalThis.__MAINTAINER__ = 'Example Maintainer';
 
 window.HTMLElement.prototype.scrollIntoView = () => {};
 window.scrollTo = () => {};

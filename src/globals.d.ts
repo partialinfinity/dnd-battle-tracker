@@ -7,4 +7,7 @@ declare var __BUILD_TIME__: number | string | undefined;
 declare var __SHARING__: boolean;
 declare var __OFFLINE__: boolean;
 declare var __HOSTED_URL__: string;
+// This copy's repository and maintainer (scripts/repository.ts), empty when unknown.
+declare var __REPOSITORY_URL__: string;
+declare var __MAINTAINER__: string;
 /* eslint-enable no-var */

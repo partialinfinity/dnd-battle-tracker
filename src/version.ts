@@ -9,6 +9,13 @@ export function splitVersion(full: string): { version: string; sha?: string } {
   return { version, sha: sha || undefined };
 }
 
-export function commitUrl(sha: string): string {
-  return `https://github.com/partialinfinity/dnd-battle-tracker/commit/${sha}`;
+/** This copy's repository on the web (vite.config.mts), or empty when it isn't known. */
+export function repositoryUrl(): string {
+  return __REPOSITORY_URL__;
+}
+
+/** Where a commit can be seen, or undefined when the repository isn't known. */
+export function commitUrl(sha: string): string | undefined {
+  const repository = repositoryUrl();
+  return repository ? `${repository}/commit/${sha}` : undefined;
 }
