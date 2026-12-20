@@ -553,6 +553,66 @@ describe('the relay', () => {
     expect(player.messages).not.toContainEqual({ type: 'dungeon-master-away' });
   });
 
+  // PROTOTYPE (#246): PartyServer writes the Battle ID here while a Battle has
+  // connections. Without it, nothing writes storage at any point.
+  it('keeps its storage empty while connections are open', async () => {
+    const { secret, proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
+    const player = await connect(battleId);
+    await dungeonMaster.nextMessage();
+    const update = await sealed(secret, { type: 'battle', battle: { round: 1 } });
+    dungeonMaster.socket.send(update);
+    player.socket.send(new Uint8Array([1]));
+    expect(await player.nextMessage()).toEqual(update);
+    expect(await dungeonMaster.nextMessage()).toEqual(new Uint8Array([1]));
+
+    const stub = env.BATTLES.get(env.BATTLES.idFromName(battleId));
+    const stored = await runInDurableObject(stub, async (_, state) => ({
+      keys: [...(await state.storage.list()).keys()],
+      tables: state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
+        .toArray(),
+    }));
+    expect(stored).toEqual({ keys: [], tables: [] });
+  });
+
+  // PROTOTYPE (#246): the relay makes every connection's id itself.
+  it.each([
+    ['a role', 'dungeon-master'],
+    ['too long for a tag', 'x'.repeat(300)],
+  ])(
+    'gives a connection an id of its own when the client asks for one that is %s',
+    async (_, id) => {
+      const { secret, proof, battleId } = await newBattle();
+      const dungeonMaster = await connect(battleId, { proof });
+      const player = await connect(battleId);
+      const response = await SELF.fetch(`${HOST}/parties/battles/${battleId}?_pk=${id}`, {
+        headers: {
+          Upgrade: 'websocket',
+          Origin: HOST,
+          'Sec-WebSocket-Protocol': RELAY_PROTOCOL,
+          'CF-Connecting-IP': freshIp(),
+        },
+      });
+      expect(response.status).toBe(101);
+      const asking = response.webSocket!;
+      asking.accept();
+      const askingMessages: unknown[] = [];
+      asking.addEventListener('message', ({ data }) => askingMessages.push(data));
+      asking.send(new Uint8Array([7]));
+
+      expect(await dungeonMaster.nextMessage()).toEqual({ type: 'snapshot-request' });
+      expect(await dungeonMaster.nextMessage()).toEqual({ type: 'snapshot-request' });
+      expect(await dungeonMaster.nextMessage()).toEqual(new Uint8Array([7]));
+      const suspended = await sealed(secret, { type: 'suspended' });
+      dungeonMaster.socket.send(suspended);
+      await expect.poll(() => player.messages).toContainEqual(suspended);
+      expect(player.messages).toEqual([suspended]);
+      expect(dungeonMaster.socket.readyState).toBe(WebSocket.OPEN);
+      expect(askingMessages.some((data) => String(data).includes('error'))).toBe(false);
+    },
+  );
+
   it('leaves its storage empty once the last connection closes', async () => {
     const { proof, battleId } = await newBattle();
     const dungeonMaster = await connect(battleId, { proof });
