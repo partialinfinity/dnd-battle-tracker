@@ -92,6 +92,8 @@ Screenshots remade here still pass in your fork: both are made on Linux in CI, a
 
 The Workers Free plan allows 100,000 requests a day. The sharing relay's Durable Objects have a free allowance of their own: 100,000 requests and 13,000 GB-s a day, and 5 GB stored. Cloudflare's [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) has the current figures.
 
-To keep any one address from using those allowances up, the relay limits how often an address can connect. It allows about 10 connects in 10 seconds to one Battle, and about 20 a minute across all Battles, counting an IPv6 address by its /64. Both limits are in `wrangler.jsonc` (`ratelimits`). They're approximate, and each Cloudflare location counts on its own.
+The relay limits how often an address can connect, counting an IPv6 address by its /64. It allows about 10 connects in 10 seconds to one Battle, and about 20 a minute across all Battles. The Dungeon Master's connects are counted apart from Players'. Both limits are in `wrangler.jsonc` (`ratelimits`).
+
+A refused connect is turned away before it reaches a Durable Object, so it doesn't count against the Durable Object allowance. It still counts as one of the Worker's 100,000 requests a day. At 20 a minute, one address can make about 28,800 connects a day. So the limits slow a flood from one address, but a handful of addresses can still use up the Worker's daily requests. They're also approximate, and each Cloudflare location counts on its own.
 
 From December 1, 2026, stored traces may count toward your account's usage. To turn them off, set `traces.enabled` to `false` under `observability` in `wrangler.jsonc`.
