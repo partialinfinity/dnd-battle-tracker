@@ -227,6 +227,34 @@ describe('What the Dungeon Master receives', () => {
     );
   });
 
+  it('passes on at most 5 intents a second from one Player ID, so a dropped counter can come again', async () => {
+    const time = { now: 0 };
+    const onIntent = vi.fn();
+    connectDungeonMaster({
+      host: 'relay.example',
+      protocol: 'wss',
+      battleId: 'B'.repeat(52),
+      secret: SECRET,
+      onStatus: () => {},
+      onIntent,
+      now: () => time.now,
+    });
+    const socket = sockets[sockets.length - 1];
+    const { playerId, intent, hello } = await alice();
+    receive(socket, (await hello()).buffer);
+    for (let counter = 1; counter <= 6; counter += 1)
+      receive(socket, (await intent(counter)).buffer);
+    await vi.waitFor(() => expect(onIntent).toHaveBeenCalledTimes(5));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(onIntent.mock.calls.map(([, { counter }]) => counter)).toEqual([1, 2, 3, 4, 5]);
+
+    time.now = 1000;
+    receive(socket, (await intent(6)).buffer);
+    await vi.waitFor(() =>
+      expect(onIntent).toHaveBeenLastCalledWith(playerId, expect.objectContaining({ counter: 6 })),
+    );
+  });
+
   it('drops an intent from a Player whose hello has not arrived, without a word', async () => {
     const { socket, onIntent } = connectHearing();
     const { intent } = await alice();
