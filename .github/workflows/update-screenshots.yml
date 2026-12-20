@@ -1,6 +1,7 @@
 name: Update screenshots
 
-# Remakes the screenshot reference images on Linux, as CI compares them, and
+# Remakes the screenshot reference images on Linux, as CI compares them (the
+# visual states, and the README's scenes in test/readme-scenes.spec.ts), and
 # commits them to the branch it runs on. Run it on a pull request's branch
 # (Actions > Update screenshots > Run workflow, or
 # `gh workflow run update-screenshots.yml --ref <branch>`), then re-run the
@@ -35,7 +36,7 @@ jobs:
       - name: Make the reference images
         env:
           UPDATE_SCREENSHOTS: '1'
-        run: npx playwright test test/visual.spec.ts --update-snapshots=changed
+        run: npx playwright test test/visual.spec.ts test/readme-scenes.spec.ts --update-snapshots=changed
       - name: Commit them to the branch
         env:
           BRANCH: ${{ github.ref_name }}
