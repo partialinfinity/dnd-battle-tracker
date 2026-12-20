@@ -132,9 +132,9 @@ Contributions are made under the [MIT license](LICENSE).
 
 ## Dependencies
 
-Dependabot proposes npm and GitHub Actions updates monthly, with minor and patch npm updates grouped into one pull request. Its pull requests run the checks like any other, but get no preview.
+Dependabot proposes npm and GitHub Actions updates weekly. Minor and patch npm updates are grouped into one pull request, as are Actions updates, and each major npm update gets its own. Security fixes don't wait for the week. Its pull requests run the checks like any other, but get no preview.
 
-A release has to be 7 days old before we take it, so that a compromised one has time to be caught. Dependabot waits that long (security updates don't), and so does `npm install`, through `min-release-age` in `.npmrc`. npm older than 11.10 ignores that setting.
+A release has to be 7 days old before we take it, so that a compromised one has time to be caught. Dependabot waits that long, and 14 days for a major (security updates don't wait), and so does `npm install`, through `min-release-age` in `.npmrc`. npm older than 11.10 ignores that setting.
 
 ## Smoke testing a deployment by hand
 
