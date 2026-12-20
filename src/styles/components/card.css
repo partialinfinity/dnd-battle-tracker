@@ -25,13 +25,17 @@
     gap: 6px var(--space-2);
   }
 
+  /*
+   * Sized from nothing, not from the name and its Alias side by side, so the
+   * chips stay beside it until the name itself needs the room.
+   */
   .card-header--name {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: min(100%, 16rem);
     flex-wrap: wrap;
     align-items: center;
     gap: 0 6px;
-    min-width: 0;
   }
 
   /* The Alias, under the name: what Players see. */
