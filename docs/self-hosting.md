@@ -4,7 +4,7 @@ For anyone who wants to run their own copy of the Battle Tracker on Cloudflare, 
 
 The guide and the app are offered free and as-is, under the [MIT license](../LICENSE). Self-hosted deployments aren't supported: no help with a particular deployment is promised. The steps come from Cloudflare's and GitHub's documentation and from this repository's own deployment, but they haven't been run from a brand-new account. If a step doesn't match what you see, [open an issue](../../../issues/new) so the guide can be fixed.
 
-Deploying needs nothing installed or run on your computer: everything happens on GitHub and Cloudflare. To run the app locally, see [Contributing](../CONTRIBUTING.md).
+Deploying needs nothing installed or run on your computer: everything happens on GitHub and Cloudflare. To run the app locally, see Contributing.
 
 ## What you get
 
