@@ -44,8 +44,19 @@ async function open(
   await page.evaluate(() => document.fonts.ready);
 }
 
-// Fails on serious and critical violations, colour contrast included.
+// Fails on serious and critical violations, colour contrast included. A panel
+// still fading in fails colour contrast, so the scan waits out every finite
+// animation first. Off Linux no screenshot has fast-forwarded them.
 async function expectAccessible(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        // A cancelled animation rejects: it has nothing left to wait for.
+        .map(({ finished }) => finished.catch(() => {})),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page }).analyze();
   const serious = violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')
