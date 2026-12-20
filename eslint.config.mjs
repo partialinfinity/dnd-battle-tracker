@@ -1,18 +1,12 @@
 import js from '@eslint/js';
-import { fixupPluginRules } from '@eslint/compat';
-import react from 'eslint-plugin-react';
+import eslintReact from '@eslint-react/eslint-plugin';
 import reactHooks from 'eslint-plugin-react-hooks';
-import jsxA11y from 'eslint-plugin-jsx-a11y';
+import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import { flatConfigs as importX, createNodeResolver } from 'eslint-plugin-import-x';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-
-// eslint-plugin-react and jsx-a11y don't declare ESLint 10 support yet: they're
-// installed through package.json `overrides` and wrapped for the flat-config API.
-const reactPlugin = { ...react, rules: fixupPluginRules(react).rules };
-const jsxA11yPlugin = { ...jsxA11y, rules: fixupPluginRules(jsxA11y).rules };
 
 // _-prefixed names are deliberately unused; so are rest siblings.
 const unusedVarsOptions = {
@@ -41,18 +35,33 @@ export default [
   },
   js.configs.recommended,
   {
-    ...react.configs.flat.recommended,
-    plugins: { react: reactPlugin },
-  },
-  {
-    ...react.configs.flat['jsx-runtime'],
-    plugins: { react: reactPlugin },
+    // Named one by one: the plugin's presets add style rules. TypeScript checks
+    // the rest, such as undefined components and repeated props, and
+    // eslint-plugin-react-hooks checks the Hooks.
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts}'],
+    plugins: eslintReact.configs.recommended.plugins,
+    rules: Object.fromEntries(
+      [
+        'dom-no-dangerously-set-innerhtml-with-children',
+        'dom-no-find-dom-node',
+        'dom-no-hydrate',
+        'dom-no-render',
+        'dom-no-render-return-value',
+        'dom-no-unknown-property',
+        'dom-no-unsafe-target-blank',
+        'jsx-no-children-prop',
+        'jsx-no-comment-textnodes',
+        'no-component-will-mount',
+        'no-component-will-receive-props',
+        'no-component-will-update',
+        'no-direct-mutation-state',
+        'no-duplicate-key',
+        'no-missing-key',
+      ].map((rule) => [`@eslint-react/${rule}`, 'error']),
+    ),
   },
   reactHooks.configs.flat.recommended,
-  {
-    ...jsxA11y.flatConfigs.recommended,
-    plugins: { 'jsx-a11y': jsxA11yPlugin },
-  },
+  jsxA11y.configs.recommended,
   importX.recommended,
   importX.react,
   {
@@ -72,13 +81,11 @@ export default [
       },
     },
     settings: {
-      react: { version: 'detect' },
       'import-x/resolver-next': [
         createNodeResolver({ extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'] }),
       ],
     },
     rules: {
-      'react/prop-types': 'off',
       'no-unused-vars': ['error', unusedVarsOptions],
       'no-eval': ['error', { allowIndirect: true }],
     },
