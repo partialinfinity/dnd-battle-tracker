@@ -24,6 +24,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check:links": "node scripts/check-docs.ts links",
+    "check:names": "node scripts/check-docs.ts names",
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit && node node_modules/typescript7/bin/tsc --noEmit -p worker"
   },
   "devDependencies": {
