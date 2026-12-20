@@ -9,7 +9,7 @@ export const VARIANTS = {
 export type Variant = keyof typeof VARIANTS;
 const KEYS = Object.keys(VARIANTS) as Variant[];
 
-export const NAMES = ['Abilities', 'Spells & abilities', 'Resources'];
+export const NAME = 'Spells & Abilities';
 /** The toolbar button asks its Creature's rows to open the panel. */
 export const OPEN_EVENT = 'proto-open-abilities';
 
@@ -33,7 +33,5 @@ export function usePrototype() {
   const controller = params.get('card') === 'controller';
   const step = (by: number) =>
     setParam('variant', KEYS[(KEYS.indexOf(variant) + by + KEYS.length) % KEYS.length]);
-  const label = NAMES.find((name) => name === params.get('name')) ?? NAMES[0];
-  const nextName = () => setParam('name', NAMES[(NAMES.indexOf(label) + 1) % NAMES.length]);
-  return { variant, controller, step, label, nextName };
+  return { variant, controller, step, label: NAME };
 }

@@ -12,7 +12,7 @@ export default function Switcher({
   empty: boolean;
   setState: (battle: Battle) => void;
 }) {
-  const { variant, controller, step, label, nextName } = usePrototype();
+  const { variant, controller, step } = usePrototype();
   const load = useEffectEvent(() => setState(sampleBattle()));
 
   useEffect(() => {
@@ -44,11 +44,6 @@ export default function Switcher({
       <button type="button" onClick={() => setParam('card', controller ? 'dm' : 'controller')}>
         {controller ? "Controller's card" : "DM's card"}
       </button>
-      {variant === 'B' && (
-        <button type="button" onClick={nextName}>
-          Name: {label}
-        </button>
-      )}
       <button type="button" onClick={() => setState(sampleBattle())}>
         Reset sample
       </button>

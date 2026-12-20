@@ -4,6 +4,7 @@ import SrdContext from '../../../app/SrdContext';
 import useSrdList from '../../../app/useSrdList';
 import Stepper from './Stepper';
 import DescriptionField from './DescriptionField';
+import SrdInfo from '../../../../prototype-card-rows/SrdInfo';
 import SpellUseFields, {
   limitedUse,
   spellUse,
@@ -91,6 +92,7 @@ export default function AddSpellPanel({
   const kindId = useId();
   const limited = usedAs === 'limitedUse';
   const [name, setName] = useState('');
+  const [added, setAdded] = useState('');
   const [kind, setKind] = useState<Kind>('spell');
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState<UseFields>({
@@ -133,11 +135,18 @@ export default function AddSpellPanel({
     }
   };
 
+  const pick = srdAbility
+    ? { name: srdAbility.name, srdMonster: srdMonster ?? undefined, ability: true }
+    : srdSpell
+      ? { name: srdSpell.name, srdSpell: srdSpell.id }
+      : null;
   const valid =
     name.trim() !== '' && name.trim().length <= MAX_SPELL_NAME_LENGTH && usesValid(fields);
   const add = (e?: FormEvent) => {
     e?.preventDefault();
     if (!valid) return;
+    setAdded(name.trim());
+    document.getElementById(`combobox-${creatureId}-${usedAs}-spell`)?.focus();
     const typed = description.trim() ? { description } : {};
     if (kind === 'ability') {
       onAddAbility({
@@ -165,22 +174,26 @@ export default function AddSpellPanel({
 
   const form = (
     <form className="spell-add" onSubmit={add}>
-      <ComboboxList
-        value={name}
-        setValue={changeName}
-        list={results}
-        id={`${creatureId}-${usedAs}-spell`}
-        dropdownId={`${creatureId}-${usedAs}-spell-dropdown`}
-        dropdownLabel={limited ? 'Select spell or ability' : 'Select spell'}
-        label={label}
-        inputAriaLabel={label}
-        inputAriaLabelItemSelected={label}
-        listAriaLabel={limited ? 'Spell and ability search results' : 'Spell search results'}
-        formHandler={() => add()}
-        resetOnSubmit={false}
-        spellCheck={false}
-      />
+      <div className="proto-name">
+        <ComboboxList
+          value={name}
+          setValue={changeName}
+          list={results}
+          id={`${creatureId}-${usedAs}-spell`}
+          dropdownId={`${creatureId}-${usedAs}-spell-dropdown`}
+          dropdownLabel={limited ? 'Select spell or ability' : 'Select spell'}
+          label={label}
+          inputAriaLabel={label}
+          inputAriaLabelItemSelected={label}
+          listAriaLabel={limited ? 'Spell and ability search results' : 'Spell search results'}
+          formHandler={() => add()}
+          resetOnSubmit={false}
+          spellCheck={false}
+        />
+        {pick && <SrdInfo key={pick.name} pick={pick} />}
+      </div>
       <p role="status" className="spell-add--status">
+        {!name && added && `Added ${added}`}
         {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
         {searching && spells.loading && 'Loading SRD spells…'}
       </p>

@@ -1,9 +1,13 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import Sheet from '../../../widgets/Sheet';
 import { forMouse } from './forMouse';
 import useMediaQuery, { PHONE_QUERY } from '../../../widgets/useMediaQuery';
+
+// PROTOTYPE (#216): one pop-up can open over another; only the top one closes.
+const stack: string[] = [];
 
 const WIDTH = 360;
 const GAP = 4;
@@ -71,11 +75,22 @@ export default function SpellPopover({
   }, [phone, anchorRef, preview]);
 
   useEffect(() => {
+    stack.push(id);
+    return () => {
+      stack.splice(stack.indexOf(id), 1);
+    };
+  }, [id]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) close(true);
+      if (e.key === 'Escape' && !e.defaultPrevented && stack.at(-1) === id) {
+        e.preventDefault();
+        close(true);
+      }
     };
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node;
+      if (stack.at(-1) !== id) return;
       if (!ref.current?.contains(target) && !anchorRef.current?.contains(target)) close(false);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -84,7 +99,7 @@ export default function SpellPopover({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [anchorRef]);
+  }, [anchorRef, id]);
 
   return createPortal(
     <Sheet
@@ -105,6 +120,21 @@ export default function SpellPopover({
           {title}
         </h3>
         {children}
+        {/* Last, so the form keeps the focus as the pop-up opens. */}
+        {!preview && (
+          <button
+            type="button"
+            className="proto-close"
+            aria-label="Close"
+            title="Close"
+            onClick={() => {
+              onClose();
+              anchorRef.current?.focus();
+            }}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </Sheet>,
     document.body,

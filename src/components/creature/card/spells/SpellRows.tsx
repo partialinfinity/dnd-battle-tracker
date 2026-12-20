@@ -615,7 +615,6 @@ export default function SpellRows({
               pool={pool}
               onAdd={(action) => {
                 edits.addLegendaryAction(creatureId, action);
-                close();
               }}
               onSetPool={(total) => edits.setLegendaryPool(creatureId, total)}
             />
@@ -628,11 +627,9 @@ export default function SpellRows({
               usedAs={open.row}
               onAdd={(spell) => {
                 edits.addSpell(creatureId, spell);
-                close();
               }}
               onAddAbility={(ability) => {
                 edits.addAbility(creatureId, ability);
-                close();
               }}
               onSetSlots={(level, slots) => edits.addTotalSpellSlots(creatureId, level, slots)}
             />

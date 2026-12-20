@@ -4,6 +4,7 @@ import SrdContext from '../../../app/SrdContext';
 import useSrdList from '../../../app/useSrdList';
 import Stepper from './Stepper';
 import DescriptionField from './DescriptionField';
+import SrdInfo from '../../../../prototype-card-rows/SrdInfo';
 import {
   MAX_LIMITED_USES,
   MAX_SPELL_NAME_LENGTH,
@@ -92,6 +93,7 @@ export default function AddLegendaryPanel({
 }) {
   const { id: creatureId, srdMonster } = creature;
   const [name, setName] = useState('');
+  const [added, setAdded] = useState('');
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState({ cost: 1, oncePerTurn: false });
   const loadsSrd = useContext(SrdContext);
@@ -121,10 +123,17 @@ export default function AddLegendaryPanel({
     else if (srdAction) setFields((current) => ({ ...current, oncePerTurn: false }));
   };
 
+  const pick = srdAction
+    ? { name: srdAction.name, srdMonster: srdMonster ?? undefined, ability: true }
+    : srdSpell
+      ? { name: srdSpell.name, srdSpell: srdSpell.id }
+      : null;
   const valid = name.trim() !== '' && name.trim().length <= MAX_SPELL_NAME_LENGTH;
   const add = (e?: FormEvent) => {
     e?.preventDefault();
     if (!valid) return;
+    setAdded(name.trim());
+    document.getElementById(`combobox-${creatureId}-legendary-action`)?.focus();
     onAdd({
       ...fields,
       name: srdAction?.name ?? srdSpell?.name ?? name.trim(),
@@ -139,22 +148,26 @@ export default function AddLegendaryPanel({
 
   const form = (
     <form className="spell-add" onSubmit={add}>
-      <ComboboxList
-        value={name}
-        setValue={changeName}
-        list={results}
-        id={`${creatureId}-legendary-action`}
-        dropdownId={`${creatureId}-legendary-action-dropdown`}
-        dropdownLabel="Select spell or action"
-        label="Spell or action"
-        inputAriaLabel="Spell or action"
-        inputAriaLabelItemSelected="Spell or action"
-        listAriaLabel="Spell and action search results"
-        formHandler={() => add()}
-        resetOnSubmit={false}
-        spellCheck={false}
-      />
+      <div className="proto-name">
+        <ComboboxList
+          value={name}
+          setValue={changeName}
+          list={results}
+          id={`${creatureId}-legendary-action`}
+          dropdownId={`${creatureId}-legendary-action-dropdown`}
+          dropdownLabel="Select spell or action"
+          label="Spell or action"
+          inputAriaLabel="Spell or action"
+          inputAriaLabelItemSelected="Spell or action"
+          listAriaLabel="Spell and action search results"
+          formHandler={() => add()}
+          resetOnSubmit={false}
+          spellCheck={false}
+        />
+        {pick && <SrdInfo key={pick.name} pick={pick} />}
+      </div>
       <p role="status" className="spell-add--status">
+        {!name && added && `Added ${added}`}
         {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
         {searching && spells.loading && 'Loading SRD spells…'}
       </p>

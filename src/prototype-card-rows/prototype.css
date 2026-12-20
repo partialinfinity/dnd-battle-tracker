@@ -93,9 +93,57 @@
   font-size: var(--font-size-xs);
 }
 
-/* The bar stays clear of the phone's bottom sheet. */
-@media (max-width: 600px) {
-  body:has(.spell-popover) .proto-bar {
-    display: none;
-  }
+/* The bar stays clear of an open pop-up. */
+body:has(.spell-popover) .proto-bar {
+  display: none;
+}
+
+.spell-popover .spell-popover--body {
+  position: relative;
+}
+
+.spell-popover .spell-popover--title {
+  padding-right: 36px;
+}
+
+.spell-popover .proto-close,
+.spell-popover .proto-info {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.spell-popover .proto-close {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+}
+
+.spell-popover .proto-close:hover,
+.spell-popover .proto-info:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.spell-popover .proto-name {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.spell-popover .proto-name > .combobox-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.spell-popover .proto-info {
+  margin-bottom: 6px;
 }
