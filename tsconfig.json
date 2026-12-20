@@ -12,6 +12,8 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "noEmit": true,
+    // vite.config.mts imports scripts/ as Node does, with their extension.
+    "allowImportingTsExtensions": true,
     "noUncheckedIndexedAccess": false,
     "skipLibCheck": true,
     "types": ["vite/client", "vitest/globals"]

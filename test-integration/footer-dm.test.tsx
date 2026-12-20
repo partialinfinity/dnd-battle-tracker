@@ -1,6 +1,8 @@
 import {
   findByRole,
   getByRole,
+  getByText,
+  queryByRole,
   queryByText,
   render,
   screen,
@@ -9,6 +11,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import DungeonMasterAppWrapper from '../src/components/app/DungeonMasterAppWrapper';
 import DmApp from './page-object-models/dmApp';
+import Footer from '../src/components/page/footer/Footer';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -142,27 +145,49 @@ describe('The blurb', () => {
 });
 
 describe('About', () => {
-  test('says who maintains the project, and that it is a fork', async () => {
+  test('says who maintains this copy, and links its repository and license', async () => {
     const { panel } = await openPanel('About');
 
-    expect(panel).toHaveTextContent('This project is maintained by partialinfinity.');
-    expect(panel).toHaveTextContent(
-      'This project is a fork of the original D&D Battle Tracker by Paul Ladyman. Thank you, Paul!',
-    );
+    expect(panel).toHaveTextContent('This project is maintained by Example Maintainer.');
 
     const links: [string, string][] = [
-      ['Paul Ladyman', 'https://github.com/Paul-Ladyman'],
-      ['the original D&D Battle Tracker', 'https://github.com/Paul-Ladyman/dnd-battle-tracker'],
-      ['README', 'https://github.com/partialinfinity/dnd-battle-tracker#readme'],
-      ['Releases', 'https://github.com/partialinfinity/dnd-battle-tracker/releases'],
-      [
-        'Report a bug or suggest a feature',
-        'https://github.com/partialinfinity/dnd-battle-tracker/issues/new',
-      ],
+      ['README', 'https://github.example/owner/repo#readme'],
+      ['Releases', 'https://github.example/owner/repo/releases'],
+      ['Report a bug or suggest a feature', 'https://github.example/owner/repo/issues/new'],
+      ['MIT license', 'https://github.example/owner/repo/blob/HEAD/LICENSE'],
     ];
     links.forEach(([name, href]) => {
       expect(getByRole(panel, 'link', { name })).toHaveAttribute('href', href);
     });
+  });
+
+  test('names no other project', async () => {
+    const { panel } = await openPanel('About');
+
+    expect(panel).not.toHaveTextContent(/fork|Paul Ladyman/);
+    expect(queryByRole(panel, 'link', { name: /original/ })).toBeNull();
+  });
+
+  test('says nothing about a maintainer it does not know', async () => {
+    vi.stubGlobal('__MAINTAINER__', '');
+    const { panel } = await openPanel('About');
+
+    expect(panel).not.toHaveTextContent(/maintained by/);
+    const blurb = getByText(panel, /fast, modern combat tracker/);
+    expect(blurb).toHaveTextContent(/^D&D Battle Tracker is a fast, modern combat tracker/);
+  });
+
+  test('links no repository it does not know, and no unlinked commit', async () => {
+    vi.stubGlobal('__REPOSITORY_URL__', '');
+    vi.stubGlobal('__APP_VERSION__', '2026.12.14-2+a1b2c3d');
+    const { panel } = await openPanel('About');
+
+    for (const name of ['README', 'Releases', 'Report a bug or suggest a feature', 'MIT license']) {
+      expect(queryByRole(panel, 'link', { name })).toBeNull();
+    }
+    expect(queryByRole(panel, 'link', { name: 'a1b2c3d' })).toBeNull();
+    expect(panel).toHaveTextContent('Version 2026.12.14-2 (a1b2c3d)');
+    expect(getByRole(panel, 'link', { name: 'Lucide' })).toBeInTheDocument();
   });
 
   test('credits the icons and their licences', async () => {
@@ -204,12 +229,25 @@ describe('About', () => {
     const { panel } = await openPanel('About');
 
     const commit = await findByRole(panel, 'link', { name: 'a1b2c3d' });
-    expect(commit).toHaveAttribute(
-      'href',
-      'https://github.com/partialinfinity/dnd-battle-tracker/commit/a1b2c3d',
-    );
+    expect(commit).toHaveAttribute('href', 'https://github.example/owner/repo/commit/a1b2c3d');
     expect(commit.parentElement).toHaveTextContent(
       'Version 2026.12.14-2 (a1b2c3d) built at 2022-07-09, 13:27:10.123.',
     );
+  });
+});
+
+describe('The error footer', () => {
+  test("links this copy's issues for reporting a bug", () => {
+    render(<Footer error />);
+    expect(screen.getByRole('link', { name: 'GitHub issues' })).toHaveAttribute(
+      'href',
+      'https://github.example/owner/repo/issues/new',
+    );
+  });
+
+  test('offers no link when the repository is not known', () => {
+    vi.stubGlobal('__REPOSITORY_URL__', '');
+    render(<Footer error />);
+    expect(screen.queryByRole('link')).toBeNull();
   });
 });

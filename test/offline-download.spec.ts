@@ -30,6 +30,7 @@ test('The Offline Download offers no sharing and points to the hosted app', asyn
   await page.getByRole('button', { name: 'Share: Sharing Off in the Offline Download' }).click();
   const popover = page.getByRole('dialog', { name: 'Share with Players' });
   await expect(popover).toContainText("The Offline Download can't share a Battle");
-  await expect(popover.getByRole('link')).toHaveAttribute('href', /^https:\/\//);
+  // HOSTED_URL, or wrangler dev's address for a build without it (vite.config.mts).
+  await expect(popover.getByRole('link')).toHaveAttribute('href', /^https?:\/\/[^/]+/);
   await expect(popover.getByRole('button', { name: 'Start sharing' })).toHaveCount(0);
 });

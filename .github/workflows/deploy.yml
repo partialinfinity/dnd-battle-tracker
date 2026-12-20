@@ -130,6 +130,7 @@ jobs:
       - name: Build the Offline Download
         env:
           HOSTED_URL: ${{ env.PRODUCTION_URL }}
+          MAINTAINER_NAME: ${{ vars.MAINTAINER_NAME }}
         run: npm run build:offline
       # The notes are GitHub's, from the PRs since the last release (grouped by
       # .github/release.yml), then where this release was deployed.
