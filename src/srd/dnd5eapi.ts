@@ -189,12 +189,20 @@ export async function fetchMonster(id: string): Promise<MonsterStats> {
   const monster = (await get(`/monsters/${encodeURIComponent(id)}`)) as ApiMonster;
   if (!monster?.index) throw new Error(`SRD monster ${id} is malformed`);
 
+  // What its Reactions section holds is used as a Reaction (#224).
+  const reactions = monster.reactions ?? [];
   const actions = [
     monster.special_abilities,
     monster.actions,
     monster.bonus_actions,
-    monster.reactions,
+    reactions,
   ].flatMap((section) => section ?? []);
+  const readTaggingReactions = <T extends object>(read: (action: ApiAction) => T[]) =>
+    actions.flatMap((action) =>
+      reactions.includes(action)
+        ? read(action).map((item) => ({ ...item, reaction: true }))
+        : read(action),
+    );
   const armorClass = Array.isArray(monster.armor_class) ? monster.armor_class[0]?.value : null;
 
   return {
@@ -204,14 +212,14 @@ export async function fetchMonster(id: string): Promise<MonsterStats> {
     hitPointsRoll: monster.hit_points_roll || null,
     armorClass: armorClass ?? null,
     initiativeModifier: initiativeModifier(monster),
-    spellsPerDay: actions.flatMap(actionSpellsPerDay),
+    spellsPerDay: readTaggingReactions(actionSpellsPerDay),
     atWill: actions.flatMap(({ spellcasting }) =>
       (spellcasting?.spells ?? [])
         .filter(({ usage }) => usage?.type === 'at will')
         .map(monsterSpell),
     ),
     spellNotes: spellNotes(actions),
-    abilities: actions.flatMap(abilityOf),
+    abilities: readTaggingReactions(abilityOf),
     legendaryActions: legendaryActionsOf(monster),
     legendaryResistance: legendaryResistanceOf(actions),
   };
@@ -248,6 +256,7 @@ export async function fetchSpell(id: string): Promise<SpellText> {
     level: levelOf(spell.level),
     school: text(spell.school?.name),
     castingTime: text(spell.casting_time),
+    reaction: /\breaction\b/i.test(text(spell.casting_time) ?? ''),
     range: text(spell.range),
     components: components ? `${components}${material ? ` (${material})` : ''}` : null,
     duration: text(spell.duration),

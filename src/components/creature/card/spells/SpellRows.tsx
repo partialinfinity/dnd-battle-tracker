@@ -20,7 +20,8 @@ import type {
   Spell,
 } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
-import { locateSpell, spellsOf } from '../../../../state/SpellsAndAbilitiesManager';
+import { locateSpell, spellsOf, usesReaction } from '../../../../state/SpellsAndAbilitiesManager';
+import { reactionOf } from '../../../../display/reaction';
 
 /** What the rows change: through the state managers, or on a Controller's card by intents. */
 export type SpellEdits = Pick<
@@ -41,6 +42,7 @@ export type SpellEdits = Pick<
   | 'setLegendaryPool'
   | 'setLegendaryResistance'
   | 'setLegendaryResistanceUsed'
+  | 'setReactionUsed'
 >;
 
 /** What the card last reported of its spells: Undo, when it can be undone; focus, to take the focus. */
@@ -71,7 +73,8 @@ const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '
  * for the Dungeon Master, then Slots, Limited and At will. A pill's name uses
  * the spell or takes the action; its ⓘ, or an at will spell's name, opens its
  * details. Dots, diamonds, crowns and shields use and restore. What they hold
- * is added from the toolbar's Spells & Abilities dialog (#221).
+ * is added from the toolbar's Spells & Abilities dialog (#221). Using one that
+ * uses a Reaction, during another Creature's turn, marks the Reaction (#224).
  */
 export default function SpellRows({
   creature,
@@ -79,6 +82,7 @@ export default function SpellRows({
   showLegendary = false,
   cue,
   disabled = false,
+  active = false,
   onLine,
 }: {
   creature: DisplayedCreature;
@@ -90,6 +94,8 @@ export default function SpellRows({
   cue?: { turnOf: string; onSkip: () => void };
   /** Greyed out, with why: a Controller's card while the Dungeon Master is away. */
   disabled?: string | false;
+  /** It is this Creature's turn: a Reaction spell used now marks nothing. */
+  active?: boolean;
   onLine: (line: SpellLine | null) => void;
 }) {
   const { id: creatureId, name, totalSpellSlots, usedSpellSlots } = creature;
@@ -142,19 +148,45 @@ export default function SpellRows({
     if (previewing) hover.current = setTimeout(close, PREVIEW_LINGER);
   };
 
+  /**
+   * A spell used by its pill, during another Creature's turn, that uses a
+   * Reaction: its Reaction is marked, and the use's line and Undo say so.
+   */
+  const spend = (text: string, spell: Spell | undefined, undoUse: () => void) => {
+    if (!edits) return;
+    const located = spell && locateSpell(entries, spell.id);
+    const reacts =
+      !!located &&
+      !active &&
+      reactionOf(creature).state === 'available' &&
+      usesReaction(located.entry, located.spell);
+    if (!reacts) {
+      onLine({ text, undo: undoUse });
+      return;
+    }
+    edits.setReactionUsed(creatureId, true);
+    onLine({
+      text: `${text} · Reaction used`,
+      undo: () => {
+        undoUse();
+        edits.setReactionUsed(creatureId, false);
+      },
+    });
+  };
+
   const spendSlot = (level: (typeof SPELL_LEVELS)[number], spell?: Spell) => {
     const total = totalSpellSlots?.[level] ?? 0;
     const used = Math.min(usedSpellSlots?.[level] ?? 0, total);
     if (!edits || used >= total) return;
     edits.addUsedSpellSlots(creatureId, level, used + 1);
     const text = `Used a ${level}-level slot${spell ? `: ${spell.name}` : ''}`;
-    onLine({ text, undo: () => edits.addUsedSpellSlots(creatureId, level, used) });
+    spend(text, spell, () => edits.addUsedSpellSlots(creatureId, level, used));
   };
   const spendLimitedUse = (entry: LimitedUse, spell?: Spell) => {
     if (!edits || entry.used >= entry.total) return;
     edits.setLimitedUseUsed(creatureId, entry.id, entry.used + 1);
     const text = `Used ${spell?.name ?? entry.name}`;
-    onLine({ text, undo: () => edits.setLimitedUseUsed(creatureId, entry.id, entry.used) });
+    spend(text, spell, () => edits.setLimitedUseUsed(creatureId, entry.id, entry.used));
   };
 
   const { pool, actions } = rows.legendary;

@@ -41,6 +41,12 @@ type Entry = {
   description?: string | null;
   /** The SRD monster whose stat block holds its text or notes, by its SRD id. */
   srdMonster?: string | null;
+  /**
+   * Uses a Reaction (#224): ticked, or from its monster's Reactions section.
+   * A spell's own says; else the Limited Use it is in says. Never on a
+   * Legendary Action, which isn't a Reaction.
+   */
+  reaction?: boolean;
 };
 
 /** A spell, wherever it is on a Creature. */
@@ -99,6 +105,7 @@ export type SpellDraft = SpellUse & {
   name: string;
   srdSpell?: string | null;
   description?: string | null;
+  reaction?: boolean;
 };
 
 /**
@@ -111,6 +118,7 @@ export type AbilityDraft = {
   total: number;
   description?: string | null;
   srdMonster?: string | null;
+  reaction?: boolean;
 };
 
 /**
@@ -134,8 +142,11 @@ export type LegendaryActionChange = {
   description?: string | null;
 };
 
-/** A spell changed: how it is used, and what is typed about it, blank for none. */
-export type SpellChange = SpellUse & { description?: string | null };
+/**
+ * A spell changed: how it is used, what is typed about it, blank for none, and
+ * whether it uses a Reaction. Either left out is kept.
+ */
+export type SpellChange = SpellUse & { description?: string | null; reaction?: boolean };
 
 /** A spent Recharge asking for a d6 roll this turn: its Creature, and its Limited Use. */
 export type RechargePrompt = { creatureId: number; limitedUseId: number };

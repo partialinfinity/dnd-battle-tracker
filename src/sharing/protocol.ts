@@ -168,9 +168,10 @@ export type ControllerParts = Record<PlayerId, string | null>;
  * watches: their Controller's editing controls are hidden until both reload
  * to the same build. 1 is the first with spells and abilities by id (#164),
  * 2 the first that adds, changes and removes them from the card's rows, 3 the
- * first with abilities and Recharge prompts, and 4 the first with the Reaction.
+ * first with abilities and Recharge prompts, 4 the first with the Reaction, and 5
+ * the first whose spells and abilities say whether they use one.
  */
-export const MESSAGE_VERSION = 4;
+export const MESSAGE_VERSION = 5;
 
 /**
  * Dungeon Master to Players, through the relay. Sent as a binary frame sealed

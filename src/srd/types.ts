@@ -19,6 +19,8 @@ export type SpellText = {
   level: number | null;
   school: string | null;
   castingTime: string | null;
+  /** Its casting time is a Reaction (#224). */
+  reaction: boolean;
   range: string | null;
   /** "V, S, M (its material)". */
   components: string | null;
@@ -30,8 +32,16 @@ export type SpellText = {
   higherLevel: string | null;
 };
 
-/** A limit on casting: one spell, or several that share their uses ("A / B"). */
-export type SpellsPerDay = { name: string; times: number; spells: MonsterSpell[] };
+/**
+ * A limit on casting: one spell, or several that share their uses ("A / B").
+ * From its Reactions section, each is cast as a Reaction.
+ */
+export type SpellsPerDay = {
+  name: string;
+  times: number;
+  spells: MonsterSpell[];
+  reaction?: boolean;
+};
 
 export type MonsterStats = {
   id: string;
@@ -74,4 +84,6 @@ export type MonsterAbility = {
   limit: MonsterLimit;
   total: number;
   description: string;
+  /** From its Reactions section: using it takes a Reaction. */
+  reaction?: boolean;
 };

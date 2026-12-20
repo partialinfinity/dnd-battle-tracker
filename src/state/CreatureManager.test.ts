@@ -742,6 +742,32 @@ describe('createCreature', () => {
     expect(createdCreature.entryIdCount).toBe(2);
   });
 
+  test("it marks what came from the SRD monster's Reactions section as using a Reaction", () => {
+    const createdCreature = fromSrd({
+      id: 'mage',
+      name: 'Mage',
+      spellsPerDay: [
+        {
+          name: 'Counterspell / Shield',
+          times: 3,
+          reaction: true,
+          spells: [{ name: 'Shield', srdSpell: 'shield', level: 1 }],
+        },
+        { name: 'Fireball', times: 2, spells: [{ name: 'Fireball', srdSpell: 'fireball' }] },
+      ],
+      abilities: [
+        { name: 'Parry', limit: { type: 'perDay' }, total: 1, description: '', reaction: true },
+      ],
+    });
+    expect(
+      createdCreature.spellsAndAbilities?.map(({ name, reaction }) => [name, reaction ?? false]),
+    ).toEqual([
+      ['Counterspell / Shield', true],
+      ['Fireball', false],
+      ['Parry', true],
+    ]);
+  });
+
   test("it adds the SRD monster's Legendary Actions at cost 1, a pool of 3, and its Legendary Resistance", () => {
     const createdCreature = fromSrd({
       id: 'lich',

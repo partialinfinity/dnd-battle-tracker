@@ -4,7 +4,9 @@ import {
   changeSpell,
   removeSpell,
   setLimitedUseUsed,
+  spellsOf,
   undoRemoval,
+  usesReaction,
 } from './SpellsAndAbilitiesManager';
 import { addTotalSpellSlots } from './CreatureManager';
 import { nextInitiative, previousInitiative } from './InitiativeManager';
@@ -442,5 +444,115 @@ describe('Slots per level', () => {
     });
     expect(addTotalSpellSlots(battle, 0, '3rd', 0)).toBe(battle);
     expect(wellby(addTotalSpellSlots(battle, 0, '3rd', 1)).totalSpellSlots).toEqual({ '3rd': 1 });
+  });
+});
+
+describe('Uses a Reaction', () => {
+  const breath: LimitedUse = {
+    id: 3,
+    name: 'Parry',
+    usedAs: 'limitedUse',
+    limit: { type: 'perRest' },
+    total: 1,
+    used: 0,
+    spells: [],
+  };
+
+  it('is kept on a spell added with the box ticked, and left off without it', () => {
+    const shield = addSpell(battleWith({}), 0, {
+      name: 'Shield',
+      usedAs: 'slots',
+      level: 1,
+      reaction: true,
+    });
+    expect(entries(shield)).toEqual([
+      { id: 0, name: 'Shield', usedAs: 'slots', level: 1, reaction: true },
+    ]);
+    const missile = addSpell(battleWith({}), 0, { name: 'Magic Missile', usedAs: 'atWill' });
+    expect(entries(missile)?.[0]).not.toHaveProperty('reaction');
+  });
+
+  it("is kept on a Limited spell's own spell, not its entry", () => {
+    const battle = addSpell(battleWith({}), 0, {
+      name: 'Hellish Rebuke',
+      usedAs: 'limitedUse',
+      limit: { type: 'perDay' },
+      total: 1,
+      reaction: true,
+    });
+    const [entry] = entries(battle) as LimitedUse[];
+    expect(entry).not.toHaveProperty('reaction');
+    expect(entry.spells[0].reaction).toBe(true);
+  });
+
+  it('is kept on an ability added with the box ticked', () => {
+    const battle = addAbility(battleWith({}), 0, {
+      name: 'Parry',
+      limit: { type: 'perRest' },
+      total: 1,
+      reaction: true,
+    });
+    expect(entries(battle)).toEqual([{ ...breath, id: 0, reaction: true }]);
+  });
+
+  it('is ticked and unticked from the change form, for a spell and for an ability', () => {
+    const fireball: SpellOrAbility = { id: 6, name: 'Shield', usedAs: 'slots', level: 1 };
+    const start = battleWith({ spellsAndAbilities: [fireball, breath] });
+    const ticked = changeSpell(start, 0, 6, { usedAs: 'slots', level: 1, reaction: true });
+    expect(entries(ticked)?.[0]).toEqual({ ...fireball, reaction: true });
+    const unticked = changeSpell(ticked, 0, 6, { usedAs: 'slots', level: 1, reaction: false });
+    expect(entries(unticked)?.[0]).toEqual({ ...fireball, reaction: false });
+    const parry = changeSpell(start, 0, 3, {
+      usedAs: 'limitedUse',
+      limit: breath.limit,
+      total: 1,
+      reaction: true,
+    });
+    expect(entries(parry)?.[1]).toEqual({ ...breath, reaction: true });
+  });
+
+  it('is kept as it was by a change that does not send it', () => {
+    const shield: SpellOrAbility = {
+      id: 6,
+      name: 'Shield',
+      usedAs: 'slots',
+      level: 1,
+      reaction: true,
+    };
+    const battle = changeSpell(battleWith({ spellsAndAbilities: [shield] }), 0, 6, {
+      usedAs: 'slots',
+      level: 2,
+    });
+    expect(entries(battle)).toEqual([{ ...shield, level: 2 }]);
+  });
+
+  it('takes only true or false', () => {
+    const battle = battleWith({ spellsAndAbilities: [light] });
+    const draft = { name: 'Shield', usedAs: 'atWill', reaction: 'yes' } as never;
+    expect(addSpell(battle, 0, draft)).toBe(battle);
+    expect(addAbility(battle, 0, { ...breath, reaction: 1 } as never)).toBe(battle);
+    expect(changeSpell(battle, 0, 5, { usedAs: 'atWill', level: 0, reaction: 'no' } as never)).toBe(
+      battle,
+    );
+  });
+
+  it("is read from a spell, or else the Limited Use it shares, such as a monster's Reactions", () => {
+    const protective: LimitedUse = { ...shared, reaction: true };
+    const [counterspell] = protective.spells;
+    expect(usesReaction(protective, counterspell)).toBe(true);
+    expect(usesReaction(protective, { ...counterspell, reaction: false })).toBe(false);
+    expect(usesReaction(shared, counterspell)).toBe(false);
+    expect(usesReaction(breath, spellsOf({ ...breath, reaction: true })[0])).toBe(true);
+  });
+
+  it('keeps a box unticked by hand, so the SRD does not tick it again', () => {
+    const battle = addSpell(battleWith({}), 0, {
+      name: 'Shield',
+      usedAs: 'slots',
+      level: 1,
+      srdSpell: 'shield',
+      reaction: false,
+    });
+    expect(entries(battle)?.[0]).toMatchObject({ reaction: false });
   });
 });

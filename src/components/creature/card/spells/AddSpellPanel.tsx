@@ -4,6 +4,8 @@ import SrdContext from '../../../app/SrdContext';
 import useSrdList from '../../../app/useSrdList';
 import Stepper from './Stepper';
 import DescriptionField from './DescriptionField';
+import ReactionField from './ReactionField';
+import useSrdReaction from './useSrdReaction';
 import SrdInfo, { type SrdMatch } from './SrdInfo';
 import SpellUseFields, {
   limitedUse,
@@ -90,6 +92,8 @@ export default function AddSpellPanel({
   const [added, setAdded] = useState('');
   const [kind, setKind] = useState<Kind>('spell');
   const [description, setDescription] = useState('');
+  // Untouched (null), the box follows the SRD: its casting time, or the monster's Reactions.
+  const [reaction, setReaction] = useState<boolean | null>(null);
   const [fields, setFields] = useState<UseFields>({
     usedAs,
     level: null,
@@ -105,6 +109,12 @@ export default function AddSpellPanel({
   const abilities = useMonsterAbilities(srdMonster, loadsSrd && limited);
   const srdAbility = kind === 'ability' ? abilities.find((a) => sameName(a.name, name)) : undefined;
   const srdSpell = kind === 'spell' ? spellList.find(name) : null;
+  const srdReaction = useSrdReaction(srdSpell?.id);
+  const usesReaction =
+    reaction ?? (srdAbility ? !!srdAbility.reaction : !!srdSpell && !!srdReaction);
+  // Sent when ticked, or unticked by hand: else left for the SRD.
+  const reactionSent =
+    usedAs !== 'atWill' && (usesReaction || reaction !== null) ? { reaction: usesReaction } : {};
 
   const results = [
     ...(searching
@@ -150,6 +160,7 @@ export default function AddSpellPanel({
         ...limitedUse(fields),
         ...(srdAbility && srdMonster ? { srdMonster } : {}),
         ...typed,
+        ...reactionSent,
       });
     } else {
       onAdd({
@@ -157,10 +168,12 @@ export default function AddSpellPanel({
         name: srdSpell?.name ?? name.trim(),
         ...(srdSpell ? { srdSpell: srdSpell.id } : {}),
         ...typed,
+        ...reactionSent,
       });
     }
     setName('');
     setDescription('');
+    setReaction(null);
     setKind('spell');
     setFields((current) => ({ ...current, level: null }));
   };
@@ -210,6 +223,8 @@ export default function AddSpellPanel({
         </div>
       )}
       <SpellUseFields fields={fields} onChange={setFields} ability={kind === 'ability'} />
+      {/* An at will spell is never used from its pill, so it marks nothing. */}
+      {usedAs !== 'atWill' && <ReactionField checked={usesReaction} onChange={setReaction} />}
       <DescriptionField value={description} onChange={setDescription} />
       <button type="submit" className="spell-popover--action" disabled={!valid}>
         Add
