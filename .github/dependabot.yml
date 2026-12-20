@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # As long as .npmrc's min-release-age. Security updates don't wait.
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -12,3 +15,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
