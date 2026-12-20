@@ -101,6 +101,15 @@ gh workflow run update-screenshots.yml --ref <branch>
 
 It commits the remade images to your branch. Its push doesn't start the checks, so push again or re-run them. If you can't run it, say so in your pull request and the maintainer will.
 
+With the GitHub CLI signed in, one command does all of that for a clean working tree:
+
+```sh
+npm run screenshots:update -- <branch>
+npm run screenshots:update -- --stack <bottom-branch> <next-branch>...
+```
+
+It runs the workflow on each branch in turn and waits for it, brings the new images into your local branch, and pushes an empty commit to start the checks. It uses the repository `origin` points to. With `--stack`, the branches are the layers of a [gh stack](https://github.com/github/gh-stack), bottom first: after each layer it rebases the layers above onto it and pushes them, so each layer's images include the layers below.
+
 ## TypeScript
 
 - All code is TypeScript (`.ts`/`.tsx`), checked strictly. The one exception is `public/sw.js`, which browsers load as it is.

@@ -33,7 +33,7 @@ A PR that changes what the README or one of its linked docs (`CONTRIBUTING.md`, 
 
 A new feature a Dungeon Master or Player can see goes somewhere in the README: one of the four showcase features, the hero, or at least the "And also…" list. A diagram keeps to the rules in [Drawing a diagram](docs/architecture.md#drawing-a-diagram).
 
-The README's images can't go stale: a UI change fails the screenshot comparison, and **Update screenshots** remakes them on the PR's branch. Its push starts no checks, and `main` requires them, so push an empty commit (`git commit --allow-empty`) to the branch after it. A removed feature that a README scene uses fails that scene. CI also checks that every relative link, image and anchor in the README and `docs/` resolves (`npm run check:links`), and that `docs/self-hosting.md` names every `vars` and `secrets` name the workflows use (`npm run check:names`).
+The README's images can't go stale: a UI change fails the screenshot comparison, and **Update screenshots** remakes them on the PR's branch. Its push starts no checks, and `main` requires them, so push an empty commit (`git commit --allow-empty`) to the branch after it. When a change is known to alter screenshots, remake them without being asked, before calling the PR done: `npm run screenshots:update -- <branch>` runs the workflow, waits, pulls its commit and pushes the empty one; for a stack, `npm run screenshots:update -- --stack <bottom> … <top>`. A removed feature that a README scene uses fails that scene. CI also checks that every relative link, image and anchor in the README and `docs/` resolves (`npm run check:links`), and that `docs/self-hosting.md` names every `vars` and `secrets` name the workflows use (`npm run check:names`).
 
 ## Shell
 
