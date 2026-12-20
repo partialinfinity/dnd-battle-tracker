@@ -7,7 +7,7 @@ import { test, expect } from './external-requests';
 const root = path.join(__dirname, '..');
 const license = readFileSync(path.join(root, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n').trimEnd();
 
-test('The hosted app starts its page and its script with the license', async ({ request }) => {
+test('The Hosted app starts its page and its script with the license', async ({ request }) => {
   const html = await (await request.get('/')).text();
   expect(html.startsWith(`<!doctype html>\n<!--\n${license}\n-->`)).toBe(true);
 

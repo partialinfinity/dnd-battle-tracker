@@ -1,4 +1,4 @@
-// Who this copy of the battle tracker belongs to, for the About panel, the
+// Who this copy of the Battle Tracker belongs to, for the About panel, the
 // error footer and the version's commit link (vite.config.mts). A fork gets
 // its own values from GitHub Actions, or locally from its `origin` remote,
 // with no code edits. Nothing here falls back to the upstream repository.

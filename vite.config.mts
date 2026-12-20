@@ -42,7 +42,7 @@ function originUrl(): string | undefined {
 
 // Who this copy belongs to (scripts/repository.ts): from GitHub Actions, the
 // optional MAINTAINER_NAME variable, or the `origin` remote.
-function owner() {
+function thisCopy() {
   const source: Source = { ...process.env, origin: originUrl() };
   return { repository: repositoryUrl(source), maintainer: maintainer(source) };
 }
@@ -106,7 +106,7 @@ function dropPublicFileLinks() {
 
 export default defineConfig(({ mode }) => {
   const offline = mode === 'offline';
-  const { repository, maintainer: maintainedBy } = owner();
+  const { repository, maintainer: maintainedBy } = thisCopy();
 
   // Compile-time constants. Tests set them as globals instead
   // (vitest.setup.ts), so a test can vary them.
@@ -136,7 +136,6 @@ export default defineConfig(({ mode }) => {
       // follows the theme setting's color-scheme, not only the OS.
       cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'],
       outDir: offline ? 'dist-offline' : 'dist',
-
       emptyOutDir: true,
     },
     // e2e tests run here: answer as the Worker's static assets do in production.
