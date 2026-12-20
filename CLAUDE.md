@@ -37,7 +37,7 @@ A new feature a Dungeon Master or Player can see goes somewhere in the README: o
 
 Work is done when `npm run check` passes. For a change to the UI, also run `npm run build && npm run build:offline && npm run test:e2e`: off Linux it skips the screenshot comparisons but still runs the accessibility (axe) scans and the behaviour specs.
 
-A UI change fails the screenshot comparison, the README's images included. Remake them without being asked, before calling the PR done, with `npm run screenshots:update` (CONTRIBUTING.md, "Screenshots").
+A UI change fails the screenshot comparison, the README's images included. Remake them without being asked, before calling the PR done, with `npm run screenshots:update` (CONTRIBUTING.md, "Screenshots"). Look at the changed states first: after a build, `SAVE_SCREENSHOTS=<folder outside the repo>` saves them as PNGs (same section).
 
 ## Shell
 

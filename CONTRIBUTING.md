@@ -101,6 +101,21 @@ A change in behaviour comes with a unit or e2e test that shows it. There's no st
 
 The e2e suite compares screenshots of the app with reference images in `test/__screenshots__/`, including the README's images. A change to how the app looks fails that comparison until the images are remade.
 
+To look at a change before CI does, build it and run the e2e tests with `SAVE_SCREENSHOTS` set to a folder outside the repository (a folder inside it is refused). Each screenshot state is saved there as a PNG, on any platform, in a folder per spec file, once the page has settled; each run clears what earlier runs saved. Fonts render a little differently off Linux, but layout shows true. The e2e tests serve the last build, so build first:
+
+```sh
+npm run build && npm run build:offline
+SAVE_SCREENSHOTS=../shots npm run test:e2e -- test/readme-scenes.spec.ts
+```
+
+In PowerShell, where the variable lasts until the window closes or you remove it:
+
+```powershell
+npm run build; npm run build:offline
+$env:SAVE_SCREENSHOTS = '..\shots'; npm run test:e2e -- test/readme-scenes.spec.ts
+Remove-Item Env:SAVE_SCREENSHOTS
+```
+
 Never commit images made on your own computer: Windows and macOS render differently from the Linux that CI uses. Instead, remake them in CI, on your branch in your own fork, once Actions is turned on there. Run the **Update screenshots** workflow from the **Actions** tab (**Run workflow**, then choose your branch), or:
 
 ```sh
