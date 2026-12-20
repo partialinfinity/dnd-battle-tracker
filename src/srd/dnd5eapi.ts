@@ -197,7 +197,7 @@ export async function fetchMonster(id: string): Promise<MonsterStats> {
     monster.bonus_actions,
     reactions,
   ].flatMap((section) => section ?? []);
-  const asReaction = <T extends object>(read: (action: ApiAction) => T[]) =>
+  const readTaggingReactions = <T extends object>(read: (action: ApiAction) => T[]) =>
     actions.flatMap((action) =>
       reactions.includes(action)
         ? read(action).map((item) => ({ ...item, reaction: true }))
@@ -212,14 +212,14 @@ export async function fetchMonster(id: string): Promise<MonsterStats> {
     hitPointsRoll: monster.hit_points_roll || null,
     armorClass: armorClass ?? null,
     initiativeModifier: initiativeModifier(monster),
-    spellsPerDay: asReaction(actionSpellsPerDay),
+    spellsPerDay: readTaggingReactions(actionSpellsPerDay),
     atWill: actions.flatMap(({ spellcasting }) =>
       (spellcasting?.spells ?? [])
         .filter(({ usage }) => usage?.type === 'at will')
         .map(monsterSpell),
     ),
     spellNotes: spellNotes(actions),
-    abilities: asReaction(abilityOf),
+    abilities: readTaggingReactions(abilityOf),
     legendaryActions: legendaryActionsOf(monster),
     legendaryResistance: legendaryResistanceOf(actions),
   };

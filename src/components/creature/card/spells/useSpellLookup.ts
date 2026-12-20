@@ -26,8 +26,6 @@ export type SpellLookup =
       text: SpellText | null;
       notes: string | null;
       ability?: string | null;
-      /** The ability is in its monster's Reactions section. */
-      abilityReaction?: boolean;
     };
 
 type Found = Omit<Extract<SpellLookup, { status: 'ready' }>, 'status'>;
@@ -44,7 +42,6 @@ async function lookUpAbility(name: string, srdMonster: string | null): Promise<F
     text: null,
     notes: null,
     ability: found?.description || null,
-    abilityReaction: !!found && 'reaction' in found && !!found.reaction,
   };
 }
 

@@ -3,7 +3,7 @@ import SpellUseFields, { spellUse, usesValid, USED_AS, type UseFields } from './
 import DescriptionField from './DescriptionField';
 import ReactionField from './ReactionField';
 import SrdText from './SrdText';
-import useSpellLookup, { type SpellLookup } from './useSpellLookup';
+import useSpellLookup from './useSpellLookup';
 import { levelLabel, limitLabel } from '../../../../display/spellRows';
 import { isAbility, usesReaction, type Located } from '../../../../state/SpellsAndAbilitiesManager';
 import { LegendaryFields } from './AddLegendaryPanel';
@@ -33,14 +33,6 @@ function summary({ spell, entry }: SpellInEntry) {
 type ChangeFields = UseFields & { description: string; reaction: boolean };
 
 type LegendaryChangeFields = { cost: number; oncePerTurn: boolean; description: string };
-
-/** Its own flag, or its Limited Use's, else what the SRD says. */
-function reactionOf({ spell, entry }: SpellInEntry, found: SpellLookup) {
-  if (spell.reaction !== undefined || entry.reaction !== undefined)
-    return usesReaction(entry, spell);
-  if (found.status !== 'ready') return false;
-  return !!found.text?.reaction || !!found.abilityReaction;
-}
 
 function fieldsOf({ spell, entry }: SpellInEntry, reaction: boolean): ChangeFields {
   const limited = entry.usedAs === 'limitedUse' ? entry : null;
@@ -120,7 +112,7 @@ export default function SpellDetails({
     const save = (e: FormEvent) => {
       e.preventDefault();
       if (!usesValid(fields)) return;
-      // Sent when it differs from what the spell has: so the SRD's own stays the SRD's.
+      // Sent when it differs from what the spell has: the box shows what a use marks.
       const changed = entry.usedAs !== 'atWill' && fields.reaction !== usesReaction(entry, spell);
       const sent = changed ? { reaction: fields.reaction } : {};
       onChange?.({ ...spellUse(fields), description: fields.description, ...sent });
@@ -180,7 +172,7 @@ export default function SpellDetails({
               if (legendary) {
                 const { cost, oncePerTurn, description = '' } = legendary;
                 setLegendaryFields({ cost, oncePerTurn, description: description ?? '' });
-              } else setFields(fieldsOf(inEntry, reactionOf(inEntry, found)));
+              } else setFields(fieldsOf(inEntry, usesReaction(entry, spell)));
             }}
           >
             Change

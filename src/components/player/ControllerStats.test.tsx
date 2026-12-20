@@ -337,6 +337,16 @@ describe("A Controller's spellcasting and notes", () => {
     });
   });
 
+  it('shows the box in the change form as a use would mark it, whatever the SRD says', async () => {
+    const user = userEvent.setup();
+    renderController({ creature: { ...wolf, spellsAndAbilities: [shield] } });
+    await user.click(within(card()).getByRole('button', { name: 'Shield details' }));
+    const details = screen.getByRole('dialog', { name: 'Shield' });
+    await within(details).findByText(/barrier/);
+    await user.click(within(details).getByRole('button', { name: 'Change' }));
+    expect(within(details).getByRole('checkbox', { name: 'Uses a Reaction' })).not.toBeChecked();
+  });
+
   it('ticks Uses a Reaction from the change form', async () => {
     const user = userEvent.setup();
     const parry: LimitedUse = { ...shield, name: 'Parry', spells: [] };
