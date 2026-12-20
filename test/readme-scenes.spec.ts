@@ -325,12 +325,22 @@ for (const theme of themes) {
     });
 
     test("spells: the Mage's Fireball, with its SRD text", async ({ page }) => {
+      // The details are fixed just below their button, as tall as the room
+      // under it allows, and the click scrolls by a varying amount: so the
+      // button is put at the same height every time, with room under it,
+      // and the scene is the viewport.
+      await page.setViewportSize({ width: 1024, height: 1000 });
       await open(page, theme, lair());
-      await page.getByRole('button', { name: 'Fireball details' }).click();
+      const fireball = page.getByRole('button', { name: 'Fireball details' });
+      await fireball.evaluate((element) => {
+        element.scrollIntoView({ block: 'start' });
+        window.scrollBy(0, -280);
+      });
+      await fireball.click();
       const details = page.getByRole('dialog', { name: 'Fireball' });
       await expect(details.getByRole('region', { name: 'From the SRD' })).toBeVisible();
       await expect(details).toContainText('Saved for when they bunch up on the causeway.');
-      await scene(page, `spells-${theme}.png`);
+      await expectScreenshot(page, `spells-${theme}.png`, [], { fullPage: false, scale: 'device' });
     });
 
     test("monsters: the Dragon's turn, Acid Breath spent", async ({ page }) => {
