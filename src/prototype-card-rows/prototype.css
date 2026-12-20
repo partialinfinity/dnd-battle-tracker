@@ -155,3 +155,29 @@ body:has(.spell-popover) .proto-bar {
   justify-content: space-between;
   gap: var(--space-2);
 }
+
+/* The label column fits the card's longest label: there is no button beside it. */
+.spell-rows {
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-3);
+}
+
+.spell-rows > *,
+.spell-legendary > * {
+  grid-column: 1 / -1;
+}
+
+.spell-rows .spell-legendary,
+.spell-rows .spell-row {
+  grid-template-columns: subgrid;
+}
+
+/* Slot spells take what is left of their line. */
+.spell-level {
+  flex: 1 1 14rem;
+}
+
+.spell-level > .spell-pill,
+.spell-level .spell-pill--use {
+  flex: 1 1 auto;
+}
