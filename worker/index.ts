@@ -237,7 +237,12 @@ async function beforeConnect(request: Request, battleId: string, env: Env) {
     if (!success) return refuse(429, 'Too many connections');
   }
 
-  const forwarded = new Request(request);
+  // PartyServer takes a connection's id, and so its first tag, from `_pk`.
+  // Tags decide a connection's role, so the client never chooses it: without
+  // `_pk`, PartyServer makes an id of its own.
+  const url = new URL(request.url);
+  url.searchParams.delete('_pk');
+  const forwarded = new Request(url, request);
   forwarded.headers.set(ROLE_HEADER, role);
   forwarded.headers.set(ADDRESS_HASH_HEADER, await hashAddress(addressKey(ip), battleId));
   return forwarded;
