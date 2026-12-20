@@ -19,11 +19,38 @@ const HOST = 'https://relay.example';
 
 type Options = { proof?: string; origin?: string | null; ip?: string };
 
+// A new address each time: the limiters count by address for the whole run.
 let ipCount = 0;
 const freshIp = () => {
   ipCount += 1;
-  return `203.0.113.${ipCount % 250}`;
+  return `198.18.${Math.floor(ipCount / 250)}.${ipCount % 250}`;
 };
+
+// A new IPv6 /64, written without its host part.
+const freshNetwork = () => {
+  ipCount += 1;
+  return `2001:db8:${ipCount.toString(16)}:0`;
+};
+
+async function newBattleId() {
+  return (await newBattle()).battleId;
+}
+
+/** Each connect's status, opened and closed one after another. */
+async function connectsFrom(
+  count: number,
+  next: () => Promise<{ battleId: string; ip: string }>,
+): Promise<number[]> {
+  const statuses: number[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const { battleId, ip } = await next();
+    const response = await upgrade(battleId, { ip });
+    statuses.push(response.status);
+    response.webSocket?.accept();
+    response.webSocket?.close(1000, 'Done');
+  }
+  return statuses;
+}
 
 async function newBattle() {
   const secret = generateSecret();
@@ -140,15 +167,56 @@ describe('before a Durable Object wakes, the relay refuses', () => {
   it('more than 10 connects in 10 s from one address to one Battle ID', async () => {
     const { battleId } = await newBattle();
     const ip = freshIp();
-    const statuses: number[] = [];
-    for (let i = 0; i < 11; i += 1) {
-      const response = await upgrade(battleId, { ip });
-      statuses.push(response.status);
-      response.webSocket?.accept();
-      response.webSocket?.close(1000, 'Done');
-    }
+    const statuses = await connectsFrom(11, async () => ({ battleId, ip }));
     expect(statuses.slice(0, 10).every((status) => status === 101)).toBe(true);
     expect(statuses[10]).toBe(429);
+  });
+
+  it('more than 20 connects in a minute from one address, across Battle IDs', async () => {
+    const ip = freshIp();
+    const statuses = await connectsFrom(21, async () => ({ battleId: await newBattleId(), ip }));
+    expect(statuses.slice(0, 20).every((status) => status === 101)).toBe(true);
+    expect(statuses[20]).toBe(429);
+    // Another address is counted apart.
+    expect((await upgrade(await newBattleId())).status).toBe(101);
+  });
+
+  it('a made-up Battle ID, once its address is over the limit, without waking it', async () => {
+    const ip = freshIp();
+    await connectsFrom(20, async () => ({ battleId: await newBattleId(), ip }));
+    const before = await battleIdsWoken();
+    expect((await upgrade(await newBattleId(), { ip })).status).toBe(429);
+    expect(await battleIdsWoken()).toBe(before);
+  });
+
+  it('more than 20 connects in a minute from one IPv6 /64', async () => {
+    const network = freshNetwork();
+    let host = 0;
+    const statuses = await connectsFrom(21, async () => {
+      host += 1;
+      return { battleId: await newBattleId(), ip: `${network}::${host.toString(16)}` };
+    });
+    expect(statuses[20]).toBe(429);
+  });
+
+  // Only wrangler dev sees loopback, and every browser in the e2e suite shares it.
+  it.each(['127.0.0.1', '::1', '::ffff:127.0.0.1'])(
+    'nothing by address from loopback (%s)',
+    async (ip) => {
+      const statuses = await connectsFrom(21, async () => ({ battleId: await newBattleId(), ip }));
+      expect(statuses.every((status) => status === 101)).toBe(true);
+    },
+  );
+
+  // Players at the Dungeon Master's address can't use up the Dungeon Master's
+  // allowance, across Battle IDs or at their own Battle.
+  it("the Dungeon Master's connects apart from Players' at the same address", async () => {
+    const ip = freshIp();
+    const { proof, battleId } = await newBattle();
+    await connectsFrom(10, async () => ({ battleId, ip }));
+    await connectsFrom(10, async () => ({ battleId: await newBattleId(), ip }));
+    expect((await upgrade(await newBattleId(), { ip })).status).toBe(429);
+    expect((await upgrade(battleId, { ip, proof })).status).toBe(101);
   });
 
   it('anything that is not a WebSocket', async () => {
