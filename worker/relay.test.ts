@@ -19,10 +19,11 @@ const HOST = 'https://relay.example';
 
 type Options = { proof?: string; origin?: string | null; ip?: string };
 
+// A new address each time: the limiters count by address for the whole run.
 let ipCount = 0;
 const freshIp = () => {
   ipCount += 1;
-  return `203.0.113.${ipCount % 250}`;
+  return `198.18.${Math.floor(ipCount / 250)}.${ipCount % 250}`;
 };
 
 async function newBattle() {
@@ -149,6 +150,47 @@ describe('before a Durable Object wakes, the relay refuses', () => {
     }
     expect(statuses.slice(0, 10).every((status) => status === 101)).toBe(true);
     expect(statuses[10]).toBe(429);
+  });
+
+  it('more than 20 connects in a minute from one address, across Battle IDs', async () => {
+    const ip = freshIp();
+    const statuses: number[] = [];
+    for (let i = 0; i < 21; i += 1) {
+      const { battleId } = await newBattle();
+      const response = await upgrade(battleId, { ip });
+      statuses.push(response.status);
+      response.webSocket?.accept();
+      response.webSocket?.close(1000, 'Done');
+    }
+    expect(statuses.slice(0, 20).every((status) => status === 101)).toBe(true);
+    expect(statuses[20]).toBe(429);
+    // Another address is counted apart.
+    expect((await upgrade((await newBattle()).battleId)).status).toBe(101);
+  });
+
+  it('a made-up Battle ID, once its address is over the limit, without waking it', async () => {
+    const ip = freshIp();
+    for (let i = 0; i < 20; i += 1) {
+      const response = await upgrade((await newBattle()).battleId, { ip });
+      response.webSocket?.accept();
+      response.webSocket?.close(1000, 'Done');
+    }
+    const before = await battleIdsWoken();
+    expect((await upgrade((await newBattle()).battleId, { ip })).status).toBe(429);
+    expect(await battleIdsWoken()).toBe(before);
+  });
+
+  it('more than 20 connects in a minute from one IPv6 /64', async () => {
+    const statuses: number[] = [];
+    for (let i = 1; i <= 21; i += 1) {
+      const response = await upgrade((await newBattle()).battleId, {
+        ip: `2001:db8:0:${ipCount}::${i.toString(16)}`,
+      });
+      statuses.push(response.status);
+      response.webSocket?.accept();
+      response.webSocket?.close(1000, 'Done');
+    }
+    expect(statuses[20]).toBe(429);
   });
 
   it('anything that is not a WebSocket', async () => {

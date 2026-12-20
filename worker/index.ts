@@ -19,6 +19,7 @@ export type Env = {
   ASSETS: Fetcher;
   BATTLES: DurableObjectNamespace<BattleRelay>;
   CONNECT_LIMITER?: RateLimit;
+  ADDRESS_LIMITER?: RateLimit;
 };
 
 // The Worker tells the Durable Object who connected. A client can't set it:
@@ -216,6 +217,11 @@ async function beforeConnect(request: Request, battleId: string, env: Env) {
   if (!sameHost(request.headers.get('Origin'), request.url)) return refuse(403, 'Wrong origin');
 
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  // Across every Battle ID, so a new Battle ID doesn't mean a fresh allowance.
+  if (env.ADDRESS_LIMITER) {
+    const { success } = await env.ADDRESS_LIMITER.limit({ key: addressKey(ip) });
+    if (!success) return refuse(429, 'Too many connections');
+  }
   if (env.CONNECT_LIMITER) {
     const { success } = await env.CONNECT_LIMITER.limit({ key: `${ip}:${battleId}` });
     if (!success) return refuse(429, 'Too many connections');
