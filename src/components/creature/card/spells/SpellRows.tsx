@@ -613,6 +613,14 @@ export default function SpellRows({
               countsFirst={variant === 'A'}
               creature={creature}
               pool={pool}
+              actions={actions}
+              onRemove={({ id, name: removed }) => {
+                edits.removeSpell(creatureId, id);
+                onLine({
+                  text: `Removed ${removed}`,
+                  undo: () => edits.undoRemoval(creatureId, id),
+                });
+              }}
               onAdd={(action) => {
                 edits.addLegendaryAction(creatureId, action);
               }}

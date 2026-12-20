@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { useContext, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import ComboboxList from '../../../form/ComboboxList';
 import SrdContext from '../../../app/SrdContext';
@@ -84,7 +85,11 @@ export default function AddLegendaryPanel({
   onAdd,
   onSetPool,
   countsFirst = false,
+  actions,
+  onRemove,
 }: {
+  actions: { id: number; name: string }[];
+  onRemove: (action: { id: number; name: string }) => void;
   countsFirst?: boolean;
   creature: DisplayedCreature;
   pool: PipGroup | null;
@@ -191,6 +196,26 @@ export default function AddLegendaryPanel({
       />
     </fieldset>
   );
+  // PROTOTYPE (#216): what it has already, each with a way off.
+  const list = actions.length > 0 && (
+    <fieldset className="spell-slots proto-list">
+      <legend>Legendary Actions</legend>
+      {actions.map((action) => (
+        <div key={action.id}>
+          <span>{action.name}</span>
+          <button
+            type="button"
+            className="proto-info"
+            aria-label={`Remove ${action.name}`}
+            title="Remove"
+            onClick={() => onRemove(action)}
+          >
+            <Trash2 size={18} aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+    </fieldset>
+  );
   return countsFirst && pool ? (
     <>
       {size}
@@ -200,6 +225,7 @@ export default function AddLegendaryPanel({
   ) : (
     <>
       {form}
+      {list}
       {size}
     </>
   );
