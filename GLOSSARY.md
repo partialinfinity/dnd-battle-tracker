@@ -72,6 +72,10 @@ _Avoid_: display name, nickname, player name
 The single-file copy of the Dungeon Master's tool attached to each release, which runs without the internet and can't share a Battle.
 _Avoid_: offline build, release zip, offline mode
 
+**Hosted app**:
+The Battle Tracker served from the web, which can be installed as a PWA and is the only version that can share a Battle.
+_Avoid_: live app, live application, live site
+
 ### Spells and abilities
 
 **Spell slot**:
