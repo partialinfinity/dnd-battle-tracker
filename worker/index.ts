@@ -6,6 +6,7 @@
 import { Server, routePartykitRequest } from 'partyserver';
 import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
 import { isBattleId, verifyProof } from '../src/sharing/battleId';
+import { addressKey } from './addressKey';
 import {
   LIMITS,
   PROOF_PROTOCOL_PREFIX,
@@ -24,6 +25,13 @@ export type Env = {
 // the Worker always overwrites it.
 const ROLE_HEADER = 'x-battle-role';
 type Role = 'dungeon-master' | 'player';
+const roleOf = (request: Request): Role =>
+  request.headers.get(ROLE_HEADER) === 'dungeon-master' ? 'dungeon-master' : 'player';
+// The same goes for where a connection comes from: a hash of its address
+// (an IPv6 address's /64), so the Durable Object never holds the address.
+const ADDRESS_HASH_HEADER = 'x-battle-address-hash';
+const addressHashOf = (request: Request) => request.headers.get(ADDRESS_HASH_HEADER) ?? '';
+const addressTag = (addressHash: string) => `address:${addressHash}`;
 
 // Each connection's sending rate, in its state so it survives hibernation.
 type RateState = { windowStart: number; messages: number };
@@ -57,17 +65,19 @@ export class BattleRelay extends Server<Env> {
   static options = { hibernate: true };
 
   getConnectionTags(_: Connection, { request }: ConnectionContext): string[] {
-    const role: Role =
-      request.headers.get(ROLE_HEADER) === 'dungeon-master' ? 'dungeon-master' : 'player';
-    return [role];
+    const role = roleOf(request);
+    if (role === 'dungeon-master') return [role];
+    return [role, addressTag(addressHashOf(request))];
   }
 
   // Answer with the relay's subprotocol, which every client offers: a browser
   // drops a WebSocket whose server picks none of the ones it offered.
-  // Refuse a connection past the cap before accepting it.
+  // Refuse a Player past the caps before accepting them. The Dungeon Master
+  // is never refused, so Players holding every slot can't lock them out.
   async fetch(request: Request): Promise<Response> {
-    if (this.ctx.getWebSockets().length >= LIMITS.maxConnections) {
-      return refuse(503, 'Too many connections');
+    if (roleOf(request) === 'player') {
+      const refusal = this.refusePlayer(addressHashOf(request), 0);
+      if (refusal) return refusal;
     }
     const response = await super.fetch(request);
     if (response.status !== 101 || !response.webSocket) return response;
@@ -88,6 +98,13 @@ export class BattleRelay extends Server<Env> {
       }
       // Players already waiting need the Battle as it is now.
       if (this.hasPlayers()) send(connection, { type: 'snapshot-request' });
+      return;
+    }
+
+    // Counted again now it is accepted, for connects that were let in together.
+    const addressHash = connection.tags.find((tag) => tag.startsWith('address:'));
+    if (this.refusePlayer(addressHash?.slice('address:'.length) ?? '', 1)) {
+      connection.close(1013, 'Too many connections');
       return;
     }
 
@@ -142,6 +159,19 @@ export class BattleRelay extends Server<Env> {
     connection.close(1011, 'Error');
   }
 
+  /** A refusal once Players are at a cap, not counting the `accepted` just let in. */
+  private refusePlayer(addressHash: string, accepted: 0 | 1): Response | undefined {
+    const players = this.ctx.getWebSockets('player').length - accepted;
+    if (players >= LIMITS.maxPlayerConnections) {
+      return refuse(503, 'Too many connections');
+    }
+    const fromAddress = this.ctx.getWebSockets(addressTag(addressHash)).length - accepted;
+    if (fromAddress >= LIMITS.maxPlayerConnectionsPerAddress) {
+      return refuse(429, 'Too many connections from this address');
+    }
+    return undefined;
+  }
+
   private dungeonMaster(except?: string): Connection | undefined {
     for (const dungeonMaster of this.getConnections('dungeon-master')) {
       if (dungeonMaster.id !== except) return dungeonMaster;
@@ -185,8 +215,8 @@ async function beforeConnect(request: Request, battleId: string, env: Env) {
 
   if (!sameHost(request.headers.get('Origin'), request.url)) return refuse(403, 'Wrong origin');
 
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
   if (env.CONNECT_LIMITER) {
-    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
     const { success } = await env.CONNECT_LIMITER.limit({ key: `${ip}:${battleId}` });
     if (!success) return refuse(429, 'Too many connections');
   }
@@ -200,7 +230,16 @@ async function beforeConnect(request: Request, battleId: string, env: Env) {
 
   const forwarded = new Request(request);
   forwarded.headers.set(ROLE_HEADER, role);
+  forwarded.headers.set(ADDRESS_HASH_HEADER, await hashAddress(addressKey(ip), battleId));
   return forwarded;
+}
+
+// Salted with the Battle ID, so the same address hashes differently in each
+// Battle. Truncated: it only has to tell the addresses at one Battle apart.
+async function hashAddress(ip: string, battleId: string): Promise<string> {
+  const bytes = new TextEncoder().encode(`${battleId}:${ip}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(digest.subarray(0, 12), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 export default {
