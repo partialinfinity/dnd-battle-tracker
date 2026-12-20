@@ -117,6 +117,31 @@ describe("The Dungeon Master's sending rate", () => {
       }),
     ]);
   });
+
+  it('says the Battle is too big when it fails to seal, and still sends the next', async () => {
+    const onStatus = vi.fn();
+    const connection = connectDungeonMaster({
+      host: 'relay.example',
+      protocol: 'wss',
+      battleId: 'B'.repeat(52),
+      secret: generateSecret(),
+      onStatus,
+    });
+    const [socket] = sockets;
+    socket.dispatchEvent(new Event('open'));
+
+    vi.mocked(sealMessage).mockRejectedValueOnce(
+      new RangeError('Maximum call stack size exceeded'),
+    );
+    connection.publish(battle(1));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(onStatus).toHaveBeenCalledWith('tooBig');
+    expect(socket.sent).toHaveLength(0);
+
+    connection.publish(battle(2));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(socket.sent).toHaveLength(1);
+  });
 });
 
 describe('What the Dungeon Master receives', () => {

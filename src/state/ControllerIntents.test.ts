@@ -1,4 +1,8 @@
-import { applyControllerIntent, receiveControllerIntent } from './ControllerIntents';
+import {
+  MAX_CONTROLLED_BYTES,
+  applyControllerIntent,
+  receiveControllerIntent,
+} from './ControllerIntents';
 import { removeSpell } from './SpellsAndAbilitiesManager';
 import { giveBackControl, grantControl, rememberHello, revokeControl } from './ControlManager';
 import { newBattleState } from './BattleManager';
@@ -656,6 +660,69 @@ describe("A Controller's notes", () => {
   ])('refuses %s', (_, intent) => {
     const state = apply(battle(), { op: 'addNote', creatureId: 0, text: 'Kept' });
     expect(apply(state, intent as unknown as ControllerIntent)).toBe(state);
+  });
+});
+
+describe("A Controller's text, up to what their Creatures may hold", () => {
+  const bytesOf = (state: Battle) =>
+    new TextEncoder().encode(JSON.stringify(state.creatures.filter((c) => c.controllerId)))
+      .byteLength;
+  // Control characters are sent escaped, at 6 bytes each.
+  const padded = 'a' + '\u0001'.repeat(998) + 'a';
+  const addNote = (state: Battle) => apply(state, { op: 'addNote', creatureId: 0, text: padded });
+
+  // Notes until the next is refused, or 50 if none ever is.
+  function filled(): Battle {
+    let state = battle();
+    for (let i = 0; i < 50; i += 1) {
+      const next = addNote(state);
+      if (next === state) break;
+      state = next;
+    }
+    return state;
+  }
+
+  it('refuses a note that would take them past it', () => {
+    const state = filled();
+    // Notes went in until the next would not fit: a few, not 20 or more.
+    expect(state.creatures[0].notes.length).toBeGreaterThan(2);
+    expect(state.creatures[0].notes.length).toBeLessThan(10);
+    expect(bytesOf(state)).toBeLessThanOrEqual(MAX_CONTROLLED_BYTES);
+    expect(addNote(state)).toBe(state);
+  });
+
+  it('refuses a spell that would take them past it', () => {
+    const spell = { name: 'Bramble', usedAs: 'atWill', description: padded } as const;
+    const intent = { op: 'addSpell', creatureId: 0, spell } as const;
+    const fresh = battle();
+    expect(apply(fresh, intent)).not.toBe(fresh);
+    const state = filled();
+    expect(apply(state, intent)).toBe(state);
+  });
+
+  it('counts every Creature they Control together', () => {
+    let state = grantControl(filled(), 1, alice);
+    const before = state;
+    state = apply(state, { op: 'addNote', creatureId: 1, text: padded });
+    expect(state).toBe(before);
+  });
+
+  it('still removes a note, and still takes damage, once past it', () => {
+    // As the Dungeon Master's own notes can leave it.
+    const state = battle();
+    const notes = Array.from({ length: 40 }, (_, id) => ({
+      id,
+      text: padded,
+      appliedAtRound: 0,
+      appliedAtSeconds: 0,
+    }));
+    const big = { ...state, creatures: [{ ...state.creatures[0], notes }, state.creatures[1]] };
+    expect(bytesOf(big)).toBeGreaterThan(MAX_CONTROLLED_BYTES);
+    expect(apply(big, { op: 'addNote', creatureId: 0, text: 'More' })).toBe(big);
+    expect(
+      apply(big, { op: 'removeNote', creatureId: 0, noteId: 0 }).creatures[0].notes,
+    ).toHaveLength(39);
+    expect(hp(apply(big, { op: 'damage', creatureId: 0, amount: 1 }), 0)).toBe(10);
   });
 });
 
