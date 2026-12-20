@@ -17,8 +17,11 @@ export function reactionOf({ alive, conditions, reactionUsed }: DisplayedCreatur
   return reactionUsed ? { state: 'used' } : { state: 'available' };
 }
 
-/** What the chip is called, as a screen reader and its tooltip say it. */
+/**
+ * What the chip is called, as a screen reader and its tooltip say it. Each
+ * starts with the "Reaction" it shows, so a voice command can name it.
+ */
 export function reactionText(reaction: Reaction) {
-  if (reaction.state === 'cantReact') return `Can't react: ${reaction.why}`;
+  if (reaction.state === 'cantReact') return `Reaction: can't react (${reaction.why})`;
   return reaction.state === 'used' ? 'Reaction used' : 'Reaction available';
 }

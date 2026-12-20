@@ -16,7 +16,9 @@ export default class ReactionChip {
 
   async findChip(name: string) {
     return findByRole(await this.findCard(name), 'button', {
-      name: new RegExp(`^${name}: (Reaction available|Reaction used|Can't react: .+)$`),
+      name: new RegExp(
+        `^${name}: (Reaction available|Reaction used|Reaction: can't react \(.+\))$`,
+      ),
     });
   }
 
@@ -35,8 +37,8 @@ export default class ReactionChip {
   /** Can't react: why on hover, and not clickable. */
   async assertCantReact(name: string, why: string) {
     const chip = await this.findChip(name);
-    expect(chip).toHaveAccessibleName(`${name}: Can't react: ${why}`);
-    expect(chip).toHaveAttribute('title', `Can't react: ${why}`);
+    expect(chip).toHaveAccessibleName(`${name}: Reaction: can't react (${why})`);
+    expect(chip).toHaveAttribute('title', `Reaction: can't react (${why})`);
     expect(chip).toHaveAttribute('aria-disabled', 'true');
   }
 
