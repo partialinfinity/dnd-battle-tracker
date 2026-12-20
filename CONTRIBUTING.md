@@ -44,6 +44,14 @@ npm run build:offline
 
 ## Check your change
 
+Before you push, run what the **Lint and unit tests** job of the **Checks** workflow runs, in the same order: lint, formatting, types, both test suites and the doc checks.
+
+```sh
+npm run check
+```
+
+It doesn't build the app, lint the workflows or run the e2e tests: those are the workflow's other jobs, and the e2e tests are below. The rest of this section is each check on its own.
+
 Unit and integration tests (Vitest):
 
 ```sh
