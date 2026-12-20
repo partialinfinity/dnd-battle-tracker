@@ -10,15 +10,29 @@ import type { Battle, SharingState } from '../domain/types';
 
 const SHARING_STATES: unknown[] = ['notShared', 'sharing', 'suspended'] satisfies SharingState[];
 
-// A loaded Battle's sharing. The AppSync-era fields are dropped, and a Battle
-// without a valid Battle ID and secret (one saved before this sharing) is not
-// shared. A file loaded while sharing opens Suspended, so loading never
-// publishes to Players; a reload (autoload) carries on as it was.
+// A loaded Battle's sharing. The AppSync-era fields are dropped. A file loads
+// not shared, with no Battle ID, secret or Control: a file may come from
+// someone else, so its link is never trusted (ADR 0007). A reload (autoload)
+// carries on as it was, unless the Battle has no valid Battle ID and secret.
 function loadSharing(loadedState: Record<string, unknown>, auto: boolean): Battle {
   // The AppSync-era fields are taken out so the rest can be kept.
   const { shareEnabled, battleCreated, sharedTimestamp, ...rest } = loadedState;
   // A loaded Battle is trusted to have the shape it was saved with.
   const battle = rest as unknown as Battle;
+  if (!auto) {
+    const {
+      battleId: _id,
+      battleSecret: _secret,
+      controllers: _c,
+      releases: _r,
+      ...unshared
+    } = battle;
+    return {
+      ...unshared,
+      creatures: unshared.creatures.map(({ controllerId: _controller, ...creature }) => creature),
+      sharing: 'notShared',
+    };
+  }
   const { battleId, battleSecret, sharing } = battle;
   const hasIdentity =
     typeof battleId === 'string' &&
@@ -35,7 +49,7 @@ function loadSharing(loadedState: Record<string, unknown>, auto: boolean): Battl
     };
   }
 
-  return { ...battle, sharing: !auto && sharing === 'sharing' ? 'suspended' : sharing };
+  return { ...battle, sharing };
 }
 
 function getLoadStateJson(getState: () => string | null) {

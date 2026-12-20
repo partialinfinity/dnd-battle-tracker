@@ -478,7 +478,11 @@ test('A notice opens the Share popover from its text', async ({ page, context })
   await expect(notice).toHaveCount(0);
 });
 
-test('A Battle saved while sharing loads Suspended', async ({ page, newContext }) => {
+// GHSA-6mp8: a file may come from someone else, so its link is never kept.
+test('A Battle saved while sharing loads not shared, and shares again on a new link', async ({
+  page,
+  newContext,
+}) => {
   await openDungeonMaster(page);
   await addCreature(page, 'Wellby', { initiative: 20 });
   const link = await startSharing(page);
@@ -493,13 +497,12 @@ test('A Battle saved while sharing loads Suspended', async ({ page, newContext }
 
   await page.locator('[data-testid="load-battle"]').setInputFiles(savedFile);
   await expect(creature(page, 'Goblin')).toHaveCount(0);
-  await expect(shareButton(page)).toHaveAccessibleName('Sharing: Suspended');
-  await expect(await shownLink(page)).toHaveAttribute('href', link);
-  await expect(sharePopover(page)).toContainText('Sharing is Suspended');
-  await expect(sharePopover(page).getByRole('button', { name: 'Resume' })).toBeVisible();
+  await expect(shareButton(page)).toHaveAccessibleName('Share: Sharing Off');
   // Loading published nothing: the Player still sees the Battle before the load.
   await expect(player.page.locator(`text=${WAITING}`)).toBeVisible();
   await expect(creature(player.page, 'Goblin')).toBeVisible();
+
+  expect(await startSharing(page)).not.toBe(link);
 });
 
 test(

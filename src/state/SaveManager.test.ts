@@ -86,26 +86,49 @@ describe('load', () => {
     expect(loadedFileContents).toEqual(expectedFileContents);
   });
 
-  it('opens a Battle that was being shared Suspended, on the same Battle ID', async () => {
-    const { ariaAnnouncements, ...fileContents } = defaultState;
+  // GHSA-6mp8: a file handed over by someone else could carry their secret and
+  // Control, waiting for the Dungeon Master to press Start Sharing.
+  it("drops a crafted file's Battle ID, secret and Control, and loads it not shared", async () => {
+    const [shown, hidden] = defaultState.creatures;
+    const attacker = { displayName: 'Mallory', highWaterMark: 0 };
     vi.mocked(FileSystem.load).mockResolvedValue(
-      JSON.stringify({ ...fileContents, ...sharedIdentity, sharing: 'sharing' }),
+      JSON.stringify({
+        ...defaultState,
+        ...sharedIdentity,
+        sharing: 'notShared',
+        creatures: [
+          { ...shown, controllerId: 'MALLORY' },
+          { ...hidden, controllerId: 'MALLORY' },
+        ],
+        controllers: { MALLORY: attacker },
+        releases: { 0: { playerId: 'MALLORY', ...attacker } },
+      }),
     );
 
     const loaded = await load(defaultState, file);
 
-    expect(loaded).toMatchObject({ ...sharedIdentity, sharing: 'suspended' });
+    expect(loaded.sharing).toBe('notShared');
+    expect(loaded.battleId).toBeUndefined();
+    expect(loaded.battleSecret).toBeUndefined();
+    expect(loaded.controllers).toBeUndefined();
+    expect(loaded.releases).toBeUndefined();
+    expect(loaded.creatures.map((creature) => creature.controllerId ?? null)).toEqual([null, null]);
   });
 
-  it('keeps a Suspended Battle Suspended', async () => {
-    vi.mocked(FileSystem.load).mockResolvedValue(
-      JSON.stringify({ ...defaultState, ...sharedIdentity, sharing: 'suspended' }),
-    );
-    expect(await load(defaultState, file)).toMatchObject({
-      ...sharedIdentity,
-      sharing: 'suspended',
-    });
-  });
+  it.each(['sharing', 'suspended'])(
+    'loads a Battle saved while %s not shared, without its Battle ID',
+    async (sharing) => {
+      vi.mocked(FileSystem.load).mockResolvedValue(
+        JSON.stringify({ ...defaultState, ...sharedIdentity, sharing }),
+      );
+
+      const loaded = await load(defaultState, file);
+
+      expect(loaded.sharing).toBe('notShared');
+      expect(loaded.battleId).toBeUndefined();
+      expect(loaded.battleSecret).toBeUndefined();
+    },
+  );
 
   // Before ADR 0003: a 128-bit secret and a 60-bit Battle ID. Sharing it
   // again gives it a new 256-bit secret, and so a new link.

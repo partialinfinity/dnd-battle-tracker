@@ -57,7 +57,7 @@ The Player key gives AES-256-GCM, and HKDF-SHA-256 derives the key for parts. Th
 
 ## Consequences
 
-- Holding the battle file is no more powerful than before: you can act as the Dungeon Master, visibly, but not as a Controller.
+- Holding the battle file is no more powerful than before: you can act as the Dungeon Master, visibly, but not as a Controller. A loaded file brings no Control with it (ADR 0007).
 - After the Dungeon Master reloads or resumes, each Controller's part is `null` until their hello arrives. Their intents are dropped until then.
 - Player identity can't be moved between devices. A new device, or cleared site data, is a new Player, and the Dungeon Master grants Control again.
 - Stop Sharing clears every `controllerId` and every saved Controller.

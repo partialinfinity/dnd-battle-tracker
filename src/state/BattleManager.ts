@@ -58,16 +58,12 @@ function announce(state: Battle, announcement: string) {
   return state.ariaAnnouncements.concat([announcement]);
 }
 
-// newIdentity is used only when the Battle has no Battle ID yet.
+// Start Sharing always shares on newIdentity, with no Control: a Battle that
+// isn't shared may carry an identity or Control that someone planted (ADR 0007).
 export function startSharing(state: Battle, newIdentity: BattleIdentity): Battle {
-  const { battleId, battleSecret } =
-    state.battleId && state.battleSecret
-      ? { battleId: state.battleId, battleSecret: state.battleSecret }
-      : newIdentity;
   return {
-    ...state,
-    battleId,
-    battleSecret,
+    ...clearControl(state),
+    ...newIdentity,
     sharing: 'sharing',
     ariaAnnouncements: announce(state, 'sharing started'),
   };
