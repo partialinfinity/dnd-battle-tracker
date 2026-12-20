@@ -171,13 +171,3 @@ body:has(.spell-popover) .proto-bar {
 .spell-rows .spell-row {
   grid-template-columns: subgrid;
 }
-
-/* Slot spells take what is left of their line. */
-.spell-level {
-  flex: 1 1 14rem;
-}
-
-.spell-level > .spell-pill,
-.spell-level .spell-pill--use {
-  flex: 1 1 auto;
-}
