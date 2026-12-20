@@ -52,13 +52,13 @@ test('The Dungeon Master sees the Players who join, by the names they choose', a
   await expect(playersButton(page)).toHaveAccessibleName('Players 2');
   await playersButton(page).click();
   const joined = page.getByRole('list', { name: 'Also joined' }).getByTestId('player-name');
-  await expect(joined).toHaveText(['Alice', 'Unnamed Player']);
+  await expect(joined).toHaveText([/^Alice · .{4}$/, /^Unnamed Player · .{4}$/]);
 
   await alice.getByRole('button', { name: /^Alice/ }).click();
   const name = alice.getByRole('dialog', { name: 'Your name' }).getByRole('textbox');
   await name.fill('Alicia');
   await name.press('Enter');
-  await expect(joined).toHaveText(['Alicia', 'Unnamed Player']);
+  await expect(joined).toHaveText([/^Alicia · .{4}$/, /^Unnamed Player · .{4}$/]);
 
   // A reload keeps the Player's identity, and doesn't ask again.
   await alice.reload();
@@ -108,7 +108,9 @@ test('The Dungeon Master grants Control, and the Controller sees their Creatures
     .getByRole('menu', { name: 'Who Controls Owl?' })
     .getByRole('menuitemradio', { name: /^Alice/ })
     .click();
-  await expect(page.getByRole('button', { name: 'Owl Controlled by Alice' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Owl Controlled by Alice · .{4}$/ }),
+  ).toBeVisible();
   await expect(alice.getByRole('status', { name: 'Control' })).toHaveText(
     'The Dungeon Master gave you Control of Owl',
   );
@@ -123,7 +125,7 @@ test('The Dungeon Master grants Control, and the Controller sees their Creatures
     .getByRole('button', { name: 'Grant Control…' })
     .click();
   await page
-    .getByRole('group', { name: 'Grant Alice Control' })
+    .getByRole('group', { name: /^Grant Alice · .{4} Control$/ })
     .getByRole('checkbox', { name: /^Wolf/ })
     .check();
   await expect(controllers.getByRole('button', { name: /^Revoke Control of/ })).toHaveCount(2);
@@ -145,7 +147,9 @@ test('The Dungeon Master grants Control, and the Controller sees their Creatures
 
   // So does the Dungeon Master's: their autosave keeps who Controls what.
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Owl Controlled by Alice' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Owl Controlled by Alice · .{4}$/ }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Start battle' }).click();
   await page.getByRole('button', { name: 'Next turn' }).click();
   // Only the Controller sees the hidden Owl take its turn.
@@ -157,7 +161,7 @@ test('The Dungeon Master grants Control, and the Controller sees their Creatures
   await expect(nowName(bob)).toHaveText('Wellby');
 
   // Revoking asks nothing.
-  await page.getByRole('button', { name: 'Owl Controlled by Alice' }).click();
+  await page.getByRole('button', { name: /^Owl Controlled by Alice · .{4}$/ }).click();
   await page.getByRole('menuitemradio', { name: /^Revoke Control/ }).click();
   await expect(card(alice, 'Owl')).toHaveCount(0);
   await expect(alice.getByRole('status', { name: 'Control' })).toHaveText(
@@ -221,7 +225,7 @@ test('A Controller damages their Creature, and nothing reaches it while paused o
   await expect(wolf).not.toContainText('Paused');
 
   // Revoke Control, then replay Alice's last frame: nothing changes.
-  await page.getByRole('button', { name: 'Wolf Controlled by Alice' }).click();
+  await page.getByRole('button', { name: /^Wolf Controlled by Alice · .{4}$/ }).click();
   await page.getByRole('menuitemradio', { name: /^Revoke Control/ }).click();
   await expect(card(alice, 'Wolf')).not.toContainText('Yours');
   const last = [...sent.at(-1)!];
@@ -448,7 +452,9 @@ test('A Controller releases Control, and the Dungeon Master gives it back', asyn
   await expect(playersButton(page)).toHaveAccessibleName('Players 1');
   await ribbon.getByRole('button', { name: 'Give back Control of Wolf to Alice' }).click();
   await expect(card(alice, 'Wolf')).toContainText('Yours');
-  await expect(page.getByRole('button', { name: 'Wolf Controlled by Alice' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Wolf Controlled by Alice · .{4}$/ }),
+  ).toBeVisible();
   await expect(released()).toHaveCount(0);
 
   // Released again: the ribbon stays until the next turn.

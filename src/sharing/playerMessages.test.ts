@@ -32,6 +32,37 @@ describe('A hello', () => {
     }
   });
 
+  it.each([
+    ['a control character', 'Ali\u0007ce'],
+    ['a right-to-left override', 'Ali\u202ece'],
+    ['a zero-width space', 'Ali\u200bce'],
+    ['a byte order mark', '\ufeffAlice'],
+    ['a line break', 'Alice\nBob'],
+    ['a tab', 'Alice\tBob'],
+  ])('with %s in its name leaves the Player unnamed', async (_, displayName) => {
+    const key = await battleKey();
+    const playerKey = generatePlayerKey();
+    const sealed = await sealHello(key, { playerKey, counter: 1, displayName });
+    expect(await openPlayerFrame(key, sealed)).toMatchObject({
+      type: 'hello',
+      playerId: await playerIdOf(playerKey),
+      displayName: '',
+    });
+  });
+
+  it.each([
+    ['an emoji built with a joiner', 'Alice 👩‍🚀'],
+    ['accents', 'Zoë Åsa'],
+  ])('keeps a name with %s', async (_, displayName) => {
+    const key = await battleKey();
+    const sealed = await sealHello(key, {
+      playerKey: generatePlayerKey(),
+      counter: 1,
+      displayName,
+    });
+    expect(await openPlayerFrame(key, sealed)).toMatchObject({ displayName });
+  });
+
   it('is dropped when sealed under another Battle Key', async () => {
     const sealed = await sealHello(await battleKey(), {
       playerKey: generatePlayerKey(),

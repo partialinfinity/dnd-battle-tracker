@@ -81,19 +81,15 @@ export function rosterView(
 
 /**
  * What the Dungeon Master calls each Player: their display name, or Unnamed
- * Player, with the start of their Player ID when two would read the same.
+ * Player, always with the start of their Player ID. Names that only look
+ * alike, such as with a Cyrillic "а", then differ where it counts, with no
+ * list of look-alike characters to keep (ADR 0007).
  */
 export function playerLabels(roster: Roster): Map<PlayerId, string> {
-  const named = roster.map(({ playerId, displayName }) => ({
-    playerId,
-    name: displayNameLabel(displayName),
-  }));
-  const counts = new Map<string, number>();
-  for (const { name } of named) counts.set(name, (counts.get(name) ?? 0) + 1);
   return new Map(
-    named.map(({ playerId, name }) => [
+    roster.map(({ playerId, displayName }) => [
       playerId,
-      counts.get(name)! > 1 ? `${name} · ${playerId.slice(0, SUFFIX_LENGTH)}` : name,
+      `${displayNameLabel(displayName)} · ${playerId.slice(0, SUFFIX_LENGTH)}`,
     ]),
   );
 }

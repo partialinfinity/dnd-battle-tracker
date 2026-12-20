@@ -47,6 +47,16 @@ describe('Joining the battle', () => {
     expect(screen.getByRole('button', { name: /Alice/ })).toBeVisible();
   });
 
+  it('refuses hidden characters in the name as they are typed or pasted', async () => {
+    const user = userEvent.setup();
+    join();
+    const dialog = screen.getByRole('dialog', { name: 'Join the battle' });
+    const name = within(dialog).getByRole('textbox');
+    await user.type(name, 'Al\u200bi');
+    await user.paste('\u202ece\u0007\t👩‍🚀');
+    expect(name).toHaveValue('Alice👩‍🚀');
+  });
+
   it('joins without a name', async () => {
     const user = userEvent.setup();
     join();

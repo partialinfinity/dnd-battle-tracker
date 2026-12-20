@@ -64,7 +64,7 @@ describe('The Players button', () => {
     const { panel } = await open(3);
     const joined = within(panel).getByRole('list', { name: 'Also joined' });
     expect(rows(joined).map((item) => within(item).getByTestId('player-name').textContent)).toEqual(
-      ['Alice · Xy3_', 'Unnamed Player', 'Alice · Qr9-'],
+      ['Alice · Xy3_', 'Unnamed Player · b', 'Alice · Qr9-'],
     );
   });
 
@@ -127,13 +127,13 @@ describe('Controllers in the Players panel', () => {
       'listitem',
     );
     await user.click(within(cy).getByRole('button', { name: 'Grant Control…' }));
-    const checklist = within(cy).getByRole('group', { name: 'Grant Cy Control' });
+    const checklist = within(cy).getByRole('group', { name: 'Grant Cy · c Control' });
 
     expect(within(checklist).getByRole('checkbox', { name: /Owl/ })).toHaveAccessibleName(
       'Owl hidden',
     );
     expect(within(checklist).getByRole('checkbox', { name: /Wolf/ })).toHaveAccessibleName(
-      'Wolf Alice → moves',
+      'Wolf Alice · a → moves',
     );
     await user.click(within(checklist).getByRole('checkbox', { name: /Owl/ }));
     expect(onGrant).toHaveBeenCalledWith(1, 'c');
