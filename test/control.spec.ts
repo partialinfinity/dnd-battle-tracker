@@ -330,6 +330,31 @@ test('A Controller adds a condition to their Creature alone, which every screen 
   );
 });
 
+test("A Controller marks their Creature's Reaction, which only they and the Dungeon Master see", async ({
+  page,
+  newContext,
+}) => {
+  await page.goto('');
+  await addCreature(page, 'Wolf', 10, 11);
+  const link = await startSharing(page);
+
+  const alice = await joinAs(newContext, link, 'Alice');
+  const bob = await joinAs(newContext, link, 'Bob');
+  await expect(playersButton(page)).toHaveAccessibleName('Players 2');
+  await page.getByRole('button', { name: 'Grant Control of Wolf to a Player' }).click();
+  await page.getByRole('menuitemradio', { name: /^Alice/ }).click();
+  await expect(card(alice, 'Wolf')).toContainText('Yours');
+
+  await card(alice, 'Wolf').getByRole('button', { name: 'Wolf: Reaction available' }).click();
+  await expect(
+    card(page, 'Wolf').getByRole('button', { name: 'Wolf: Reaction used' }),
+  ).toBeVisible();
+  await expect(
+    card(alice, 'Wolf').getByRole('button', { name: 'Wolf: Reaction used' }),
+  ).toBeVisible();
+  await expect(card(bob, 'Wolf').getByRole('button', { name: /Reaction/ })).toHaveCount(0);
+});
+
 test("A Controller spends a spell slot, adds a spell, removes it and puts it back, and adds a note, which the Dungeon Master's card shows", async ({
   page,
   newContext,
