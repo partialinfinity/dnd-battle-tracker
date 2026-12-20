@@ -107,7 +107,7 @@ function useReaction({ creature, disabled }: Props) {
 export function HeaderChip(props: Props) {
   const { reaction } = usePrototype();
   const style =
-    new URLSearchParams(window.location.search).get('chip') === 'quiet' ? 'quiet' : 'icon';
+    new URLSearchParams(window.location.search).get('chip') === 'icon' ? 'icon' : 'quiet';
   const { state, button } = useReaction(props);
   if (reaction !== 'A') return null;
   return (

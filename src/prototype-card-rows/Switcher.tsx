@@ -52,7 +52,7 @@ export default function Switcher({
         onClick={() =>
           setParam(
             'chip',
-            new URLSearchParams(window.location.search).get('chip') === 'quiet' ? 'icon' : 'quiet',
+            new URLSearchParams(window.location.search).get('chip') === 'icon' ? 'quiet' : 'icon',
           )
         }
       >
