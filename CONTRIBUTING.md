@@ -44,6 +44,12 @@ npm run build:offline
 
 ## Check your change
 
+`npm run check` runs every check the **Checks** workflow runs except the e2e tests: lint, formatting, types, both test suites and the doc checks. Run it before you push.
+
+`npm install` also sets up a pre-commit hook (`.githooks/pre-commit`), which runs ESLint and Prettier on the files you commit. `git commit --no-verify` skips it.
+
+Each check on its own:
+
 Unit and integration tests (Vitest):
 
 ```sh

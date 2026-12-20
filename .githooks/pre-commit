@@ -1,0 +1,3 @@
+#!/bin/sh
+# ESLint and Prettier on the files being committed (scripts/pre-commit.ts).
+exec node scripts/pre-commit.ts

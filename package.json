@@ -25,6 +25,8 @@
     "format:check": "prettier --check .",
     "check:links": "node scripts/check-docs.ts links",
     "check:names": "node scripts/check-docs.ts names",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run test:ci && npm run check:links && npm run check:names",
+    "prepare": "node scripts/pre-commit.ts install",
     "screenshots:update": "node scripts/update-screenshots.ts",
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit && node node_modules/typescript7/bin/tsc --noEmit -p worker"
   },
