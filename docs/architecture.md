@@ -36,7 +36,7 @@ flowchart TD
 
 ## How it ships
 
-Every pull request runs the checks and gets its own preview. Every merge to `main` is a release.
+Every pull request runs the checks, and one from a branch in the same repository also gets its own preview. Every merge to `main` is a release.
 
 ```mermaid
 flowchart TD
