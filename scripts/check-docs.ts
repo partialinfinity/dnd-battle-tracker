@@ -101,10 +101,10 @@ export function missingNames(workflows: string[], guide: string): string[] {
   return [...used].filter((name) => !BUILT_IN.has(name) && !mentioned(name)).sort();
 }
 
-const filesIn = (dir: string, extension: string): string[] =>
+const filesIn = (dir: string, ...extensions: string[]): string[] =>
   readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .map((file) => path.join(dir, file.replaceAll('\\', '/')))
-    .filter((file) => file.endsWith(extension));
+    .filter((file) => extensions.some((extension) => file.endsWith(extension)));
 
 function main(command: string | undefined): string[] {
   if (command === 'links') {
@@ -114,7 +114,7 @@ function main(command: string | undefined): string[] {
     );
   }
   if (command === 'names') {
-    const workflows = filesIn('.github/workflows', '.yml').map((file) =>
+    const workflows = filesIn('.github/workflows', '.yml', '.yaml').map((file) =>
       readFileSync(file, 'utf8'),
     );
     return missingNames(workflows, readFileSync('docs/self-hosting.md', 'utf8')).map(
