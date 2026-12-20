@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { devices, type Page } from '@playwright/test';
@@ -6,16 +5,12 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { test, expect, type NewContext } from './external-requests';
 import visualBattle, { midRoundBattle, roundZeroBattle } from './fixtures/visualBattle';
 import { joinBattle } from './fixtures/player';
+import { expectScreenshot } from './fixtures/screenshot';
 
 // The redesign's screenshot and axe states, each in the light and the dark
 // theme. Every state loads the same fixed battle, with animations off and the
-// fonts loaded. Reference images are made only in CI on Linux (the "Update
-// screenshots" workflow), so other platforms run the axe scans alone. In CI a
-// state with no reference image fails; elsewhere its comparison is skipped and noted.
-
-const compareScreenshots = process.platform === 'linux';
-const updating = !!process.env.UPDATE_SCREENSHOTS;
-const inCI = !!process.env.CI;
+// fonts loaded. Reference images are made only in CI on Linux
+// (fixtures/screenshot.ts), so other platforms run the axe scans alone.
 
 const offlineDownload = pathToFileURL(
   path.join(__dirname, '..', 'dist-offline', 'dnd-battle-tracker.html'),
@@ -56,31 +51,6 @@ async function expectAccessible(page: Page) {
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')
     .map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target.join(' ')) }));
   expect(serious).toEqual([]);
-}
-
-async function expectScreenshot(
-  page: Page,
-  name: string,
-  mask: string[] = [],
-  { fullPage = true } = {},
-) {
-  if (!compareScreenshots) return;
-  const reference = test.info().snapshotPath(name, { kind: 'screenshot' });
-  if (!updating && !existsSync(reference)) {
-    if (inCI)
-      throw new Error(
-        `No reference image ${name}: run the Update screenshots workflow on this branch.`,
-      );
-    test.info().annotations.push({ type: 'no reference image', description: name });
-    return;
-  }
-  await expect(page).toHaveScreenshot(name, {
-    fullPage,
-    animations: 'disabled',
-    caret: 'hide',
-    // The build time changes with every build.
-    mask: [page.locator('.info--version'), ...mask.map((selector) => page.locator(selector))],
-  });
 }
 
 // The mid-round battle's Player Session: the Dungeon Master starts sharing it
