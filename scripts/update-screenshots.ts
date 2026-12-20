@@ -78,7 +78,13 @@ async function updateBranch(sh: Run, repo: string, branch: string, stack: boolea
   sh('gh', ['workflow', 'run', WORKFLOW, '-R', repo, '--ref', branch]);
   const id = await findRun(sh, repo, branch, since);
   console.log(`Waiting for run ${id}`);
-  execFileSync('gh', ['run', 'watch', id, '-R', repo, '--exit-status'], { stdio: 'inherit' });
+  try {
+    execFileSync('gh', ['run', 'watch', id, '-R', repo, '--exit-status'], { stdio: 'inherit' });
+  } catch {
+    throw new Error(
+      `Update screenshots failed on ${branch}: gh run view ${id} -R ${repo} --log-failed`,
+    );
+  }
 
   sh('git', ['fetch', 'origin', branch]);
   sh('git', ['switch', branch]);
@@ -104,8 +110,12 @@ export async function main(args: string[], sh: Run = run) {
   }
   const repo = repositoryOf(sh('git', ['remote', 'get-url', 'origin']));
   const start = sh('git', ['branch', '--show-current']);
-  for (const branch of branches) await updateBranch(sh, repo, branch, stack);
-  if (start) sh('git', ['switch', start]);
+  try {
+    for (const branch of branches) await updateBranch(sh, repo, branch, stack);
+  } finally {
+    // Back where it started, even when a run fails.
+    if (start) sh('git', ['switch', start]);
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
