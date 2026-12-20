@@ -330,6 +330,7 @@ class CreatureWrapper extends Component<Props, State> {
           }
           disabled={controller?.away && AWAY}
           onLine={this.setSpellLine}
+          active={active}
         />
         <div className={getColumnClasses(showExpanded, multiColumn)}>
           {showExpanded ? (

@@ -117,7 +117,10 @@ export default function SpellRows({
   cue,
   disabled = false,
   onLine,
+  active = false,
 }: {
+  /** PROTOTYPE (#217): its own turn, when a Reaction spell marks nothing. */
+  active?: boolean;
   creature: DisplayedCreature;
   /** Absent where the rows can't be changed. */
   edits?: SpellEdits;
@@ -218,7 +221,7 @@ export default function SpellRows({
   /** A Reaction spell marks the Reaction too; its Undo restores it. */
   const reactWith = (spell: Spell | undefined, text: string, undo: () => void) => {
     const before = reactionOf(creature).state;
-    if (!shield || !isReactionSpell(spell?.srdSpell)) return onLine({ text, undo });
+    if (active || !shield || !isReactionSpell(spell?.srdSpell)) return onLine({ text, undo });
     if (before !== 'available') {
       return onLine({
         text: `${text} (Reaction already ${before === 'used' ? 'used' : 'unavailable'})`,
