@@ -4,7 +4,8 @@ import SrdContext from '../../../app/SrdContext';
 import useSrdList from '../../../app/useSrdList';
 import Stepper from './Stepper';
 import DescriptionField from './DescriptionField';
-import ReactionField, { useSrdReaction } from './ReactionField';
+import ReactionField from './ReactionField';
+import useSrdReaction from './useSrdReaction';
 import SrdInfo, { type SrdMatch } from './SrdInfo';
 import SpellUseFields, {
   limitedUse,

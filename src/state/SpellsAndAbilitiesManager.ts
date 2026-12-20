@@ -79,15 +79,18 @@ export function checkedDescription(value: unknown): string | null | undefined {
   return textWithin(value, MAX_DESCRIPTION_LENGTH) ?? undefined;
 }
 
-/** Uses a Reaction, as it may be stored: true, false, or not sent (undefined). Else null. */
-const checkedReaction = (value: unknown): boolean | undefined | null =>
-  value === undefined || typeof value === 'boolean' ? value : null;
+/** Uses a Reaction, as it may be sent: true, false, or not at all. */
+const isReactionFlag = (value: unknown): value is boolean | undefined =>
+  value === undefined || typeof value === 'boolean';
+
+/** Uses a Reaction, to spread onto a spell or an ability: nothing when it isn't set. */
+export const reactionFlag = (reaction: boolean | undefined) =>
+  reaction === undefined ? {} : { reaction };
 
 /** The flag, or none, on a spell or an ability. */
 function withReaction<T extends { reaction?: boolean }>(item: T, reaction: boolean | undefined): T {
-  if (reaction !== undefined) return { ...item, reaction };
   const { reaction: _none, ...plain } = item;
-  return plain as T;
+  return { ...plain, ...reactionFlag(reaction) } as T;
 }
 
 function withoutDescription<T extends { description?: string | null }>(item: T) {
@@ -155,7 +158,7 @@ export function spellsOf(entry: LimitedUse): Spell[] {
       name,
       ...(description ? { description } : {}),
       ...(srdMonster ? { srdMonster } : {}),
-      ...(reaction !== undefined ? { reaction } : {}),
+      ...reactionFlag(reaction),
     },
   ];
 }
@@ -253,10 +256,9 @@ export function addSpell(state: Battle, creatureId: number, draft: SpellDraft): 
   const { srdSpell = null } = draft ?? {};
   const linked = srdSpell === null || textWithin(srdSpell, MAX_SPELL_NAME_LENGTH);
   const description = checkedDescription(draft?.description);
-  const reaction = checkedReaction(draft?.reaction);
-  if (!creature || !name || !use || !linked || description === undefined || reaction === null) {
-    return state;
-  }
+  const reaction: unknown = draft?.reaction;
+  if (!creature || !name || !use || !linked || description === undefined) return state;
+  if (!isReactionFlag(reaction)) return state;
   const entries = creature.spellsAndAbilities ?? [];
   if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
   if (namesUsedAs(entries, use.usedAs).has(nameKey(name))) return state;
@@ -267,7 +269,7 @@ export function addSpell(state: Battle, creatureId: number, draft: SpellDraft): 
       id: ids.next(),
       name,
       ...(srdSpell ? { srdSpell } : {}),
-      ...(reaction !== undefined ? { reaction } : {}),
+      ...reactionFlag(reaction),
     },
     description,
   );
@@ -296,17 +298,11 @@ export function addAbility(state: Battle, creatureId: number, draft: AbilityDraf
   const description = checkedDescription(draft?.description);
   const { srdMonster = null } = draft ?? {};
   const linked = srdMonster === null || textWithin(srdMonster, MAX_SPELL_NAME_LENGTH);
-  const reaction = checkedReaction(draft?.reaction);
-  if (
-    !creature ||
-    !name ||
-    use?.usedAs !== 'limitedUse' ||
-    description === undefined ||
-    !linked ||
-    reaction === null
-  ) {
+  const reaction: unknown = draft?.reaction;
+  if (!creature || !name || use?.usedAs !== 'limitedUse' || description === undefined || !linked) {
     return state;
   }
+  if (!isReactionFlag(reaction)) return state;
   const entries = creature.spellsAndAbilities ?? [];
   if (spellAndAbilityCount(entries) >= MAX_SPELLS_AND_ABILITIES) return state;
   if (namesUsedAs(entries, 'limitedUse').has(nameKey(name))) return state;
@@ -322,7 +318,7 @@ export function addAbility(state: Battle, creatureId: number, draft: AbilityDraf
     spells: [],
     ...(description ? { description } : {}),
     ...(srdMonster ? { srdMonster } : {}),
-    ...(reaction !== undefined ? { reaction } : {}),
+    ...reactionFlag(reaction),
   };
   return updateCreature(
     state,
@@ -354,8 +350,9 @@ export function changeSpell(
     change.description === undefined
       ? (spell.description ?? null)
       : checkedDescription(change.description);
-  const sent = checkedReaction(change.reaction);
-  if (entry.usedAs !== use.usedAs || description === undefined || sent === null) return state;
+  const sent: unknown = change.reaction;
+  if (entry.usedAs !== use.usedAs || description === undefined) return state;
+  if (!isReactionFlag(sent)) return state;
   // An ability isn't a spell, so it has no level.
   if (isAbility(entry) && use.level !== null) return state;
   const reaction = sent ?? spell.reaction;

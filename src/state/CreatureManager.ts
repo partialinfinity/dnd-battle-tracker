@@ -1,7 +1,7 @@
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import { monsterSearchUrl } from '../client/dndBeyond';
-import { idCounter, levelHasSlotSpells } from './SpellsAndAbilitiesManager';
+import { idCounter, levelHasSlotSpells, reactionFlag } from './SpellsAndAbilitiesManager';
 import { LEGENDARY_POOL } from './LegendaryManager';
 import {
   isSpellLevel,
@@ -266,7 +266,7 @@ function prefilledSpells(stats: MonsterStats | null | undefined) {
       total: Math.min(times, MAX_LIMITED_USES),
       used: 0,
       srdMonster,
-      ...(reaction ? { reaction } : {}),
+      ...reactionFlag(reaction),
     }),
   );
   const abilities = (stats?.abilities ?? []).map(
@@ -279,7 +279,7 @@ function prefilledSpells(stats: MonsterStats | null | undefined) {
       used: 0,
       spells: [],
       srdMonster,
-      ...(reaction ? { reaction } : {}),
+      ...reactionFlag(reaction),
     }),
   );
   const atWill = (stats?.atWill ?? []).map((spell): SpellOrAbility => ({
