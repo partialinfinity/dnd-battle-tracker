@@ -171,3 +171,8 @@ body:has(.spell-popover) .proto-bar {
 .spell-rows .spell-row {
   grid-template-columns: subgrid;
 }
+
+/* One slot level to a line. */
+.spell-level {
+  flex-basis: 100%;
+}
