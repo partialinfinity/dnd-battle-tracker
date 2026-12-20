@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 // Reference images are made only in CI on Linux (the "Update screenshots"
@@ -7,6 +8,9 @@ import { expect, test, type Page } from '@playwright/test';
 const compareScreenshots = process.platform === 'linux';
 const updating = !!process.env.UPDATE_SCREENSHOTS;
 const inCI = !!process.env.CI;
+// A folder to save each state's image to, on any platform, to look at a
+// change without a CI run. Never commit them: see CONTRIBUTING.md.
+const saveTo = process.env.SAVE_SCREENSHOTS;
 
 export async function expectScreenshot(
   page: Page,
@@ -18,6 +22,21 @@ export async function expectScreenshot(
     scale = 'css',
   }: { fullPage?: boolean; scale?: 'css' | 'device' } = {},
 ) {
+  // The build time changes with every build.
+  const masked = [
+    page.locator('.info--version'),
+    ...mask.map((selector) => page.locator(selector)),
+  ];
+  if (saveTo) {
+    await page.screenshot({
+      path: path.join(saveTo, name),
+      fullPage,
+      scale,
+      animations: 'disabled',
+      caret: 'hide',
+      mask: masked,
+    });
+  }
   if (!compareScreenshots) return;
   const reference = test.info().snapshotPath(name, { kind: 'screenshot' });
   if (!updating && !existsSync(reference)) {
@@ -33,7 +52,6 @@ export async function expectScreenshot(
     scale,
     animations: 'disabled',
     caret: 'hide',
-    // The build time changes with every build.
-    mask: [page.locator('.info--version'), ...mask.map((selector) => page.locator(selector))],
+    mask: masked,
   });
 }
