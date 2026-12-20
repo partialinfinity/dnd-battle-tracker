@@ -101,6 +101,19 @@ gh workflow run update-screenshots.yml --ref <branch>
 
 It commits the remade images to your branch. Its push doesn't start the checks, so push again or re-run them. If you can't run it, say so in your pull request and the maintainer will.
 
+With the GitHub CLI signed in, one command does all of that:
+
+```sh
+npm run screenshots:update -- <branch>
+npm run screenshots:update -- --stack <bottom> <middle> <top>
+```
+
+Start it from a branch that has the script, such as `main`, with a clean working tree. The branches it updates don't need the script, but each must match its copy on `origin`: it checks them all first and runs nothing if one doesn't. It uses the repository `origin` points to.
+
+It runs the workflow on each branch in turn and waits for it. If the workflow committed new images, it brings them into your local branch and pushes an empty commit to start the checks. With `--stack`, the branches are layers of one [gh stack](https://github.com/github/gh-stack), bottom first, and none may need rebasing. After a layer gets new images, it rebases the layers above onto it and pushes them, so each layer's images include the layers below. A layer with nothing new leaves the layers above as they are.
+
+If an upper layer already has an image commit of its own, that rebase can stop on a conflict in an image. Either side will do, as that layer's run remakes it: `git checkout --theirs <file>` (or `--ours`), `git add <file>`, then `gh stack rebase --continue` and `gh stack push`. Then run the script again for the remaining layers. To give up instead, `gh stack rebase --abort`.
+
 ## TypeScript
 
 - All code is TypeScript (`.ts`/`.tsx`), checked strictly. The one exception is `public/sw.js`, which browsers load as it is.
