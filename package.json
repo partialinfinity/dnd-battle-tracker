@@ -31,7 +31,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@cloudflare/vitest-plugin": "^1.11.3",
     "@cloudflare/workers-types": "^5.20261210.1",
-    "@eslint/compat": "^2.1.1",
+    "@eslint-react/eslint-plugin": "^5.30.9",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
     "@testing-library/dom": "^10.4.2",
@@ -46,8 +46,7 @@
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-import-x": "^4.20.1",
-    "eslint-plugin-jsx-a11y": "^6.10.2",
-    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jsdom": "^31.2.0",
@@ -60,14 +59,5 @@
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2",
     "wrangler": "4.173.1"
-  },
-  "overrides": {
-    "eslint-plugin-react": {
-      "eslint": "$eslint"
-    },
-    "eslint-plugin-jsx-a11y": {
-      "eslint": "$eslint"
-    },
-    "minimatch@^3": "^3.1.5"
   }
 }

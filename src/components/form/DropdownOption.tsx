@@ -24,7 +24,7 @@ export default function DropdownOption({
   }, [selected]);
 
   return (
-    /* eslint-disable jsx-a11y/click-events-have-key-events */
+    /* eslint-disable jsx-a11y-x/click-events-have-key-events */
     <li
       className={className}
       role="option"
@@ -37,6 +37,6 @@ export default function DropdownOption({
     >
       {text}
     </li>
-    /* eslint-enable jsx-a11y/click-events-have-key-events */
+    /* eslint-enable jsx-a11y-x/click-events-have-key-events */
   );
 }

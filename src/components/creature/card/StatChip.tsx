@@ -73,7 +73,7 @@ export default function StatChip({
           className="stat-chip--input"
           aria-label={`${label} for ${name}`}
           // The chip was just clicked: the input takes its place and its focus.
-          // eslint-disable-next-line jsx-a11y/no-autofocus
+          // eslint-disable-next-line jsx-a11y-x/no-autofocus
           autoFocus
           value={text}
           size={3}
