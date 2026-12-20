@@ -1,0 +1,101 @@
+/* PROTOTYPE (#216), throwaway. */
+.proto-bar {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 6px 10px;
+  border-radius: 16px;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+  font-size: 12px;
+}
+
+.proto-bar button {
+  width: auto;
+  height: auto;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid #777;
+  border-radius: 999px;
+  background: #222;
+  color: #fff;
+}
+
+.spell-rows .proto-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.creature-wrapper:not(.creature-wrapper__active, .creature-wrapper__current) .proto-chips {
+  display: none;
+}
+
+.spell-popover .proto-heading {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.spell-popover .proto-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.spell-popover .proto-tabs button,
+.spell-popover .proto-menu button {
+  width: auto;
+  height: auto;
+  min-height: 30px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--font-size-sm);
+}
+
+.spell-popover .proto-tabs button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.spell-popover .proto-menu {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.spell-popover .proto-menu button {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  text-align: left;
+}
+
+.proto-menu span {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* The bar stays clear of the phone's bottom sheet. */
+@media (max-width: 600px) {
+  body:has(.spell-popover) .proto-bar {
+    display: none;
+  }
+}

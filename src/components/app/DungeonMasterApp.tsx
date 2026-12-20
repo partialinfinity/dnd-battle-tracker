@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useCallback, useRef, useMemo, useState } fro
 import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
+import PrototypeSwitcher from '../../prototype-card-rows/Switcher';
 import ShareControl from '../page/sharing/ShareControl';
 import PlayersControl from '../page/sharing/PlayersControl';
 import SharingNoticeBar from '../page/sharing/SharingNoticeBar';
@@ -247,6 +248,9 @@ function DungeonMasterApp({
           />
           {errors && <Errors errors={state.errors} dismissErrors={updateBattle(dismissErrors)} />}
           <AriaAnnouncements announcements={ariaAnnouncements} />
+          {import.meta.env.DEV && (
+            <PrototypeSwitcher empty={creatures.length === 0} setState={setState} />
+          )}
           <div className="main-footer-wrapper">
             <SelectionBar creatures={state.creatures} selection={selection} />
             <SharingNoticeBar

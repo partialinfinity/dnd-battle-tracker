@@ -82,7 +82,9 @@ export default function AddLegendaryPanel({
   pool,
   onAdd,
   onSetPool,
+  countsFirst = false,
 }: {
+  countsFirst?: boolean;
   creature: DisplayedCreature;
   pool: PipGroup | null;
   onAdd: (action: LegendaryActionDraft) => void;
@@ -135,47 +137,57 @@ export default function AddLegendaryPanel({
     setFields({ cost: 1, oncePerTurn: false });
   };
 
-  return (
+  const form = (
+    <form className="spell-add" onSubmit={add}>
+      <ComboboxList
+        value={name}
+        setValue={changeName}
+        list={results}
+        id={`${creatureId}-legendary-action`}
+        dropdownId={`${creatureId}-legendary-action-dropdown`}
+        dropdownLabel="Select spell or action"
+        label="Spell or action"
+        inputAriaLabel="Spell or action"
+        inputAriaLabelItemSelected="Spell or action"
+        listAriaLabel="Spell and action search results"
+        formHandler={() => add()}
+        resetOnSubmit={false}
+        spellCheck={false}
+      />
+      <p role="status" className="spell-add--status">
+        {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
+        {searching && spells.loading && 'Loading SRD spells…'}
+      </p>
+      <LegendaryFields {...fields} onChange={setFields} />
+      <DescriptionField value={description} onChange={setDescription} />
+      <button type="submit" className="spell-popover--action" disabled={!valid}>
+        Add
+      </button>
+    </form>
+  );
+  const size = pool && (
+    <fieldset className="spell-slots">
+      <legend>Legendary Action pool</legend>
+      <Stepper
+        label="Legendary Action pool size"
+        shortLabel="Size"
+        value={pool.total}
+        min={1}
+        max={MAX_LIMITED_USES}
+        onChange={onSetPool}
+      />
+    </fieldset>
+  );
+  return countsFirst && pool ? (
     <>
-      <form className="spell-add" onSubmit={add}>
-        <ComboboxList
-          value={name}
-          setValue={changeName}
-          list={results}
-          id={`${creatureId}-legendary-action`}
-          dropdownId={`${creatureId}-legendary-action-dropdown`}
-          dropdownLabel="Select spell or action"
-          label="Spell or action"
-          inputAriaLabel="Spell or action"
-          inputAriaLabelItemSelected="Spell or action"
-          listAriaLabel="Spell and action search results"
-          formHandler={() => add()}
-          resetOnSubmit={false}
-          spellCheck={false}
-        />
-        <p role="status" className="spell-add--status">
-          {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
-          {searching && spells.loading && 'Loading SRD spells…'}
-        </p>
-        <LegendaryFields {...fields} onChange={setFields} />
-        <DescriptionField value={description} onChange={setDescription} />
-        <button type="submit" className="spell-popover--action" disabled={!valid}>
-          Add
-        </button>
-      </form>
-      {pool && (
-        <fieldset className="spell-slots">
-          <legend>Legendary Action pool</legend>
-          <Stepper
-            label="Legendary Action pool size"
-            shortLabel="Size"
-            value={pool.total}
-            min={1}
-            max={MAX_LIMITED_USES}
-            onChange={onSetPool}
-          />
-        </fieldset>
-      )}
+      {size}
+      <h4 className="proto-heading">Add an action</h4>
+      {form}
+    </>
+  ) : (
+    <>
+      {form}
+      {size}
     </>
   );
 }

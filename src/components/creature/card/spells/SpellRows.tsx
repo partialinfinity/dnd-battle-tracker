@@ -6,6 +6,7 @@ import AddSpellPanel from './AddSpellPanel';
 import AddLegendaryPanel from './AddLegendaryPanel';
 import SpellDetails from './SpellDetails';
 import Stepper from './Stepper';
+import { usePrototype } from '../../../../prototype-card-rows/store';
 import { USED_AS, type UsedAs } from './SpellUseFields';
 import {
   canTake,
@@ -64,6 +65,7 @@ const ROW_LABEL: Record<Row, string> = {
  * details, as a preview while the mouse rests on it.
  */
 type Open =
+  | { kind: 'menu' }
   | { kind: 'add'; row: Exclude<Row, 'legendaryResistance'> }
   | { kind: 'resistance' }
   | { kind: 'details'; spellId: number; preview?: boolean }
@@ -81,6 +83,18 @@ const icon = { size: 14, strokeWidth: 2, 'aria-hidden': true } as const;
 const rowControlLabel = (row: Row) =>
   row === 'legendaryResistance' ? 'Change Legendary Resistance' : `Add to ${ROW_LABEL[row]}`;
 
+// PROTOTYPE (#216): what each row is, for the Add menu and the tabs.
+const ROW_HINT: Record<Row, string> = {
+  legendaryAction: 'Legendary Actions and their pool',
+  legendaryResistance: 'Turn a failed save into a success, per day',
+  slots: 'Spell slots by level, and the spells cast from them',
+  limitedUse: 'Spells or abilities with uses per day or rest, or a Recharge',
+  atWill: 'Spells cast any time, never used up',
+};
+
+const panelFor = (row: Row): Open =>
+  row === 'legendaryResistance' ? { kind: 'resistance' } : { kind: 'add', row };
+
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 /**
@@ -93,7 +107,7 @@ const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '
 export default function SpellRows({
   creature,
   edits,
-  showLegendary = false,
+  showLegendary: dmCard = false,
   cue,
   disabled = false,
   onLine,
@@ -111,6 +125,8 @@ export default function SpellRows({
 }) {
   const { id: creatureId, name, totalSpellSlots, usedSpellSlots } = creature;
   const entries = creature.spellsAndAbilities ?? [];
+  const { variant, controller } = usePrototype();
+  const showLegendary = dmCard && !controller;
   const rows = spellRows(creature);
   const [open, setOpen] = useState<Open>(null);
   const [revealed, setRevealed] = useState(false);
@@ -153,11 +169,11 @@ export default function SpellRows({
   const opened = (row: Row) =>
     (open?.kind === 'add' && open.row === row) ||
     (open?.kind === 'resistance' && row === 'legendaryResistance');
-  const shown = (row: Row) => filled[row] || (!!edits && (revealed || opened(row)));
+  const shown = (row: Row) => filled[row];
   const offered = showLegendary ? [...LEGENDARY_ROWS, ...SPELL_ROWS] : SPELL_ROWS;
   const missing = offered.filter((row) => !filled[row]);
   // Shown on the card being worked on, as its toolbar is.
-  const offerKinds = !!edits && !revealed && missing.length > 0;
+  const offerKinds = !!edits && (variant === 'B' || missing.length > 0);
   if (!hasSpellRows(rows) && !offerKinds && !revealed && !open) return null;
 
   const openFrom = (target: HTMLElement, next: Open) => {
@@ -359,7 +375,7 @@ export default function SpellRows({
   );
 
   const rowControl = (target: Row) => {
-    if (!edits) return null;
+    if (!edits || variant === 'B') return null;
     const label = rowControlLabel(target);
     const resistance = target === 'legendaryResistance';
     return (
@@ -381,7 +397,7 @@ export default function SpellRows({
           );
         }}
       >
-        {resistance ? <Pencil {...icon} /> : <Plus {...icon} />}
+        <Pencil {...icon} />
       </button>
     );
   };
@@ -482,31 +498,102 @@ export default function SpellRows({
           'atWill',
           rows.atWill.map((spell) => namePill(spell, true)),
         )}
-      {offerKinds && (
+      {offerKinds && variant === 'A' && (
+        <div className="proto-chips" role="group" aria-label="Add a row">
+          <span>{hasSpellRows(rows) ? 'ADD' : 'ADD SPELLS OR ABILITIES'}</span>
+          {missing.map((target) => (
+            <button
+              key={target}
+              type="button"
+              className="spell-rows--more"
+              title={ROW_HINT[target]}
+              aria-disabled={disabled ? 'true' : undefined}
+              onClick={(e) => !disabled && openFrom(e.currentTarget, panelFor(target))}
+            >
+              <Plus {...icon} /> {ROW_LABEL[target]}
+            </button>
+          ))}
+        </div>
+      )}
+      {offerKinds && variant !== 'A' && (
         <button
           type="button"
           className="spell-rows--more"
-          title={disabled || undefined}
+          aria-haspopup="dialog"
           aria-disabled={disabled ? 'true' : undefined}
           onClick={(e) => {
             if (disabled) return;
-            // Most Creatures aren't legendary: focus goes to the first spell row it reveals.
-            revealedFirst.current = missing.find((r) => SPELL_ROWS.includes(r)) ?? missing[0];
-            e.currentTarget.blur();
-            setRevealed(true);
+            const first = offered.find((r) => filled[r]) ?? 'slots';
+            openFrom(e.currentTarget, variant === 'B' ? panelFor(first) : { kind: 'menu' });
           }}
         >
-          <Plus {...icon} /> Add another kind
+          {variant === 'B' && hasSpellRows(rows) ? (
+            <>
+              <Pencil {...icon} /> Edit spells and abilities
+            </>
+          ) : (
+            <>
+              <Plus {...icon} /> {hasSpellRows(rows) ? 'Add\u2026' : 'Add spells or abilities'}
+            </>
+          )}
         </button>
       )}
-      {open?.kind === 'add' && edits && (
+      {open?.kind === 'menu' && (
+        <SpellPopover title={`Add for ${name}`} anchorRef={anchor} onClose={close}>
+          <div className="proto-menu">
+            {missing.map((target) => (
+              <button key={target} type="button" onClick={() => setOpen(panelFor(target))}>
+                <strong>{ROW_LABEL[target]}</strong>
+                <span>{ROW_HINT[target]}</span>
+              </button>
+            ))}
+          </div>
+        </SpellPopover>
+      )}
+      {(open?.kind === 'add' || open?.kind === 'resistance') && edits && (
         <SpellPopover
-          title={`Add to ${ROW_LABEL[open.row]} for ${name}`}
+          key={variant === 'B' ? 'tabs' : open.kind}
+          title={
+            variant === 'B'
+              ? `Spells and abilities for ${name}`
+              : `${variant === 'A' ? 'Edit ' : ''}${
+                  ROW_LABEL[open.kind === 'add' ? open.row : 'legendaryResistance']
+                } for ${name}`
+          }
           anchorRef={anchor}
           onClose={close}
         >
-          {open.row === 'legendaryAction' ? (
+          {variant === 'B' && (
+            <div className="proto-tabs">
+              {offered.map((target) => (
+                <button
+                  key={target}
+                  type="button"
+                  aria-pressed={target === (open.kind === 'add' ? open.row : 'legendaryResistance')}
+                  onClick={() => setOpen(panelFor(target))}
+                >
+                  {ROW_LABEL[target]}
+                </button>
+              ))}
+            </div>
+          )}
+          {variant === 'B' && (
+            <p className="spell-add--status">
+              {ROW_HINT[open.kind === 'add' ? open.row : 'legendaryResistance']}
+            </p>
+          )}
+          {open.kind === 'resistance' ? (
+            <Stepper
+              label="Legendary Resistance"
+              shortLabel="Per day"
+              value={rows.resistance?.total ?? 0}
+              max={MAX_LIMITED_USES}
+              onChange={(total) => edits.setLegendaryResistance(creatureId, total)}
+            />
+          ) : open.row === 'legendaryAction' ? (
             <AddLegendaryPanel
+              key={open.row}
+              countsFirst={variant === 'A'}
               creature={creature}
               pool={pool}
               onAdd={(action) => {
@@ -517,6 +604,8 @@ export default function SpellRows({
             />
           ) : (
             <AddSpellPanel
+              key={open.row}
+              countsFirst={variant === 'A'}
               creature={creature}
               usedAs={open.row}
               onAdd={(spell) => {
@@ -530,17 +619,6 @@ export default function SpellRows({
               onSetSlots={(level, slots) => edits.addTotalSpellSlots(creatureId, level, slots)}
             />
           )}
-        </SpellPopover>
-      )}
-      {open?.kind === 'resistance' && edits && (
-        <SpellPopover title={`Legendary Resistance for ${name}`} anchorRef={anchor} onClose={close}>
-          <Stepper
-            label="Legendary Resistance"
-            shortLabel="Per day"
-            value={rows.resistance?.total ?? 0}
-            max={MAX_LIMITED_USES}
-            onChange={(total) => edits.setLegendaryResistance(creatureId, total)}
-          />
         </SpellPopover>
       )}
       {details && (
