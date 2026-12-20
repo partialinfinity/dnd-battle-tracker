@@ -159,6 +159,21 @@ jobs:
       PR_NUMBER: ${{ github.event.pull_request.number }}
       PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}-dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
     steps:
+      # An unset variable reads as empty, which would fail later with a
+      # confusing Wrangler or URL error. Fail here instead, naming it.
+      - name: Check the Cloudflare variables
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_WORKERS_SUBDOMAIN; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Missing variable $name::Set the $name variable in Settings > Secrets and variables > Actions > Variables, then re-run the failed jobs. See docs/self-hosting.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
