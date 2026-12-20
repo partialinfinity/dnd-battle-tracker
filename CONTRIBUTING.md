@@ -80,7 +80,7 @@ npm run build:offline
 npm run test:e2e
 ```
 
-The e2e suite also runs the accessibility checks (axe) and the screenshot comparisons.
+The e2e suite also runs the accessibility checks (axe) and the screenshot comparisons. In CI, each failing e2e test also shows as an annotation on the **E2E tests** check, with its error.
 
 A change in behaviour comes with a unit or e2e test that shows it. There's no style guide to read: ESLint and Prettier enforce the style.
 
