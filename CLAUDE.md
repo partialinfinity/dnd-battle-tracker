@@ -2,7 +2,15 @@
 
 Every commit lands through a pull request on the fork `partialinfinity/dnd-battle-tracker`. Never commit on, or push to, `main` directly: branch off `origin/main`, push the branch, and open a PR. The exception is throwaway `research/<name>` branches from wayfinder, which are pushed but never PR'd or merged.
 
-PRs are squash-merged, so once a PR merges, a branch stacked on it still carries the original commits and conflicts with `main`. Move the stacked branch onto `main`, leaving those commits behind, then force-push it:
+### Stacked PRs
+
+Split work that needs several PRs into a stack with [gh stack](https://github.com/github/gh-stack) (`gh extension install github/gh-stack`). `gh stack --help` and the `gh-stack` skill list the commands. Here, a stack works like this:
+
+- To change a lower layer, `gh stack checkout <branch>`, commit there, then `gh stack rebase --upstack` and `gh stack push`.
+- To merge, `gh stack merge <top PR number> --yes --squash`. It squash-merges every layer up to that PR, bottom first, and rebases each layer onto `main` as it goes. `gh pr merge` on a single layer leaves the layers above it carrying commits that `main` now holds squashed.
+- If a layer merged some other way, `gh stack sync` moves the rest onto `main`.
+
+PRs are squash-merged, so once a PR merges, a branch stacked on it by hand, outside gh stack, still carries the original commits and conflicts with `main`. Move the stacked branch onto `main`, leaving those commits behind, then force-push it:
 
 ```
 git fetch origin
@@ -25,7 +33,7 @@ A PR that changes what the README or one of its linked docs (`CONTRIBUTING.md`, 
 
 A new feature a Dungeon Master or Player can see goes somewhere in the README: one of the four showcase features, the hero, or at least the "And also…" list. A diagram keeps to the rules in [Drawing a diagram](docs/architecture.md#drawing-a-diagram).
 
-The README's images can't go stale: a UI change fails the screenshot comparison, and **Update screenshots** remakes them on the PR's branch. A removed feature that a README scene uses fails that scene. CI also checks that every relative link, image and anchor in the README and `docs/` resolves (`npm run check:links`), and that `docs/self-hosting.md` names every `vars` and `secrets` name the workflows use (`npm run check:names`).
+The README's images can't go stale: a UI change fails the screenshot comparison, and **Update screenshots** remakes them on the PR's branch. Its push starts no checks, and `main` requires them, so push an empty commit (`git commit --allow-empty`) to the branch after it. A removed feature that a README scene uses fails that scene. CI also checks that every relative link, image and anchor in the README and `docs/` resolves (`npm run check:links`), and that `docs/self-hosting.md` names every `vars` and `secrets` name the workflows use (`npm run check:names`).
 
 ## Shell
 
