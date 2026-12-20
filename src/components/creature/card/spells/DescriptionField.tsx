@@ -12,7 +12,7 @@ export default function DescriptionField({
   const id = useId();
   return (
     <div className="spell-field spell-field__description">
-      <label htmlFor={id}>Description</label>
+      <label htmlFor={id}>Custom Description (Optional)</label>
       <textarea
         id={id}
         rows={3}

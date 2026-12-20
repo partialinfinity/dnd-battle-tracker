@@ -3,6 +3,7 @@
      It shows only on the Active Creature and on the card last clicked or
      reached by keyboard. */
   .creature-toolbar-wrapper {
+    container-type: inline-size;
     margin-top: var(--space-3);
     padding-top: var(--space-2);
     border-top: 1px solid var(--border);
@@ -269,5 +270,26 @@
     color: var(--accent);
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
+  }
+
+  /* A narrow card puts each label under its icon, so More stays on the line. */
+  @container (max-width: 660px) {
+    .creature-toolbar > .creature-toolbar-button:not(.creature-toolbar-button__icon) {
+      flex-direction: column;
+      gap: 1px;
+      height: 50px;
+      padding: 0 var(--space-2);
+      font-size: 0.68rem;
+    }
+  }
+
+  /* The narrowest phones: the longest label takes two lines. */
+  @container (max-width: 280px) {
+    .creature-toolbar > .creature-toolbar-button:not(.creature-toolbar-button__icon) {
+      min-width: 0;
+      padding: 0 2px;
+      white-space: normal;
+      line-height: 1.1;
+    }
   }
 }

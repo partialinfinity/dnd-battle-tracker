@@ -4,6 +4,7 @@ import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
 import CardHeader from './card/CardHeader';
 import SpellRows, { type SpellLine } from './card/spells/SpellRows';
+import SpellsDialog from './card/spells/SpellsDialog';
 import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
 import ConditionChips from './card/ConditionChips';
@@ -56,6 +57,8 @@ type State = {
   expanded: boolean;
   /** What was last spent or removed from the spell rows, until the turn moves. */
   spellLine: SpellLine | null;
+  /** The toolbar's Spells & Abilities dialog is open. */
+  spellsOpen: boolean;
 };
 
 function getCreatureAriaLabel(creature: DisplayedCreature, active: boolean, expanded: boolean) {
@@ -113,10 +116,13 @@ class CreatureWrapper extends Component<Props, State> {
     this.state = {
       expanded: false,
       spellLine: null,
+      spellsOpen: false,
     };
 
     this.expandCreatureHandler = this.expandCreatureHandler.bind(this);
     this.setSpellLine = this.setSpellLine.bind(this);
+    this.openSpells = this.openSpells.bind(this);
+    this.closeSpells = this.closeSpells.bind(this);
   }
 
   /*
@@ -138,7 +144,7 @@ class CreatureWrapper extends Component<Props, State> {
       legendaryCueTurnOf,
     } = this.props;
 
-    const { expanded, spellLine } = this.state;
+    const { expanded, spellLine, spellsOpen } = this.state;
 
     const shouldUpdate =
       JSON.stringify(nextProps.creature) !== JSON.stringify(creature) ||
@@ -147,6 +153,7 @@ class CreatureWrapper extends Component<Props, State> {
       nextProps.current !== current ||
       nextState.expanded !== expanded ||
       nextState.spellLine !== spellLine ||
+      nextState.spellsOpen !== spellsOpen ||
       nextProps.turn !== turn ||
       JSON.stringify(nextProps.recharges ?? []) !== JSON.stringify(recharges ?? []) ||
       nextProps.legendaryCueTurnOf !== legendaryCueTurnOf ||
@@ -164,11 +171,17 @@ class CreatureWrapper extends Component<Props, State> {
 
   lineRef = createRef<HTMLParagraphElement>();
 
+  spellsButton = createRef<HTMLElement>() as { current: HTMLElement | null };
+
   componentDidUpdate(prevProps: Props, prevState: State) {
     const { spellLine } = this.state;
     // After a removal, what had focus is gone: Undo takes it.
     if (spellLine?.focus && spellLine !== prevState.spellLine) {
       (this.undoRef.current ?? this.lineRef.current)?.focus();
+    }
+    // The dialog closes when the Dungeon Master goes away from a Controller's card.
+    if (this.props.controller?.away && this.state.spellsOpen) {
+      this.setState({ spellsOpen: false });
     }
     // The Undo line goes when the turn moves.
     if (prevProps.turn !== this.props.turn && this.state.spellLine) {
@@ -178,6 +191,15 @@ class CreatureWrapper extends Component<Props, State> {
 
   setSpellLine(spellLine: SpellLine | null) {
     this.setState({ spellLine });
+  }
+
+  openSpells(button: HTMLElement) {
+    this.spellsButton.current = button;
+    this.setState({ spellsOpen: true });
+  }
+
+  closeSpells() {
+    this.setState({ spellsOpen: false });
   }
 
   answerRecharge(edits: CreatureManagement, recharge: LimitedUse, roll: number | null) {
@@ -233,7 +255,7 @@ class CreatureWrapper extends Component<Props, State> {
       spellsAndAbilities,
     } = creature;
 
-    const { expanded, spellLine } = this.state;
+    const { expanded, spellLine, spellsOpen } = this.state;
 
     const showExpanded = active || expanded;
     const modifiers = [
@@ -342,6 +364,8 @@ class CreatureWrapper extends Component<Props, State> {
             creature={creature as Creature}
             creatureManagement={creatureManagement}
             active={active}
+            onOpenSpells={this.openSpells}
+            spellsOpen={spellsOpen}
           />
         )}
         {edits && controller && (
@@ -350,6 +374,18 @@ class CreatureWrapper extends Component<Props, State> {
             creatureManagement={edits}
             active={active}
             controller={controller}
+            onOpenSpells={this.openSpells}
+            spellsOpen={spellsOpen}
+          />
+        )}
+        {spellsOpen && chipEdits && !controller?.away && (
+          <SpellsDialog
+            creature={creature}
+            edits={chipEdits}
+            showLegendary={!playerSession}
+            anchorRef={this.spellsButton}
+            onClose={this.closeSpells}
+            onLine={this.setSpellLine}
           />
         )}
         {spellLine && (

@@ -1,9 +1,10 @@
-import { useContext, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import ComboboxList from '../../../form/ComboboxList';
 import SrdContext from '../../../app/SrdContext';
 import useSrdList from '../../../app/useSrdList';
 import Stepper from './Stepper';
 import DescriptionField from './DescriptionField';
+import SrdInfo, { type SrdMatch } from './SrdInfo';
 import {
   MAX_LIMITED_USES,
   MAX_SPELL_NAME_LENGTH,
@@ -73,23 +74,21 @@ export function LegendaryFields({
 }
 
 /**
- * The Legendary row's + panel: a search of the monster's own Legendary
- * Actions and SRD spells that adds what was typed as homebrew, its cost (1 to
- * 3) and once setting, and the pool's size while it has one.
+ * The Legendary tab's Add form: a search of the monster's own Legendary
+ * Actions and SRD spells that adds what was typed as homebrew, with its cost
+ * (1 to 3) and once setting. After Add it clears for the next.
  */
 export default function AddLegendaryPanel({
   creature,
-  pool,
   onAdd,
-  onSetPool,
 }: {
   creature: DisplayedCreature;
-  pool: PipGroup | null;
   onAdd: (action: LegendaryActionDraft) => void;
-  onSetPool: (total: number) => void;
 }) {
   const { id: creatureId, srdMonster } = creature;
+  const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
+  const [added, setAdded] = useState('');
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState({ cost: 1, oncePerTurn: false });
   const loadsSrd = useContext(SrdContext);
@@ -119,10 +118,18 @@ export default function AddLegendaryPanel({
     else if (srdAction) setFields((current) => ({ ...current, oncePerTurn: false }));
   };
 
+  const match: SrdMatch | null = srdAction
+    ? { name: srdAction.name, ability: true, ...(srdMonster ? { srdMonster } : {}) }
+    : srdSpell
+      ? { name: srdSpell.name, srdSpell: srdSpell.id }
+      : null;
   const valid = name.trim() !== '' && name.trim().length <= MAX_SPELL_NAME_LENGTH;
   const add = (e?: FormEvent) => {
     e?.preventDefault();
     if (!valid) return;
+    // The dialog stays open for the next: the name takes the focus back.
+    setAdded(srdAction?.name ?? srdSpell?.name ?? name.trim());
+    nameRef.current?.focus();
     onAdd({
       ...fields,
       name: srdAction?.name ?? srdSpell?.name ?? name.trim(),
@@ -136,8 +143,8 @@ export default function AddLegendaryPanel({
   };
 
   return (
-    <>
-      <form className="spell-add" onSubmit={add}>
+    <form className="spell-add" onSubmit={add}>
+      <div className="spell-add--name">
         <ComboboxList
           value={name}
           setValue={changeName}
@@ -152,30 +159,43 @@ export default function AddLegendaryPanel({
           formHandler={() => add()}
           resetOnSubmit={false}
           spellCheck={false}
+          inputRef={nameRef}
         />
-        <p role="status" className="spell-add--status">
-          {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
-          {searching && spells.loading && 'Loading SRD spells…'}
-        </p>
-        <LegendaryFields {...fields} onChange={setFields} />
-        <DescriptionField value={description} onChange={setDescription} />
-        <button type="submit" className="spell-popover--action" disabled={!valid}>
-          Add
-        </button>
-      </form>
-      {pool && (
-        <fieldset className="spell-slots">
-          <legend>Legendary Action pool</legend>
-          <Stepper
-            label="Legendary Action pool size"
-            shortLabel="Size"
-            value={pool.total}
-            min={1}
-            max={MAX_LIMITED_USES}
-            onChange={onSetPool}
-          />
-        </fieldset>
-      )}
-    </>
+        {match && <SrdInfo key={match.name} match={match} />}
+      </div>
+      <p role="status" className="spell-add--status">
+        {!name && added && `Added ${added}`}
+        {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
+        {searching && spells.loading && 'Loading SRD spells…'}
+      </p>
+      <LegendaryFields {...fields} onChange={setFields} />
+      <DescriptionField value={description} onChange={setDescription} />
+      <button type="submit" className="spell-popover--action" disabled={!valid}>
+        Add
+      </button>
+    </form>
+  );
+}
+
+/** The Legendary Action pool's size, while the Creature has a Legendary Action. */
+export function LegendaryPoolStepper({
+  pool,
+  onSetPool,
+}: {
+  pool: PipGroup;
+  onSetPool: (total: number) => void;
+}) {
+  return (
+    <fieldset className="spell-slots">
+      <legend>Legendary Action pool</legend>
+      <Stepper
+        label="Legendary Action pool size"
+        shortLabel="Size"
+        value={pool.total}
+        min={1}
+        max={MAX_LIMITED_USES}
+        onChange={onSetPool}
+      />
+    </fieldset>
   );
 }

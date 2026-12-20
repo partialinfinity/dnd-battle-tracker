@@ -345,10 +345,10 @@ test("A Controller spends a spell slot, adds a spell, removes it and puts it bac
   const wolf = card(alice, 'Wolf');
   await expect(wolf).toContainText('Yours');
 
-  await wolf.getByRole('button', { name: 'Add another kind' }).click();
-  await wolf.getByRole('button', { name: 'Add to Slots' }).click();
-  const slots = alice.getByRole('dialog', { name: 'Add to Slots for Wolf' });
-  await slots.getByRole('button', { name: 'More 2nd-level slots' }).click();
+  await wolf.getByRole('button', { name: 'Spells & Abilities' }).click();
+  const spells = alice.getByRole('dialog', { name: 'Spells & Abilities for Wolf' });
+  await spells.getByRole('tab', { name: 'Slots' }).click();
+  await spells.getByRole('button', { name: 'More 2nd-level slots' }).click();
   await alice.keyboard.press('Escape');
   await expect(
     wolf.getByRole('button', { name: '2nd-level slot 1 of 1, available' }),
@@ -358,15 +358,15 @@ test("A Controller spends a spell slot, adds a spell, removes it and puts it bac
     card(page, 'Wolf').getByRole('button', { name: '2nd-level slot 1 of 1, spent' }),
   ).toBeVisible();
 
-  // A homebrew 1/day spell, from the Limited row's +.
-  await wolf.getByRole('button', { name: 'Add another kind' }).click();
-  await wolf.getByRole('button', { name: 'Add to Limited' }).click();
-  const limited = alice.getByRole('dialog', { name: 'Add to Limited for Wolf' });
-  await limited.getByRole('combobox', { name: 'Spell' }).fill('Bless');
-  await limited.getByRole('button', { name: 'Add' }).click();
+  // A homebrew 1/day spell, from the dialog's Limited tab, which stays open.
+  await wolf.getByRole('button', { name: 'Spells & Abilities' }).click();
+  await spells.getByRole('tab', { name: 'Limited' }).click();
+  await spells.getByRole('combobox', { name: 'Spell' }).fill('Bless');
+  await spells.getByRole('button', { name: 'Add' }).click();
   await expect(
     card(page, 'Wolf').getByRole('button', { name: 'Bless use 1 of 1, available' }),
   ).toBeVisible();
+  await spells.getByRole('button', { name: 'Close' }).click();
 
   // Faster than anyone at the table: past 5 intents a second, the relay closes the socket.
   await alice.waitForTimeout(1000);

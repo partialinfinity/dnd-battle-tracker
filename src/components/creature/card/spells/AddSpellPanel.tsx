@@ -1,9 +1,10 @@
-import { useContext, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import ComboboxList from '../../../form/ComboboxList';
 import SrdContext from '../../../app/SrdContext';
 import useSrdList from '../../../app/useSrdList';
 import Stepper from './Stepper';
 import DescriptionField from './DescriptionField';
+import SrdInfo, { type SrdMatch } from './SrdInfo';
 import SpellUseFields, {
   limitedUse,
   spellUse,
@@ -64,29 +65,29 @@ function abilityFields({ limit, total }: MonsterAbility): Partial<UseFields> {
 }
 
 /**
- * A row's + panel: an SRD spell search that adds what was typed as homebrew,
- * how it is used, and on the Slots row the slots per level. An SRD spell
- * fills its level. On the Limited row it also lists the abilities of the
- * Creature's SRD monster, which fill their limit, and adds what was typed as
- * a homebrew ability when Add as says so.
+ * A tab's Add form: an SRD spell search that adds what was typed as homebrew,
+ * and how it is used. An SRD spell fills its level. On the Limited tab it
+ * also lists the abilities of the Creature's SRD monster, which fill their
+ * limit, and adds what was typed as a homebrew ability when Add as says so.
+ * After Add it clears for the next, and says what was added.
  */
 export default function AddSpellPanel({
   creature,
   usedAs,
   onAdd,
   onAddAbility,
-  onSetSlots,
 }: {
   creature: DisplayedCreature;
   usedAs: UsedAs;
   onAdd: (spell: SpellDraft) => void;
   onAddAbility: (ability: AbilityDraft) => void;
-  onSetSlots: (level: SpellLevel, slots: number) => void;
 }) {
   const { id: creatureId, srdMonster } = creature;
   const kindId = useId();
   const limited = usedAs === 'limitedUse';
+  const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
+  const [added, setAdded] = useState('');
   const [kind, setKind] = useState<Kind>('spell');
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState<UseFields>({
@@ -129,11 +130,19 @@ export default function AddSpellPanel({
     }
   };
 
+  const match: SrdMatch | null = srdAbility
+    ? { name: srdAbility.name, ability: true, ...(srdMonster ? { srdMonster } : {}) }
+    : srdSpell
+      ? { name: srdSpell.name, srdSpell: srdSpell.id }
+      : null;
   const valid =
     name.trim() !== '' && name.trim().length <= MAX_SPELL_NAME_LENGTH && usesValid(fields);
   const add = (e?: FormEvent) => {
     e?.preventDefault();
     if (!valid) return;
+    // The dialog stays open for the next: the name takes the focus back.
+    setAdded(srdAbility?.name ?? srdSpell?.name ?? name.trim());
+    nameRef.current?.focus();
     const typed = description.trim() ? { description } : {};
     if (kind === 'ability') {
       onAddAbility({
@@ -156,12 +165,11 @@ export default function AddSpellPanel({
     setFields((current) => ({ ...current, level: null }));
   };
 
-  const { totalSpellSlots, spellsAndAbilities } = creature;
   const label = limited ? 'Spell or ability' : 'Spell';
 
   return (
-    <>
-      <form className="spell-add" onSubmit={add}>
+    <form className="spell-add" onSubmit={add}>
+      <div className="spell-add--name">
         <ComboboxList
           value={name}
           setValue={changeName}
@@ -176,50 +184,62 @@ export default function AddSpellPanel({
           formHandler={() => add()}
           resetOnSubmit={false}
           spellCheck={false}
+          inputRef={nameRef}
         />
-        <p role="status" className="spell-add--status">
-          {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
-          {searching && spells.loading && 'Loading SRD spells…'}
-        </p>
-        {limited && (
-          <div className="spell-field">
-            <label htmlFor={kindId}>Add as</label>
-            <select
-              id={kindId}
-              value={kind}
-              onChange={(e) => {
-                setKind(e.target.value as Kind);
-                setFields((current) => ({ ...current, level: null }));
-              }}
-            >
-              <option value="spell">Spell</option>
-              <option value="ability">Ability</option>
-            </select>
-          </div>
-        )}
-        <SpellUseFields fields={fields} onChange={setFields} ability={kind === 'ability'} />
-        <DescriptionField value={description} onChange={setDescription} />
-        <button type="submit" className="spell-popover--action" disabled={!valid}>
-          Add
-        </button>
-      </form>
-      {usedAs === 'slots' && (
-        <fieldset className="spell-slots">
-          <legend>Slots per level</legend>
-          {SPELL_LEVELS.map((level, i) => (
-            <Stepper
-              key={level}
-              label={`${level}-level slots`}
-              shortLabel={level}
-              value={totalSpellSlots?.[level] ?? 0}
-              // A level its spells are cast from keeps a slot.
-              min={levelHasSlotSpells(spellsAndAbilities, i + 1) ? 1 : 0}
-              max={maxSpellSlots[level]}
-              onChange={(slots) => onSetSlots(level, slots)}
-            />
-          ))}
-        </fieldset>
+        {match && <SrdInfo key={match.name} match={match} />}
+      </div>
+      <p role="status" className="spell-add--status">
+        {!name && added && `Added ${added}`}
+        {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
+        {searching && spells.loading && 'Loading SRD spells…'}
+      </p>
+      {limited && (
+        <div className="spell-field">
+          <label htmlFor={kindId}>Add as</label>
+          <select
+            id={kindId}
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as Kind);
+              setFields((current) => ({ ...current, level: null }));
+            }}
+          >
+            <option value="spell">Spell</option>
+            <option value="ability">Ability</option>
+          </select>
+        </div>
       )}
-    </>
+      <SpellUseFields fields={fields} onChange={setFields} ability={kind === 'ability'} />
+      <DescriptionField value={description} onChange={setDescription} />
+      <button type="submit" className="spell-popover--action" disabled={!valid}>
+        Add
+      </button>
+    </form>
+  );
+}
+
+/** The Slots tab: the slots per level. A level its spells are cast from keeps a slot. */
+export function SlotsPanel({
+  creature: { totalSpellSlots, spellsAndAbilities },
+  onSetSlots,
+}: {
+  creature: DisplayedCreature;
+  onSetSlots: (level: SpellLevel, slots: number) => void;
+}) {
+  return (
+    <fieldset className="spell-slots">
+      <legend>Slots per level</legend>
+      {SPELL_LEVELS.map((level, i) => (
+        <Stepper
+          key={level}
+          label={`${level}-level slots`}
+          shortLabel={level}
+          value={totalSpellSlots?.[level] ?? 0}
+          min={levelHasSlotSpells(spellsAndAbilities, i + 1) ? 1 : 0}
+          max={maxSpellSlots[level]}
+          onChange={(slots) => onSetSlots(level, slots)}
+        />
+      ))}
+    </fieldset>
   );
 }

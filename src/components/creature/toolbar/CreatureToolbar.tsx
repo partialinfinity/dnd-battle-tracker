@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Activity, ChevronDown, Ellipsis, NotebookPen } from 'lucide-react';
+import { Activity, ChevronDown, Ellipsis, NotebookPen, Sparkles } from 'lucide-react';
 import useAutoClosable from '../../widgets/useAutoClosable';
 import { iconProps } from '../../glyphs/iconProps';
 import HitPointsField from './HitPointsField';
@@ -22,7 +22,7 @@ const MENUS: Record<Menu, (props: ToolMenuProps) => ReactNode> = {
 };
 
 /** The toolbar's controls in order: the roving tabindex moves between them. */
-const TOOLS = ['damage', 'hp', 'heal', 'hp-menu', 'conditions', 'notes', 'more'] as const;
+const TOOLS = ['damage', 'hp', 'heal', 'hp-menu', 'conditions', 'notes', 'spells', 'more'] as const;
 type Tool = (typeof TOOLS)[number];
 const toolIndex = (tool: Tool) => TOOLS.indexOf(tool);
 
@@ -39,7 +39,7 @@ function navigationKey(e: KeyboardEvent): NavigationKey | null {
 
 /**
  * The creature toolbar, at the bottom of the card: the HP field (− · amount ·
- * + · the HP menu) · Conditions · Notes · More. Arrow keys,
+ * + · the HP menu) · Conditions · Notes · Spells & Abilities · More. Arrow keys,
  * Home and End move between its controls; one menu at a time opens under it.
  */
 export default function CreatureToolbar({
@@ -47,6 +47,8 @@ export default function CreatureToolbar({
   creatureManagement,
   active,
   controller,
+  onOpenSpells,
+  spellsOpen = false,
 }: {
   creature: Creature;
   creatureManagement: CreatureManagement;
@@ -56,6 +58,9 @@ export default function CreatureToolbar({
    * send them, greyed out while the Dungeon Master is away (ADR 0004).
    */
   controller?: ControllerMode;
+  /** Opens the Spells & Abilities dialog under its button. */
+  onOpenSpells?: (button: HTMLElement) => void;
+  spellsOpen?: boolean;
 }) {
   const { id, name, selected, healthPoints, maxHealthPoints, temporaryHealthPoints, notes } =
     creature;
@@ -209,6 +214,26 @@ export default function CreatureToolbar({
               <span className="creature-toolbar-button--badge" title="Has notes" />
             ) : undefined,
         })}
+        {onOpenSpells && (
+          <button
+            type="button"
+            className="creature-toolbar-button"
+            {...toolProps('spells')}
+            aria-haspopup="dialog"
+            aria-expanded={spellsOpen}
+            // As Conditions and Notes: a selected Creature's spells are its own.
+            aria-disabled={away ? 'true' : disabled}
+            title={away ? AWAY : undefined}
+            onClick={(e) => {
+              if (away || selected) return;
+              closeMenu();
+              onOpenSpells(e.currentTarget);
+            }}
+          >
+            <Sparkles {...iconProps} />
+            <span className="creature-toolbar-button--label">Spells &amp; Abilities</span>
+          </button>
+        )}
         {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}
       </div>
       <div
