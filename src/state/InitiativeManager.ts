@@ -3,6 +3,7 @@ import { forgetReleases } from './ControlManager';
 import { forgetRemovals } from './SpellsAndAbilitiesManager';
 import { forgetRechargePrompts, rechargePromptsFor } from './RechargeManager';
 import { forgetSettledCues, refillLegendary } from './LegendaryManager';
+import { restoreReaction, unrestoreReaction } from './ReactionManager';
 import Encounter from '../domain/Encounter';
 import MissingInitiativeError from '../domain/MissingInitiativeError';
 import type CreatureModel from '../domain/creature';
@@ -71,13 +72,14 @@ export function nextInitiative(state: Battle): Battle {
 
     const activeCreature = creatures.get(turn);
     const activeCreatureIndex = creatures.getIndex(turn);
-    // Its turn starts: its Legendary Action pool refills and its marks clear.
+    // Its turn starts: its Legendary Action pool refills, its marks clear and its Reaction comes back.
     // As the Battle starts, every Creature that hasn't had a turn starts full.
     const serialized = creatures
       .serialize()
       .map((creature) =>
         creature.id === turn || originalRound === 0 ? refillLegendary(creature) : creature,
-      );
+      )
+      .map((creature) => (creature.id === turn ? restoreReaction(creature, round) : creature));
     // Its turn starts: each spent Recharge asks for a roll, and last turn's prompts go.
     const prompts = rechargePromptsFor(serialized.find(({ id }) => id === turn));
     const rest = forgetSettledCues(forgetRechargePrompts(forgetRemovals(forgetReleases(state))));
@@ -124,11 +126,15 @@ export function previousInitiative(state: Battle): Battle {
     ? `back to ${activeCreature.name}'s go`
     : 'battle not started';
 
-  // Back starts no turn: prompts go with the turn they belonged to.
+  // Back starts no turn: prompts go with the turn they belonged to, and a Reaction it gave back is used again.
   const rest = forgetSettledCues(forgetRechargePrompts(forgetRemovals(state)));
   return {
     ...rest,
-    creatures: creatures.serialize(),
+    creatures: creatures
+      .serialize()
+      .map((creature) =>
+        creature.id === state.turn ? unrestoreReaction(creature, state.round) : creature,
+      ),
     round,
     activeCreature: activeCreatureIndex,
     focusedCreature: activeCreatureIndex ?? undefined,

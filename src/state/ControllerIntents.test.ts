@@ -276,6 +276,18 @@ describe("A Controller's stats and state", () => {
     expect(stabilized.creatures.filter(({ selected }) => selected)).toHaveLength(2);
   });
 
+  it('marks their Creature’s Reaction used, and restores it, as its chip does', () => {
+    const used = apply(battle(), { op: 'setReactionUsed', creatureId: 0, used: true });
+    expect(wolfIn(used).reactionUsed).toBe(true);
+    const restored = apply(used, { op: 'setReactionUsed', creatureId: 0, used: false });
+    expect(wolfIn(restored).reactionUsed).toBe(false);
+  });
+
+  it('marks no Reaction of a Creature they do not Control', () => {
+    const state = battle();
+    expect(apply(state, { op: 'setReactionUsed', creatureId: 1, used: true })).toBe(state);
+  });
+
   it('goes to whoever wrote last', () => {
     const first = apply(battle(), { op: 'setAc', creatureId: 0, ac: 12 });
     const second = apply(first, { op: 'setAc', creatureId: 0, ac: 15 });
@@ -294,6 +306,7 @@ describe("A Controller's stats and state", () => {
     ['a blank name', { op: 'setName', creatureId: 0, name: '   ' }],
     ['a name too long', { op: 'setName', creatureId: 0, name: 'W'.repeat(101) }],
     ['a name that is not text', { op: 'setName', creatureId: 0, name: 7 }],
+    ['a Reaction that is neither used nor not', { op: 'setReactionUsed', creatureId: 0, used: 1 }],
   ])('refuses %s, as the form would', (_, intent) => {
     const state = battle();
     expect(apply(state, intent as ControllerIntent)).toBe(state);

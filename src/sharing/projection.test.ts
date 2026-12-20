@@ -81,6 +81,11 @@ describe('Shared Battle projection', () => {
     expect(json).not.toContain('Tail');
   });
 
+  it("sends nothing of a Creature's Reaction: only its Controller sees it", () => {
+    const used = creature(0, 'Wellby', { reactionUsed: true, reactionRestoredInRound: 1 });
+    expect(JSON.stringify(projectSharedBattle(battle([used])))).not.toContain('reaction');
+  });
+
   it('drops Creatures that are not shared', () => {
     const shared = projectSharedBattle(
       battle([creature(0, 'Wellby'), creature(1, 'Ambusher', { shownToPlayers: false })]),
@@ -218,10 +223,19 @@ describe("A Controller's view", () => {
         usedSpellSlots: { '1st': 1 },
         spellsAndAbilities: [missiles],
         srdMonster: 'mage',
+        reactionUsed: false,
         shownToPlayers: true,
         hitPointsShownToPlayers: true,
       },
     ]);
+  });
+
+  it('carries whether their Creature has used its Reaction, and no turn bookkeeping', () => {
+    const views = projectControllerViews(
+      battle([controlled(0, 'Owl', { reactionUsed: true, reactionRestoredInRound: 2 })]),
+    );
+    expect(views['alice-id'].creatures[0].reactionUsed).toBe(true);
+    expect(JSON.stringify(views)).not.toContain('reactionRestored');
   });
 
   it('includes hidden Creatures, and hit points not Shown to Players', () => {

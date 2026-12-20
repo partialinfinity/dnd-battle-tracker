@@ -30,6 +30,7 @@ import {
 import { enterInitiative } from './InitiativeEntry';
 import { answerRecharge } from './RechargeManager';
 import { releaseControl } from './ControlManager';
+import { setReactionUsed } from './ReactionManager';
 import { isConditionName } from '../domain/conditions';
 import { isSpellLevel } from '../domain/spellcasting';
 import { textWithin } from '../util/text';
@@ -160,6 +161,9 @@ const APPLY: {
       ? updateNoteForCreature(battle, creatureId, noteId, note)
       : battle;
   },
+  // The chip's own edit: used or not, nothing else.
+  setReactionUsed: (battle, { creatureId, used }) =>
+    typeof used === 'boolean' ? setReactionUsed(battle, creatureId, used) : battle,
   // The sender Controls it, as checked above: Control ends, and the Dungeon Master is told.
   releaseControl: (battle, { creatureId }, { controllerId }) =>
     controllerId ? releaseControl(battle, creatureId, controllerId) : battle,

@@ -39,6 +39,8 @@ export default class Creature {
   selected?: boolean;
   /** The Player ID of the Player who Controls it (ADR 0004). */
   controllerId?: string | null;
+  reactionUsed?: boolean;
+  reactionRestoredInRound?: number | null;
 
   constructor(data: CreatureData) {
     const {
@@ -69,6 +71,8 @@ export default class Creature {
       srdMonster,
       selected,
       controllerId,
+      reactionUsed,
+      reactionRestoredInRound,
     } = data;
 
     this.data = data;
@@ -99,6 +103,8 @@ export default class Creature {
     this.srdMonster = srdMonster;
     this.selected = selected;
     this.controllerId = controllerId;
+    this.reactionUsed = reactionUsed;
+    this.reactionRestoredInRound = reactionRestoredInRound;
   }
 
   toggleSelect() {
@@ -206,6 +212,8 @@ export default class Creature {
       srdMonster: this.srdMonster,
       selected: this.selected,
       controllerId: this.controllerId,
+      reactionUsed: this.reactionUsed,
+      reactionRestoredInRound: this.reactionRestoredInRound,
     };
   }
 }

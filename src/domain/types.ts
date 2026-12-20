@@ -194,6 +194,10 @@ export type Creature = {
   selected?: boolean;
   /** The Player ID of the Player who Controls it, if any (ADR 0004). */
   controllerId?: string | null;
+  /** Its Reaction is used: it comes back as its turn starts (#223). */
+  reactionUsed?: boolean;
+  /** The round whose Next turn gave its Reaction back, for Previous turn to take back. */
+  reactionRestoredInRound?: number | null;
 };
 
 /**

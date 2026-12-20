@@ -139,6 +139,49 @@
     outline: none;
   }
 
+  /* The Reaction (#223): filled like AC and Init while available; used, it
+     loses its fill, fades and is struck through; can't react adds a dashed
+     outline. No outline otherwise. */
+  .reaction-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .reaction-chip--label {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  .reaction-chip__used,
+  .reaction-chip__cantReact {
+    background-color: transparent;
+    color: var(--text-muted);
+    opacity: 0.7;
+  }
+
+  .reaction-chip__used .reaction-chip--label,
+  .reaction-chip__cantReact .reaction-chip--label {
+    text-decoration: line-through;
+  }
+
+  .reaction-chip__cantReact {
+    border: 1px dashed var(--border-strong);
+  }
+
+  button.reaction-chip[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   /* The HP bar: the hit points left are filled; the lost part is shaded by
      health (turn.css), with what was just lost lagging behind. */
   .hp-bar {

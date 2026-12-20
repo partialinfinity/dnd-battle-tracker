@@ -72,6 +72,8 @@ export type ControlledCreature = {
   srdMonster?: string | null;
   /** Its spent Recharges asking for a roll this turn, by Limited Use id. */
   rechargePrompts?: number[];
+  /** Its Reaction is used: only its Controller is sent it (#223). */
+  reactionUsed?: boolean;
   shownToPlayers: boolean;
   hitPointsShownToPlayers: boolean;
 };
@@ -121,6 +123,8 @@ export type ControllerIntent =
   | { op: 'addNote'; creatureId: number; text: string }
   | { op: 'updateNote'; creatureId: number; noteId: number; text: string }
   | { op: 'removeNote'; creatureId: number; noteId: number }
+  /** Its Reaction marked used, or restored by hand. */
+  | { op: 'setReactionUsed'; creatureId: number; used: boolean }
   | { op: 'releaseControl'; creatureId: number };
 
 /** Every op on the closed list. */
@@ -148,6 +152,7 @@ export const CONTROLLER_OPS: readonly ControllerIntent['op'][] = [
   'addNote',
   'updateNote',
   'removeNote',
+  'setReactionUsed',
   'releaseControl',
 ];
 /**
@@ -162,10 +167,10 @@ export type ControllerParts = Record<PlayerId, string | null>;
  * a part or an intent included. A Player whose build has another number only
  * watches: their Controller's editing controls are hidden until both reload
  * to the same build. 1 is the first with spells and abilities by id (#164),
- * 2 the first that adds, changes and removes them from the card's rows, and 3
- * the first with abilities and Recharge prompts.
+ * 2 the first that adds, changes and removes them from the card's rows, 3 the
+ * first with abilities and Recharge prompts, and 4 the first with the Reaction.
  */
-export const MESSAGE_VERSION = 3;
+export const MESSAGE_VERSION = 4;
 
 /**
  * Dungeon Master to Players, through the relay. Sent as a binary frame sealed
