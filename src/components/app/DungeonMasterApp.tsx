@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useCallback, useRef, useMemo, useState } fro
 import isHotkey from 'is-hotkey';
 import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
+import { backTurn, startTurn } from '../../prototype-reaction/reaction';
 import PrototypeSwitcher from '../../prototype-card-rows/Switcher';
 import ShareControl from '../page/sharing/ShareControl';
 import PlayersControl from '../page/sharing/PlayersControl';
@@ -74,10 +75,10 @@ function DungeonMasterApp({
   const missing = missingInitiative(state.creatures);
   const onNext = () => {
     if (missing.length > 0) focusInitiative(missing[0].id);
-    else updateBattle(nextInitiative)();
+    else updateBattle((battle: Battle) => startTurn(battle, nextInitiative(battle)))();
   };
 
-  const onPrevious = updateBattle(previousInitiative);
+  const onPrevious = updateBattle((battle: Battle) => backTurn(battle, previousInitiative(battle)));
 
   const selection: SelectionManagement = {
     damage: updateBattle(damageSelected),

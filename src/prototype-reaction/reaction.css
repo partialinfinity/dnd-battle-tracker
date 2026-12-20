@@ -1,0 +1,77 @@
+/* PROTOTYPE (#217), throwaway. */
+.card-header .proto-react-chip,
+.proto-react-pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  height: 32px;
+  min-height: 0;
+  max-height: 32px;
+  align-self: center;
+  padding: 0 var(--space-2);
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--font-size-xs);
+}
+
+.spell-rows .proto-react-pip {
+  width: 32px;
+  padding: 0;
+}
+
+.spell-rows .proto-react-pip.proto-react__available {
+  background: var(--text);
+  color: var(--surface, #fff);
+}
+
+.proto-react-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.card-header .proto-react-chip.proto-react__used,
+.spell-rows .proto-react-pip.proto-react__used {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.card-header .proto-react__used span {
+  text-decoration: line-through;
+}
+
+.card-header .proto-react-chip.proto-react__cant,
+.spell-rows .proto-react-pip.proto-react__cant {
+  border-style: dashed;
+  color: var(--text-muted);
+  background: repeating-linear-gradient(45deg, transparent 0 4px, rgb(128 128 128 / 30%) 4px 6px);
+  cursor: not-allowed;
+}
+
+.proto-react-tag {
+  gap: 4px;
+}
+
+.proto-react-tag.proto-react__cant {
+  border-style: dashed;
+}
+
+.creature-toolbar .proto-react-toggle[aria-pressed='true'] {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+@container (max-width: 420px) {
+  .creature-toolbar:has(.proto-react-toggle)
+    > .creature-toolbar-button:not(.creature-toolbar-button__icon) {
+    min-width: 0;
+    padding: 0 3px;
+    font-size: 0.62rem;
+  }
+}

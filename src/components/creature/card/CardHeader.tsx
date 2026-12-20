@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { Drama, EyeOff, Lock, ScrollText, Shield } from 'lucide-react';
 import CreatureHeader from '../CreatureHeader';
+import { HeaderChip } from '../../../prototype-reaction/reaction';
 import StatChip from './StatChip';
 import ControllerPill from './ControllerPill';
 import ReleaseRibbon from './ReleaseRibbon';
@@ -146,6 +147,7 @@ export default function CardHeader({
         )}
       </div>
       <div className="card-header--chips">
+        <HeaderChip creature={creature} disabled={away} />
         <StatChip
           label="AC"
           name={name}

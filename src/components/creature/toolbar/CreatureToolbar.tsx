@@ -1,8 +1,9 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Activity, ChevronDown, Ellipsis, NotebookPen, Sparkles } from 'lucide-react';
+import { Activity, ChevronDown, Ellipsis, NotebookPen, Sparkles, Zap } from 'lucide-react';
 import useAutoClosable from '../../widgets/useAutoClosable';
 import { iconProps } from '../../glyphs/iconProps';
 import { OPEN_EVENT, usePrototype } from '../../../prototype-card-rows/store';
+import { reactionOf, setReaction } from '../../../prototype-reaction/reaction';
 import HitPointsField from './HitPointsField';
 import { HpToolMenu } from './tool-menus/hp';
 import { ConditionsToolMenu } from './tool-menus/conditions';
@@ -23,7 +24,17 @@ const MENUS: Record<Menu, (props: ToolMenuProps) => ReactNode> = {
 };
 
 /** The toolbar's controls in order: the roving tabindex moves between them. */
-const TOOLS = ['damage', 'hp', 'heal', 'hp-menu', 'conditions', 'notes', 'spells', 'more'] as const;
+const TOOLS = [
+  'damage',
+  'hp',
+  'heal',
+  'hp-menu',
+  'conditions',
+  'notes',
+  'spells',
+  'react',
+  'more',
+] as const;
 type Tool = (typeof TOOLS)[number];
 const toolIndex = (tool: Tool) => TOOLS.indexOf(tool);
 
@@ -61,7 +72,8 @@ export default function CreatureToolbar({
   const { id, name, selected, healthPoints, maxHealthPoints, temporaryHealthPoints, notes } =
     creature;
   const [focused, setFocused] = useState(false);
-  const { variant, label: spellsName } = usePrototype();
+  const { variant, reaction, label: spellsName } = usePrototype();
+  const reacting = reactionOf(creature);
   const [openMenu, setOpenMenu] = useState<Menu | null>(null);
   const [tabbable, setTabbable] = useState(FIRST_TABBABLE);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -229,6 +241,25 @@ export default function CreatureToolbar({
           >
             <Sparkles {...iconProps} />
             <span className="creature-toolbar-button--label">{spellsName}</span>
+          </button>
+        )}
+        {reaction === 'C' && (
+          <button
+            type="button"
+            className="creature-toolbar-button proto-react-toggle"
+            {...toolProps('react')}
+            aria-pressed={reacting.state === 'used'}
+            aria-disabled={away || reacting.state === 'cant' ? 'true' : disabled}
+            title={
+              away ? AWAY : reacting.state === 'cant' ? `Can't react: ${reacting.why}` : undefined
+            }
+            onClick={() => {
+              if (away || selected || reacting.state === 'cant') return;
+              setReaction(id, reacting.state === 'available');
+            }}
+          >
+            <Zap {...iconProps} />
+            <span className="creature-toolbar-button--label">Reaction</span>
           </button>
         )}
         {menuButton('more', 'more', 'More', <Ellipsis {...iconProps} />, { showLabel: false })}

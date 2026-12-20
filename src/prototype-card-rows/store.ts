@@ -7,7 +7,11 @@ export const VARIANTS = {
   C: 'Pencils, and an Add menu that describes each row',
 } as const;
 export type Variant = keyof typeof VARIANTS;
-const KEYS = Object.keys(VARIANTS) as Variant[];
+
+// PROTOTYPE (#217): ?variant= now picks the Reaction; the card rows stay on #216's B.
+export const REACTIONS = { A: 'Header chip', B: 'Row with a pip', C: 'Toolbar toggle' } as const;
+export type Reaction = keyof typeof REACTIONS;
+const REACTION_KEYS = Object.keys(REACTIONS) as Reaction[];
 
 export const NAME = 'Spells & Abilities';
 /** The toolbar button asks its Creature's rows to open the panel. */
@@ -29,9 +33,17 @@ export function usePrototype() {
     return () => listeners.delete(listener);
   }, read);
   const params = new URLSearchParams(search);
-  const variant = KEYS.find((key) => key === params.get('variant')) ?? 'B';
+  const variant = 'B' as Variant;
+  const reaction = REACTION_KEYS.find((key) => key === params.get('variant')) ?? 'A';
+  const shield = params.get('shield') !== 'no';
+  const restores = params.get('previous') !== 'leave';
   const controller = params.get('card') === 'controller';
   const step = (by: number) =>
-    setParam('variant', KEYS[(KEYS.indexOf(variant) + by + KEYS.length) % KEYS.length]);
-  return { variant, controller, step, label: NAME };
+    setParam(
+      'variant',
+      REACTION_KEYS[
+        (REACTION_KEYS.indexOf(reaction) + by + REACTION_KEYS.length) % REACTION_KEYS.length
+      ],
+    );
+  return { variant, reaction, shield, restores, controller, step, label: NAME };
 }

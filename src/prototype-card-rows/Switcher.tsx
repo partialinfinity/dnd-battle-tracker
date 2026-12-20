@@ -1,6 +1,8 @@
 // PROTOTYPE (#216), throwaway: the floating bar, and a sample Battle to try it on.
 import { useEffect, useEffectEvent } from 'react';
-import { setParam, usePrototype, VARIANTS } from './store';
+import { REACTIONS, setParam, usePrototype } from './store';
+import { connect } from '../prototype-reaction/reaction';
+import '../prototype-reaction/reaction.css';
 import { sampleBattle } from './sample';
 import type { Battle } from '../domain/types';
 import './prototype.css';
@@ -10,9 +12,10 @@ export default function Switcher({
   setState,
 }: {
   empty: boolean;
-  setState: (battle: Battle) => void;
+  setState: React.Dispatch<React.SetStateAction<Battle>>;
 }) {
-  const { variant, controller, step } = usePrototype();
+  const { reaction, shield, restores, controller, step } = usePrototype();
+  useEffect(() => connect(setState), [setState]);
   const load = useEffectEvent(() => setState(sampleBattle()));
 
   useEffect(() => {
@@ -36,13 +39,19 @@ export default function Switcher({
         ←
       </button>
       <span className="proto-bar--name">
-        {variant}: {VARIANTS[variant]}
+        {reaction}: {REACTIONS[reaction]}
       </span>
       <button type="button" aria-label="Next variant" onClick={() => step(1)}>
         →
       </button>
       <button type="button" onClick={() => setParam('card', controller ? 'dm' : 'controller')}>
         {controller ? "Controller's card" : "DM's card"}
+      </button>
+      <button type="button" onClick={() => setParam('shield', shield ? 'no' : 'yes')}>
+        Shield marks it: {shield ? 'yes' : 'no'}
+      </button>
+      <button type="button" onClick={() => setParam('previous', restores ? 'leave' : 'restore')}>
+        Previous turn: {restores ? 'restores the mark' : 'leaves it'}
       </button>
       <button type="button" onClick={() => setState(sampleBattle())}>
         Reset sample

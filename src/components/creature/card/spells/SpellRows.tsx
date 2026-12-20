@@ -7,6 +7,12 @@ import AddLegendaryPanel from './AddLegendaryPanel';
 import SpellDetails from './SpellDetails';
 import Stepper from './Stepper';
 import { OPEN_EVENT, usePrototype } from '../../../../prototype-card-rows/store';
+import {
+  isReactionSpell,
+  reactionOf,
+  ReactionRow,
+  setReaction,
+} from '../../../../prototype-reaction/reaction';
 import { USED_AS, type UsedAs } from './SpellUseFields';
 import {
   canTake,
@@ -125,7 +131,7 @@ export default function SpellRows({
 }) {
   const { id: creatureId, name, totalSpellSlots, usedSpellSlots } = creature;
   const entries = creature.spellsAndAbilities ?? [];
-  const { variant, controller, label: spellsName } = usePrototype();
+  const { variant, reaction, shield, controller, label: spellsName } = usePrototype();
   const showLegendary = dmCard && !controller;
   const rows = spellRows(creature);
   const [open, setOpen] = useState<Open>(null);
@@ -184,7 +190,8 @@ export default function SpellRows({
     window.addEventListener(OPEN_EVENT, openFromToolbar);
     return () => window.removeEventListener(OPEN_EVENT, openFromToolbar);
   }, []);
-  if (!hasSpellRows(rows) && !offerKinds && !revealed && !open) return null;
+  const reactionRow = reaction === 'B';
+  if (!reactionRow && !hasSpellRows(rows) && !offerKinds && !revealed && !open) return null;
 
   const openFrom = (target: HTMLElement, next: Open) => {
     anchor.current = target;
@@ -208,19 +215,39 @@ export default function SpellRows({
     if (previewing) hover.current = setTimeout(close, PREVIEW_LINGER);
   };
 
+  /** A Reaction spell marks the Reaction too; its Undo restores it. */
+  const reactWith = (spell: Spell | undefined, text: string, undo: () => void) => {
+    const before = reactionOf(creature).state;
+    if (!shield || !isReactionSpell(spell?.srdSpell)) return onLine({ text, undo });
+    if (before !== 'available') {
+      return onLine({
+        text: `${text} (Reaction already ${before === 'used' ? 'used' : 'unavailable'})`,
+        undo,
+      });
+    }
+    setReaction(creatureId, true);
+    onLine({
+      text: `${text}, and its Reaction`,
+      undo: () => {
+        undo();
+        setReaction(creatureId, false);
+      },
+    });
+  };
+
   const spendSlot = (level: (typeof SPELL_LEVELS)[number], spell?: Spell) => {
     const total = totalSpellSlots?.[level] ?? 0;
     const used = Math.min(usedSpellSlots?.[level] ?? 0, total);
     if (!edits || used >= total) return;
     edits.addUsedSpellSlots(creatureId, level, used + 1);
     const text = `Used a ${level}-level slot${spell ? `: ${spell.name}` : ''}`;
-    onLine({ text, undo: () => edits.addUsedSpellSlots(creatureId, level, used) });
+    reactWith(spell, text, () => edits.addUsedSpellSlots(creatureId, level, used));
   };
   const spendLimitedUse = (entry: LimitedUse, spell?: Spell) => {
     if (!edits || entry.used >= entry.total) return;
     edits.setLimitedUseUsed(creatureId, entry.id, entry.used + 1);
     const text = `Used ${spell?.name ?? entry.name}`;
-    onLine({ text, undo: () => edits.setLimitedUseUsed(creatureId, entry.id, entry.used) });
+    reactWith(spell, text, () => edits.setLimitedUseUsed(creatureId, entry.id, entry.used));
   };
 
   const { pool, actions } = rows.legendary;
@@ -431,6 +458,7 @@ export default function SpellRows({
 
   return (
     <div role="group" aria-label={`${name} spells`} className="spell-rows" ref={group}>
+      {reactionRow && <ReactionRow creature={creature} disabled={disabled} />}
       {legendaryShown && (
         <div className={`spell-legendary${cue ? ' spell-legendary__cued' : ''}`}>
           {cue && (

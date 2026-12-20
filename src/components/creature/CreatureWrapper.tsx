@@ -7,6 +7,7 @@ import SpellRows, { type SpellLine } from './card/spells/SpellRows';
 import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
 import ConditionChips from './card/ConditionChips';
+import { ReactionCondition } from '../../prototype-reaction/reaction';
 import RechargePrompts from './card/RechargePrompts';
 import { isRecharged } from '../../state/RechargeManager';
 import { shouldShowHitPoints } from '../../display/displayLogic';
@@ -304,6 +305,7 @@ class CreatureWrapper extends Component<Props, State> {
           <HitPointsBar hp={healthPoints} maxHp={maxHealthPoints} tempHp={temporaryHealthPoints} />
         )}
         <div className="card-row">
+          <ReactionCondition creature={creature} disabled={controller?.away && AWAY} />
           <ConditionChips
             name={creature.name}
             conditions={conditions}
