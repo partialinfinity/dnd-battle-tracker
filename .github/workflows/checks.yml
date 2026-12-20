@@ -69,6 +69,11 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run test:ci
+      # The README and docs/ keep up with the repo (CLAUDE.md, "Docs").
+      - name: Check the docs' local links and images
+        run: npm run check:links
+      - name: Check docs/self-hosting.md names every workflow variable and secret
+        run: npm run check:names
 
   build:
     name: Build

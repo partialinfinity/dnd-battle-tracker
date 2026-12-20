@@ -12,6 +12,21 @@ git push --force-with-lease origin <branch>
 
 `<old-base>` is the merged PR's last commit: `gh pr view <number> -R partialinfinity/dnd-battle-tracker --json headRefOid --jq .headRefOid`.
 
+## Docs
+
+A PR that changes what the README or one of its linked docs (`CONTRIBUTING.md`, `docs/architecture.md`, `docs/self-hosting.md`) describes updates that doc in the same PR. The PR body has one line saying which docs changed, or why none needed to. `GLOSSARY.md`, the ADRs and `SECURITY.md` keep their own practice and aren't covered.
+
+| Change | Update |
+| --- | --- |
+| A feature a Dungeon Master or Player can see is added, changed or removed | Showcase copy, its scene in `test/readme-scenes.spec.ts`, or the "And also…" list |
+| Sharing, Control, intents, the relay, or storage | `docs/architecture.md` diagrams and text, plus README "How it works" |
+| Workflows, `wrangler.jsonc`, Cloudflare bindings, secrets or vars | `docs/self-hosting.md`, plus "How it ships" in `docs/architecture.md` |
+| npm scripts, Node version, test or dev setup | `CONTRIBUTING.md`, plus README "Get started" if it's affected |
+
+A new feature a Dungeon Master or Player can see goes somewhere in the README: one of the four showcase features, the hero, or at least the "And also…" list. A diagram keeps to the rules in [Drawing a diagram](docs/architecture.md#drawing-a-diagram).
+
+The README's images can't go stale: a UI change fails the screenshot comparison, and **Update screenshots** remakes them on the PR's branch. A removed feature that a README scene uses fails that scene. CI also checks that every relative link, image and anchor in the README and `docs/` resolves (`npm run check:links`), and that `docs/self-hosting.md` names every `vars` and `secrets` name the workflows use (`npm run check:names`).
+
 ## Shell
 
 The shell is PowerShell. Inside a double-quoted PowerShell string a backtick escapes the next character (`` `n `` is a newline, `` `t `` a tab, `` `$ `` a literal `$`), so text containing JavaScript or TypeScript template literals is silently mangled. To write or replace code that has backticks or `${...}`, use the Edit or Write tool, or a single-quoted here-string (`@'...'@`, closing `'@` at column 0), never a double-quoted string.
