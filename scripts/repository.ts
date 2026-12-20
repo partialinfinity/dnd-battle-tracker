@@ -22,7 +22,7 @@ export function repositoryUrl(source: Source): string {
 
 // A git remote's host, owner and repository name: HTTPS (credentials dropped),
 // ssh:// or scp-style git@host:owner/name, with or without .git.
-function parseRemote(url = ''): { host: string; owner: string; name: string } | undefined {
+export function parseRemote(url = ''): { host: string; owner: string; name: string } | undefined {
   const match =
     /^(?:https?|ssh|git):\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(
       url.trim(),
