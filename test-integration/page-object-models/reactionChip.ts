@@ -17,7 +17,7 @@ export default class ReactionChip {
   async findChip(name: string) {
     return findByRole(await this.findCard(name), 'button', {
       name: new RegExp(
-        `^${name}: (Reaction available|Reaction used|Reaction: can't react \(.+\))$`,
+        `^${name}: (Reaction available|Reaction used|Reaction: can't react \\(.+\\))$`,
       ),
     });
   }
