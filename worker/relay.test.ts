@@ -540,6 +540,46 @@ describe('the relay', () => {
     expect(newer.socket.readyState).toBe(WebSocket.OPEN);
   });
 
+  // A client's connection id would otherwise become one of its tags, which
+  // decide its role.
+  it.each([
+    ['a role', 'dungeon-master'],
+    ['too long for a tag', 'x'.repeat(300)],
+  ])(
+    'gives a connection an id of its own when the client asks for one that is %s',
+    async (_, id) => {
+      const { secret, proof, battleId } = await newBattle();
+      const dungeonMaster = await connect(battleId, { proof });
+      const player = await connect(battleId);
+      const response = await SELF.fetch(`${HOST}/parties/battles/${battleId}?_pk=${id}`, {
+        headers: {
+          Upgrade: 'websocket',
+          Origin: HOST,
+          'Sec-WebSocket-Protocol': RELAY_PROTOCOL,
+          'CF-Connecting-IP': freshIp(),
+        },
+      });
+      expect(response.status).toBe(101);
+      const asking = response.webSocket!;
+      asking.accept();
+      const askingMessages: unknown[] = [];
+      asking.addEventListener('message', ({ data }) => askingMessages.push(data));
+      asking.send(new Uint8Array([7]));
+
+      // Messages arrive in order: once this one is in, anything the asking
+      // connection's frame or connect caused would be too.
+      expect(await dungeonMaster.nextMessage()).toEqual({ type: 'snapshot-request' });
+      expect(await dungeonMaster.nextMessage()).toEqual({ type: 'snapshot-request' });
+      expect(await dungeonMaster.nextMessage()).toEqual(new Uint8Array([7]));
+      const suspended = await sealed(secret, { type: 'suspended' });
+      dungeonMaster.socket.send(suspended);
+      await expect.poll(() => player.messages).toContainEqual(suspended);
+      expect(player.messages).toEqual([suspended]);
+      expect(dungeonMaster.socket.readyState).toBe(WebSocket.OPEN);
+      expect(askingMessages.some((data) => String(data).includes('error'))).toBe(false);
+    },
+  );
+
   it('does not tell Players the Dungeon Master left when another tab took over', async () => {
     const { secret, proof, battleId } = await newBattle();
     const older = await connect(battleId, { proof });
