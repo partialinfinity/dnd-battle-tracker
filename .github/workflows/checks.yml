@@ -143,9 +143,33 @@ jobs:
           path: playwright-report/
           retention-days: 30
 
+  # An unset variable reads as empty, which would fail later with a confusing
+  # Wrangler or URL error, so a run that deploys fails here first, naming it.
+  # Only those need Cloudflare: Deploy passes a version, and a PR from this
+  # repo asks for a preview. Other forks' and Dependabot's PRs skip it.
+  cloudflare-settings:
+    name: Cloudflare settings
+    if: ${{ inputs.preview || inputs.version != '' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check the Cloudflare variables
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_WORKERS_SUBDOMAIN; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Missing variable $name::Set the $name variable in Settings > Secrets and variables > Actions > Variables, then re-run the failed jobs. See docs/self-hosting.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
   preview:
     name: Preview
-    needs: build
+    needs: [build, cloudflare-settings]
     if: ${{ inputs.preview }}
     runs-on: ubuntu-latest
     permissions:
