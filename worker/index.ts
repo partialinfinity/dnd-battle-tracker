@@ -6,6 +6,7 @@
 import { Server, routePartykitRequest } from 'partyserver';
 import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
 import { isBattleId, verifyProof } from '../src/sharing/battleId';
+import { addressKey } from './addressKey';
 import {
   LIMITS,
   PROOF_PROTOCOL_PREFIX,
@@ -24,10 +25,13 @@ export type Env = {
 // the Worker always overwrites it.
 const ROLE_HEADER = 'x-battle-role';
 type Role = 'dungeon-master' | 'player';
-// The same goes for where a connection comes from: a hash of its IP address,
-// so the Durable Object never holds the address itself.
-const ADDRESS_HEADER = 'x-battle-address';
-const addressTag = (address: string) => `address:${address}`;
+const roleOf = (request: Request): Role =>
+  request.headers.get(ROLE_HEADER) === 'dungeon-master' ? 'dungeon-master' : 'player';
+// The same goes for where a connection comes from: a hash of its address
+// (an IPv6 address's /64), so the Durable Object never holds the address.
+const ADDRESS_HASH_HEADER = 'x-battle-address-hash';
+const addressHashOf = (request: Request) => request.headers.get(ADDRESS_HASH_HEADER) ?? '';
+const addressTag = (addressHash: string) => `address:${addressHash}`;
 
 // Each connection's sending rate, in its state so it survives hibernation.
 type RateState = { windowStart: number; messages: number };
@@ -61,10 +65,9 @@ export class BattleRelay extends Server<Env> {
   static options = { hibernate: true };
 
   getConnectionTags(_: Connection, { request }: ConnectionContext): string[] {
-    const role: Role =
-      request.headers.get(ROLE_HEADER) === 'dungeon-master' ? 'dungeon-master' : 'player';
+    const role = roleOf(request);
     if (role === 'dungeon-master') return [role];
-    return [role, addressTag(request.headers.get(ADDRESS_HEADER) ?? '')];
+    return [role, addressTag(addressHashOf(request))];
   }
 
   // Answer with the relay's subprotocol, which every client offers: a browser
@@ -72,8 +75,8 @@ export class BattleRelay extends Server<Env> {
   // Refuse a Player past the caps before accepting them. The Dungeon Master
   // is never refused, so Players holding every slot can't lock them out.
   async fetch(request: Request): Promise<Response> {
-    if (request.headers.get(ROLE_HEADER) !== 'dungeon-master') {
-      const refusal = this.refusePlayer(request.headers.get(ADDRESS_HEADER) ?? '');
+    if (roleOf(request) === 'player') {
+      const refusal = this.refusePlayer(addressHashOf(request), 0);
       if (refusal) return refusal;
     }
     const response = await super.fetch(request);
@@ -95,6 +98,13 @@ export class BattleRelay extends Server<Env> {
       }
       // Players already waiting need the Battle as it is now.
       if (this.hasPlayers()) send(connection, { type: 'snapshot-request' });
+      return;
+    }
+
+    // Counted again now it is accepted, for connects that were let in together.
+    const addressHash = connection.tags.find((tag) => tag.startsWith('address:'));
+    if (this.refusePlayer(addressHash?.slice('address:'.length) ?? '', 1)) {
+      connection.close(1013, 'Too many connections');
       return;
     }
 
@@ -149,11 +159,13 @@ export class BattleRelay extends Server<Env> {
     connection.close(1011, 'Error');
   }
 
-  private refusePlayer(address: string): Response | undefined {
-    if (this.ctx.getWebSockets('player').length >= LIMITS.maxPlayerConnections) {
+  /** A refusal once Players are at a cap, not counting the `accepted` just let in. */
+  private refusePlayer(addressHash: string, accepted: 0 | 1): Response | undefined {
+    const players = this.ctx.getWebSockets('player').length - accepted;
+    if (players >= LIMITS.maxPlayerConnections) {
       return refuse(503, 'Too many connections');
     }
-    const fromAddress = this.ctx.getWebSockets(addressTag(address)).length;
+    const fromAddress = this.ctx.getWebSockets(addressTag(addressHash)).length - accepted;
     if (fromAddress >= LIMITS.maxPlayerConnectionsPerAddress) {
       return refuse(429, 'Too many connections from this address');
     }
@@ -218,7 +230,7 @@ async function beforeConnect(request: Request, battleId: string, env: Env) {
 
   const forwarded = new Request(request);
   forwarded.headers.set(ROLE_HEADER, role);
-  forwarded.headers.set(ADDRESS_HEADER, await hashAddress(ip, battleId));
+  forwarded.headers.set(ADDRESS_HASH_HEADER, await hashAddress(addressKey(ip), battleId));
   return forwarded;
 }
 

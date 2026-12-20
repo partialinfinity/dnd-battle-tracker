@@ -13,6 +13,7 @@ import {
   sealMessage,
 } from '../src/sharing/battleKey';
 import { LIMITS, PROOF_PROTOCOL_PREFIX, RELAY_PROTOCOL } from '../src/sharing/protocol';
+import { addressKey } from './addressKey';
 
 const HOST = 'https://relay.example';
 
@@ -154,6 +155,19 @@ describe('before a Durable Object wakes, the relay refuses', () => {
     const { battleId } = await newBattle();
     const response = await SELF.fetch(`${HOST}/parties/battles/${battleId}`);
     expect(response.status).toBe(426);
+  });
+});
+
+describe('an address counts', () => {
+  it.each([
+    ['an IPv4 address whole', '198.51.100.7', '198.51.100.7'],
+    ['an IPv4 address written as IPv6 as that IPv4 address', '::ffff:198.51.100.7', '198.51.100.7'],
+    ['an IPv6 address by its /64', '2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:db8:1:2::/64'],
+    ['a shortened IPv6 address by its /64', '2001:db8::1', '2001:db8:0:0::/64'],
+    ['leading zeros and case alike', '2001:0DB8:0001:0002::1', '2001:db8:1:2::/64'],
+    ['the loopback address', '::1', '0:0:0:0::/64'],
+  ])('%s', (_, ip, key) => {
+    expect(addressKey(ip)).toBe(key);
   });
 });
 
@@ -362,14 +376,18 @@ describe('the relay', () => {
 
   // Straight to the Durable Object, as the Worker forwards a Player: the
   // connect limiter would otherwise refuse these connects first.
-  const upgradeFrom = (battleId: string, address: string) =>
+  const upgradeFrom = (
+    battleId: string,
+    addressHash: string,
+    role: 'player' | 'dungeon-master' = 'player',
+  ) =>
     env.BATTLES.get(env.BATTLES.idFromName(battleId)).fetch(`${HOST}/parties/battles/${battleId}`, {
       headers: {
         Upgrade: 'websocket',
         'Sec-WebSocket-Protocol': RELAY_PROTOCOL,
         'x-partykit-room': battleId,
-        'x-battle-role': 'player',
-        'x-battle-address': address,
+        'x-battle-role': role,
+        'x-battle-address-hash': addressHash,
       },
     });
 
@@ -405,20 +423,32 @@ describe('the relay', () => {
     for (let i = 0; i < LIMITS.maxPlayerConnectionsPerAddress; i += 1) {
       await openFrom(battleId, 'one');
     }
-    const response = await env.BATTLES.get(env.BATTLES.idFromName(battleId)).fetch(
-      `${HOST}/parties/battles/${battleId}`,
-      {
-        headers: {
-          Upgrade: 'websocket',
-          'Sec-WebSocket-Protocol': RELAY_PROTOCOL,
-          'x-partykit-room': battleId,
-          'x-battle-role': 'dungeon-master',
-          'x-battle-address': 'one',
-        },
-      },
-    );
+    const response = await upgradeFrom(battleId, 'one', 'dungeon-master');
     expect(response.status).toBe(101);
     response.webSocket!.accept();
+  });
+
+  it('lets no more than 10 in from one address when they connect together', async () => {
+    const { battleId } = await newBattle();
+    const responses = await Promise.all(
+      Array.from({ length: 15 }, () => upgradeFrom(battleId, 'together')),
+    );
+    for (const response of responses) response.webSocket?.accept();
+    // Any let in past the cap are closed, not left holding a slot.
+    const stub = env.BATTLES.get(env.BATTLES.idFromName(battleId));
+    await expect
+      .poll(() => runInDurableObject(stub, (_, state) => state.getWebSockets('player').length))
+      .toBeLessThanOrEqual(LIMITS.maxPlayerConnectionsPerAddress);
+  });
+
+  it("counts one IPv6 network's addresses as one", async () => {
+    const { battleId } = await newBattle();
+    const network = `2001:db8:${(ipCount += 1).toString(16)}:0`;
+    for (let i = 1; i <= LIMITS.maxPlayerConnectionsPerAddress; i += 1) {
+      await connect(battleId, { ip: `${network}::${i.toString(16)}` });
+    }
+    expect((await upgrade(battleId, { ip: `${network}::ffff` })).status).toBe(429);
+    expect((await upgrade(battleId, { ip: `2001:db8:ffff:${ipCount}::1` })).status).toBe(101);
   });
 
   it("forwards a hash of the Player's address, never the address itself", async () => {
