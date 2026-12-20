@@ -339,12 +339,98 @@ describe('the relay', () => {
     expect((await dungeonMaster.closed).code).toBe(1008);
   });
 
-  it('refuses the 51st connection to a Battle ID', async () => {
+  it('refuses the 51st Player connection to a Battle ID', async () => {
     const { battleId } = await newBattle();
     const clients: Client[] = [];
-    for (let i = 0; i < LIMITS.maxConnections; i += 1) clients.push(await connect(battleId));
+    for (let i = 0; i < LIMITS.maxPlayerConnections; i += 1) clients.push(await connect(battleId));
     expect((await upgrade(battleId)).status).toBe(503);
     expect(clients.every(({ socket }) => socket.readyState === WebSocket.OPEN)).toBe(true);
+  });
+
+  // Otherwise link holders could hold every slot and lock the table out.
+  it('lets the Dungeon Master in when Players hold every slot', async () => {
+    const { secret, proof, battleId } = await newBattle();
+    const players: Client[] = [];
+    for (let i = 0; i < LIMITS.maxPlayerConnections; i += 1) players.push(await connect(battleId));
+    const dungeonMaster = await connect(battleId, { proof });
+    expect(await dungeonMaster.nextMessage()).toEqual({ type: 'snapshot-request' });
+
+    const update = await sealed(secret, { type: 'battle', battle: { round: 1 } });
+    dungeonMaster.socket.send(update);
+    await expect.poll(() => players[0].messages).toContainEqual(update);
+  });
+
+  // Straight to the Durable Object, as the Worker forwards a Player: the
+  // connect limiter would otherwise refuse these connects first.
+  const upgradeFrom = (battleId: string, address: string) =>
+    env.BATTLES.get(env.BATTLES.idFromName(battleId)).fetch(`${HOST}/parties/battles/${battleId}`, {
+      headers: {
+        Upgrade: 'websocket',
+        'Sec-WebSocket-Protocol': RELAY_PROTOCOL,
+        'x-partykit-room': battleId,
+        'x-battle-role': 'player',
+        'x-battle-address': address,
+      },
+    });
+
+  async function openFrom(battleId: string, address: string) {
+    const response = await upgradeFrom(battleId, address);
+    expect(response.status).toBe(101);
+    response.webSocket!.accept();
+    return response.webSocket!;
+  }
+
+  it('refuses an 11th Player connection from one address, but not from another', async () => {
+    const { battleId } = await newBattle();
+    const sockets: WebSocket[] = [];
+    for (let i = 0; i < LIMITS.maxPlayerConnectionsPerAddress; i += 1) {
+      sockets.push(await openFrom(battleId, 'one'));
+    }
+    expect((await upgradeFrom(battleId, 'one')).status).toBe(429);
+    await openFrom(battleId, 'another');
+
+    // A slot frees once a connection from that address closes.
+    sockets[0].close(1000, 'Done');
+    await expect
+      .poll(async () => {
+        const response = await upgradeFrom(battleId, 'one');
+        response.webSocket?.accept();
+        return response.status;
+      })
+      .toBe(101);
+  });
+
+  it('lets the Dungeon Master in from an address at its cap', async () => {
+    const { battleId } = await newBattle();
+    for (let i = 0; i < LIMITS.maxPlayerConnectionsPerAddress; i += 1) {
+      await openFrom(battleId, 'one');
+    }
+    const response = await env.BATTLES.get(env.BATTLES.idFromName(battleId)).fetch(
+      `${HOST}/parties/battles/${battleId}`,
+      {
+        headers: {
+          Upgrade: 'websocket',
+          'Sec-WebSocket-Protocol': RELAY_PROTOCOL,
+          'x-partykit-room': battleId,
+          'x-battle-role': 'dungeon-master',
+          'x-battle-address': 'one',
+        },
+      },
+    );
+    expect(response.status).toBe(101);
+    response.webSocket!.accept();
+  });
+
+  it("forwards a hash of the Player's address, never the address itself", async () => {
+    const { battleId } = await newBattle();
+    const ip = freshIp();
+    await connect(battleId, { ip });
+    const stub = env.BATTLES.get(env.BATTLES.idFromName(battleId));
+    const tags = await runInDurableObject(stub, (_, state) =>
+      state.getWebSockets().flatMap((socket) => state.getTags(socket)),
+    );
+    expect(tags.join(' ')).not.toContain(ip);
+    expect(tags.some((tag) => /^address:[0-9a-f]{24}$/.test(tag))).toBe(true);
   });
 
   it('moves sharing to the newest Dungeon Master socket', async () => {

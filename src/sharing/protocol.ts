@@ -219,5 +219,8 @@ export const LIMITS = {
   maxPlayerMessageBytes: 16 * 1024,
   /** For each connection, the Dungeon Master's and each Player's. */
   maxMessagesPerSecond: 5,
-  maxConnections: 50,
+  /** Player connections to one Battle ID. The Dungeon Master is never counted. */
+  maxPlayerConnections: 50,
+  /** Player connections to one Battle ID from one address: a table on one network fits. */
+  maxPlayerConnectionsPerAddress: 10,
 } as const;
