@@ -15,6 +15,8 @@ process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
  */
 const config: PlaywrightTestConfig = {
   testDir: './test',
+  /* With SAVE_SCREENSHOTS set: checks its folder and clears earlier runs' images. */
+  globalSetup: './test/fixtures/savedScreenshots.ts',
   /* The smoke spec runs against a deployed address: see playwright.smoke.config.ts */
   testIgnore: 'smoke.spec.ts',
   /* Maximum time one test can run for. */
