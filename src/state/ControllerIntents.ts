@@ -75,6 +75,45 @@ type Op = ControllerIntent['op'];
 type IntentOf<O extends Op> = Extract<ControllerIntent, { op: O }>;
 
 /**
+ * How much a Controller's Creatures may hold, as JSON. Each one is published
+ * twice, in the Shared Battle and in its Controller's part, so without a cap
+ * one Controller could make the battle message too big to send to anyone.
+ */
+export const MAX_CONTROLLED_BYTES = 24 * 1024;
+
+/** The ops that add text: only as far as the cap, and with nothing hidden in it. */
+const TEXT_OPS: ReadonlySet<Op> = new Set<Op>([
+  'setName',
+  'addNote',
+  'updateNote',
+  'addSpell',
+  'addAbility',
+  'changeSpell',
+  'undoRemoval',
+]);
+
+/** A Controller's Creatures as JSON, as it is sent: escaped characters count at their sent size. */
+export const controlledBytes = ({ creatures }: Battle, controllerId: PlayerId) =>
+  new TextEncoder().encode(
+    JSON.stringify(creatures.filter((creature) => creature.controllerId === controllerId)),
+  ).byteLength;
+
+// Control and format characters, which show nothing or reorder the text
+// around them: all but a line break, a tab, and the joiner that emoji use.
+const HIDDEN_CHARACTER = /(?![\n\r\t\u200d])[\p{Cc}\p{Cf}]/u;
+
+/**
+ * Whether any text in the intent holds a hidden character. No intent nests
+ * deeper than a few levels, so one that does is refused as if it did.
+ */
+function hasHiddenCharacters(value: unknown, depth = 0): boolean {
+  if (typeof value === 'string') return HIDDEN_CHARACTER.test(value);
+  if (typeof value !== 'object' || value === null) return false;
+  if (depth > 5) return true;
+  return Object.values(value).some((inner) => hasHiddenCharacters(inner, depth + 1));
+}
+
+/**
  * Each op on the closed list: its arguments checked as the Dungeon Master's
  * form checks them, then the same state manager as their button. Set ops go
  * to whoever wrote last.
@@ -188,6 +227,7 @@ export function applyControllerIntent(
     intent: ControllerIntent,
     creature: Creature,
   ) => Battle;
+  if (TEXT_OPS.has(intent.op) && hasHiddenCharacters(intent)) return battle;
   const applied = apply(battle, intent, creature);
   if (!TEXT_OPS.has(intent.op) || applied === battle) return applied;
   const after = controlledBytes(applied, controllerId);
@@ -195,30 +235,6 @@ export function applyControllerIntent(
     ? battle
     : applied;
 }
-
-/**
- * How much a Controller's Creatures may hold, as JSON. Each one is published
- * twice, in the Shared Battle and in its Controller's part, so without a cap
- * one Controller could make the battle message too big to send to anyone.
- */
-export const MAX_CONTROLLED_BYTES = 24 * 1024;
-
-/** The ops that add text, which only grow a Creature as far as the cap. */
-const TEXT_OPS: ReadonlySet<Op> = new Set<Op>([
-  'setName',
-  'addNote',
-  'updateNote',
-  'addSpell',
-  'addAbility',
-  'changeSpell',
-  'undoRemoval',
-]);
-
-// JSON as it is sent, so escaped characters count at their sent size.
-const controlledBytes = ({ creatures }: Battle, controllerId: PlayerId) =>
-  new TextEncoder().encode(
-    JSON.stringify(creatures.filter((creature) => creature.controllerId === controllerId)),
-  ).byteLength;
 
 /**
  * An intent as it arrives, past both seals. A counter at or below the sender's
