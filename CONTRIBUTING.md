@@ -64,6 +64,13 @@ npm run format:check
 npm run typecheck
 ```
 
+The doc checks: every relative link and image in the README and `docs/` resolves, and `docs/self-hosting.md` names every variable and secret the workflows use:
+
+```sh
+npm run check:links
+npm run check:names
+```
+
 End-to-end tests (Playwright) run against `wrangler dev`, which serves `dist/` with the sharing relay as in production, and open the Offline Download from `dist-offline/`. So install the browsers and build both first:
 
 ```sh
