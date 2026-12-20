@@ -47,6 +47,17 @@ export default function Switcher({
       <button type="button" onClick={() => setParam('card', controller ? 'dm' : 'controller')}>
         {controller ? "Controller's card" : "DM's card"}
       </button>
+      <button
+        type="button"
+        onClick={() =>
+          setParam(
+            'chip',
+            new URLSearchParams(window.location.search).get('chip') === 'quiet' ? 'icon' : 'quiet',
+          )
+        }
+      >
+        Switch chip style
+      </button>
       <button type="button" onClick={() => setParam('shield', shield ? 'no' : 'yes')}>
         Shield marks it: {shield ? 'yes' : 'no'}
       </button>

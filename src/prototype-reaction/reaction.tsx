@@ -4,7 +4,7 @@
 //   C: a toolbar toggle; the card shows a chip only when there is no Reaction.
 // ?shield=no stops a Reaction spell marking it; ?previous=leave stops Previous
 // turn restoring the mark that the turn's start cleared.
-import { X, Zap } from 'lucide-react';
+import { X, Zap, ZapOff } from 'lucide-react';
 import { usePrototype } from '../prototype-card-rows/store';
 import type { Battle, DisplayedCreature } from '../domain/types';
 
@@ -106,12 +106,21 @@ function useReaction({ creature, disabled }: Props) {
 /** Variant A. */
 export function HeaderChip(props: Props) {
   const { reaction } = usePrototype();
+  const style =
+    new URLSearchParams(window.location.search).get('chip') === 'quiet' ? 'quiet' : 'icon';
   const { state, button } = useReaction(props);
   if (reaction !== 'A') return null;
   return (
-    <button {...button} className={`proto-react-chip proto-react__${state}`}>
-      <Zap size={16} strokeWidth={1.75} aria-hidden="true" />
-      <span>Reaction</span>
+    <button
+      {...button}
+      className={`proto-react-chip proto-react-chip__${style} proto-react__${state}`}
+    >
+      {state === 'available' ? (
+        <Zap size={16} strokeWidth={1.75} aria-hidden="true" />
+      ) : (
+        <ZapOff size={16} strokeWidth={1.75} aria-hidden="true" />
+      )}
+      {style === 'quiet' && <span>Reaction</span>}
     </button>
   );
 }
