@@ -143,24 +143,16 @@ jobs:
           path: playwright-report/
           retention-days: 30
 
-  preview:
-    name: Preview
-    needs: build
-    if: ${{ inputs.preview }}
+  # An unset variable reads as empty, which would fail later with a confusing
+  # Wrangler or URL error, so a run that deploys fails here first, naming it.
+  # Only those need Cloudflare: Deploy passes a version, and a PR from this
+  # repo asks for a preview. Other forks' and Dependabot's PRs skip it.
+  cloudflare-settings:
+    name: Cloudflare settings
+    if: ${{ inputs.preview || inputs.version != '' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-      deployments: write
-    environment:
-      name: preview
-      url: https://pr-${{ github.event.pull_request.number }}-dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
-    env:
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}-dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
+    permissions: {}
     steps:
-      # An unset variable reads as empty, which would fail later with a
-      # confusing Wrangler or URL error. Fail here instead, naming it.
       - name: Check the Cloudflare variables
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -174,6 +166,23 @@ jobs:
             fi
           done
           exit "$missing"
+
+  preview:
+    name: Preview
+    needs: [build, cloudflare-settings]
+    if: ${{ inputs.preview }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      deployments: write
+    environment:
+      name: preview
+      url: https://pr-${{ github.event.pull_request.number }}-dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PREVIEW_URL: https://pr-${{ github.event.pull_request.number }}-dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

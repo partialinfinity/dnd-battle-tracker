@@ -14,31 +14,8 @@ concurrency:
 permissions: {}
 
 jobs:
-  # First, so a fork missing a setting fails in seconds, before the checks.
-  settings:
-    name: Settings
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      # An unset variable reads as empty, which would fail later with a
-      # confusing Wrangler or URL error. Fail here instead, naming it.
-      - name: Check the Cloudflare variables
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
-        run: |
-          missing=0
-          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_WORKERS_SUBDOMAIN; do
-            if [ -z "${!name}" ]; then
-              echo "::error title=Missing variable $name::Set the $name variable in Settings > Secrets and variables > Actions > Variables, then re-run the failed jobs. See docs/self-hosting.md."
-              missing=1
-            fi
-          done
-          exit "$missing"
-
   version:
     name: Version
-    needs: settings
     runs-on: ubuntu-latest
     permissions:
       contents: read
