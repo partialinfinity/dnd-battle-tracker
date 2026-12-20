@@ -251,31 +251,37 @@ export function getRawName(name: string) {
 // Each limit on an SRD monster's casting is one per-day Limited Use, holding
 // the spells that share it, each linked to its monster for its notes. Its
 // limited abilities are Limited Uses with no spells, linked to the monster
-// for their text.
+// for their text. What its Reactions section holds uses a Reaction (#224).
 function prefilledSpells(stats: MonsterStats | null | undefined) {
   const ids = idCounter(0);
   const nextId = ids.next;
   const srdMonster = stats?.id ?? null;
-  const limited = (stats?.spellsPerDay ?? []).map(({ name, times, spells }): LimitedUse => ({
-    spells: spells.map((spell) => ({ id: nextId(), ...spell, srdMonster })),
-    id: nextId(),
-    name,
-    usedAs: 'limitedUse',
-    limit: { type: 'perDay' },
-    total: Math.min(times, MAX_LIMITED_USES),
-    used: 0,
-    srdMonster,
-  }));
-  const abilities = (stats?.abilities ?? []).map(({ name, limit, total }): LimitedUse => ({
-    id: nextId(),
-    name,
-    usedAs: 'limitedUse',
-    limit,
-    total: limit.type === 'recharge' ? 1 : Math.min(total, MAX_LIMITED_USES),
-    used: 0,
-    spells: [],
-    srdMonster,
-  }));
+  const limited = (stats?.spellsPerDay ?? []).map(
+    ({ name, times, spells, reaction }): LimitedUse => ({
+      spells: spells.map((spell) => ({ id: nextId(), ...spell, srdMonster })),
+      id: nextId(),
+      name,
+      usedAs: 'limitedUse',
+      limit: { type: 'perDay' },
+      total: Math.min(times, MAX_LIMITED_USES),
+      used: 0,
+      srdMonster,
+      ...(reaction ? { reaction } : {}),
+    }),
+  );
+  const abilities = (stats?.abilities ?? []).map(
+    ({ name, limit, total, reaction }): LimitedUse => ({
+      id: nextId(),
+      name,
+      usedAs: 'limitedUse',
+      limit,
+      total: limit.type === 'recharge' ? 1 : Math.min(total, MAX_LIMITED_USES),
+      used: 0,
+      spells: [],
+      srdMonster,
+      ...(reaction ? { reaction } : {}),
+    }),
+  );
   const atWill = (stats?.atWill ?? []).map((spell): SpellOrAbility => ({
     id: nextId(),
     ...spell,

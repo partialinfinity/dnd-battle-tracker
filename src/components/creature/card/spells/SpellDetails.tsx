@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import SpellUseFields, { spellUse, usesValid, USED_AS, type UseFields } from './SpellUseFields';
 import DescriptionField from './DescriptionField';
+import ReactionField from './ReactionField';
 import SrdText from './SrdText';
-import useSpellLookup from './useSpellLookup';
+import useSpellLookup, { type SpellLookup } from './useSpellLookup';
 import { levelLabel, limitLabel } from '../../../../display/spellRows';
-import { isAbility, type Located } from '../../../../state/SpellsAndAbilitiesManager';
+import { isAbility, usesReaction, type Located } from '../../../../state/SpellsAndAbilitiesManager';
 import { LegendaryFields } from './AddLegendaryPanel';
 import type { LegendaryActionChange, SpellChange } from '../../../../domain/types';
 
@@ -29,11 +30,19 @@ function summary({ spell, entry }: SpellInEntry) {
   return `${levelText} · ${USED_AS.slots}`;
 }
 
-type ChangeFields = UseFields & { description: string };
+type ChangeFields = UseFields & { description: string; reaction: boolean };
 
 type LegendaryChangeFields = { cost: number; oncePerTurn: boolean; description: string };
 
-function fieldsOf({ spell, entry }: SpellInEntry): ChangeFields {
+/** Its own flag, or its Limited Use's, else what the SRD says. */
+function reactionOf({ spell, entry }: SpellInEntry, found: SpellLookup) {
+  if (spell.reaction !== undefined || entry.reaction !== undefined)
+    return usesReaction(entry, spell);
+  if (found.status !== 'ready') return false;
+  return !!found.text?.reaction || !!found.abilityReaction;
+}
+
+function fieldsOf({ spell, entry }: SpellInEntry, reaction: boolean): ChangeFields {
   const limited = entry.usedAs === 'limitedUse' ? entry : null;
   return {
     usedAs: entry.usedAs === 'legendaryAction' ? 'atWill' : entry.usedAs,
@@ -42,13 +51,15 @@ function fieldsOf({ spell, entry }: SpellInEntry): ChangeFields {
     rechargeFrom: limited?.limit.type === 'recharge' ? limited.limit.from : 6,
     uses: limited?.total ?? 1,
     description: spell.description ?? '',
+    reaction,
   };
 }
 
 /**
  * A spell's details: its level and how it is used, what was typed about it,
  * then what the SRD says of it, looked up on this device. Change sets its
- * level, description, and a Limited Use's limit and count; Remove takes it off.
+ * level, description, whether it uses a Reaction, and a Limited Use's limit and
+ * count; Remove takes it off.
  */
 export default function SpellDetails({
   inEntry,
@@ -109,7 +120,10 @@ export default function SpellDetails({
     const save = (e: FormEvent) => {
       e.preventDefault();
       if (!usesValid(fields)) return;
-      onChange?.({ ...spellUse(fields), description: fields.description });
+      // Sent when it differs from what the spell has: so the SRD's own stays the SRD's.
+      const changed = entry.usedAs !== 'atWill' && fields.reaction !== usesReaction(entry, spell);
+      const sent = changed ? { reaction: fields.reaction } : {};
+      onChange?.({ ...spellUse(fields), description: fields.description, ...sent });
       setFields(null);
     };
     return (
@@ -120,6 +134,12 @@ export default function SpellDetails({
           allowCantrip={entry.usedAs !== 'slots'}
           ability={ability}
         />
+        {entry.usedAs !== 'atWill' && (
+          <ReactionField
+            checked={fields.reaction}
+            onChange={(reaction) => setFields({ ...fields, reaction })}
+          />
+        )}
         <DescriptionField
           value={fields.description}
           onChange={(description) => setFields({ ...fields, description })}
@@ -160,7 +180,7 @@ export default function SpellDetails({
               if (legendary) {
                 const { cost, oncePerTurn, description = '' } = legendary;
                 setLegendaryFields({ cost, oncePerTurn, description: description ?? '' });
-              } else setFields(fieldsOf(inEntry));
+              } else setFields(fieldsOf(inEntry, reactionOf(inEntry, found)));
             }}
           >
             Change

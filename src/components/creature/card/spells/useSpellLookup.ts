@@ -21,7 +21,14 @@ export type SpellLookup =
    * Text is null for a spell the SRD hasn't got. Notes come from its monster's
    * stat block, and so does an ability's text.
    */
-  | { status: 'ready'; text: SpellText | null; notes: string | null; ability?: string | null };
+  | {
+      status: 'ready';
+      text: SpellText | null;
+      notes: string | null;
+      ability?: string | null;
+      /** The ability is in its monster's Reactions section. */
+      abilityReaction?: boolean;
+    };
 
 type Found = Omit<Extract<SpellLookup, { status: 'ready' }>, 'status'>;
 
@@ -33,7 +40,12 @@ async function lookUpAbility(name: string, srdMonster: string | null): Promise<F
   const found = [...abilities, ...legendaryActions].find(
     (ability) => ability.name.toLowerCase() === key,
   );
-  return { text: null, notes: null, ability: found?.description || null };
+  return {
+    text: null,
+    notes: null,
+    ability: found?.description || null,
+    abilityReaction: !!found && 'reaction' in found && !!found.reaction,
+  };
 }
 
 async function lookUp({

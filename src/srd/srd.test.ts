@@ -151,6 +151,32 @@ describe('monsters', () => {
     });
   });
 
+  it('says which of its spells and abilities are from its Reactions section', async () => {
+    const limited = (name: string) => ({ name, usage: { type: 'per day', times: 1 } });
+    const casting = (name: string) => ({
+      usage: { type: 'per day', times: 3 },
+      spellcasting: { spells: [{ name }] },
+    });
+    serve(
+      '/monsters/x',
+      monster({
+        actions: [limited('Fire Breath'), casting('Misty Step')],
+        reactions: [limited('Shadow Step'), casting('Shield')],
+      }),
+    );
+
+    const { abilities, spellsPerDay } = await getMonster('x');
+
+    expect(abilities.map(({ name, reaction }) => [name, !!reaction])).toEqual([
+      ['Fire Breath', false],
+      ['Shadow Step', true],
+    ]);
+    expect(spellsPerDay.map(({ name, reaction }) => [name, !!reaction])).toEqual([
+      ['Misty Step', false],
+      ['Shield', true],
+    ]);
+  });
+
   it("gives each spell its SRD id and the monster's level for it", async () => {
     serve(
       '/monsters/x',
@@ -413,6 +439,7 @@ describe('spells', () => {
       level: 3,
       school: 'Evocation',
       castingTime: 'Action',
+      reaction: false,
       range: '150 feet',
       components: 'V, S, M (a ball of bat guano and sulfur)',
       duration: 'Instantaneous',
@@ -433,6 +460,7 @@ describe('spells', () => {
       level: null,
       school: null,
       castingTime: null,
+      reaction: false,
       range: null,
       components: null,
       duration: null,
@@ -454,5 +482,21 @@ describe('spells', () => {
     clearSrdCache();
     msw.use(http.get(`${API}/spells/fireball`, () => HttpResponse.error()));
     await expect(getSpell('fireball')).resolves.toMatchObject({ name: 'Fireball' });
+  });
+});
+
+describe('A spell cast as a Reaction', () => {
+  beforeEach(clearSrdCache);
+
+  it('says so from its casting time', async () => {
+    serve('/spells/shield', () =>
+      HttpResponse.json({
+        index: 'shield',
+        name: 'Shield',
+        casting_time: 'Reaction, which you take when you are hit by an attack roll',
+        description: 'A barrier.',
+      }),
+    );
+    await expect(getSpell('shield')).resolves.toMatchObject({ reaction: true });
   });
 });

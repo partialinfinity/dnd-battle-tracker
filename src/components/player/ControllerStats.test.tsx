@@ -316,6 +316,45 @@ describe("A Controller's spellcasting and notes", () => {
     expect(ribbon()).toHaveTextContent('Sending Spells…');
   });
 
+  it("marks their Reaction with a spell that uses one, during another's turn, and Undo gives both back", async () => {
+    const user = userEvent.setup();
+    const reacting = { ...shield, reaction: true };
+    const { onIntent } = renderController({
+      creature: { ...wolf, spellsAndAbilities: [reacting] },
+    });
+    await user.click(within(card()).getByRole('button', { name: 'Use Shield' }));
+    const reaction = { op: 'setReactionUsed', creatureId: 1 };
+    expect(onIntent).toHaveBeenLastCalledWith({ ...reaction, used: true });
+    const line = within(card()).getByRole('status', { name: 'Last spell change' });
+    expect(line).toHaveTextContent('Used Shield · Reaction used');
+    await user.click(within(line).getByRole('button', { name: 'Undo' }));
+    expect(onIntent).toHaveBeenCalledWith({ ...reaction, used: false });
+    expect(onIntent).toHaveBeenCalledWith({
+      op: 'setLimitedUseUsed',
+      creatureId: 1,
+      limitedUseId: 4,
+      used: 0,
+    });
+  });
+
+  it('ticks Uses a Reaction from the change form', async () => {
+    const user = userEvent.setup();
+    const parry: LimitedUse = { ...shield, name: 'Parry', spells: [] };
+    const { onIntent } = renderController({ creature: { ...wolf, spellsAndAbilities: [parry] } });
+    await user.click(within(card()).getByRole('button', { name: 'Parry details' }));
+    const details = screen.getByRole('dialog', { name: 'Parry' });
+    await user.click(within(details).getByRole('button', { name: 'Change' }));
+    await user.click(within(details).getByRole('checkbox', { name: 'Uses a Reaction' }));
+    await user.click(within(details).getByRole('button', { name: 'Save' }));
+    expect(onIntent).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        op: 'changeSpell',
+        creatureId: 1,
+        change: expect.objectContaining({ reaction: true }),
+      }),
+    );
+  });
+
   it('looks up a spell’s SRD text and its monster’s notes on the Controller’s own device', async () => {
     const user = userEvent.setup();
     const sense: ControlledCreature['spellsAndAbilities'] = [
@@ -378,7 +417,11 @@ describe("A Controller's spellcasting and notes", () => {
 
   it('changes a spell, and removes it and puts it back, by id', async () => {
     const user = userEvent.setup();
-    const { onIntent } = renderController({ creature: { ...wolf, spellsAndAbilities: [shield] } });
+    // Unticked by hand: the SRD, which casts Shield as a Reaction, doesn't tick it.
+    const unticked = { ...shield, spells: [{ ...shield.spells[0], reaction: false }] };
+    const { onIntent } = renderController({
+      creature: { ...wolf, spellsAndAbilities: [unticked] },
+    });
     await user.click(within(card()).getByRole('button', { name: 'Shield details' }));
     let details = screen.getByRole('dialog', { name: 'Shield' });
     await user.click(within(details).getByRole('button', { name: 'Change' }));

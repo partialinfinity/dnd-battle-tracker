@@ -66,8 +66,11 @@ describe('SRD text in a spell’s details', () => {
   });
 
   it('says the SRD text is unavailable when the lookup fails, and tries again next time', async () => {
-    msw.use(http.get(SPELL, () => new HttpResponse(null, { status: 500 }), { once: true }));
     const dmApp = await goblinWith('Fireball');
+    // Adding it looked up its casting time: the lookup starts afresh.
+    localStorage.clear();
+    clearSrdCache();
+    msw.use(http.get(SPELL, () => new HttpResponse(null, { status: 500 }), { once: true }));
     const failed = await dmApp.spellRows.findSrdText(
       await dmApp.spellRows.openDetails('goblin', 'Fireball'),
     );

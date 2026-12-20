@@ -44,7 +44,7 @@ Everything you send is encrypted in your browser with a key that lives only in t
 
 ### Spells, with the rules right there
 
-From **Spells & Abilities** in a card's toolbar, give a Creature its spell slots, its spells per day and its cantrips, then tap a spell as it's cast. Open one to see your own note ("Saved for when they bunch up on the causeway.") above the full SRD 5.2 text, fetched once and kept for when you're offline. Tapped the wrong one? Undo it until the turn moves on.
+From **Spells & Abilities** in a card's toolbar, give a Creature its spell slots, its spells per day and its cantrips, then tap a spell as it's cast. One that uses a Reaction, cast on another Creature's turn, marks its Reaction too. Open one to see your own note ("Saved for when they bunch up on the causeway.") above the full SRD 5.2 text, fetched once and kept for when you're offline. Tapped the wrong one? Undo it until the turn moves on.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="test/__screenshots__/readme-scenes.spec.ts/spells-dark.png">
@@ -74,7 +74,7 @@ Type a name or search the SRD monsters, and give initiative and hit points as di
 - Works offline, installs as an app, and comes as a single-file Offline Download.
 - Saves as you go, and saves and loads Battles to carry a fight into next session.
 - Conditions and notes, with how long they've lasted.
-- Each Creature's Reaction, which comes back as its turn starts.
+- Each Creature's Reaction, which comes back as its turn starts, and is marked by a Reaction spell or ability.
 - The round, and how long the fight has taken.
 - Select several Creatures and damage, down or hide them in one go.
 - Keyboard shortcuts, for Next turn and more.

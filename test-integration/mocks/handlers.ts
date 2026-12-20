@@ -242,6 +242,12 @@ export default [
           url: '/api/2024/spells/light',
         },
         {
+          index: 'shield',
+          name: 'Shield',
+          level: 1,
+          url: '/api/2024/spells/shield',
+        },
+        {
           index: 'teleport',
           name: 'Teleport',
           level: 7,
@@ -259,6 +265,19 @@ export default [
 
 /** What the SRD says of the spells the tests open. */
 const spellTexts: Record<string, object> = {
+  shield: {
+    index: 'shield',
+    name: 'Shield',
+    level: 1,
+    school: { name: 'Abjuration' },
+    casting_time: 'Reaction, which you take when you are hit by an attack roll',
+    range: 'Self',
+    components: ['V', 'S'],
+    duration: '1 round',
+    concentration: false,
+    ritual: false,
+    description: 'An imperceptible barrier of magical force protects you.',
+  },
   fireball: {
     index: 'fireball',
     name: 'Fireball',

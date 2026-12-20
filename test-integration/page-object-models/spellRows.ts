@@ -32,6 +32,8 @@ export type SpellOptions = {
   limit?: 'Per day' | 'Per rest' | 'Recharge';
   rechargeFrom?: string;
   uses?: number;
+  /** Its Uses a Reaction tick box: ticked or not. */
+  reaction?: boolean;
 };
 
 /**
@@ -119,7 +121,7 @@ export default class SpellRows {
   }
 
   async setOptions(dialog: HTMLElement, options: SpellOptions) {
-    const { kind, level, limit, rechargeFrom, uses, description } = options;
+    const { kind, level, limit, rechargeFrom, uses, description, reaction } = options;
     if (kind) {
       await this.user.selectOptions(getByRole(dialog, 'combobox', { name: 'Add as' }), kind);
     }
@@ -145,6 +147,19 @@ export default class SpellRows {
       await this.user.clear(field);
       if (description) await this.user.type(field, description);
     }
+    if (reaction !== undefined) {
+      const box = getByRole(dialog, 'checkbox', { name: 'Uses a Reaction' });
+      if ((box as HTMLInputElement).checked !== reaction) await this.user.click(box);
+    }
+  }
+
+  /** The form's Uses a Reaction tick box, ticked or not: ticked from the SRD once it answers. */
+  async assertReactionBox(dialog: HTMLElement, ticked: boolean) {
+    await waitFor(() => {
+      const box = getByRole(dialog, 'checkbox', { name: 'Uses a Reaction' });
+      if (ticked) expect(box).toBeChecked();
+      else expect(box).not.toBeChecked();
+    });
   }
 
   /** Adds a spell from a tab of the dialog, as typed (homebrew) or chosen from the SRD search. */
