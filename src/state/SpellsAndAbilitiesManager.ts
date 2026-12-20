@@ -25,25 +25,7 @@ import type {
   SpellChange,
 } from '../domain/types';
 import { textWithin } from '../util/text';
-
-export const findCreature = (state: Battle, creatureId: number) =>
-  state.creatures.find(({ id }) => id === creatureId);
-
-/** A Creature changed, and the change announced. */
-export function updateCreature(
-  state: Battle,
-  creatureId: number,
-  update: Partial<Creature>,
-  announcement: string,
-): Battle {
-  return {
-    ...state,
-    creatures: state.creatures.map((creature) =>
-      creature.id === creatureId ? { ...creature, ...update } : creature,
-    ),
-    ariaAnnouncements: state.ariaAnnouncements.concat(announcement),
-  };
-}
+import { findCreature, updateCreature } from './creatureUpdates';
 
 export const isUses = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;

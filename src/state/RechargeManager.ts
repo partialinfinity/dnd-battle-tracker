@@ -3,7 +3,7 @@
 // that turn: it goes when the turn moves, and is saved with the Battle, so a
 // pending one comes back after a reload and an answered one doesn't.
 
-import { findCreature, updateCreature } from './SpellsAndAbilitiesManager';
+import { findCreature, updateCreature } from './creatureUpdates';
 import type { Battle, Creature, Limit, LimitedUse, RechargePrompt } from '../domain/types';
 
 /** The lowest d6 roll that restores a Recharge: its "5" in "Recharge 5–6". */

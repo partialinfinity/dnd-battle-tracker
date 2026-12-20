@@ -2,11 +2,8 @@
 // It comes back as its own turn starts, not as the round changes, and Previous
 // turn takes back a restore made by the Next turn it steps back over.
 
-import { updateCreature } from './SpellsAndAbilitiesManager';
+import { findCreature, updateCreature } from './creatureUpdates';
 import type { Battle, Creature } from '../domain/types';
-
-const findCreature = (state: Battle, creatureId: number) =>
-  state.creatures.find(({ id }) => id === creatureId);
 
 /** Its Reaction marked used, or restored by hand: either way no turn restored it. */
 export function setReactionUsed(state: Battle, creatureId: number, used: boolean): Battle {
