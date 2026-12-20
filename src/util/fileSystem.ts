@@ -1,8 +1,10 @@
-import FileSaver from 'file-saver';
-
 function save(fileName: string, fileType: string, fileContents: string) {
-  const blob = new Blob([fileContents], { type: fileType });
-  FileSaver.saveAs(blob, fileName);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([fileContents], { type: fileType }));
+  link.download = fileName;
+  link.click();
+  // Revoked late: a browser may still be reading the file after the click.
+  setTimeout(() => URL.revokeObjectURL(link.href), 40_000);
 }
 
 function load(file: Blob): Promise<string> {
