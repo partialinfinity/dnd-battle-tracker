@@ -478,7 +478,7 @@ test('A notice opens the Share popover from its text', async ({ page, context })
   await expect(notice).toHaveCount(0);
 });
 
-// GHSA-6mp8: a file may come from someone else, so its link is never kept.
+// A file may come from someone else, so its link is never kept (ADR 0007).
 test('A Battle saved while sharing loads not shared, and shares again on a new link', async ({
   page,
   newContext,
@@ -503,6 +503,11 @@ test('A Battle saved while sharing loads not shared, and shares again on a new l
   await expect(creature(player.page, 'Goblin')).toBeVisible();
 
   expect(await startSharing(page)).not.toBe(link);
+  // The Player joined on the old link, so the new one has heard from no one.
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: /^Players \d+$/ }),
+  ).toHaveAccessibleName('Players 0');
 });
 
 test(

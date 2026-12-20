@@ -20,9 +20,11 @@ test('The Offline Download opens from disk and a Creature can be added', async (
   await expect(page.locator('role=button', { hasText: /^goblin$/ })).toBeVisible();
 });
 
-// GHSA-6mp8: every file:// page in a Chromium or WebKit profile shares one
-// localStorage, so a secret autosaved here could be read by any local HTML file.
-test('The Offline Download autosaves no secret from a loaded Battle file', async ({ page }) => {
+// Every file:// page in a Chromium or WebKit profile shares one localStorage,
+// so anything autosaved here could be read by any local HTML file (ADR 0007).
+test('The Offline Download autosaves no link or Control from a loaded Battle file', async ({
+  page,
+}) => {
   await page.goto(offlineDownload);
   await page
     .getByRole('combobox', { name: 'create creature form. Name (required)' })
@@ -32,13 +34,15 @@ test('The Offline Download autosaves no secret from a loaded Battle file', async
   await expect.poll(autosave).toContain('goblin');
   // The autosave is a Battle file in the current save format.
   const saved = JSON.parse(await autosave());
+  const battleId = '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40';
   const secret = 'ab'.repeat(32);
   const shared = {
     ...saved,
-    creatures: [{ ...saved.creatures[0], name: 'hobgoblin' }],
-    battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
+    creatures: [{ ...saved.creatures[0], name: 'hobgoblin', controllerId: 'MALLORY' }],
+    battleId,
     battleSecret: secret,
     sharing: 'sharing',
+    controllers: { MALLORY: { displayName: 'Mallory', highWaterMark: 0 } },
   };
 
   await page.locator('[data-testid="load-battle"]').setInputFiles({
@@ -49,7 +53,11 @@ test('The Offline Download autosaves no secret from a loaded Battle file', async
   await expect(page.locator('role=button', { hasText: /^hobgoblin$/ })).toBeVisible();
 
   await expect.poll(autosave).toContain('hobgoblin');
-  expect(await autosave()).not.toContain(secret);
+  const autosaved = await autosave();
+  expect(autosaved).not.toContain(secret);
+  expect(autosaved).not.toContain(battleId);
+  expect(autosaved).not.toContain('MALLORY');
+  expect(JSON.parse(autosaved).sharing).toBe('notShared');
 });
 
 test('The Offline Download offers no sharing and points to the hosted app', async ({ page }) => {

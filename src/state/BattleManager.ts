@@ -9,7 +9,8 @@ import type { Secret } from '../sharing/secret';
 export type BattleIdentity = { battleId: string; battleSecret: Secret };
 
 // A Battle's sharing: 'notShared', 'sharing' or 'suspended'. Its Battle ID and
-// secret are absent until the first Start Sharing, and kept until Stop Sharing.
+// secret are absent until Start Sharing, which always gives new ones, and kept
+// until Stop Sharing or a file load (ADR 0007).
 export function newBattleState(): Battle {
   return {
     creatures: [],

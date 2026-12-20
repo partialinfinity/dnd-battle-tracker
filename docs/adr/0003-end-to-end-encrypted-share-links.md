@@ -31,7 +31,7 @@ The relay must not see the secret: the secret derives the Battle Key, so a relay
 
 The relay's own control messages (`snapshot-request`, `dungeon-master-away`, `moved`) stay plaintext JSON text frames: they carry nothing about the Battle. The relay closes a Dungeon Master connection that sends a text frame, so a Battle in plaintext never passes through it. Its size limit, and the Dungeon Master client's, apply to the ciphertext.
 
-The autosave keeps the secret, as before, so the link stays the same across reloads, Suspend and Resume. A loaded battle file doesn't keep it (ADR 0007). Stop Sharing abandons the secret and its key.
+The autosave keeps the secret, as before, so the link stays the same across reloads, Suspend and Resume. A loaded Battle file doesn't keep it (ADR 0007). Stop Sharing abandons the secret and its key.
 
 ## Why this is quantum-resistant without ML-KEM or ML-DSA
 

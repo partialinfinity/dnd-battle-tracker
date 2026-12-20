@@ -106,7 +106,7 @@ The secret in a share link that lets a Player read a Shared Battle. Everything t
 _Avoid_: password, token, share code
 
 **Start Sharing**:
-The Dungeon Master begins publishing a Battle as a Shared Battle, giving it a Battle ID if it has none.
+The Dungeon Master begins publishing a Battle as a Shared Battle, always on a new Battle ID and with no Control, whatever the Battle held before (ADR 0007).
 
 **Suspended**:
 A Shared Battle the Dungeon Master has paused: nothing new reaches Players, its Battle ID keeps working, and Players wait until the Dungeon Master resumes it.

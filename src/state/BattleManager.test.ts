@@ -96,8 +96,8 @@ describe('sharing', () => {
     expect(state.ariaAnnouncements).toEqual(['sharing started']);
   });
 
-  // GHSA-6mp8: an identity or Control planted in a Battle that isn't shared,
-  // however it got there, is never what Start Sharing shares.
+  // An identity or Control planted in a Battle that isn't shared, however it
+  // got there, is never what Start Sharing shares (ADR 0007).
   it('starts on the new Battle ID and secret, without Control, when the Battle has some planted', () => {
     const [creature, ...rest] = defaultState.creatures;
     const attacker = { displayName: 'Mallory', highWaterMark: 0 };
