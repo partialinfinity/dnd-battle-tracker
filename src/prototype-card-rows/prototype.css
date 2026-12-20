@@ -176,3 +176,28 @@ body:has(.spell-popover) .proto-bar {
 .spell-level {
   flex-basis: 100%;
 }
+
+/* A narrow card puts each label under its icon, so More stays on the line. */
+.creature-toolbar-wrapper {
+  container-type: inline-size;
+}
+
+@container (max-width: 660px) {
+  .creature-toolbar > .creature-toolbar-button:not(.creature-toolbar-button__icon) {
+    flex-direction: column;
+    gap: 1px;
+    height: 50px;
+    padding: 0 var(--space-2);
+    font-size: 0.68rem;
+  }
+}
+
+/* The narrowest phones: the longest label takes two lines. */
+@container (max-width: 280px) {
+  .creature-toolbar > .creature-toolbar-button:not(.creature-toolbar-button__icon) {
+    min-width: 0;
+    padding: 0 2px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+}
