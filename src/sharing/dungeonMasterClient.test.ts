@@ -255,6 +255,27 @@ describe('What the Dungeon Master receives', () => {
     );
   });
 
+  it('drops an intent from a Player whose key it has forgotten', async () => {
+    const onIntent = vi.fn();
+    const connection = connectDungeonMaster({
+      host: 'relay.example',
+      protocol: 'wss',
+      battleId: 'B'.repeat(52),
+      secret: SECRET,
+      onStatus: () => {},
+      onIntent,
+    });
+    const socket = sockets[sockets.length - 1];
+    const { playerId, intent, hello } = await alice();
+    receive(socket, (await hello()).buffer);
+    receive(socket, (await intent(1)).buffer);
+    await vi.waitFor(() => expect(onIntent).toHaveBeenCalledTimes(1));
+    connection.forget(playerId);
+    receive(socket, (await intent(2)).buffer);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(onIntent).toHaveBeenCalledTimes(1);
+  });
+
   it('drops an intent from a Player whose hello has not arrived, without a word', async () => {
     const { socket, onIntent } = connectHearing();
     const { intent } = await alice();

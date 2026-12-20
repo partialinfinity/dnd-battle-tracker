@@ -1,3 +1,4 @@
+import { addAnnouncements } from './announcements';
 import roll from '../domain/dice';
 import { formatCreatureCount } from '../display/creatureCount';
 import type { Battle, Creature } from '../domain/types';
@@ -61,7 +62,7 @@ export function rollRemainingInitiative(state: Battle): Battle {
   return sorted({
     ...state,
     creatures,
-    ariaAnnouncements: state.ariaAnnouncements.concat(announcement),
+    ariaAnnouncements: addAnnouncements(state.ariaAnnouncements, announcement),
   });
 }
 
@@ -98,6 +99,9 @@ export function moveInTie(state: Battle, creatureId: number, direction: 'up' | '
   return sorted({
     ...state,
     creatures,
-    ariaAnnouncements: state.ariaAnnouncements.concat(`${name} moved ${direction} the tie`),
+    ariaAnnouncements: addAnnouncements(
+      state.ariaAnnouncements,
+      `${name} moved ${direction} the tie`,
+    ),
   });
 }

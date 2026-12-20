@@ -69,6 +69,8 @@ export type DungeonMasterConnection = {
   suspend: () => Promise<void>;
   /** Tell Players the Battle is no longer shared, then disconnect. */
   stop: () => Promise<void>;
+  /** Forget a Player's key: the roster has dropped them, and they Control nothing (ADR 0004). */
+  forget: (playerId: PlayerId) => void;
 };
 
 // Below the relay's rate even with a snapshot answer in the same second.
@@ -303,5 +305,8 @@ export function connectDungeonMaster({
     },
     suspend: () => finish({ type: 'suspended' }),
     stop: () => finish({ type: 'stopped' }),
+    forget: (playerId) => {
+      playerKeys.delete(playerId);
+    },
   };
 }

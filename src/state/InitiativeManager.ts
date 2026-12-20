@@ -1,3 +1,4 @@
+import { addAnnouncements } from './announcements';
 import Creatures from '../domain/creatures';
 import { forgetReleases } from './ControlManager';
 import { forgetRemovals } from './SpellsAndAbilitiesManager';
@@ -49,7 +50,7 @@ function getNextTurnAnnouncement(state: Battle, activeCreature: CreatureModel | 
   if (!alive) {
     ariaAnnouncement = `${ariaAnnouncement}. ${name} is dead/unconscious`;
   }
-  return state.ariaAnnouncements.concat([ariaAnnouncement]);
+  return addAnnouncements(state.ariaAnnouncements, [ariaAnnouncement]);
 }
 
 export function nextInitiative(state: Battle): Battle {
@@ -138,7 +139,7 @@ export function previousInitiative(state: Battle): Battle {
     round,
     activeCreature: activeCreatureIndex,
     focusedCreature: activeCreatureIndex ?? undefined,
-    ariaAnnouncements: state.ariaAnnouncements.concat(announcement),
+    ariaAnnouncements: addAnnouncements(state.ariaAnnouncements, announcement),
     errors: [],
     turn,
     turns,

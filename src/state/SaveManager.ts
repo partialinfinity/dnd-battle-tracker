@@ -1,3 +1,4 @@
+import { addAnnouncements } from './announcements';
 import { useEffect } from 'react';
 import FileSystem from '../util/fileSystem';
 import { getLocalState, setLocalState } from '../util/localStorage';
@@ -125,7 +126,7 @@ export function save(state: Battle): Battle {
   FileSystem.save(`dnd_battle_tracker_${fileSuffix}.json`, 'application/json', fileContents);
 
   const ariaAnnouncement = 'battle saved';
-  const newAriaAnnouncements = state.ariaAnnouncements.concat([ariaAnnouncement]);
+  const newAriaAnnouncements = addAnnouncements(state.ariaAnnouncements, [ariaAnnouncement]);
   return {
     ...state,
     ariaAnnouncements: newAriaAnnouncements,

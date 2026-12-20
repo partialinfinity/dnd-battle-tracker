@@ -1,3 +1,4 @@
+import { addAnnouncements } from './announcements';
 import type { Battle, Creature } from '../domain/types';
 import {
   addNoteToCreature,
@@ -33,7 +34,10 @@ function eachCreature(
     return next;
   }, state);
   if (changed === 0) return state;
-  return { ...updated, ariaAnnouncements: state.ariaAnnouncements.concat(announce(changed)) };
+  return {
+    ...updated,
+    ariaAnnouncements: addAnnouncements(state.ariaAnnouncements, announce(changed)),
+  };
 }
 
 const hasHitPoints = ({ healthPoints }: Creature) =>
