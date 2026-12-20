@@ -6,19 +6,33 @@ import now from '../util/date';
 import { isBattleId } from '../sharing/battleId';
 import { isSecret } from '../sharing/secret';
 import { loadedSaveFormat, toCurrentSaveFormat } from './saveFormat';
+import { clearControl } from './ControlManager';
 import type { Battle, SharingState } from '../domain/types';
 
 const SHARING_STATES: unknown[] = ['notShared', 'sharing', 'suspended'] satisfies SharingState[];
 
-// A loaded Battle's sharing. The AppSync-era fields are dropped, and a Battle
-// without a valid Battle ID and secret (one saved before this sharing) is not
-// shared. A file loaded while sharing opens Suspended, so loading never
-// publishes to Players; a reload (autoload) carries on as it was.
-function loadSharing(loadedState: Record<string, unknown>, auto: boolean): Battle {
-  // The AppSync-era fields are taken out so the rest can be kept.
+// A loaded Battle, without the AppSync-era sharing fields.
+function withoutOldSharing(loadedState: Record<string, unknown>): Battle {
   const { shareEnabled, battleCreated, sharedTimestamp, ...rest } = loadedState;
   // A loaded Battle is trusted to have the shape it was saved with.
-  const battle = rest as unknown as Battle;
+  return rest as unknown as Battle;
+}
+
+// A Battle file may come from someone else, so its link is never trusted: it
+// loads not shared, with no Battle ID, secret or Control (ADR 0007).
+function fileSharing(loadedState: Record<string, unknown>): Battle {
+  return {
+    ...clearControl(withoutOldSharing(loadedState)),
+    battleId: undefined,
+    battleSecret: undefined,
+    sharing: 'notShared',
+  };
+}
+
+// A reload (autoload) carries on as it was, unless the Battle has no valid
+// Battle ID and secret (one saved before this sharing).
+function autoLoadSharing(loadedState: Record<string, unknown>): Battle {
+  const battle = withoutOldSharing(loadedState);
   const { battleId, battleSecret, sharing } = battle;
   const hasIdentity =
     typeof battleId === 'string' &&
@@ -35,7 +49,7 @@ function loadSharing(loadedState: Record<string, unknown>, auto: boolean): Battl
     };
   }
 
-  return { ...battle, sharing: !auto && sharing === 'sharing' ? 'suspended' : sharing };
+  return { ...battle, sharing };
 }
 
 function getLoadStateJson(getState: () => string | null) {
@@ -81,7 +95,7 @@ function loadState(defaultState: Battle, getState: () => string | null, auto: bo
 
   // The next save is written by this build, so the Battle records it. No Undo
   // line outlives the page, so no removal is kept to put back.
-  const { removals: _gone, ...battle } = loadSharing(current, auto);
+  const { removals: _gone, ...battle } = auto ? autoLoadSharing(current) : fileSharing(current);
   return {
     ...battle,
     battleTrackerVersion,

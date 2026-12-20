@@ -80,43 +80,48 @@ describe('load', () => {
     expect(calls[0][0]).toBe(file);
     const expectedFileContents: Battle = {
       ...defaultState,
+      controllers: {},
       loaded: true,
       ariaAnnouncements: ['battle loaded'],
     };
     expect(loadedFileContents).toEqual(expectedFileContents);
   });
 
-  it('opens a Battle that was being shared Suspended, on the same Battle ID', async () => {
-    const { ariaAnnouncements, ...fileContents } = defaultState;
+  // A file handed over by someone else could carry their secret and Control,
+  // waiting for the Dungeon Master to press Start Sharing (ADR 0007).
+  it("drops a crafted file's Battle ID, secret and Control, and loads it not shared", async () => {
+    const [shown, hidden] = defaultState.creatures;
+    const attacker = { displayName: 'Mallory', highWaterMark: 0 };
     vi.mocked(FileSystem.load).mockResolvedValue(
-      JSON.stringify({ ...fileContents, ...sharedIdentity, sharing: 'sharing' }),
+      JSON.stringify({
+        ...defaultState,
+        ...sharedIdentity,
+        sharing: 'notShared',
+        creatures: [
+          { ...shown, controllerId: 'MALLORY' },
+          { ...hidden, controllerId: 'MALLORY' },
+        ],
+        controllers: { MALLORY: attacker },
+        releases: { 0: { playerId: 'MALLORY', ...attacker } },
+      }),
     );
 
     const loaded = await load(defaultState, file);
 
-    expect(loaded).toMatchObject({ ...sharedIdentity, sharing: 'suspended' });
+    expect(loaded.sharing).toBe('notShared');
+    expect(loaded.battleId).toBeUndefined();
+    expect(loaded.battleSecret).toBeUndefined();
+    expect(loaded.controllers ?? {}).toEqual({});
+    expect(loaded.releases ?? {}).toEqual({});
+    expect(loaded.creatures.map((creature) => creature.controllerId ?? null)).toEqual([null, null]);
   });
 
-  it('keeps a Suspended Battle Suspended', async () => {
+  it.each([
+    ['while sharing', 'sharing'],
+    ['Suspended', 'suspended'],
+  ])('loads a Battle saved %s as not shared, without its Battle ID', async (_saved, sharing) => {
     vi.mocked(FileSystem.load).mockResolvedValue(
-      JSON.stringify({ ...defaultState, ...sharedIdentity, sharing: 'suspended' }),
-    );
-    expect(await load(defaultState, file)).toMatchObject({
-      ...sharedIdentity,
-      sharing: 'suspended',
-    });
-  });
-
-  // Before ADR 0003: a 128-bit secret and a 60-bit Battle ID. Sharing it
-  // again gives it a new 256-bit secret, and so a new link.
-  it('drops a Battle ID and secret from before end-to-end encryption', async () => {
-    vi.mocked(FileSystem.load).mockResolvedValue(
-      JSON.stringify({
-        ...defaultState,
-        battleId: 'QS2WP9G5QWVB',
-        battleSecret: '000102030405060708090a0b0c0d0e0f',
-        sharing: 'suspended',
-      }),
+      JSON.stringify({ ...defaultState, ...sharedIdentity, sharing }),
     );
 
     const loaded = await load(defaultState, file);
@@ -165,6 +170,7 @@ describe('load', () => {
     expect(calls[0][0]).toBe(file);
     const expectedFileContents: Battle = {
       ...defaultState,
+      controllers: {},
       loaded: true,
       ariaAnnouncements: ['battle loaded'],
     };
@@ -240,6 +246,7 @@ describe('load', () => {
 
     expect(results).toEqual({
       ...defaultState,
+      controllers: {},
       loaded: true,
       ariaAnnouncements: ['battle loaded'],
     });
@@ -359,6 +366,26 @@ describe('autoLoad', () => {
     expect(loaded.sharing).toBe('notShared');
     expect(loaded.battleId).toBeUndefined();
   });
+
+  // Before ADR 0003: a 128-bit secret and a 60-bit Battle ID. Sharing it
+  // again gives it a new 256-bit secret, and so a new link.
+  it('drops a Battle ID and secret from before end-to-end encryption', async () => {
+    vi.mocked(getLocalState).mockReturnValue(
+      JSON.stringify({
+        ...defaultState,
+        battleId: 'QS2WP9G5QWVB',
+        battleSecret: '000102030405060708090a0b0c0d0e0f',
+        sharing: 'suspended',
+      }),
+    );
+
+    const loaded = await autoLoad(defaultState);
+
+    expect(loaded.sharing).toBe('notShared');
+    expect(loaded.battleId).toBeUndefined();
+    expect(loaded.battleSecret).toBeUndefined();
+  });
+
   it('resets errors on load', async () => {
     const state: Battle = {
       ...defaultState,

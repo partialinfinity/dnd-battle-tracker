@@ -132,6 +132,10 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     const secret = generateSecret();
     const identity = { battleId: await deriveBattleId(secret), battleSecret: secret };
     setNotice(null);
+    // A new Battle ID means new Player identities, even after a file load
+    // that dropped the old one without Stop Sharing.
+    setRoster([]);
+    counters.current.clear();
     setBattle((prev) => startSharing(prev, identity));
     return true;
   }, [ensureClientLoads, setBattle]);

@@ -96,10 +96,27 @@ describe('sharing', () => {
     expect(state.ariaAnnouncements).toEqual(['sharing started']);
   });
 
-  it('keeps the Battle ID and secret the Battle already has', () => {
-    const state: Battle = { ...defaultState, ...sharedIdentity, sharing: 'notShared' };
-    const other = { battleId: 'Z'.repeat(52), battleSecret: 'ff'.repeat(32) as Secret };
-    expect(startSharing(state, other)).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
+  // An identity or Control planted in a Battle that isn't shared, however it
+  // got there, is never what Start Sharing shares (ADR 0007).
+  it('starts on the new Battle ID and secret, without Control, when the Battle has some planted', () => {
+    const [creature, ...rest] = defaultState.creatures;
+    const attacker = { displayName: 'Mallory', highWaterMark: 0 };
+    const planted: Battle = {
+      ...defaultState,
+      ...sharedIdentity,
+      sharing: 'notShared',
+      creatures: [{ ...creature, controllerId: 'MALLORY' }, ...rest],
+      controllers: { MALLORY: attacker },
+      releases: { 0: { playerId: 'MALLORY', ...attacker } },
+    };
+    const fresh = { battleId: 'Z'.repeat(52), battleSecret: 'ff'.repeat(32) as Secret };
+
+    const state = startSharing(planted, fresh);
+
+    expect(state).toMatchObject({ ...fresh, sharing: 'sharing' });
+    expect(state.controllers ?? {}).toEqual({});
+    expect(state.releases ?? {}).toEqual({});
+    expect(state.creatures.some((c) => c.controllerId)).toBe(false);
   });
 
   it('suspends and resumes on the same Battle ID', () => {
