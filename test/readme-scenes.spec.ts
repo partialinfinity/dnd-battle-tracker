@@ -8,11 +8,13 @@ import type { Battle, Creature, SpellOrAbility } from '../src/domain/types';
 import { SAVE_FORMAT_VERSION } from '../src/state/saveFormat';
 
 // The README's screenshots (Feature showcase, #184), each in the light and the
-// dark theme, at 2x. An encounter from the 2024 SRD: a Mage and an Adult Black
-// Dragon in its lair, with two Player Characters, Morwen and Wellby. The README
-// links the reference images in __screenshots__/readme-scenes.spec.ts/, which
-// the "Update screenshots" workflow remakes, so they follow the app. Each scene
-// reaches its state through the app, so removing a feature it shows fails it.
+// dark theme, at 2x (the phones at their own scale). A Battle from the 2024 SRD:
+// a Mage and an Adult Black Dragon in its lair, with two Player Characters,
+// Morwen and Wellby. The README links the reference images in
+// __screenshots__/readme-scenes.spec.ts/, which the "Update screenshots"
+// workflow remakes, so they follow the app. Each scene loads a saved Battle,
+// then asserts the feature it shows (sharing and Control are done through the
+// app), so removing that feature fails the scene.
 
 // The SRD's answers, fixed, so every run is offline and the same.
 const srd = (name: string) =>
@@ -318,6 +320,7 @@ for (const theme of themes) {
     test('hero: the Mage has the turn, the Dragon is cued', async ({ page }) => {
       await open(page, theme, lair());
       await expect(page.getByRole('region', { name: 'active creature Mage' })).toBeVisible();
+      await expect(page.getByText(/When Mage.s turn ends: Legendary Action\?/)).toBeVisible();
       await scene(page, `hero-${theme}.png`);
     });
 
