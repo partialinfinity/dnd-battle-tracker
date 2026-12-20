@@ -1,4 +1,9 @@
-import { applyControllerIntent, receiveControllerIntent } from './ControllerIntents';
+import {
+  MAX_CONTROLLED_BYTES,
+  applyControllerIntent,
+  controlledBytes,
+  receiveControllerIntent,
+} from './ControllerIntents';
 import { removeSpell } from './SpellsAndAbilitiesManager';
 import { giveBackControl, grantControl, rememberHello, revokeControl } from './ControlManager';
 import { newBattleState } from './BattleManager';
@@ -656,6 +661,94 @@ describe("A Controller's notes", () => {
   ])('refuses %s', (_, intent) => {
     const state = apply(battle(), { op: 'addNote', creatureId: 0, text: 'Kept' });
     expect(apply(state, intent as unknown as ControllerIntent)).toBe(state);
+  });
+});
+
+describe("A Controller's text, up to what their Creatures may hold", () => {
+  const bytesOf = (state: Battle) => controlledBytes(state, 'alice-id');
+  // The longest note there is, of quote marks, which are sent escaped at 2 bytes each.
+  const longestEscapedNote = '"'.repeat(1000);
+  const addNote = (state: Battle) =>
+    apply(state, { op: 'addNote', creatureId: 0, text: longestEscapedNote });
+
+  // Notes until the next is refused, or 50 if none ever is.
+  function withNotesToTheCap(): Battle {
+    let state = battle();
+    for (let i = 0; i < 50; i += 1) {
+      const next = addNote(state);
+      if (next === state) break;
+      state = next;
+    }
+    return state;
+  }
+
+  it('refuses a note that would take them past it', () => {
+    const state = withNotesToTheCap();
+    // Notes went in until the next would not fit: about 12 of 2 KB, not all 50.
+    expect(state.creatures[0].notes.length).toBeGreaterThan(5);
+    expect(state.creatures[0].notes.length).toBeLessThan(20);
+    expect(bytesOf(state)).toBeLessThanOrEqual(MAX_CONTROLLED_BYTES);
+    expect(addNote(state)).toBe(state);
+  });
+
+  it('refuses a spell that would take them past it', () => {
+    const spell = { name: 'Bramble', usedAs: 'atWill', description: longestEscapedNote } as const;
+    const intent = { op: 'addSpell', creatureId: 0, spell } as const;
+    const fresh = battle();
+    expect(apply(fresh, intent)).not.toBe(fresh);
+    const state = withNotesToTheCap();
+    expect(apply(state, intent)).toBe(state);
+  });
+
+  it('counts every Creature they Control together', () => {
+    const state = grantControl(withNotesToTheCap(), 1, alice);
+    expect(apply(state, { op: 'addNote', creatureId: 1, text: longestEscapedNote })).toBe(state);
+  });
+
+  it('still removes a note, and still takes damage, once past it', () => {
+    // As the Dungeon Master's own notes can leave it.
+    const state = battle();
+    const notes = Array.from({ length: 40 }, (_, id) => ({
+      id,
+      text: longestEscapedNote,
+      appliedAtRound: 0,
+      appliedAtSeconds: 0,
+    }));
+    const big = { ...state, creatures: [{ ...state.creatures[0], notes }, state.creatures[1]] };
+    expect(bytesOf(big)).toBeGreaterThan(MAX_CONTROLLED_BYTES);
+    expect(apply(big, { op: 'addNote', creatureId: 0, text: 'More' })).toBe(big);
+    expect(
+      apply(big, { op: 'removeNote', creatureId: 0, noteId: 0 }).creatures[0].notes,
+    ).toHaveLength(39);
+    expect(hp(apply(big, { op: 'damage', creatureId: 0, amount: 1 }), 0)).toBe(10);
+  });
+});
+
+describe("A Controller's text, with nothing hidden in it", () => {
+  it.each([
+    ['a control character', 'Mark\u0001ed'],
+    ['a right-to-left override', 'Wolf \u202ellaH'],
+    ['a zero-width space', 'Wo\u200blf'],
+    ['a byte order mark', '\ufeffWolf'],
+  ])('refuses a note or name with %s', (_, text) => {
+    const state = battle();
+    expect(apply(state, { op: 'addNote', creatureId: 0, text })).toBe(state);
+    expect(apply(state, { op: 'setName', creatureId: 0, name: text })).toBe(state);
+  });
+
+  it('refuses one in a spell, however it is nested', () => {
+    const state = battle();
+    const spell = { name: 'Bramble', usedAs: 'atWill', description: 'Thorns\u0007.' } as const;
+    expect(apply(state, { op: 'addSpell', creatureId: 0, spell })).toBe(state);
+  });
+
+  it.each([
+    ['line breaks and tabs', 'Thorns,\n\tthen vines.\r\n'],
+    ['an emoji joined with a zero-width joiner', 'Pack 👨‍👩‍👧'],
+    ['accents and other scripts', 'Lobo élfico, 狼'],
+  ])('keeps %s', (_, text) => {
+    const state = apply(battle(), { op: 'addNote', creatureId: 0, text });
+    expect(state.creatures[0].notes.map((note) => note.text)).toEqual([text.trim()]);
   });
 });
 

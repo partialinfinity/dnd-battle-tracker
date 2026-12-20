@@ -44,7 +44,7 @@ export type DungeonMasterStatus =
   | 'moved'
   /** The relay closed the connection for going over its limits. */
   | 'refused'
-  /** The Shared Battle is over the relay's size limit, so it isn't sent. */
+  /** The Shared Battle is over the relay's size limit, or can't be sealed, so it isn't sent. */
   | 'tooBig';
 
 export type DungeonMasterOptions = {
@@ -133,10 +133,11 @@ export function connectDungeonMaster({
   // send. The size limit is the relay's, so it is the ciphertext's.
   async function sendNow(message: Outgoing): Promise<void> {
     onItsWay = true;
-    const sealed = seal(message);
+    // A Battle that can't be sealed can't be sent either: say so, as for one too big.
+    const sealed = seal(message).catch(() => null);
     await sending(async () => {
       const bytes = await sealed;
-      if (bytes.byteLength > LIMITS.maxMessageBytes) {
+      if (!bytes || bytes.byteLength > LIMITS.maxMessageBytes) {
         onStatus('tooBig');
         return;
       }
