@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Gamepad2, Pencil } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
+import Sheet from '../widgets/Sheet';
 import usePopoverDismiss from '../widgets/usePopoverDismiss';
 import DisplayNameField from './DisplayNameField';
 import { displayNameLabel } from '../../sharing/roster';
@@ -55,7 +56,18 @@ export default function NamePill({
         <Pencil {...iconProps} size={14} />
       </button>
       {open && (
-        <div className="share-popover name-pill--popover" role="dialog" aria-label="Your name">
+        // A popover, or on a phone a bottom sheet: anchored under the pill, it
+        // would hang off the left edge of a phone's screen.
+        <Sheet
+          id="name-pill-popover"
+          labelledBy="name-pill-heading"
+          className="share-popover name-pill--popover"
+          leaving={false}
+          onDismiss={() => close(false)}
+        >
+          <h2 id="name-pill-heading" className="visually-hidden">
+            Your name
+          </h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -74,7 +86,7 @@ export default function NamePill({
               </button>
             </DisplayNameField>
           </form>
-        </div>
+        </Sheet>
       )}
     </div>
   );

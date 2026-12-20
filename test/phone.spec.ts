@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
 import { test, expect } from './external-requests';
+import { joinBattle } from './fixtures/player';
 
 // The Dungeon Master app on a phone (the "phone" project, a Pixel 7).
 
@@ -95,6 +96,34 @@ test('Sharing opens as a bottom sheet on a phone', { tag: '@phone' }, async ({ p
   await page.mouse.click(viewport.width / 2, 40);
   await expect(sheet).toHaveCount(0);
 });
+
+test(
+  "A Player's name popover stays on screen on a phone",
+  { tag: '@phone' },
+  async ({ page, newContext }) => {
+    await page.goto('');
+    await toolbar(page).getByRole('button', { name: 'Share: Sharing Off' }).click();
+    const sheet = page.locator('#share-popover');
+    await sheet.getByRole('button', { name: 'Start sharing', exact: true }).click();
+    const link = (await sheet.getByRole('link').getAttribute('href'))!;
+
+    const player = await (await newContext(devices['Pixel 7'])).newPage();
+    await player.goto(link);
+    await joinBattle(player, 'Alice');
+    await player.getByRole('button', { name: /^Alice: change your name/ }).click();
+    const popover = player.getByRole('dialog', { name: 'Your name' });
+    await expect(popover).toBeVisible();
+    await popover.evaluate((element) =>
+      Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+    );
+    const box = (await popover.boundingBox())!;
+    const viewport = player.viewportSize()!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+  },
+);
 
 test(
   'The selection bar folds Down, Lock, Hide and Remove into ⋯ on a phone',
