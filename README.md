@@ -17,7 +17,7 @@ An initiative and combat tracker for D&D 5e: you run the fight, it keeps the cou
 
 ### Everyone can see whose turn it is
 
-Share a link and your Players follow the fight on their own phones: whose turn it is now, and whose is next. They see how hurt a monster looks ("Damaged"), never its hit points, and only the name you give it: the dragon is just "Something under the water" until you say otherwise.
+Share a link and your Players follow the fight on their own phones: whose turn it is now, and whose is next. They see how hurt a Creature looks ("Damaged"), never its hit points, and only the name you give it: the dragon is just "Something under the water" until you say otherwise.
 
 Hand a Player their own character and it's theirs to run. They track its hit points, conditions and spell slots from their phone, and you see every change on yours.
 
