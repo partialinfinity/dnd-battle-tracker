@@ -1,4 +1,5 @@
 import { addAnnouncements } from './announcements';
+import { MAX_CREATURE_NAME_LENGTH, MAX_NOTES, MAX_NOTE_LENGTH } from '../domain/limits';
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import { monsterSearchUrl } from '../client/dndBeyond';
@@ -12,6 +13,7 @@ import {
 } from '../domain/spellcasting';
 import conditionsData from '../domain/conditions';
 import Creatures from '../domain/creatures';
+import { keptRoll } from '../domain/dice';
 import type DomainCreature from '../domain/creature';
 import type { MonsterStats } from '../srd';
 import type {
@@ -152,8 +154,6 @@ export function downOneCreature(state: Battle, creatureId: number): Battle {
 export function stabilizeOneCreature(state: Battle, creatureId: number): Battle {
   return updateOneCreature(state, creatureId, (creature) => creature.stabilize(), 'stabilized');
 }
-/** The longest name a Creature can be given. */
-export const MAX_CREATURE_NAME_LENGTH = 100;
 
 /** Renames a Creature, trimmed: never blank, nor longer than MAX_CREATURE_NAME_LENGTH. */
 export function renameCreature(state: Battle, creatureId: number, name: string): Battle {
@@ -316,7 +316,12 @@ export function createCreature(
   creatureId: number,
   { name, alias, number, initiative, healthPoints, armorClass, stats }: CreatureStats,
 ): Creature {
-  const numbered = (text: string) => (number ? `${text} #${number}` : text);
+  // A numbered name is cut short to fit, so a group never passes the name limit.
+  const numbered = (text: string) => {
+    if (!number) return text;
+    const suffix = ` #${number}`;
+    return `${text.slice(0, MAX_CREATURE_NAME_LENGTH - suffix.length).trimEnd()}${suffix}`;
+  };
   const groupedName = numbered(name);
   const trimmedAlias = alias?.trim();
   const statBlock = stats ? monsterSearchUrl(stats.name) : null;
@@ -327,7 +332,7 @@ export function createCreature(
     alias: trimmedAlias ? numbered(trimmedAlias) : null,
     // The form only creates a Creature from a valid roll.
     initiative: initiative.result as number | null,
-    initiativeRoll: initiative,
+    initiativeRoll: keptRoll(initiative),
     initiativeTieBreaker: null,
     initiativeModifier: stats?.initiativeModifier ?? null,
     healthPoints: hp,
@@ -364,6 +369,8 @@ export function addNoteToCreature(
     return updateCreature(state, creatureId, { conditions }, ariaAnnouncement);
   }
 
+  // As the notes field takes it: never past the limits a Battle is checked against.
+  if (text.length > MAX_NOTE_LENGTH || creature.notes.length >= MAX_NOTES) return state;
   const noteIds = creature.notes.map(({ id }) => id);
   const largestId = noteIds.sort((id1, id2) => id2 - id1)[0];
   const nextId = largestId === undefined ? 0 : largestId + 1;
@@ -388,7 +395,7 @@ export function updateNoteForCreature(
   const creature = findCreature(state.creatures, creatureId);
   if (!creature) return state;
   const existingNote = creature.notes.find(({ id }) => id === noteId);
-  if (!existingNote) return state;
+  if (!existingNote || text.length > MAX_NOTE_LENGTH) return state;
   const newNote = {
     ...existingNote,
     text,

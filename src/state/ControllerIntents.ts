@@ -34,6 +34,7 @@ import { setReactionUsed } from './ReactionManager';
 import { isConditionName } from '../domain/conditions';
 import { isSpellLevel } from '../domain/spellcasting';
 import { hasHiddenCharacter, textWithin } from '../util/text';
+import { MAX_NOTE_LENGTH } from '../domain/limits';
 import type { Battle, Creature, SpellLevel } from '../domain/types';
 import type { ControllerIntent, PlayerId } from '../sharing/protocol';
 import type { OpenedIntent } from '../sharing/playerMessages';
@@ -55,11 +56,6 @@ const isCount = (value: unknown): value is number =>
 
 const isLevel = (value: unknown): value is SpellLevel =>
   typeof value === 'string' && isSpellLevel(value);
-
-// The Dungeon Master's spell and note forms set no limits: a Controller's
-// text has its own (ADR 0004).
-/** The longest note a Controller can write. */
-export const MAX_NOTE_LENGTH = 1000;
 
 /** A spell or ability's id: which one it is, and what it is, the state manager finds. */
 const isId = (value: unknown): value is number => Number.isSafeInteger(value);

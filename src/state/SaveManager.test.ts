@@ -1,8 +1,8 @@
 import type { Secret } from '../sharing/secret';
-import type { Battle } from '../domain/types';
+import type { Battle, SetAsideError } from '../domain/types';
 import { save, load, autoLoad, isSaveLoadSupported } from './SaveManager';
 import FileSystem from '../util/fileSystem';
-import { getLocalState } from '../util/localStorage';
+import { getLocalState, setAsideLocalState } from '../util/localStorage';
 import now from '../util/date';
 import defaultState from '../../test/fixtures/battle';
 
@@ -304,11 +304,16 @@ describe('load', () => {
     const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
-      errors: ['Failed to load battle. An unexpected error occured.'],
+      errors: ['Failed to load battle. The file is damaged, or is not a Battle file.'],
     };
 
     expect(results).toEqual(expectedState);
   });
+});
+
+const setAside = (problem: string): SetAsideError => ({
+  type: 'SetAsideError',
+  message: `Cannot autoload battle. ${problem} It has been set aside, so a new battle has started.`,
 });
 
 describe('autoLoad', () => {
@@ -417,7 +422,9 @@ describe('autoLoad', () => {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
-        'Cannot autoload battle. The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version, 5.0.0.',
+        setAside(
+          'The saved battle was from version 0.1.0 of the battle tracker and is not compatible with the current version, 5.0.0.',
+        ),
       ],
     };
 
@@ -437,7 +444,9 @@ describe('autoLoad', () => {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
-        'Cannot autoload battle. The saved battle was from version 2.0.0 of the battle tracker and is not compatible with the current version, 5.0.0.',
+        setAside(
+          'The saved battle was from version 2.0.0 of the battle tracker and is not compatible with the current version, 5.0.0.',
+        ),
       ],
     };
 
@@ -457,7 +466,9 @@ describe('autoLoad', () => {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
       errors: [
-        'Cannot autoload battle. The saved battle was from a different version of the battle tracker and is not compatible with the current version, 5.0.0.',
+        setAside(
+          'The saved battle was from a different version of the battle tracker and is not compatible with the current version, 5.0.0.',
+        ),
       ],
     };
 
@@ -473,7 +484,7 @@ describe('autoLoad', () => {
     const expectedState: Battle = {
       ...defaultState,
       ariaAnnouncements: ['failed to load battle'],
-      errors: ['Cannot autoload battle. An unexpected error occured.'],
+      errors: [setAside('An unexpected error occured.')],
     };
 
     expect(results).toEqual(expectedState);
@@ -598,5 +609,89 @@ describe('A save from save format 5', () => {
     vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(old));
     const [creature] = (await load(defaultState, new Blob())).creatures;
     expect(creature.spellsAndAbilities).toHaveLength(2);
+  });
+});
+
+describe('A Battle that fails its check', () => {
+  const badBattle = { ...defaultState, round: 'one' };
+
+  it('is refused as a file, and the open Battle is kept', async () => {
+    const open = { ...defaultState, round: 4 };
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(badBattle));
+    const results = await load(open, new Blob());
+    expect(results).toEqual({
+      ...open,
+      ariaAnnouncements: ['failed to load battle'],
+      errors: ['Failed to load battle. The file is damaged, or is not a Battle file.'],
+    });
+  });
+
+  it('is refused as a file with a count past its bound', async () => {
+    const creatures = [{ ...defaultState.creatures[0], totalSpellSlots: { '1st': 99 } }];
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify({ ...defaultState, creatures }));
+    const results = await load(defaultState, new Blob());
+    expect(results.creatures).toBe(defaultState.creatures);
+    expect(results.errors).toHaveLength(1);
+  });
+
+  it('is set aside as the autosave, and an empty Battle starts', async () => {
+    vi.mocked(setAsideLocalState).mockClear();
+    vi.mocked(getLocalState).mockReturnValue(JSON.stringify(badBattle));
+    const empty = { ...defaultState, creatures: [] };
+    const results = await autoLoad(empty);
+    expect(setAsideLocalState).toHaveBeenCalledOnce();
+    expect(results).toEqual({
+      ...empty,
+      ariaAnnouncements: ['failed to load battle'],
+      errors: [setAside('The saved battle is damaged.')],
+    });
+  });
+
+  it('is set aside as an autosave that is not JSON', async () => {
+    vi.mocked(setAsideLocalState).mockClear();
+    vi.mocked(getLocalState).mockReturnValue('{');
+    await autoLoad(defaultState);
+    expect(setAsideLocalState).toHaveBeenCalledOnce();
+  });
+
+  it('is not set aside when there is no autosave', async () => {
+    vi.mocked(setAsideLocalState).mockClear();
+    vi.mocked(getLocalState).mockReturnValue(null);
+    expect((await autoLoad(defaultState)).errors).toEqual([]);
+    expect(setAsideLocalState).not.toHaveBeenCalled();
+  });
+});
+
+describe('What a Battle file holds', () => {
+  it('leaves out what is kept only for the screen', () => {
+    vi.mocked(FileSystem.save).mockClear();
+    save({
+      ...defaultState,
+      ariaAnnouncements: ['x'],
+      errors: ['y'],
+      loaded: true,
+      autoSaveError: true,
+      removals: [],
+    });
+    const written = JSON.parse(vi.mocked(FileSystem.save).mock.calls[0][2]);
+    for (const field of ['ariaAnnouncements', 'errors', 'loaded', 'autoSaveError', 'removals']) {
+      expect(written).not.toHaveProperty(field);
+    }
+  });
+});
+
+describe('A format 5 file from before Creatures were Shown to Players', () => {
+  it('keeps who is shown, and whose hit points', async () => {
+    const { shownToPlayers, hitPointsShownToPlayers, spellsAndAbilities, entryIdCount, ...old } =
+      defaultState.creatures[0];
+    const file = {
+      ...defaultState,
+      saveFormatVersion: 5,
+      creatures: [{ ...old, shared: false, hitPointsShared: true }],
+    };
+    vi.mocked(FileSystem.load).mockResolvedValue(JSON.stringify(file));
+    const [creature] = (await load(defaultState, new Blob())).creatures;
+    expect(creature).toMatchObject({ shownToPlayers: false, hitPointsShownToPlayers: true });
+    expect(creature).not.toHaveProperty('shared');
   });
 });

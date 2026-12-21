@@ -9,6 +9,9 @@ export type DiceTerm =
 /** A roll of dice notation: no result for no notation, an Error for bad notation. */
 export type DiceRoll = { result: number | null | Error; terms?: DiceTerm[] };
 
+/** A roll as a Creature keeps it: one that rolled, or none. An Error can't be saved. */
+export type KeptDiceRoll = { result: number | null; terms?: DiceTerm[] };
+
 export type Condition = {
   text: string;
   appliedAtRound: number;
@@ -174,7 +177,7 @@ export type Creature = {
   /** The name Players see in place of the name, if any. */
   alias?: string | null;
   initiative?: number | null;
-  initiativeRoll?: DiceRoll | null;
+  initiativeRoll?: KeptDiceRoll | null;
   initiativeTieBreaker?: number | null;
   /** Added to a d20 when Roll the rest rolls this Creature's initiative. */
   initiativeModifier?: number | null;
@@ -241,7 +244,10 @@ export type DisplayedCreature = Pick<Creature, DisplayedFields> & {
 
 export type InitiativeError = { type: 'InitiativeError'; context: number; message: string };
 
-export type BattleError = string | InitiativeError;
+/** An autosave that couldn't be used, set aside: the error offers it as a file (ADR 0009). */
+export type SetAsideError = { type: 'SetAsideError'; message: string };
+
+export type BattleError = string | InitiativeError | SetAsideError;
 
 /** A Battle's sharing: not shared, being shared, or Suspended. */
 export type SharingState = 'notShared' | 'sharing' | 'suspended';
@@ -289,3 +295,12 @@ export type Battle = {
   loaded?: boolean;
   autoSaveError?: boolean;
 };
+
+/**
+ * Fields kept only for the screen, or only for this page: never saved,
+ * autosaved or read back. No Undo line outlives the page, so removals don't.
+ */
+export type UnsavedField = 'ariaAnnouncements' | 'errors' | 'loaded' | 'autoSaveError' | 'removals';
+
+/** A Battle as it is saved to a file and autosaved, and checked as it is read (ADR 0009). */
+export type SavedBattle = Omit<Battle, UnsavedField>;

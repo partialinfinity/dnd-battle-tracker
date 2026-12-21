@@ -68,6 +68,8 @@ After the deploy and smoke test pass, the release job tags `vYYYY.MM.DD-N` and c
 
 A saved Battle loads if its `saveFormatVersion` matches (`src/state/saveFormat.ts`), whatever version saved it. The format is 6. Saves and autosaves in format 5 are converted as they load, and builds from before format 6 refuse a format 6 save. A change to the shape of a save raises the format, with a converter from the one before.
 
+Every Battle that comes into the app, from a Battle file or the autosave, passes one set of [Valibot](https://valibot.dev) schemas (`src/domain/battleSchema.ts`) before the app uses it ([ADR 0009](adr/0009-everything-from-outside-the-app-passes-a-schema.md)). The schemas bound every count, drop unknown keys, and leave out what is kept only for the screen. A Battle file that fails is refused, and the open Battle stays. An autosave that fails becomes the Set-aside Battle, which the Dungeon Master can download, and an empty Battle starts. If the app crashes, its error page can download the autosave or set it aside and start again.
+
 ### Players' messages
 
 The Dungeon Master's messages carry `MESSAGE_VERSION` (`src/sharing/protocol.ts`), raised whenever their shape changes. A Player on another version only watches, with no Controller editing, and is told who needs to reload.

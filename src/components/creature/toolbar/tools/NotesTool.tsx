@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NotebookPen, Plus, Trash } from 'lucide-react';
 import { iconProps } from '../../../glyphs/iconProps';
 import ComboboxList from '../../../form/ComboboxList';
+import { MAX_NOTE_LENGTH } from '../../../../domain/limits';
 import type { Note } from '../../../../domain/types';
 import type { CreatureManagement } from '../../../app/creatureManagement';
 
@@ -79,6 +80,7 @@ export default function NotesTool({
       handleSubmit={handleNoteSubmit}
       formHandler={handleNoteSubmit}
       handleRemoveItem={handleRemoveItem}
+      maxLength={MAX_NOTE_LENGTH}
     />
   );
 }

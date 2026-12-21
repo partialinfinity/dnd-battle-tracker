@@ -1,4 +1,6 @@
 import { addAnnouncements } from './announcements';
+import { MAX_CREATURES } from '../domain/limits';
+import { updateErrors } from './ErrorManager';
 import Creatures from '../domain/creatures';
 import { createCreature } from './CreatureManager';
 import { sortByInitiative } from './InitiativeManager';
@@ -94,6 +96,13 @@ function createCreatures(
 export function addCreature(state: Battle, creature: NewCreature): Battle {
   const { quantity, ...creatureStats } = creature;
   const creatureQuantity = quantity || 1;
+  if (state.creatures.length + creatureQuantity > MAX_CREATURES) {
+    const room = MAX_CREATURES - state.creatures.length;
+    return updateErrors(
+      state,
+      `A battle holds at most ${MAX_CREATURES} creatures, so ${room > 0 ? `only ${room} more can be added` : 'no more can be added'}.`,
+    );
+  }
 
   const newCreatures = createCreatures(
     state.creatureIdCount,

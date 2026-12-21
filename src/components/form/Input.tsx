@@ -50,6 +50,8 @@ export type InputProps = {
   onClick?: () => void;
   onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
   spellCheck?: boolean;
+  /** The most characters it takes. */
+  maxLength?: number;
   disabled?: boolean;
   validate?: (value: string | number | undefined) => unknown;
 };
@@ -97,6 +99,7 @@ function Input({
   onClick,
   onBlur,
   spellCheck = true,
+  maxLength,
   disabled,
   validate,
   hint,
@@ -208,6 +211,7 @@ function Input({
           role={role}
           autoComplete="off"
           spellCheck={spellCheck}
+          maxLength={maxLength}
           aria-disabled={inputDisabled}
         />
         {RightControl && (

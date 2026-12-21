@@ -1,4 +1,5 @@
 import ComboboxList from '../../form/ComboboxList';
+import { MAX_CREATURE_NAME_LENGTH } from '../../../domain/limits';
 import DragonHeadIcon from '../../glyphs/DragonHeadIcon';
 import type { MonsterSummary } from '../../../srd';
 import { hotkeys } from '../../../hotkeys/hotkeys';
@@ -48,6 +49,7 @@ export default function Name({
       error={error}
       customClasses="create-creature-form--field create-creature-form--field__name"
       spellCheck={false}
+      maxLength={MAX_CREATURE_NAME_LENGTH}
       required
     />
   );

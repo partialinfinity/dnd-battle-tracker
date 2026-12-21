@@ -309,7 +309,7 @@ describe("A Controller's stats and state", () => {
     ['a negative AC', { op: 'setAc', creatureId: 0, ac: -1 }],
     ['an AC that is not a number', { op: 'setAc', creatureId: 0, ac: '15' }],
     ['a blank name', { op: 'setName', creatureId: 0, name: '   ' }],
-    ['a name too long', { op: 'setName', creatureId: 0, name: 'W'.repeat(101) }],
+    ['a name too long', { op: 'setName', creatureId: 0, name: 'W'.repeat(51) }],
     ['a name that is not text', { op: 'setName', creatureId: 0, name: 7 }],
     ['a Reaction that is neither used nor not', { op: 'setReactionUsed', creatureId: 0, used: 1 }],
   ])('refuses %s, as the form would', (_, intent) => {

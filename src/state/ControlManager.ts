@@ -110,7 +110,10 @@ export function dismissRelease(battle: Battle, creatureId: number): Battle {
 }
 
 /** At the next turn every release goes. */
-export function forgetReleases({ releases: _seen, ...battle }: Battle): Battle {
+export function forgetReleases<B extends Pick<Battle, 'releases'>>({
+  releases: _seen,
+  ...battle
+}: B): Omit<B, 'releases'> {
   return battle;
 }
 
@@ -137,7 +140,9 @@ export function rememberHello(
 }
 
 /** Stop Sharing: a new Battle ID means new Player identities. */
-export function clearControl(battle: Battle): Battle {
+export function clearControl<B extends Pick<Battle, 'creatures' | 'releases' | 'controllers'>>(
+  battle: B,
+): Omit<B, 'releases'> {
   return {
     ...forgetReleases(battle),
     creatures: battle.creatures.map((creature) =>

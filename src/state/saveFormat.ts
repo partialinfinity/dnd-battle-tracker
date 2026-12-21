@@ -30,6 +30,9 @@ type Version5Spell = { label: string; total?: number; used?: number };
 type Version5Creature = Record<string, unknown> & {
   totalSpellSlots?: SpellSlots | null;
   spells?: Record<string, Version5Spell>;
+  // Renamed in format 5 itself (#108): files from before name them so.
+  shared?: boolean;
+  hitPointsShared?: boolean;
 };
 
 const count = (value: unknown) =>
@@ -37,8 +40,9 @@ const count = (value: unknown) =>
 
 // A spell with a per-day count becomes a per-day Limited Use. One without is
 // cast from spell slots if the Creature has any, and at will if it has none.
-// None is linked to the SRD.
-function convertCreature({ spells, ...creature }: Version5Creature) {
+// None is linked to the SRD. A Creature shown to Players, and its hit points,
+// may still go by their old names.
+function convertCreature({ spells, shared, hitPointsShared, ...creature }: Version5Creature) {
   const usedAs = uncountedUse(creature);
   let entryIdCount = 0;
   const nextId = () => {
@@ -61,7 +65,13 @@ function convertCreature({ spells, ...creature }: Version5Creature) {
       };
     },
   );
-  return { ...creature, spellsAndAbilities, entryIdCount };
+  return {
+    ...creature,
+    shownToPlayers: creature.shownToPlayers ?? shared ?? true,
+    hitPointsShownToPlayers: creature.hitPointsShownToPlayers ?? hitPointsShared ?? false,
+    spellsAndAbilities,
+    entryIdCount,
+  };
 }
 
 /**

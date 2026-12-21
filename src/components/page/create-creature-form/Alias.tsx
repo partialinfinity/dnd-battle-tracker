@@ -1,5 +1,6 @@
 import { Drama } from 'lucide-react';
 import Input, { type InputProps } from '../../form/Input';
+import { MAX_CREATURE_NAME_LENGTH } from '../../../domain/limits';
 
 /** What Players see in place of the name, numbered with the Quantity. */
 export default function Alias({
@@ -23,6 +24,7 @@ export default function Alias({
       name="alias"
       value={alias}
       spellCheck={false}
+      maxLength={MAX_CREATURE_NAME_LENGTH}
       handleChange={handleChange}
       inputId="create-creature-form-alias"
     />

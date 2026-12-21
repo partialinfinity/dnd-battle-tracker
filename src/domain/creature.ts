@@ -2,7 +2,7 @@ import { addCondition } from '../state/ConditionsManager';
 import type {
   Condition,
   Creature as CreatureData,
-  DiceRoll,
+  KeptDiceRoll,
   Note,
   SpellOrAbility,
   SpellSlots,
@@ -13,7 +13,7 @@ export default class Creature {
   data: CreatureData;
   name: string;
   initiative?: number | null;
-  initiativeRoll?: DiceRoll | null;
+  initiativeRoll?: KeptDiceRoll | null;
   initiativeTieBreaker?: number | null;
   initiativeModifier?: number | null;
   alias?: string | null;

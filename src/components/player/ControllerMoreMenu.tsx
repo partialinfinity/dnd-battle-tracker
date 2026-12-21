@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Hand, PenLine } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import Input from '../form/Input';
-import { MAX_CREATURE_NAME_LENGTH } from '../../state/CreatureManager';
+import { MAX_CREATURE_NAME_LENGTH } from '../../domain/limits';
 import type { Creature } from '../../domain/types';
 import type { ControllerMode } from './controllerMode';
 

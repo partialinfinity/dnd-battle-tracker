@@ -72,7 +72,7 @@ Type a name or search the SRD monsters, and give initiative and hit points as di
 ### And also…
 
 - Works offline, installs as an app, and comes as a single-file Offline Download.
-- Saves as you go, and saves and loads Battles to carry a fight into next session.
+- Saves as you go, and saves and loads Battles to carry a fight into next session. A damaged autosave is set aside for you to download, never lost.
 - Conditions and notes, with how long they've lasted.
 - Each Creature's Reaction, which comes back as its turn starts, and is marked by a Reaction spell or ability.
 - The round, and how long the fight has taken.
