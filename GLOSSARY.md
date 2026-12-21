@@ -71,6 +71,10 @@ A limited number of times a Creature can turn a failed saving throw into a succe
 The name Players see for a Creature in place of its own name, so a Ghost can appear as "Mysterious glowing shape" while the Dungeon Master still sees what it is.
 _Avoid_: display name, nickname, player name
 
+**Set-aside Battle**:
+The autosave that failed its check or crashed the app, kept so the Dungeon Master can download it as a Battle file. There is only ever one, the latest.
+_Avoid_: backup, corrupt save, recovered battle
+
 **Offline Download**:
 The single-file copy of the Dungeon Master's tool attached to each release, which runs without the internet and can't share a Battle.
 _Avoid_: offline build, release zip, offline mode

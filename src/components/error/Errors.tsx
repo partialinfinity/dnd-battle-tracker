@@ -1,6 +1,21 @@
 import { X } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
+import { downloadSetAsideBattle } from '../../state/SaveManager';
 import type { BattleError } from '../../domain/types';
+
+function ErrorText({ error }: { error: BattleError }) {
+  if (typeof error === 'string') return error;
+  if (error.type !== 'SetAsideError') return error.message;
+  // The autosave that couldn't be used, kept to download (ADR 0009).
+  return (
+    <>
+      {error.message}{' '}
+      <button type="button" className="error-bar--action" onClick={downloadSetAsideBattle}>
+        Download the set-aside battle
+      </button>
+    </>
+  );
+}
 
 export default function Errors({
   errors,
@@ -17,7 +32,7 @@ export default function Errors({
           const classes = isLast ? 'error-bar--error error-bar--error__last' : 'error-bar--error';
           return (
             <div className={classes} key={`error-${i}`}>
-              {typeof error === 'string' ? error : error.message}
+              <ErrorText error={error} />
             </div>
           );
         })}

@@ -1,5 +1,5 @@
 import random from '../util/random';
-import type { DiceRoll, DiceTerm } from './types';
+import type { DiceRoll, DiceTerm, KeptDiceRoll } from './types';
 
 const whiteSpace = /\s/g;
 const multipliedDice = /(\d+)?d(\d*)/;
@@ -105,4 +105,11 @@ export default function roll(notation: string | number | undefined): DiceRoll {
   const terms = parseRawTerms(rawTerms);
   const result = calculateResult(terms);
   return { result, terms };
+}
+
+/** A roll as a Creature keeps it: none for one that failed, which can't be saved. */
+export function keptRoll(rolled: DiceRoll): KeptDiceRoll | null {
+  const { result, terms } = rolled;
+  if (result instanceof Error) return null;
+  return terms ? { result, terms } : { result };
 }

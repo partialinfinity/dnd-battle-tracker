@@ -44,6 +44,23 @@
     margin-bottom: 0;
   }
 
+  /* An action inside an error, such as downloading the set-aside battle. */
+  .error-bar--action {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .error-bar--action:focus-visible {
+    outline: 2px solid var(--danger-contrast);
+    outline-offset: 2px;
+  }
+
   .error-bar--dismiss {
     margin-right: 10px;
   }
@@ -58,5 +75,14 @@
     background: transparent;
     outline-color: var(--danger-contrast);
     color: var(--danger-contrast);
+  }
+
+  /* The error page's ways out. */
+  .error-page--actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
   }
 }

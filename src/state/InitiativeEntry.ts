@@ -1,5 +1,5 @@
 import { addAnnouncements } from './announcements';
-import roll from '../domain/dice';
+import roll, { keptRoll } from '../domain/dice';
 import { formatCreatureCount } from '../display/creatureCount';
 import type { Battle, Creature } from '../domain/types';
 import { addInitiativeToCreature } from './CreatureManager';
@@ -54,8 +54,8 @@ export function rollRemainingInitiative(state: Battle): Battle {
   const ids = new Set(toRoll.map(({ id }) => id));
   const creatures = state.creatures.map((creature) => {
     if (!ids.has(creature.id)) return creature;
-    const initiativeRoll = roll(initiativeNotation(creature.initiativeModifier as number));
-    return { ...creature, initiative: initiativeRoll.result as number, initiativeRoll };
+    const rolled = roll(initiativeNotation(creature.initiativeModifier as number));
+    return { ...creature, initiative: rolled.result as number, initiativeRoll: keptRoll(rolled) };
   });
   const count = toRoll.length;
   const announcement = `Rolled initiative for ${formatCreatureCount(count)}`;

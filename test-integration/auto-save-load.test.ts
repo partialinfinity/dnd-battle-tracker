@@ -1,4 +1,5 @@
-import { waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import DmApp from './page-object-models/dmApp';
 import defaultState from '../test/fixtures/battle';
 
@@ -130,6 +131,24 @@ describe('Auto save/load', () => {
     globalThis.localStorage.setItem('battle', 'invalid');
     new DmApp();
     await DmApp.assertError('Cannot autoload battle. An unexpected error occured');
+  });
+
+  it('sets aside an autosave of the wrong shape, starts an empty battle, and offers it as a file', async () => {
+    const bad = JSON.stringify({ ...defaultState, round: 'one' });
+    globalThis.localStorage.setItem('battle', bad);
+    const createObjectURL = vi.fn(() => 'blob:set-aside');
+    URL.createObjectURL = createObjectURL;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const dmApp = new DmApp();
+    await dmApp.assertCreatureListEmpty();
+    await DmApp.assertError('Cannot autoload battle. The saved battle is damaged.');
+    expect(globalThis.localStorage.getItem('battle:set-aside')).toBe(bad);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Download the set-aside battle' }));
+    expect(click).toHaveBeenCalledOnce();
+    const [blob] = createObjectURL.mock.calls[0] as unknown as [Blob];
+    expect(await blob.text()).toBe(bad);
   });
 
   it('shows an error if saving a battle fails', async () => {

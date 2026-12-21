@@ -35,6 +35,8 @@ export type ComboboxListProps<Item extends ComboboxItem> = {
   error?: string;
   customClasses?: string;
   spellCheck?: boolean;
+  /** The most characters its input takes. */
+  maxLength?: number;
   placeholder?: string;
   decoration?: ReactNode;
   required?: boolean;
@@ -66,6 +68,7 @@ export default function ComboboxList<Item extends ComboboxItem>({
   error,
   customClasses,
   spellCheck,
+  maxLength,
   placeholder,
   decoration,
   required,
@@ -209,6 +212,7 @@ export default function ComboboxList<Item extends ComboboxItem>({
         error={error}
         validate={validate}
         spellCheck={spellCheck}
+        maxLength={maxLength}
         placeholder={placeholder}
         decoration={decoration}
         hint={inputHint}
