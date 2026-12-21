@@ -212,6 +212,9 @@ function proofFrom(request: Request): string | null {
   return proofProtocol ? proofProtocol.slice(PROOF_PROTOCOL_PREFIX.length) : null;
 }
 
+// Stops pages on other sites from connecting from a visitor's browser, and
+// nothing more. A client outside a browser can send any Origin, so this
+// doesn't limit how often anyone connects: the rate limits below do that.
 function sameHost(origin: string | null, url: string): boolean {
   if (!origin) return false;
   try {

@@ -34,6 +34,8 @@ flowchart TD
     relay -. "intents" .-> dm
 ```
 
+On the Free plan, Sharing scales to the account's daily allowance of Worker requests: once it's used, Sharing pauses for every Battle until 00:00 UTC, and each Battle keeps running on the Dungeon Master's device ([ADR 0011](adr/0011-sharing-scales-to-the-free-plans-daily-allowance.md)).
+
 ## How it ships
 
 Every pull request runs the checks, and one from a branch in the same repository also gets its own preview. Every merge to `main` is a release.

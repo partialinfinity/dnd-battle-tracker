@@ -94,6 +94,12 @@ The Workers Free plan allows 100,000 requests a day. The sharing relay's Durable
 
 The relay limits how often an address can connect, counting an IPv6 address by its /64. It allows about 10 connects in 10 seconds to one Battle, and about 20 a minute across all Battles. The Dungeon Master's connects are counted apart from Players'. Both limits are in `wrangler.jsonc` (`ratelimits`). Under `wrangler dev`, connects from loopback skip the limit across Battles, since every local browser shares that address; on Cloudflare no connect arrives from loopback.
 
-A refused connect is turned away before it reaches a Durable Object, so it doesn't count against the Durable Object allowance. It still counts as one of the Worker's 100,000 requests a day. At 20 a minute, one address can make about 28,800 connects a day. So the limits slow a flood from one address, but a handful of addresses can still use up the Worker's daily requests. They're also approximate, and each Cloudflare location counts on its own.
+A refused connect is turned away before it reaches a Durable Object, so it doesn't count against the Durable Object allowance. The limits are approximate, and each Cloudflare location counts on its own. How they behave on the Free plan hasn't been confirmed.
+
+### How far Sharing scales
+
+On the Free plan, every connect to the relay counts toward the account's 100,000 Worker requests a day, and so do the ones the relay turns away. PR previews count too. Once the day's allowance is used, Sharing pauses for every Battle until 00:00 UTC. The app still loads, and each Battle keeps running on the Dungeon Master's device. The relay limits how often each address connects, but that doesn't raise the daily ceiling: at 20 a minute, one address can make about 28,800 connects a day.
+
+To go past it, move to Workers Paid. It has no daily ceiling and includes 10 million requests a month, then bills each request past that, with no spending cap ([Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)). Or put the app on a custom domain with a WAF rate limiting rule, which turns away requests from a busy address before they count. The workflows support neither. [ADR 0011](adr/0011-sharing-scales-to-the-free-plans-daily-allowance.md) says why the Hosted app stays on the Free plan.
 
 From December 1, 2026, stored traces may count toward your account's usage. To turn them off, set `traces.enabled` to `false` under `observability` in `wrangler.jsonc`.
