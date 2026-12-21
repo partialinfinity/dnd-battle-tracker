@@ -14,6 +14,8 @@ Deploying needs nothing installed or run on your computer: everything happens on
 
 How the pipeline works is in [How it ships](architecture.md#how-it-ships).
 
+The Hosted app sends its security headers from `public/_headers`. Its Content Security Policy lets the app connect to its own host and to dnd5eapi only: a change that adds another host must add it to `connect-src` there.
+
 ## Phase 1: Fork
 
 Fork this repository on GitHub (**Fork** at the top of its page). You can rename your fork: the Worker is always called `dnd-battle-tracker`, whatever the repository's name.

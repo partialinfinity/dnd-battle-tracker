@@ -15,11 +15,29 @@ const stubs: { url: string | RegExp; response: { contentType?: string; body: str
 const findStub = (url: string) =>
   stubs.find((stub) => (typeof stub.url === 'string' ? stub.url === url : stub.url.test(url)));
 
+type Guard = { unexpectedOrigins: Set<string>; violations: string[] };
+
 // Every request to an origin other than the app's own is stubbed or aborted,
-// and noted in the returned set.
-async function guardExternalRequests(context: BrowserContext, baseURL: string | undefined) {
+// and noted in the returned set. Every Content Security Policy violation the
+// page reports is noted too.
+async function guardExternalRequests(
+  context: BrowserContext,
+  baseURL: string | undefined,
+): Promise<Guard> {
   const appOrigin = new URL(baseURL as string).origin;
   const unexpectedOrigins = new Set<string>();
+  const violations: string[] = [];
+
+  await context.exposeBinding('reportCspViolation', (_, violation: string) => {
+    violations.push(violation);
+  });
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      const report = (window as unknown as { reportCspViolation: (v: string) => void })
+        .reportCspViolation;
+      report(`${event.effectiveDirective} blocked ${event.blockedURI} (${event.sourceFile})`);
+    });
+  });
 
   await context.route(
     () => true,
@@ -36,11 +54,13 @@ async function guardExternalRequests(context: BrowserContext, baseURL: string | 
     },
   );
 
-  return unexpectedOrigins;
+  return { unexpectedOrigins, violations };
 }
 
-const expectNoUnexpectedOrigins = (unexpectedOrigins: Set<string>) =>
+function expectGuardPassed({ unexpectedOrigins, violations }: Guard) {
   expect([...unexpectedOrigins], 'requests reached unexpected external origins').toEqual([]);
+  expect(violations, 'the Content Security Policy was violated').toEqual([]);
+}
 
 export type NewContext = (options?: BrowserContextOptions) => Promise<BrowserContext>;
 
@@ -48,20 +68,20 @@ export type NewContext = (options?: BrowserContextOptions) => Promise<BrowserCon
 // another guarded browser context, such as a Player's beside the Dungeon Master's.
 export const test = base.extend<{ newContext: NewContext }>({
   context: async ({ context, baseURL }, use) => {
-    const unexpectedOrigins = await guardExternalRequests(context, baseURL);
+    const guard = await guardExternalRequests(context, baseURL);
     await use(context);
-    expectNoUnexpectedOrigins(unexpectedOrigins);
+    expectGuardPassed(guard);
   },
   newContext: async ({ browser, baseURL }, use) => {
-    const opened: { context: BrowserContext; unexpectedOrigins: Set<string> }[] = [];
+    const opened: { context: BrowserContext; guard: Guard }[] = [];
     await use(async (options = {}) => {
       const context = await browser.newContext({ baseURL, ...options });
-      opened.push({ context, unexpectedOrigins: await guardExternalRequests(context, baseURL) });
+      opened.push({ context, guard: await guardExternalRequests(context, baseURL) });
       return context;
     });
-    for (const { context, unexpectedOrigins } of opened) {
+    for (const { context, guard } of opened) {
       await context.close();
-      expectNoUnexpectedOrigins(unexpectedOrigins);
+      expectGuardPassed(guard);
     }
   },
 });
