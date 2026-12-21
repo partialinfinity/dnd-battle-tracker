@@ -41,7 +41,7 @@ A UI change fails the screenshot comparison, the README's images included. Remak
 
 ## Shell
 
-The shell is PowerShell. Inside a double-quoted PowerShell string a backtick escapes the next character (`` `n `` is a newline, `` `t `` a tab, `` `$ `` a literal `$`), so text containing JavaScript or TypeScript template literals is silently mangled. To write or replace code that has backticks or `${...}`, use the Edit or Write tool, or a single-quoted here-string (`@'...'@`, closing `'@` at column 0), never a double-quoted string.
+The shell is PowerShell, and it runs commands. Change code and docs with the Edit or Write tool. A script that edits files fails quietly: a `.Replace()` whose text isn't found changes nothing, `[IO.File]::WriteAllLines` writes CRLF line endings, and inside a double-quoted string a backtick escapes the next character (`` `n `` is a newline, `` `$ `` a literal `$`), mangling template literals. Where a shell command must carry code, put it in a single-quoted here-string (`@'...'@`, closing `'@` at column 0).
 
 Never edit an issue or PR body by passing it through a PowerShell variable. `$x = gh issue view … --jq .body` captures an array of lines. `-replace` runs on each line on its own, so a pattern that spans lines never matches, and `Set-Content -NoNewline` joins the lines with nothing between them, squashing the body onto one line. Instead, write the whole new body to a file with the Write tool (or change it with the Edit tool) and pass it with `--body-file`. Afterwards, make sure the published body isn't squashed onto one line: `gh pr view <n> -R partialinfinity/dnd-battle-tracker --json body --jq .body | Measure-Object -Line` counts its non-blank lines, so a body of several paragraphs gives more than 1.
 
