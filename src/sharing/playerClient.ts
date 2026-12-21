@@ -12,6 +12,7 @@ import { inOrder } from './inOrder';
 import { sealHello, sealIntent } from './playerMessages';
 import { derivePlayerKeys, type PlayerKeys } from './playerKeys';
 import { openView } from './controllerViews';
+import { readDungeonMasterMessage, readRelayMessage } from './messageSchema';
 import type { PlayerHello } from './playerMessages';
 import { MESSAGE_VERSION, RELAY_PARTY, RELAY_PREFIX, RELAY_PROTOCOL } from './protocol';
 import type {
@@ -47,6 +48,11 @@ export type PlayerSessionState = {
   viewAwaited: boolean;
   /** Null while the versions match: otherwise the Player only watches, sending nothing. */
   versionMismatch: VersionMismatch | null;
+  /**
+   * The last update from the Dungeon Master couldn't be read, so it was
+   * dropped: what is on screen is the last good one. Clears with the next.
+   */
+  droppedUpdate: boolean;
 };
 
 /** How a Dungeon Master's message version compares with this Player's. */
@@ -102,6 +108,7 @@ export function connectPlayer({
     view: null,
     viewAwaited: false,
     versionMismatch: null,
+    droppedUpdate: false,
   };
   // Who this Player is, to find and open their own part.
   let ownKeys: Promise<PlayerKeys> | undefined;
@@ -168,35 +175,41 @@ export function connectPlayer({
     if (state.status !== 'stopped' && state.status !== 'unreachable') armGiveUp();
   });
 
+  // Nothing a single message holds can crash the Player Session: one that
+  // doesn't parse, open or pass its check (ADR 0009) is dropped, and the last
+  // good one stays on screen. The connection stays open.
+  function dropped() {
+    // Before any Battle has opened, the Battle Key is likely the wrong one.
+    if (state.battle === null) update({ status: 'unreadable' });
+    else update({ droppedUpdate: true });
+    return null;
+  }
+
   // The relay's own message is the only one in plaintext. Anything else in
   // plaintext isn't from the Dungeon Master, so it is dropped.
   async function read(data: unknown): Promise<DungeonMasterMessage | RelayToPlayerMessage | null> {
-    if (typeof data === 'string') {
-      const message = JSON.parse(data) as RelayToPlayerMessage;
-      return message.type === 'dungeon-master-away' ? message : null;
-    }
+    if (typeof data === 'string') return readRelayMessage(data) ?? dropped();
     if (!(data instanceof ArrayBuffer)) return null;
     const openingKey = await key;
     const text = openingKey && (await openMessage(openingKey, new Uint8Array(data)));
-    if (!text) {
-      update({ status: 'unreadable' });
-      return null;
-    }
-    return JSON.parse(text) as DungeonMasterMessage;
+    if (!text) return dropped();
+    return readDungeonMasterMessage(text) ?? dropped();
   }
 
   // A missing entry means Control has ended; null, or a part that doesn't
   // open, keeps the last view (ADR 0004).
   async function viewIn(
     controllers: ControllerParts | undefined,
-  ): Promise<Pick<PlayerSessionState, 'view' | 'viewAwaited'>> {
+  ): Promise<Pick<PlayerSessionState, 'view' | 'viewAwaited' | 'droppedUpdate'>> {
     const { playerId, viewKey } = await myKeys();
     if (!controllers || !Object.hasOwn(controllers, playerId)) {
-      return { view: null, viewAwaited: false };
+      return { view: null, viewAwaited: false, droppedUpdate: false };
     }
     const part = controllers[playerId];
-    const view = (part ? await openView(viewKey, part) : null) ?? state.view;
-    return { view, viewAwaited: view === null };
+    const opened = part ? await openView(viewKey, part) : null;
+    const view = opened ?? state.view;
+    // A part that's there but doesn't open or pass its check is dropped too.
+    return { view, viewAwaited: view === null, droppedUpdate: !!part && opened === null };
   }
 
   async function handle(message: DungeonMasterMessage | RelayToPlayerMessage | null) {
@@ -213,7 +226,7 @@ export function connectPlayer({
         break;
       case 'suspended':
         helloDue = true;
-        update({ status: 'waiting' });
+        update({ status: 'waiting', droppedUpdate: false });
         break;
       // Only the relay's word: it doesn't make an unreadable Battle readable.
       case 'dungeon-master-away':
@@ -224,7 +237,7 @@ export function connectPlayer({
         clearTimeout(giveUpTimer);
         socket.close();
         // Control ends with sharing: the part, hidden Creatures and all, goes too.
-        update({ status: 'stopped', view: null, viewAwaited: false });
+        update({ status: 'stopped', view: null, viewAwaited: false, droppedUpdate: false });
         break;
       default:
     }

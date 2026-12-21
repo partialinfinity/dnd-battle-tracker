@@ -55,12 +55,13 @@ const MAX_DICE_TERMS = 500;
 /** Any number JSON can hold: never NaN or Infinity. */
 export const finite = v.pipe(v.number(), v.finite());
 /** A whole number from 0 up to the bound. */
-const count = (max: number) => v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(max));
+export const count = (max: number) =>
+  v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(max));
 /** Text of at most this many characters. */
-const text = (max: number) => v.pipe(v.string(), v.maxLength(max));
-const id = text(MAX_ID_LENGTH);
+export const text = (max: number) => v.pipe(v.string(), v.maxLength(max));
+export const id = text(MAX_ID_LENGTH);
 /** A record with no more than this many entries. */
-const bounded = <T extends v.GenericSchema>(value: T, max: number) =>
+export const bounded = <T extends v.GenericSchema>(value: T, max: number) =>
   v.pipe(
     v.record(v.string(), value),
     v.check((record) => Object.keys(record).length <= max, `At most ${max} entries`),
@@ -83,7 +84,7 @@ export const noteSchema = v.object({
   id: finite,
 });
 
-const spellSlotsSchema = v.object(
+export const spellSlotsSchema = v.object(
   Object.fromEntries(
     Object.entries(maxSpellSlots).map(([level, max]) => [level, v.optional(count(max))]),
   ) as { [L in SpellLevel]: v.OptionalSchema<ReturnType<typeof count>, undefined> },
@@ -122,10 +123,10 @@ const spellFields = { srdSpell: v.nullish(id), level: v.nullish(count(9)) };
 
 export const spellSchema = v.object({ ...entry, ...spellFields });
 
-const atWillSchema = v.object({ ...entry, ...spellFields, usedAs: v.literal('atWill') });
-const slotSpellSchema = v.object({ ...entry, ...spellFields, usedAs: v.literal('slots') });
+export const atWillSchema = v.object({ ...entry, ...spellFields, usedAs: v.literal('atWill') });
+export const slotSpellSchema = v.object({ ...entry, ...spellFields, usedAs: v.literal('slots') });
 
-const limitedUseSchema = v.object({
+export const limitedUseSchema = v.object({
   ...entry,
   usedAs: v.literal('limitedUse'),
   limit: limitSchema,
@@ -229,7 +230,7 @@ export function readBattle(value: unknown): SavedBattle | null {
 
 // Each schema against its type: the same keys, each assignable both ways.
 
-type Same<A, B> = [A] extends [B]
+export type Same<A, B> = [A] extends [B]
   ? [B] extends [A]
     ? [Exclude<keyof A, keyof B> | Exclude<keyof B, keyof A>] extends [never]
       ? true

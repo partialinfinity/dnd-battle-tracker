@@ -72,7 +72,7 @@ Every Battle that comes into the app, from a Battle file or the autosave, passes
 
 ### Players' messages
 
-The Dungeon Master's messages carry `MESSAGE_VERSION` (`src/sharing/protocol.ts`), raised whenever their shape changes. A Player on another version only watches, with no Controller editing, and is told who needs to reload.
+The Dungeon Master's messages carry `MESSAGE_VERSION` (`src/sharing/protocol.ts`), raised whenever their shape changes. A Player on another version only watches, with no Controller editing, and is told who needs to reload. Every message a Player or Controller reads, once opened, passes schemas built from the Battle schemas (`src/sharing/messageSchema.ts`, [ADR 0009](adr/0009-everything-from-outside-the-app-passes-a-schema.md)). One that fails to parse, open or pass is dropped: the Player keeps the last good Shared Battle or Controller View, and a quiet line says an update couldn't be read.
 
 ## Drawing a diagram
 

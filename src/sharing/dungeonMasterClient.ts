@@ -14,6 +14,7 @@ import { derivePlayerKeys, type PlayerKeys } from './playerKeys';
 import { intentRate } from './intentRate';
 import type { OpenedHello, OpenedIntent } from './playerMessages';
 import { projectControllerViews, projectSharedBattle } from './projection';
+import { readRelayToDungeonMaster } from './messageSchema';
 import { sealView } from './controllerViews';
 import type { PlayerId } from './playerIdentity';
 import type { Battle } from './projection';
@@ -266,8 +267,11 @@ export function connectDungeonMaster({
 
   // Text is the relay's; binary, a Player's (ADR 0004).
   socket.addEventListener('message', ({ data }) => {
-    if (typeof data === 'string') hearRelay(JSON.parse(data) as RelayToDungeonMasterMessage);
-    else if (data instanceof ArrayBuffer) hearing(() => hearPlayer(new Uint8Array(data)));
+    if (typeof data === 'string') {
+      // Checked like everything from outside (ADR 0009): anything else is dropped.
+      const message = readRelayToDungeonMaster(data);
+      if (message) hearRelay(message);
+    } else if (data instanceof ArrayBuffer) hearing(() => hearPlayer(new Uint8Array(data)));
   });
 
   function whenOpen(): Promise<boolean> {

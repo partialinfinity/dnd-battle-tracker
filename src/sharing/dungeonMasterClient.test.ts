@@ -316,11 +316,21 @@ describe("Each Controller's part", () => {
 
   const alicesBattle = {
     creatures: [
-      { id: 0, name: 'Goblin', shownToPlayers: true, conditions: [], notes: [] },
+      {
+        id: 0,
+        name: 'Goblin',
+        alive: true,
+        shownToPlayers: true,
+        hitPointsShownToPlayers: false,
+        conditions: [],
+        notes: [],
+      },
       {
         id: 1,
         name: 'Owl',
+        alive: true,
         shownToPlayers: false,
+        hitPointsShownToPlayers: false,
         controllerId: 'ALICE',
         conditions: [],
         notes: [],
