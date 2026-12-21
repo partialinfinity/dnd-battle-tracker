@@ -3,6 +3,7 @@
 // which refills, with its "once until its next turn" marks cleared, when Next
 // turn starts the Creature's turn. Legendary Resistance never refills here.
 
+import { addAnnouncements } from './announcements';
 import {
   checkedDescription,
   idCounter,
@@ -338,7 +339,8 @@ export function skipLegendaryCue(state: Battle, creatureId: number): Battle {
   const creature = findCreature(state, creatureId)!;
   return {
     ...settleCue(state, creatureId),
-    ariaAnnouncements: state.ariaAnnouncements.concat(
+    ariaAnnouncements: addAnnouncements(
+      state.ariaAnnouncements,
       `${creature.name} skips its Legendary Action`,
     ),
   };

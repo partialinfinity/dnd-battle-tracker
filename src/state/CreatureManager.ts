@@ -1,3 +1,4 @@
+import { addAnnouncements } from './announcements';
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
 import { monsterSearchUrl } from '../client/dndBeyond';
@@ -51,7 +52,7 @@ function updateAnnouncements(
   const possessiveMod = possessive ? "'s" : '';
   const othersPossessiveMod = others && possessive ? "'" : '';
   const ariaAnnouncement = `${creatureNames[0]}${possessiveMod}${othersAnnouncement}${othersPossessiveMod} ${announcement}`;
-  return state.ariaAnnouncements.concat(ariaAnnouncement);
+  return addAnnouncements(state.ariaAnnouncements, ariaAnnouncement);
 }
 
 function updateCreature(
@@ -66,7 +67,7 @@ function updateCreature(
   newCreatures[creatureIndex] = { ...existingCreature, ...updates };
 
   const ariaAnnouncement = announcement ? [announcement] : [];
-  const ariaAnnouncements = state.ariaAnnouncements.concat(ariaAnnouncement);
+  const ariaAnnouncements = addAnnouncements(state.ariaAnnouncements, ariaAnnouncement);
 
   return { ...state, creatures: newCreatures, ariaAnnouncements };
 }

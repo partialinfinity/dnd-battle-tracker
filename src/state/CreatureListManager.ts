@@ -1,3 +1,4 @@
+import { addAnnouncements } from './announcements';
 import Creatures from '../domain/creatures';
 import { createCreature } from './CreatureManager';
 import { sortByInitiative } from './InitiativeManager';
@@ -38,7 +39,7 @@ export function removeCreature(state: Battle, creatureId: number): Battle {
   }
 
   const ariaAnnouncement = 'creature removed from battle';
-  const ariaAnnouncements = state.ariaAnnouncements.concat([ariaAnnouncement]);
+  const ariaAnnouncements = addAnnouncements(state.ariaAnnouncements, [ariaAnnouncement]);
   // Removing a Creature removes its Control.
   return pruneControllers({
     ...state,
@@ -111,7 +112,7 @@ export function addCreature(state: Battle, creature: NewCreature): Battle {
 
   const ariaAnnouncement =
     newCreatures.length > 1 ? 'creatures added' : `${newCreatures[0].name} added`;
-  const ariaAnnouncements = state.ariaAnnouncements.concat([ariaAnnouncement]);
+  const ariaAnnouncements = addAnnouncements(state.ariaAnnouncements, [ariaAnnouncement]);
 
   return {
     ...state,
@@ -134,7 +135,7 @@ export function unselectAll(state: Battle): Battle {
     .updateAll((creature) => creature.unselect())
     .serialize();
 
-  const ariaAnnouncements = state.ariaAnnouncements.concat(['All creatures unselected']);
+  const ariaAnnouncements = addAnnouncements(state.ariaAnnouncements, ['All creatures unselected']);
   return {
     ...state,
     creatures,

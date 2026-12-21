@@ -1,3 +1,4 @@
+import { addAnnouncements } from './announcements';
 import { resetCreature } from './CreatureManager';
 import { clearControl, pruneControllers } from './ControlManager';
 import { appVersion } from '../version';
@@ -40,7 +41,7 @@ export function resetBattle(state: Battle): Battle {
   const lockedCreatures = creatures.filter((creature) => creature.locked);
   const creatureIdCount = lockedCreatures.length;
   const resetLockedCreatures = lockedCreatures.map((creature, id) => resetCreature(id, creature));
-  const ariaAnnouncements = currentAriaAnnouncements.concat(['battle reset']);
+  const ariaAnnouncements = addAnnouncements(currentAriaAnnouncements, ['battle reset']);
   // Locked Creatures keep their Controllers; the rest go, and with them any
   // Player who Controls nothing now.
   return pruneControllers({
@@ -56,7 +57,7 @@ export function resetBattle(state: Battle): Battle {
 }
 
 function announce(state: Battle, announcement: string) {
-  return state.ariaAnnouncements.concat([announcement]);
+  return addAnnouncements(state.ariaAnnouncements, [announcement]);
 }
 
 // Start Sharing always shares on newIdentity, with no Control: a Battle that

@@ -10,8 +10,9 @@ import type { DungeonMasterConnection, DungeonMasterStatus } from './dungeonMast
 import { startSharing, suspendSharing, resumeSharing, stopSharing } from '../state/BattleManager';
 import { addError } from '../state/ErrorManager';
 import { relayAddress } from './relayAddress';
-import { heardFrom, rosterView } from './roster';
+import { rosterView } from './roster';
 import type { Roster } from './roster';
+import { heardPlayers } from './heardPlayers';
 import type { PlayerId } from './playerIdentity';
 import {
   dismissRelease as dismissReleaseIn,
@@ -46,8 +47,8 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
   const [roster, setRoster] = useState<Roster>([]);
   const session = useRef<DungeonMasterConnection | null>(null);
   const latest = useRef(battle);
-  // The counter in each Player's latest hello, in memory, to start a Controller's mark.
-  const counters = useRef(new Map<PlayerId, number>());
+  // The roster and each Player's highest counter, to start a Controller's mark.
+  const heard = useRef(heardPlayers());
   const { battleId, battleSecret, sharing } = battle;
   const [derivedKey, setDerivedKey] = useState<{ secret: string; key: BattleKeyText } | null>(null);
   // The share link's Battle Key, for this secret only: null until derived.
@@ -89,15 +90,27 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
             if (next === 'moved') setBattle(suspendSharing);
           },
           onHello: (frame: OpenedHello) => {
-            counters.current.set(frame.playerId, frame.counter);
             const isController = (playerId: string) =>
               Object.hasOwn(latest.current.controllers ?? {}, playerId);
-            setRoster((prev) => heardFrom(prev, frame, isController));
+            // A Player the roster drops Controls nothing: their key goes too.
+            for (const playerId of heard.current.hello(frame, isController)) {
+              current?.forget(playerId);
+            }
+            setRoster(heard.current.roster());
             setBattle((prev) => rememberHello(prev, frame));
           },
           // Applied one at a time, as they arrive (ADR 0004).
-          onIntent: (playerId, opened) =>
-            setBattle((prev) => receiveControllerIntent(prev, playerId, opened)),
+          onIntent: (playerId: PlayerId, opened) => {
+            setBattle((prev) => {
+              const next = receiveControllerIntent(prev, playerId, opened);
+              // Only an intent the Battle took raises the counter it remembers.
+              // Raising it is max-only, so a second run of this update is harmless.
+              if (next.controllers?.[playerId]?.highWaterMark === opened.counter) {
+                heard.current.intent(playerId, opened.counter);
+              }
+              return next;
+            });
+          },
         });
         session.current = current;
         current.publish(latest.current);
@@ -134,8 +147,8 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     setNotice(null);
     // A new Battle ID means new Player identities, even after a file load
     // that dropped the old one without Stop Sharing.
+    heard.current.clear();
     setRoster([]);
-    counters.current.clear();
     setBattle((prev) => startSharing(prev, identity));
     return true;
   }, [ensureClientLoads, setBattle]);
@@ -173,8 +186,8 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     }
     setNotice(null);
     // A new Battle ID means new Player identities.
+    heard.current.clear();
     setRoster([]);
-    counters.current.clear();
     setBattle(stopSharing);
   }, [setBattle]);
 
@@ -190,7 +203,8 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
         grantControl(prev, creatureId, {
           playerId,
           displayName,
-          highWaterMark: counters.current.get(playerId) ?? 0,
+          // The highest counter known, from a hello or an intent since.
+          highWaterMark: heard.current.counter(playerId),
         }),
       );
     },
@@ -207,8 +221,8 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
     (creatureId: number) =>
       setBattle((prev) => {
         const playerId = prev.releases?.[creatureId]?.playerId;
-        const heard = (playerId && counters.current.get(playerId)) || 0;
-        return giveBackControl(prev, creatureId, heard);
+        const counter = playerId ? heard.current.counter(playerId) : 0;
+        return giveBackControl(prev, creatureId, counter);
       }),
     [setBattle],
   );

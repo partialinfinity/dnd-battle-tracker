@@ -1,6 +1,7 @@
 // Finding one Creature in the battle, and changing it with an announcement:
 // shared by the managers of its spells, Legendary Actions, Recharge and Reaction.
 
+import { addAnnouncements } from './announcements';
 import type { Battle, Creature } from '../domain/types';
 
 export const findCreature = (state: Battle, creatureId: number) =>
@@ -18,6 +19,6 @@ export function updateCreature(
     creatures: state.creatures.map((creature) =>
       creature.id === creatureId ? { ...creature, ...update } : creature,
     ),
-    ariaAnnouncements: state.ariaAnnouncements.concat(announcement),
+    ariaAnnouncements: addAnnouncements(state.ariaAnnouncements, announcement),
   };
 }
