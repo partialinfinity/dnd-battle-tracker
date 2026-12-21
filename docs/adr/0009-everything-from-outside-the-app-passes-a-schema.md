@@ -1,5 +1,7 @@
 # Everything from outside the app passes a schema where it comes in
 
+_Partly superseded by ADR 0012_: a save an older build of the app wrote is fitted to this build's limits as it loads, not refused, and anything cut is kept to download. A Set-aside Battle that failed its check comes back on a reload once a release reads it. What no build wrote is still refused whole.
+
 A Battle reaches the app from outside it in a Battle file, which may come from someone else, and from the autosave, which anything that can write the page's `localStorage` can change (ADR 0007). Players and Controllers read the Dungeon Master's messages, and the app reads dnd5eapi's responses and its own SRD cache. Until now each was cast to its type and trusted, so a count of a billion spell slots, or text where a number belongs, went straight to rendering.
 
 Now each passes a schema where it comes in, and a value that fails is refused, never repaired. The Battle schemas (`src/domain/battleSchema.ts`) are the first. Messages and SRD responses get theirs in the same way.

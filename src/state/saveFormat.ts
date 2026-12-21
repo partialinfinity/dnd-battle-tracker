@@ -1,5 +1,5 @@
 import { MAX_LIMITED_USES } from '../domain/spellcasting';
-import { armorClassFrom } from '../domain/armorClass';
+import { wholeNumberAbove0 } from '../util/number';
 import { uncountedUse } from './SpellsAndAbilitiesManager';
 import type { SpellOrAbility, SpellSlots } from '../domain/types';
 
@@ -36,8 +36,7 @@ type Version5Creature = Record<string, unknown> & {
   hitPointsShared?: boolean;
 };
 
-const count = (value: unknown) =>
-  Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 0;
+const count = (value: unknown) => wholeNumberAbove0(value) ?? 0;
 
 // A spell with a per-day count becomes a per-day Limited Use. One without is
 // cast from spell slots if the Creature has any, and at will if it has none.
@@ -75,33 +74,21 @@ function convertCreature({ spells, shared, hitPointsShared, ...creature }: Versi
   };
 }
 
-// Until #283 the create creature form kept a typed Armor Class as text, in
-// saves of both formats. Text becomes the number it holds, or none.
-function withNumberArmorClass<T>(creature: T): T {
-  if (typeof creature !== 'object' || creature === null) return creature;
-  const { armorClass } = creature as { armorClass?: unknown };
-  if (typeof armorClass !== 'string') return creature;
-  return { ...creature, armorClass: armorClassFrom(armorClass) };
-}
-
 /**
  * A loaded Battle in this build's save format, converted from an older one
- * where it can be; undefined if it can't.
+ * where it can be; undefined if it can't. Values an older build wrote past
+ * this build's limits are fitted afterwards (fitOlderSave.ts).
  */
 export function toCurrentSaveFormat(
   loaded: Record<string, unknown>,
 ): Record<string, unknown> | undefined {
   const format = loadedSaveFormat(loaded);
-  if (format === SAVE_FORMAT_VERSION) {
-    // Anything but a list is left for the Battle schema to refuse.
-    if (!Array.isArray(loaded.creatures)) return loaded;
-    return { ...loaded, creatures: loaded.creatures.map(withNumberArmorClass) };
-  }
+  if (format === SAVE_FORMAT_VERSION) return loaded;
   if (format !== 5) return undefined;
   const creatures = Array.isArray(loaded.creatures) ? loaded.creatures : [];
   return {
     ...loaded,
-    creatures: creatures.map(withNumberArmorClass).map(convertCreature),
+    creatures: creatures.map(convertCreature),
     saveFormatVersion: SAVE_FORMAT_VERSION,
   };
 }

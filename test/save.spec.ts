@@ -108,4 +108,45 @@ test('The error page offers the autosave as a file, then starts a new battle', a
   await expect(page.getByRole('heading', { name: 'Something went wrong!' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Battle Menu' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('battle:set-aside'))).toBe(crashing);
+
+  // It crashed the app, so a reload leaves it aside (ADR 0012).
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Battle Menu' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Something went wrong!' })).toBeHidden();
+});
+
+// A shared Battle that yesterday's build saved, and #259 set aside: its Armor
+// Class was text. Behind it, the empty Battle that replaced it (ADR 0012).
+test('A reload brings back a Set-aside Battle that now loads, still shared', async ({ page }) => {
+  const sharedIdentity = {
+    battleId: '6J1NFPRMG2BH4PVT764V82JX775X9HH2GF41APVJK0VMWQABTQ40',
+    battleSecret: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
+  };
+  const [wellby] = defaultState.creatures;
+  const setAside = JSON.stringify({
+    ...defaultState,
+    ...sharedIdentity,
+    sharing: 'sharing',
+    creatures: [{ ...wellby, armorClass: '20' }],
+    activeCreature: null,
+  });
+  const empty = JSON.stringify({ ...defaultState, creatures: [], activeCreature: null });
+  await page.addInitScript(
+    ([battle, aside]) => {
+      if (!sessionStorage.getItem('planted')) {
+        sessionStorage.setItem('planted', 'yes');
+        localStorage.setItem('battle', battle);
+        localStorage.setItem('battle:set-aside', aside);
+      }
+    },
+    [empty, setAside],
+  );
+  await page.goto('/');
+
+  await expect(page.locator('[data-creature-id]', { hasText: wellby.name })).toBeVisible();
+  await expect(page.getByRole('alert')).toBeHidden();
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('battle') ?? '{}')))
+    .toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
+  expect(await page.evaluate(() => localStorage.getItem('battle:set-aside'))).toBeNull();
 });
