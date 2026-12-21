@@ -47,6 +47,7 @@ function PlayerApp({
   view = null,
   viewAwaited = false,
   versionMismatch = null,
+  droppedUpdate = false,
   onIntent,
 }: {
   battleId: string | null;
@@ -63,6 +64,8 @@ function PlayerApp({
   viewAwaited?: boolean;
   /** Their build and the Dungeon Master's differ: they only watch, with no part. */
   versionMismatch?: VersionMismatch | null;
+  /** The last update couldn't be read: the last good one is on screen. */
+  droppedUpdate?: boolean;
   /** Sends a Controller's edit to the Dungeon Master: false when it couldn't go. */
   onIntent?: (intent: ControllerIntent) => boolean;
 }) {
@@ -146,6 +149,11 @@ function PlayerApp({
         {versionMismatch && (
           <p className="control-notice" role="status" aria-label="Version">
             {VERSION_NOTICE[versionMismatch]}
+          </p>
+        )}
+        {battleShown && droppedUpdate && (
+          <p className="control-notice" role="status" aria-label="Update">
+            An update from the Dungeon Master couldn't be read
           </p>
         )}
         {battleShown && (

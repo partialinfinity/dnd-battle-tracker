@@ -16,8 +16,15 @@ import type { ConditionName } from '../domain/conditions';
 /** A Player ID: the Player key's SHA-256, in base64url. */
 export type PlayerId = string;
 
-type Condition = { text: string; appliedAtRound: number; appliedAtSeconds: number };
-type Note = Condition & { id: number };
+type Condition = {
+  text: string;
+  appliedAtRound: number;
+  appliedAtSeconds: number;
+  /** The Dungeon Master's link and id for it, sent as they are. */
+  url?: string;
+  id?: string;
+};
+type Note = { text: string; appliedAtRound: number; appliedAtSeconds: number; id: number };
 
 /** A Creature as a Player sees it. Hit points are present only when shown to Players. */
 export type SharedCreature = {

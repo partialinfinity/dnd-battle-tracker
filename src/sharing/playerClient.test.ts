@@ -75,7 +75,7 @@ const fromRelay = (socket: InstanceType<typeof FakeSocket>, message: unknown) =>
 const battle = {
   type: 'battle',
   version: MESSAGE_VERSION,
-  battle: { round: 1, creatures: [], activeCreatureId: null },
+  battle: { battleId: 'B'.repeat(52), round: 1, creatures: [], activeCreatureId: null },
 };
 
 beforeEach(() => {
@@ -218,6 +218,90 @@ describe("A Controller's part", () => {
   });
 });
 
+describe('A message that fails its check', () => {
+  const hello = () => ({ playerKey, counter: 0, displayName: 'Alice' });
+  const goblin = {
+    id: 0,
+    name: 'Goblin',
+    alive: true,
+    conditions: [],
+    notes: [],
+    shownToPlayers: true,
+    hitPointsShownToPlayers: false,
+  };
+  const withGoblin = (name: string) => ({
+    ...battle,
+    battle: { ...battle.battle, creatures: [{ ...goblin, name }] },
+  });
+  const last = (onChange: ReturnType<typeof vi.fn>) => onChange.mock.lastCall![0];
+
+  it.each([
+    ['of the wrong shape', { ...battle, battle: { ...battle.battle, round: 'two' } }],
+    ['with a count past its bound', withGoblin('x'.repeat(51))],
+    ['of a kind it does not know', { type: 'party' }],
+  ])(
+    'is dropped when %s, keeping the last good Shared Battle and the connection',
+    async (_, bad) => {
+      const { socket, onChange } = await join(hello);
+      await fromDungeonMaster(socket, withGoblin('Goblin'));
+      await vi.waitFor(() => expect(last(onChange).battle?.creatures[0].name).toBe('Goblin'));
+      const close = vi.spyOn(socket, 'close');
+      await fromDungeonMaster(socket, bad);
+      await vi.waitFor(() => expect(last(onChange).droppedUpdate).toBe(true));
+      expect(last(onChange)).toMatchObject({ status: 'live' });
+      expect(last(onChange).battle.creatures[0].name).toBe('Goblin');
+      expect(close).not.toHaveBeenCalled();
+    },
+  );
+
+  it('is followed by a good one, which updates the view and clears the line', async () => {
+    const { socket, onChange } = await join(hello);
+    await fromDungeonMaster(socket, withGoblin('Goblin'));
+    await fromDungeonMaster(socket, { ...battle, battle: 'nothing' });
+    await vi.waitFor(() => expect(last(onChange).droppedUpdate).toBe(true));
+    await fromDungeonMaster(socket, withGoblin('Hobgoblin'));
+    await vi.waitFor(() => expect(last(onChange).battle.creatures[0].name).toBe('Hobgoblin'));
+    expect(last(onChange).droppedUpdate).toBe(false);
+  });
+
+  it("keeps the last Controller View when the Player's part fails", async () => {
+    const { socket, onChange } = await join(hello);
+    const me = await playerIdOf(playerKey);
+    const { viewKey } = await derivePlayerKeys(playerKey);
+    const owl = { creatures: [{ ...goblin, id: 1, name: 'Owl', shownToPlayers: false }] };
+    await fromDungeonMaster(socket, {
+      ...battle,
+      controllers: { [me]: await sealView(viewKey, owl) },
+    });
+    await vi.waitFor(() => expect(last(onChange).view).toEqual(owl));
+    const huge = { creatures: [{ ...owl.creatures[0], totalSpellSlots: { '1st': 1e9 } }] };
+    await fromDungeonMaster(socket, {
+      ...battle,
+      controllers: { [me]: await sealView(viewKey, huge as never) },
+    });
+    await vi.waitFor(() => expect(last(onChange).droppedUpdate).toBe(true));
+    expect(last(onChange).view).toEqual(owl);
+  });
+
+  it('says the link is fine when a message before any Battle opens but fails its check', async () => {
+    const { socket, onChange } = await join(hello);
+    await fromDungeonMaster(socket, { type: 'party' });
+    await vi.waitFor(() => expect(last(onChange).droppedUpdate).toBe(true));
+    expect(last(onChange).status).not.toBe('unreadable');
+    fromRelay(socket, { type: 'dungeon-master-away' });
+    await vi.waitFor(() => expect(last(onChange).status).toBe('waiting'));
+  });
+
+  it("drops relay text that isn't its own message, and says an update couldn't be read", async () => {
+    const { socket, onChange } = await join(hello);
+    await fromDungeonMaster(socket, battle);
+    await vi.waitFor(() => expect(last(onChange).status).toBe('live'));
+    socket.dispatchEvent(new MessageEvent('message', { data: 'not JSON' }));
+    fromRelay(socket, { type: 'something-else' });
+    await vi.waitFor(() => expect(last(onChange).droppedUpdate).toBe(true));
+    expect(last(onChange).status).toBe('live');
+  });
+});
 describe("A Controller's intent", () => {
   const hello = () => ({ playerKey, counter: 0, displayName: 'Alice' });
   const damage = { op: 'damage', creatureId: 4, amount: 7 } as const;
