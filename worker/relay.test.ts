@@ -593,6 +593,26 @@ describe('the relay', () => {
     expect(player.messages).not.toContainEqual({ type: 'dungeon-master-away' });
   });
 
+  it('keeps its storage empty while connections are open', async () => {
+    const { secret, proof, battleId } = await newBattle();
+    const dungeonMaster = await connect(battleId, { proof });
+    const player = await connect(battleId);
+    await dungeonMaster.nextMessage();
+    const update = await sealed(secret, { type: 'battle', battle: { round: 1 } });
+    dungeonMaster.socket.send(update);
+    player.socket.send(new Uint8Array([1]));
+    expect(await player.nextMessage()).toEqual(update);
+    expect(await dungeonMaster.nextMessage()).toEqual(new Uint8Array([1]));
+
+    const stub = env.BATTLES.get(env.BATTLES.idFromName(battleId));
+    const stored = await runInDurableObject(stub, async (_, state) => ({
+      keys: [...(await state.storage.list()).keys()],
+      tables: state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
+        .toArray(),
+    }));
+    expect(stored).toEqual({ keys: [], tables: [] });
+  });
   it('leaves its storage empty once the last connection closes', async () => {
     const { proof, battleId } = await newBattle();
     const dungeonMaster = await connect(battleId, { proof });

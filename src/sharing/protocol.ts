@@ -210,7 +210,7 @@ export type RelayToDungeonMasterMessage =
  */
 export type RelayToPlayerMessage = { type: 'dungeon-master-away' };
 
-/** Where the relay listens: PartyServer's /parties/:binding/:Battle ID. */
+/** Where the relay listens: /parties/battles/:Battle ID, the path PartySocket connects to. */
 export const RELAY_PREFIX = 'parties';
 export const RELAY_PARTY = 'battles';
 

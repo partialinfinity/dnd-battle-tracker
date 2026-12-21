@@ -1,15 +1,17 @@
 // The app's Worker: static assets, plus the sharing relay (ADRs 0001, 0003
 // and 0004). One Durable Object per Battle ID forwards the Dungeon Master's
 // sealed messages to its Players, and each Player's to the Dungeon Master
-// alone. It can't read them, and stores nothing about them.
+// alone. It can't read them, and stores nothing about them: it is a plain
+// Durable Object on the hibernation WebSocket API, and never touches storage
+// (ADR 0010). The clients use PartySocket.
 
-import { Server, routePartykitRequest } from 'partyserver';
-import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
+import { DurableObject } from 'cloudflare:workers';
 import { isBattleId, verifyProof } from '../src/sharing/battleId';
 import { addressKey, isLoopback } from './addressKey';
 import {
   LIMITS,
   PROOF_PROTOCOL_PREFIX,
+  RELAY_PARTY,
   RELAY_PREFIX,
   RELAY_PROTOCOL,
 } from '../src/sharing/protocol';
@@ -34,19 +36,22 @@ const ADDRESS_HASH_HEADER = 'x-battle-address-hash';
 const addressHashOf = (request: Request) => request.headers.get(ADDRESS_HASH_HEADER) ?? '';
 const addressTag = (addressHash: string) => `address:${addressHash}`;
 
-// Each connection's sending rate, in its state so it survives hibernation.
-type RateState = { windowStart: number; messages: number };
+// Each connection's own id and sending rate, in its attachment so they
+// survive hibernation. The relay makes the id: the client has no say in it.
+type Attachment = { id: string; windowStart: number; messages: number };
+const attachmentOf = (ws: WebSocket) => ws.deserializeAttachment() as Attachment;
+const idOf = (ws: WebSocket) => attachmentOf(ws).id;
 
 /** Counts a message against the connection's rate: false once it goes over. */
-function withinRate(connection: Connection): boolean {
+function withinRate(ws: WebSocket): boolean {
   const now = Date.now();
-  const state = connection.state as RateState | null;
-  const inWindow = state && now - state.windowStart < 1000;
+  const state = attachmentOf(ws);
+  const inWindow = now - state.windowStart < 1000;
   const rate = inWindow
-    ? { windowStart: state.windowStart, messages: state.messages + 1 }
-    : { windowStart: now, messages: 1 };
+    ? { ...state, messages: state.messages + 1 }
+    : { ...state, windowStart: now, messages: 1 };
   if (rate.messages > LIMITS.maxMessagesPerSecond) return false;
-  connection.setState(rate);
+  ws.serializeAttachment(rate);
   return true;
 }
 
@@ -57,85 +62,99 @@ function offeredProtocols(request: Request): string[] {
   return offered.split(',').map((protocol) => protocol.trim());
 }
 
-const send = (
-  connection: Connection,
-  message: RelayToDungeonMasterMessage | RelayToPlayerMessage,
-) => connection.send(JSON.stringify(message));
+const send = (ws: WebSocket, message: RelayToDungeonMasterMessage | RelayToPlayerMessage) =>
+  ws.send(JSON.stringify(message));
 
-export class BattleRelay extends Server<Env> {
-  static options = { hibernate: true };
+// 1005, 1006 and 1015 mean no Close frame came: there is no handshake to finish.
+const isReservedCloseCode = (code: number) => code === 1005 || code === 1006 || code === 1015;
 
-  getConnectionTags(_: Connection, { request }: ConnectionContext): string[] {
-    const role = roleOf(request);
-    if (role === 'dungeon-master') return [role];
-    return [role, addressTag(addressHashOf(request))];
+/** Finishes the close handshake the peer started, if there is one to finish. */
+function closeQuietly(ws: WebSocket, code: number, reason: string) {
+  if (isReservedCloseCode(code)) return;
+  try {
+    ws.close(code, reason);
+  } catch {
+    // Already closed.
   }
+}
 
+export class BattleRelay extends DurableObject<Env> {
   // Answer with the relay's subprotocol, which every client offers: a browser
   // drops a WebSocket whose server picks none of the ones it offered.
   // Refuse a Player past the caps before accepting them. The Dungeon Master
   // is never refused, so Players holding every slot can't lock them out.
   async fetch(request: Request): Promise<Response> {
-    if (roleOf(request) === 'player') {
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+      return refuse(426, 'Upgrade to a WebSocket');
+    }
+    const role = roleOf(request);
+    if (role === 'player') {
       const refusal = this.refusePlayer(addressHashOf(request), 0);
       if (refusal) return refusal;
     }
-    const response = await super.fetch(request);
-    if (response.status !== 101 || !response.webSocket) return response;
-    if (!offeredProtocols(request).includes(RELAY_PROTOCOL)) return response;
-    return new Response(null, {
-      status: 101,
-      webSocket: response.webSocket,
-      headers: { 'Sec-WebSocket-Protocol': RELAY_PROTOCOL },
-    });
+
+    const { 0: client, 1: server } = new WebSocketPair();
+    const tags = role === 'dungeon-master' ? [role] : [role, addressTag(addressHashOf(request))];
+    this.ctx.acceptWebSocket(server, tags);
+    server.serializeAttachment({
+      id: crypto.randomUUID(),
+      windowStart: 0,
+      messages: 0,
+    } satisfies Attachment);
+    this.onConnect(server, role);
+
+    const headers = offeredProtocols(request).includes(RELAY_PROTOCOL)
+      ? { 'Sec-WebSocket-Protocol': RELAY_PROTOCOL }
+      : undefined;
+    return new Response(null, { status: 101, webSocket: client, headers });
   }
 
-  onConnect(connection: Connection): void {
-    if (connection.tags.includes('dungeon-master')) {
-      for (const other of this.getConnections('dungeon-master')) {
-        if (other.id === connection.id) continue;
+  private onConnect(ws: WebSocket, role: Role): void {
+    if (role === 'dungeon-master') {
+      for (const other of this.open('dungeon-master')) {
+        if (other === ws) continue;
         send(other, { type: 'moved' });
         other.close(4001, 'Moved to another tab');
       }
       // Players already waiting need the Battle as it is now.
-      if (this.hasPlayers()) send(connection, { type: 'snapshot-request' });
+      if (this.open('player').length > 0) send(ws, { type: 'snapshot-request' });
       return;
     }
 
     // Counted again now it is accepted, for connects that were let in together.
-    const addressHash = connection.tags.find((tag) => tag.startsWith('address:'));
+    const addressHash = this.ctx.getTags(ws).find((tag) => tag.startsWith('address:'));
     if (this.refusePlayer(addressHash?.slice('address:'.length) ?? '', 1)) {
-      connection.close(1013, 'Too many connections');
+      ws.close(1013, 'Too many connections');
       return;
     }
 
     const dungeonMaster = this.dungeonMaster();
     if (dungeonMaster) send(dungeonMaster, { type: 'snapshot-request' });
-    else send(connection, { type: 'dungeon-master-away' });
+    else send(ws, { type: 'dungeon-master-away' });
   }
 
   // Text frames come from the relay only. Each side sends sealed bytes: a
   // Battle, a hello or an intent in plaintext never passes through.
-  onMessage(connection: Connection, message: WSMessage): void {
-    const fromDungeonMaster = connection.tags.includes('dungeon-master');
+  webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
+    const fromDungeonMaster = this.ctx.getTags(ws).includes('dungeon-master');
     if (typeof message === 'string') {
-      connection.close(1003, 'Sealed messages only');
+      ws.close(1003, 'Sealed messages only');
       return;
     }
 
     const maxBytes = fromDungeonMaster ? LIMITS.maxMessageBytes : LIMITS.maxPlayerMessageBytes;
     if (message.byteLength > maxBytes) {
-      connection.close(1009, 'Message too big');
+      ws.close(1009, 'Message too big');
       return;
     }
 
-    if (!withinRate(connection)) {
-      connection.close(1008, 'Too many messages');
+    if (!withinRate(ws)) {
+      ws.close(1008, 'Too many messages');
       return;
     }
 
     if (fromDungeonMaster) {
-      for (const player of this.getConnections('player')) player.send(message);
+      for (const player of this.open('player')) player.send(message);
       return;
     }
 
@@ -143,21 +162,28 @@ export class BattleRelay extends Server<Env> {
     // are away: nothing queues.
     const dungeonMaster = this.dungeonMaster();
     if (dungeonMaster) dungeonMaster.send(message);
-    else send(connection, { type: 'dungeon-master-away' });
+    else send(ws, { type: 'dungeon-master-away' });
   }
 
-  async onClose(connection: Connection): Promise<void> {
-    if (connection.tags.includes('dungeon-master') && !this.dungeonMaster(connection.id)) {
-      for (const player of this.getConnections('player')) {
-        send(player, { type: 'dungeon-master-away' });
+  webSocketClose(ws: WebSocket, code: number, reason: string): void {
+    try {
+      if (this.ctx.getTags(ws).includes('dungeon-master') && !this.dungeonMaster(idOf(ws))) {
+        for (const player of this.open('player')) send(player, { type: 'dungeon-master-away' });
       }
+    } finally {
+      closeQuietly(ws, code, reason);
     }
-    // PartyServer writes the Battle ID to storage: leave nothing behind.
-    if (!this.hasOpenConnections(connection.id)) await this.ctx.storage.deleteAll();
   }
 
-  onError(connection: Connection): void {
-    connection.close(1011, 'Error');
+  // A transport error on a socket already closing is the peer going away.
+  webSocketError(ws: WebSocket): void {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    ws.close(1011, 'Error');
+  }
+
+  /** The open sockets with the tag: getWebSockets also returns closing ones. */
+  private open(tag?: string): WebSocket[] {
+    return this.ctx.getWebSockets(tag).filter((ws) => ws.readyState === WebSocket.OPEN);
   }
 
   /** A refusal once Players are at a cap, not counting the `accepted` just let in. */
@@ -173,22 +199,8 @@ export class BattleRelay extends Server<Env> {
     return undefined;
   }
 
-  private dungeonMaster(except?: string): Connection | undefined {
-    for (const dungeonMaster of this.getConnections('dungeon-master')) {
-      if (dungeonMaster.id !== except) return dungeonMaster;
-    }
-    return undefined;
-  }
-
-  private hasPlayers(): boolean {
-    return !this.getConnections('player')[Symbol.iterator]().next().done;
-  }
-
-  private hasOpenConnections(except: string): boolean {
-    for (const connection of this.getConnections()) {
-      if (connection.id !== except) return true;
-    }
-    return false;
+  private dungeonMaster(except?: string): WebSocket | undefined {
+    return this.open('dungeon-master').find((ws) => idOf(ws) !== except);
   }
 }
 
@@ -237,12 +249,7 @@ async function beforeConnect(request: Request, battleId: string, env: Env) {
     if (!success) return refuse(429, 'Too many connections');
   }
 
-  // PartyServer takes a connection's id, and so its first tag, from `_pk`.
-  // Tags decide a connection's role, so the client never chooses it: without
-  // `_pk`, PartyServer makes an id of its own.
-  const url = new URL(request.url);
-  url.searchParams.delete('_pk');
-  const forwarded = new Request(url, request);
+  const forwarded = new Request(request);
   forwarded.headers.set(ROLE_HEADER, role);
   forwarded.headers.set(ADDRESS_HASH_HEADER, await hashAddress(addressKey(ip), battleId));
   return forwarded;
@@ -256,15 +263,23 @@ async function hashAddress(ip: string, battleId: string): Promise<string> {
   return Array.from(digest.subarray(0, 12), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+/** The Battle ID in /parties/battles/<Battle ID>, or null for any other path. */
+function battleIdIn(url: string): string | null {
+  const [prefix, party, battleId, ...rest] = new URL(url).pathname.split('/').filter(Boolean);
+  if (prefix !== RELAY_PREFIX || party !== RELAY_PARTY || !battleId || rest.length) return null;
+  return battleId;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const relayed = await routePartykitRequest(request, env, {
-      prefix: RELAY_PREFIX,
-      onBeforeConnect: (req, { name }) => beforeConnect(req, name, env),
-      // The relay answers only WebSockets.
-      onBeforeRequest: () => refuse(426, 'Upgrade to a WebSocket'),
-    });
-    if (relayed) return relayed;
-    return env.ASSETS.fetch(request);
+    const battleId = battleIdIn(request.url);
+    if (battleId === null) return env.ASSETS.fetch(request);
+    // The relay answers only WebSockets.
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+      return refuse(426, 'Upgrade to a WebSocket');
+    }
+    const forwarded = await beforeConnect(request, battleId, env);
+    if (forwarded instanceof Response) return forwarded;
+    return env.BATTLES.get(env.BATTLES.idFromName(battleId)).fetch(forwarded);
   },
 } satisfies ExportedHandler<Env>;

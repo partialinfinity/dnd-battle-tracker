@@ -13,7 +13,7 @@
     // Only the relay runs the Worker; everything else is a static asset.
     "run_worker_first": ["/parties/*"],
   },
-  // PartyServer routes /parties/battles/<Battle ID> to the BATTLES binding.
+  // The Worker routes /parties/battles/<Battle ID> to the BATTLES binding itself.
   "durable_objects": {
     "bindings": [{ "name": "BATTLES", "class_name": "BattleRelay" }],
   },
@@ -45,7 +45,7 @@
       // shows the relay its proof in Sec-WebSocket-Protocol, which Cloudflare
       // doesn't redact. A logged proof can't read or forge a Shared Battle
       // (ADR 0003), but it could take publishing from the Dungeon Master.
-      // Worth revisiting: see #109.
+      // It stays off (#258). Traces don't record that header, so they stay on.
       "invocation_logs": false,
       "persist": true,
     },
