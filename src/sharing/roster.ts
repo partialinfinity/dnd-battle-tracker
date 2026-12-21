@@ -83,7 +83,7 @@ export function rosterView(
  * What the Dungeon Master calls each Player: their display name, or Unnamed
  * Player, always with the start of their Player ID. Names that only look
  * alike, such as with a Cyrillic "а", then differ where it counts, with no
- * list of look-alike characters to keep (ADR 0007).
+ * list of look-alike characters to keep (ADR 0008).
  */
 export function playerLabels(roster: Roster): Map<PlayerId, string> {
   return new Map(

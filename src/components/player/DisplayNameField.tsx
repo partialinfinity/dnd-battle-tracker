@@ -30,7 +30,7 @@ export default function DisplayNameField({
           autoComplete="nickname"
           maxLength={MAX_DISPLAY_NAME_LENGTH}
           value={value}
-          // The Dungeon Master would ignore a name holding them (ADR 0007).
+          // The Dungeon Master would ignore a name holding them (ADR 0008).
           onChange={(e) => onChange(withoutHiddenCharactersInLine(e.target.value))}
         />
         {children}
