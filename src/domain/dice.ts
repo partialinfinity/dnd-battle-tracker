@@ -2,10 +2,9 @@ import random from '../util/random';
 import type { DiceRoll, DiceTerm, KeptDiceRoll } from './types';
 
 const whiteSpace = /\s/g;
-const multipliedDice = /(\d+)?d(\d*)/;
+const multipliedDice = /^(\d*)d(\d+)$/;
 const operators = ['+', '-'];
-const calculate = eval;
-
+const MAX_DIE_SIZE = 1000;
 function validateLength(notation: string) {
   return notation.length <= 500;
 }
@@ -30,25 +29,44 @@ function validateTotalRolls(notation: string) {
   return totalRolls <= 500;
 }
 
+// Each term between the operators is a whole number, or NdM with at least
+// one die of at least one side: never 0d6, d0 or a die past d1000.
+function validateTerms(notation: string) {
+  return notation
+    .split(/[+-]/)
+    .filter(Boolean)
+    .every((term) => {
+      if (/^\d+$/.test(term)) return true;
+      const dice = multipliedDice.exec(term);
+      if (!dice) return false;
+      const [, count, size] = dice;
+      return (count === '' || parseInt(count, 10) >= 1) && isDieSize(parseInt(size, 10));
+    });
+}
+
+const isDieSize = (size: number) => size >= 1 && size <= MAX_DIE_SIZE;
+
 export function validateDiceNotation(notation: string | number) {
   const standardisedNotation = notation.toString().replace(whiteSpace, '').toLowerCase();
 
   const isValid =
     validateLength(standardisedNotation) &&
     validateSyntax(standardisedNotation) &&
+    validateTerms(standardisedNotation) &&
     validateTotalRolls(standardisedNotation);
 
   return isValid ? standardisedNotation : false;
 }
 
-function rollDice(diceType: string) {
-  return Math.floor(random() * Number(diceType) + 1).toString();
+function rollDice(size: number) {
+  return Math.floor(random() * size + 1).toString();
 }
 
 function rollAllDice(term: string) {
-  // Only called on terms that contain a d, so the pattern always matches.
-  const [, multiplier, diceType] = term.match(multipliedDice)!;
-  return Array.from({ length: Number(multiplier) || 1 }).map(() => rollDice(diceType));
+  // Only called on terms that passed validateTerms, so the pattern always matches.
+  const [, count, size] = multipliedDice.exec(term)!;
+  const dice = count === '' ? 1 : parseInt(count, 10);
+  return Array.from({ length: dice }, () => rollDice(parseInt(size, 10)));
 }
 
 function getRawTerms(notation: string) {
@@ -83,15 +101,23 @@ function parseRawTerms(terms: string[]) {
   });
 }
 
+// Adds the terms up, each with the sign of the operator before it. Numbers
+// are read as decimal, so 010 is 10.
 function calculateResult(terms: DiceTerm[]): number {
-  const equation = terms.reduce((acc, term) => {
-    if (term.type !== 'dice') {
-      return `${acc}${term.term}`;
+  let sign = 1;
+  let total = 0;
+  for (const term of terms) {
+    if (term.type === 'operator') {
+      sign = term.term === '-' ? -1 : 1;
+      continue;
     }
-    return `${acc}(${term.rolls.join('+')})`;
-  }, '');
-
-  return calculate(equation);
+    const value =
+      term.type === 'dice'
+        ? term.rolls.reduce((sum, rolled) => sum + parseInt(rolled, 10), 0)
+        : parseInt(term.term, 10);
+    total += sign * value;
+  }
+  return total;
 }
 
 export default function roll(notation: string | number | undefined): DiceRoll {

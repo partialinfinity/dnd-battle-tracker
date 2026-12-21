@@ -421,3 +421,46 @@ describe('roll terms', () => {
     ]);
   });
 });
+
+describe('rolling without eval', () => {
+  // Math.random is fixed close to 1, so every die rolls its highest.
+  test.each([
+    ['1d20+2+1d6+2d4', 36],
+    ['d20', 20],
+    ['d100', 100],
+    ['8d6', 48],
+    ['2d6+1d8+3', 23],
+    ['1d4-1', 3],
+    ['10-2d6', -2],
+    ['-1', -1],
+    ['2d20 - 3 + d6 + 1', 44],
+    ['1D20 + 2', 22],
+    ['010+1', 11],
+    ['1d020', 20],
+    ['d1000', 1000],
+  ])('rolls %p to %p', (notation, total) => {
+    expect(roll(notation).result).toBe(total);
+  });
+
+  test.each([
+    '0d6',
+    '00d6',
+    'd0',
+    '1d0',
+    'd1001',
+    '1d20+',
+    '++1',
+    '1d',
+    '2d6*2',
+    '2d20kh1',
+    'd%',
+    '1d6d6',
+  ])('refuses %p', (notation) => {
+    expect(roll(notation).result).toBeInstanceOf(Error);
+  });
+
+  test('reads a leading zero as decimal', () => {
+    vi.spyOn(globalThis.Math, 'random').mockReturnValue(0);
+    expect(roll('1d020+010')).toMatchObject({ result: 11, terms: [{ rolls: ['1'] }, {}, {}] });
+  });
+});
