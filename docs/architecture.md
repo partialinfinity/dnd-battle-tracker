@@ -23,7 +23,7 @@ flowchart TD
 
 The Dungeon Master's device builds the Shared Battle, so a Creature Hidden from Players never leaves it. It seals the Shared Battle with the Battle Key, the secret in the share link, and sends it over a WebSocket to the relay ([ADR 0003](adr/0003-end-to-end-encrypted-share-links.md)). The relay is one Durable Object per Battle ID (`worker/index.ts`). It forwards what it gets to every Player Session, can't read it, and stores nothing about it ([ADR 0001](adr/0001-storage-free-relay-with-secret-derived-battle-id.md)). While a Player is connected, it holds a hash of their address, salted with the Battle ID, to cap how many connections one address has to a Battle. The Dungeon Master is never refused at those caps.
 
-A Controller doesn't change the Battle directly. Their device sends sealed intents back through the relay, which passes them to the Dungeon Master only, and the Dungeon Master's device applies them and shares the result ([ADR 0004](adr/0004-controllers-send-sealed-intents-to-the-dungeon-master.md)).
+A Controller doesn't change the Battle directly. Their device sends sealed intents back through the relay, which passes them to the Dungeon Master only, and the Dungeon Master's device applies them and shares the result ([ADR 0004](adr/0004-controllers-send-sealed-intents-to-the-dungeon-master.md)). It takes at most 5 intents a second from each Player ID, however many connections they come over ([ADR 0008](adr/0008-trolling-players-and-controllers.md)).
 
 ```mermaid
 flowchart TD

@@ -11,6 +11,7 @@ import { deriveBattleKey, sealMessage } from './battleKey';
 import { inOrder } from './inOrder';
 import { openIntent, openPlayerFrame } from './playerMessages';
 import { derivePlayerKeys, type PlayerKeys } from './playerKeys';
+import { intentRate } from './intentRate';
 import type { OpenedHello, OpenedIntent } from './playerMessages';
 import { projectControllerViews, projectSharedBattle } from './projection';
 import { sealView } from './controllerViews';
@@ -57,6 +58,8 @@ export type DungeonMasterOptions = {
   onHello?: (hello: OpenedHello) => void;
   /** A Controller's intent, past both seals. Whether to apply it is the caller's to decide. */
   onIntent?: (playerId: PlayerId, opened: OpenedIntent) => void;
+  /** The clock intents are counted by: for tests. */
+  now?: () => number;
 };
 
 export type DungeonMasterConnection = {
@@ -88,6 +91,7 @@ export function connectDungeonMaster({
   onStatus,
   onHello = () => {},
   onIntent = () => {},
+  now,
 }: DungeonMasterOptions): DungeonMasterConnection {
   let latest: Outgoing | null = null;
   let latestJson = '';
@@ -107,6 +111,8 @@ export function connectDungeonMaster({
   // The keys each Player's hello gave, for their part and their intents: held
   // in memory only, never saved (ADR 0004).
   const playerKeys = new Map<PlayerId, { playerKey: string; keys: Promise<PlayerKeys> }>();
+  // At most 5 intents a second for each Player ID, however many connections carry them (ADR 0008).
+  const withinRate = intentRate(now);
 
   const socket = new PartySocket({
     host,
@@ -243,7 +249,9 @@ export function connectDungeonMaster({
     const known = playerKeys.get(frame.playerId);
     if (!known) return;
     const opened = await openIntent((await known.keys).intentKey, frame.inner);
-    if (opened && !closed) onIntent(frame.playerId, opened);
+    // Counted once opened, before Control is checked: one dropped here never
+    // raises the high-water mark, so its counter can still apply later.
+    if (opened && !closed && withinRate(frame.playerId)) onIntent(frame.playerId, opened);
   }
 
   // A Controller's part goes out sealed as soon as their key is known.
