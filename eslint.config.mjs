@@ -26,6 +26,9 @@ export default [
       'playwright-report/',
       'test-results/',
       '.wrangler/',
+      // Claude Code's worktrees are whole checkouts: linting them finds a second
+      // tsconfig root, and fails.
+      '.claude/',
     ],
   },
   {
