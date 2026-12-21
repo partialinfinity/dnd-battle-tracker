@@ -72,7 +72,7 @@ The name Players see for a Creature in place of its own name, so a Ghost can app
 _Avoid_: display name, nickname, player name
 
 **Set-aside Battle**:
-The autosave that failed its check or crashed the app, kept so the Dungeon Master can download it as a Battle file. There is only ever one, the latest.
+The autosave that failed its check, crashed the app, or had to be shortened to fit, kept so the Dungeon Master can download it as a Battle file. There is only ever one, the latest. One that failed its check comes back on a reload once a release reads it, while the Battle that replaced it is still empty.
 _Avoid_: backup, corrupt save, recovered battle
 
 **Offline Download**:

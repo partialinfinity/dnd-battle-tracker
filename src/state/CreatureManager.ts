@@ -33,7 +33,7 @@ export type CreatureStats = {
   number?: number;
   initiative: DiceRoll;
   healthPoints: number | null;
-  armorClass?: number | string | null;
+  armorClass?: number | null;
   stats?: MonsterStats | null;
 };
 
@@ -335,7 +335,7 @@ export function createCreature(
     initiativeModifier: stats?.initiativeModifier ?? null,
     healthPoints: hp,
     maxHealthPoints: hp,
-    armorClass: (armorClass as number) || null,
+    armorClass: armorClass ?? null,
     temporaryHealthPoints: null,
     id: creatureId,
     alive: true,

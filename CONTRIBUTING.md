@@ -95,6 +95,7 @@ A change in behaviour comes with a unit or e2e test that shows it. There's no st
 ## Changes that need extra care
 
 - When the shape of a saved Battle changes, raise `saveFormatVersion` (`src/state/saveFormat.ts`) and add a converter from the previous format. See [Saved Battles](docs/architecture.md#saved-battles).
+- When the Battle schemas start refusing a value that an older build could save, such as a new limit or a stricter type, fit it in `src/state/fitOlderSave.ts`, so the save still loads ([ADR 0012](docs/adr/0012-a-save-that-loaded-yesterday-loads-today.md)).
 - When the Dungeon Master's messages to Players change, raise `MESSAGE_VERSION` (`src/sharing/protocol.ts`). See [Players' messages](docs/architecture.md#players-messages).
 
 ## Screenshots

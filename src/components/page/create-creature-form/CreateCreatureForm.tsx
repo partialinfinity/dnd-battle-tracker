@@ -10,6 +10,7 @@ import { getMonster, listMonsters, type MonsterStats } from '../../../srd';
 import useSrdList from '../../app/useSrdList';
 import SrdStatus, { type Lookup } from './SrdStatus';
 import type { NewCreature } from '../../../state/CreatureListManager';
+import { armorClassFrom } from '../../../domain/armorClass';
 import Initiative from './Initiative';
 import HitPoints from './HitPoints';
 import Quantity from './Quantity';
@@ -191,7 +192,8 @@ function CreateCreatureForm({
       name,
       alias,
       healthPoints: rollFieldForResult(hpInput, rollEachHp),
-      armorClass,
+      // The field gives the text typed: the Creature keeps a number.
+      armorClass: armorClassFrom(armorClass),
       initiative: rollField(initiativeInput, rollEachInitiative),
       quantity: rollFieldForResult(quantityInput)() as number,
       stats,

@@ -2,7 +2,12 @@ import defaultState from '../../test/fixtures/battle';
 import visualBattle from '../../test/fixtures/visualBattle';
 import { readBattle } from './battleSchema';
 import { toSaved } from '../state/SaveManager';
-import { MAX_CONDITIONS, MAX_CREATURES, MAX_CREATURE_NAME_LENGTH, MAX_NOTES } from './limits';
+import {
+  MAX_CONDITIONS,
+  MAX_STORED_CREATURES,
+  MAX_CREATURE_NAME_LENGTH,
+  MAX_NOTES,
+} from './limits';
 import {
   MAX_DESCRIPTION_LENGTH,
   MAX_LIMITED_USES,
@@ -121,7 +126,11 @@ describe('A Battle read from outside the app', () => {
       Array.from({ length: count }, (_, id) => ({ ...first, id }));
 
     it.each([
-      [`${MAX_CREATURES + 1} Creatures`, { ...base, creatures: creatures(MAX_CREATURES + 1) }],
+      // A save is read with room for older builds' Creatures: loading trims it (ADR 0012).
+      [
+        `${MAX_STORED_CREATURES + 1} Creatures`,
+        { ...base, creatures: creatures(MAX_STORED_CREATURES + 1) },
+      ],
       ['a name too long', withCreature({ name: 'x'.repeat(MAX_CREATURE_NAME_LENGTH + 1) })],
       ['an Alias too long', withCreature({ alias: 'x'.repeat(MAX_CREATURE_NAME_LENGTH + 1) })],
       ['a note too long', withCreature({ notes: [{ ...note(0), text: 'x'.repeat(1001) }] })],
@@ -202,7 +211,7 @@ describe('A Battle read from outside the app', () => {
     });
 
     it('and passes at each bound', () => {
-      expect(readBattle({ ...base, creatures: creatures(MAX_CREATURES) })).not.toBeNull();
+      expect(readBattle({ ...base, creatures: creatures(MAX_STORED_CREATURES) })).not.toBeNull();
       expect(
         readBattle(
           withCreature({

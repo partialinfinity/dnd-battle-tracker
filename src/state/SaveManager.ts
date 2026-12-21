@@ -2,11 +2,15 @@ import { addAnnouncements } from './announcements';
 import { useEffect } from 'react';
 import FileSystem from '../util/fileSystem';
 import {
+  clearSetAside,
   getLocalState,
+  getSetAsideReason,
   getSetAsideState,
+  setAside,
   setAsideLocalState,
   setLocalState,
 } from '../util/localStorage';
+import { fitCreatureCount, fitStoredValues, type Fitted } from './fitOlderSave';
 import { addError } from './ErrorManager';
 import now from '../util/date';
 import { isBattleId } from '../sharing/battleId';
@@ -60,9 +64,12 @@ function parsed(text: string | null): unknown {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Why a stored Battle can't be used, or the Battle, checked (ADR 0009). */
+/**
+ * Why a stored Battle can't be used, or the Battle, checked (ADR 0009), with
+ * whether fitting an older build's values to this one cut anything (ADR 0012).
+ */
 type Read =
-  | { battle: SavedBattle }
+  | Fitted<SavedBattle>
   | { problem: 'unreadable' | 'damaged' }
   | { problem: 'version'; loadedVersion: unknown };
 
@@ -73,10 +80,15 @@ function readStored(text: string, saveFormatVersion: number): Read {
   if (!current || loadedSaveFormat(current) !== saveFormatVersion) {
     return { problem: 'version', loadedVersion: loaded.battleTrackerVersion };
   }
-  // The check runs after the format 5 conversion. There's no partial repair.
-  const battle = readBattle(current);
-  return battle ? { battle } : { problem: 'damaged' };
+  // The check runs after the conversion and the fitting, so it refuses only
+  // what no build of the app wrote.
+  const { battle: fitted, shortened } = fitStoredValues(current);
+  const battle = readBattle(fitted);
+  return battle ? { battle, shortened } : { problem: 'damaged' };
 }
+
+const SHORTENED =
+  'It was saved by an older version, which let a battle hold more than this one keeps, so the names, notes or creatures past its limits were cut.';
 
 /** The Battle as it was, or an empty one, with the error. */
 function refused(battle: Battle, error: Battle['errors'][number]): Battle {
@@ -104,35 +116,88 @@ function problemText(
     : 'The saved battle is damaged.';
 }
 
-function loaded(defaultState: Battle, battle: SavedBattle): Battle {
+/** The Battle, for this build to use and save, fitted to hold at most MAX_CREATURES. */
+function loaded(defaultState: Battle, { battle, shortened }: Fitted<SavedBattle>): Fitted<Battle> {
   const { battleTrackerVersion, saveFormatVersion } = defaultState;
   // The next save is written by this build, so the Battle records it.
-  return {
+  const fitted = fitCreatureCount({
     ...battle,
     battleTrackerVersion,
     saveFormatVersion,
     errors: [],
     ariaAnnouncements: ['battle loaded'],
     loaded: true,
-  };
+  });
+  return { battle: fitted.battle, shortened: shortened || fitted.shortened };
 }
 
 /**
  * A Battle file, checked: one that fails is refused whole, with an error, and
- * the open Battle stays as it was.
+ * the open Battle stays as it was. One that had to be shortened loads, and
+ * says so: the file itself is unchanged.
  */
 export async function load(state: Battle, file: Blob) {
   const read = readStored(await FileSystem.load(file), state.saveFormatVersion);
-  if ('battle' in read) return loaded(state, fileSharing(read.battle));
-  return refused(
-    state,
-    `Failed to load battle. ${problemText(read, state.battleTrackerVersion, 'file')}`,
+  if (!('battle' in read)) {
+    return refused(
+      state,
+      `Failed to load battle. ${problemText(read, state.battleTrackerVersion, 'file')}`,
+    );
+  }
+  const { battle, shortened } = loaded(state, { ...read, battle: fileSharing(read.battle) });
+  if (!shortened) return battle;
+  return {
+    ...battle,
+    errors: addError(
+      battle,
+      `Battle loaded, shortened to fit. ${SHORTENED} The file is unchanged.`,
+    ),
+  };
+}
+
+/** The autosave, as it reloads: sharing as it was. */
+function reloaded(defaultState: Battle, read: Fitted<SavedBattle>) {
+  return loaded(defaultState, { ...read, battle: autoLoadSharing(read.battle) });
+}
+
+/** An error that offers the Set-aside Battle as a file. */
+const setAsideError = (message: string): SetAsideError => ({ type: 'SetAsideError', message });
+
+/** The autosave, shortened to fit, with the Battle as it was set aside to download. */
+function shortenedAutoLoad(battle: Battle, stored: string): Battle {
+  setAside(stored, 'shortened');
+  const error = setAsideError(
+    `Battle loaded, shortened to fit. ${SHORTENED} The battle as it was has been set aside.`,
   );
+  return { ...battle, errors: addError(battle, error) };
+}
+
+/**
+ * The Set-aside Battle, back as the autosave, if it was set aside for failing
+ * its check, nothing has been added to the empty Battle that replaced it, and
+ * it now loads. A release that reads it is the fix for what refused it, so
+ * the Battle comes back as it was, sharing on its own link (ADR 0012). One
+ * that crashed the app stays aside: it would crash it again.
+ */
+function restoredSetAside(defaultState: Battle): Battle | null {
+  const stored = getSetAsideState();
+  const reason = getSetAsideReason();
+  // One set aside before #283 has no reason: it failed its check or crashed,
+  // and a crash would only show the error page again. One shortened to fit
+  // is already the autosave, shortened.
+  if (stored === null || reason === 'crashed' || reason === 'shortened') return null;
+  const read = readStored(stored, defaultState.saveFormatVersion);
+  if (!('battle' in read)) return null;
+  const { battle, shortened } = reloaded(defaultState, read);
+  if (shortened) return shortenedAutoLoad(battle, stored);
+  clearSetAside();
+  return battle;
 }
 
 /**
  * The autosave, checked. One that fails is moved to the Set-aside Battle, and
- * an empty Battle starts, with an error that offers it as a file.
+ * an empty Battle starts, with an error that offers it as a file. While that
+ * empty Battle is still empty, a reload tries the Set-aside Battle again.
  */
 export function autoLoad(defaultState: Battle) {
   let stored: string | null;
@@ -142,15 +207,25 @@ export function autoLoad(defaultState: Battle) {
     // Storage can't be read, so there's nothing to set aside either.
     return refused(defaultState, 'Cannot autoload battle. An unexpected error occured.');
   }
-  if (stored === null) return { ...defaultState, ariaAnnouncements: ['failed to load battle'] };
-  const read = readStored(stored, defaultState.saveFormatVersion);
-  if ('battle' in read) return loaded(defaultState, autoLoadSharing(read.battle));
-  setAsideLocalState();
-  const error: SetAsideError = {
-    type: 'SetAsideError',
-    message: `Cannot autoload battle. ${problemText(read, defaultState.battleTrackerVersion, 'autosave')} It has been set aside, so a new battle has started.`,
-  };
-  return refused(defaultState, error);
+  const read = stored === null ? null : readStored(stored, defaultState.saveFormatVersion);
+  const empty = read === null || ('battle' in read && read.battle.creatures.length === 0);
+  const restored = empty ? restoredSetAside(defaultState) : null;
+  if (restored) return restored;
+
+  if (stored === null || read === null) {
+    return { ...defaultState, ariaAnnouncements: ['failed to load battle'] };
+  }
+  if ('battle' in read) {
+    const { battle, shortened } = reloaded(defaultState, read);
+    return shortened ? shortenedAutoLoad(battle, stored) : battle;
+  }
+  setAsideLocalState('refused');
+  return refused(
+    defaultState,
+    setAsideError(
+      `Cannot autoload battle. ${problemText(read, defaultState.battleTrackerVersion, 'autosave')} It has been set aside, so a new battle has started.`,
+    ),
+  );
 }
 
 /** A Battle as it is written to a file or the autosave: never what is kept only for the screen. */
@@ -186,7 +261,8 @@ export function downloadAutoSave() {
 
 /** Sets the autosave aside, so the next load starts an empty Battle. */
 export function setAsideAutoSave() {
-  setAsideLocalState();
+  // It crashed the app, so a reload must never bring it back.
+  setAsideLocalState('crashed');
 }
 
 export function save(state: Battle): Battle {

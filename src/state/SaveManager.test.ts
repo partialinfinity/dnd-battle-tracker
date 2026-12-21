@@ -2,7 +2,21 @@ import type { Secret } from '../sharing/secret';
 import type { Battle, SetAsideError } from '../domain/types';
 import { save, load, autoLoad, isSaveLoadSupported } from './SaveManager';
 import FileSystem from '../util/fileSystem';
-import { getLocalState, setAsideLocalState } from '../util/localStorage';
+import {
+  clearSetAside,
+  getLocalState,
+  getSetAsideReason,
+  getSetAsideState,
+  setAside as keepSetAside,
+  setAsideLocalState,
+  type SetAsideReason,
+} from '../util/localStorage';
+import {
+  MAX_CREATURES,
+  MAX_CREATURE_NAME_LENGTH,
+  MAX_NOTES,
+  MAX_NOTE_LENGTH,
+} from '../domain/limits';
 import now from '../util/date';
 import defaultState from '../../test/fixtures/battle';
 
@@ -531,6 +545,198 @@ describe('Removals in a save', () => {
     const loaded = await autoLoad(defaultState);
     expect(loaded.removals).toBeUndefined();
   });
+});
+
+// What older builds saved past this build's limits loads, fitted (ADR 0012).
+describe('A save from an older build', () => {
+  const stored = (battle: object) => JSON.stringify({ ...defaultState, ...battle });
+  const autoLoadStored = (battle: object) => {
+    vi.mocked(getLocalState).mockReturnValue(stored(battle));
+    return autoLoad(defaultState);
+  };
+  const loadFile = (battle: object) => {
+    vi.mocked(FileSystem.load).mockResolvedValue(stored(battle));
+    return load(defaultState, new Blob());
+  };
+  const creature = (id: number, fields: object = {}) => ({
+    ...defaultState.creatures[0],
+    id,
+    name: `Creature ${id}`,
+    ...fields,
+  });
+  const note = (id: number, text = 'note') => ({
+    text,
+    appliedAtRound: 0,
+    appliedAtSeconds: 0,
+    id,
+  });
+  const shortenedNotice = expect.objectContaining({
+    type: 'SetAsideError',
+    message: expect.stringMatching(/^Battle loaded, shortened to fit\./),
+  });
+
+  describe('with an Armor Class kept as text, until #283', () => {
+    const textArmorClass = creature(0, { armorClass: '20' });
+
+    it('autoloads it as a number, with nothing set aside', async () => {
+      const loaded = await autoLoadStored({ creatures: [textArmorClass] });
+      expect(loaded.errors).toEqual([]);
+      expect(loaded.creatures[0].armorClass).toBe(20);
+      expect(keepSetAside).not.toHaveBeenCalled();
+    });
+
+    it('loads it from a file as a number', async () => {
+      const loaded = await loadFile({ creatures: [textArmorClass] });
+      expect(loaded.errors).toEqual([]);
+      expect(loaded.creatures[0].armorClass).toBe(20);
+    });
+
+    it('autoloads it from save format 5 as a number', async () => {
+      const { spellsAndAbilities: _s, entryIdCount: _e, ...version5 } = textArmorClass;
+      const loaded = await autoLoadStored({ saveFormatVersion: 5, creatures: [version5] });
+      expect(loaded.errors).toEqual([]);
+      expect(loaded.creatures[0].armorClass).toBe(20);
+    });
+
+    it('has none for text that is not one', async () => {
+      const loaded = await autoLoadStored({ creatures: [creature(0, { armorClass: '' })] });
+      expect(loaded.errors).toEqual([]);
+      expect(loaded.creatures[0].armorClass).toBeNull();
+    });
+
+    it('keeps a shared Battle sharing on its own link', async () => {
+      const loaded = await autoLoadStored({
+        ...sharedIdentity,
+        sharing: 'sharing',
+        creatures: [textArmorClass],
+      });
+      expect(loaded.errors).toEqual([]);
+      expect(loaded).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
+    });
+  });
+
+  describe('holding more than this build keeps, until #259', () => {
+    const tooMuch = {
+      creatures: [
+        creature(0, {
+          name: 'N'.repeat(120),
+          alias: 'A'.repeat(120),
+          notes: [note(0, 'x'.repeat(1500)), ...Array.from({ length: 59 }, (_, i) => note(i + 1))],
+        }),
+      ],
+    };
+
+    it('autoloads cut to fit', async () => {
+      const [fitted] = (await autoLoadStored(tooMuch)).creatures;
+      expect(fitted.name).toBe('N'.repeat(MAX_CREATURE_NAME_LENGTH));
+      expect(fitted.alias).toBe('A'.repeat(MAX_CREATURE_NAME_LENGTH));
+      expect(fitted.notes).toHaveLength(MAX_NOTES);
+      expect(fitted.notes[0].text).toHaveLength(MAX_NOTE_LENGTH);
+    });
+
+    it('sets the autosave as it was aside, and offers it as a file', async () => {
+      const loaded = await autoLoadStored(tooMuch);
+      expect(keepSetAside).toHaveBeenCalledWith(stored(tooMuch), 'shortened');
+      expect(loaded.errors).toEqual([shortenedNotice]);
+    });
+
+    it('loads a file cut to fit, saying the file is unchanged', async () => {
+      const loaded = await loadFile(tooMuch);
+      expect(loaded.creatures[0].notes).toHaveLength(MAX_NOTES);
+      expect(loaded.errors).toEqual([expect.stringMatching(/The file is unchanged\.$/)]);
+      expect(keepSetAside).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('holding more than 50 Creatures, until #259', () => {
+    const creatures = Array.from({ length: MAX_CREATURES + 5 }, (_, id) => creature(id));
+    const ids = (loaded: Battle) => loaded.creatures.map(({ id }) => id);
+
+    it('autoloads without the last in the initiative order', async () => {
+      const loaded = await autoLoadStored({ creatures, activeCreature: null, turns: [] });
+      expect(ids(loaded)).toEqual(creatures.slice(0, MAX_CREATURES).map(({ id }) => id));
+      expect(loaded.errors).toEqual([shortenedNotice]);
+    });
+
+    it('keeps the Creature whose turn it is, and its turn', async () => {
+      const last = MAX_CREATURES + 4;
+      const loaded = await autoLoadStored({
+        creatures,
+        round: 2,
+        activeCreature: last,
+        turn: last,
+        turns: [0, 52, last],
+        focusedCreature: last,
+      });
+      expect(ids(loaded)).toHaveLength(MAX_CREATURES);
+      expect(loaded.creatures[loaded.activeCreature!].id).toBe(last);
+      expect(loaded.turns).toEqual([0, last]);
+      expect(loaded.focusedCreature).toBeNull();
+    });
+
+    it('refuses a save past what any build kept', async () => {
+      const loaded = await autoLoadStored({
+        creatures: Array.from({ length: 1001 }, (_, id) => creature(id)),
+      });
+      expect(loaded.creatures).toEqual(defaultState.creatures);
+      expect(setAsideLocalState).toHaveBeenCalledWith('refused');
+    });
+  });
+});
+
+// A Set-aside Battle that failed its check comes back once a release reads it,
+// while the empty Battle that replaced it is still empty (ADR 0012).
+describe('A Set-aside Battle', () => {
+  const sharedBattle = { ...defaultState, ...sharedIdentity, sharing: 'sharing' };
+  const emptyBattle = JSON.stringify({ ...defaultState, creatures: [], activeCreature: null });
+  const withSetAside = (setAsideBattle: object, reason: SetAsideReason | null = null) => {
+    vi.mocked(getSetAsideState).mockReturnValue(JSON.stringify(setAsideBattle));
+    vi.mocked(getSetAsideReason).mockReturnValue(reason);
+  };
+
+  it.each([null, 'refused'] as const)(
+    'set aside with reason %j comes back on a reload, sharing on its own link',
+    (reason) => {
+      vi.mocked(getLocalState).mockReturnValue(emptyBattle);
+      withSetAside(sharedBattle, reason);
+      const loaded = autoLoad(defaultState);
+      expect(loaded.creatures).toEqual(defaultState.creatures);
+      expect(loaded).toMatchObject({ ...sharedIdentity, sharing: 'sharing' });
+      expect(loaded.errors).toEqual([]);
+      expect(clearSetAside).toHaveBeenCalled();
+    },
+  );
+
+  it('comes back when there is no autosave at all', () => {
+    withSetAside(sharedBattle);
+    expect(autoLoad(defaultState).creatures).toEqual(defaultState.creatures);
+  });
+
+  it.each(['crashed', 'shortened'] as const)('stays aside when it %s', (reason) => {
+    vi.mocked(getLocalState).mockReturnValue(emptyBattle);
+    withSetAside(sharedBattle, reason);
+    expect(autoLoad(defaultState).creatures).toEqual([]);
+    expect(clearSetAside).not.toHaveBeenCalled();
+  });
+
+  it('stays aside once a Creature is added to the Battle that replaced it', () => {
+    const goblin = defaultState.creatures[1];
+    vi.mocked(getLocalState).mockReturnValue(stored({ creatures: [goblin], activeCreature: null }));
+    withSetAside(sharedBattle);
+    expect(autoLoad(defaultState).creatures).toEqual([goblin]);
+    expect(clearSetAside).not.toHaveBeenCalled();
+  });
+
+  it('stays aside, with no error, while it still fails its check', () => {
+    vi.mocked(getLocalState).mockReturnValue(emptyBattle);
+    withSetAside({ ...defaultState, round: 'one' });
+    const loaded = autoLoad(defaultState);
+    expect(loaded.creatures).toEqual([]);
+    expect(loaded.errors).toEqual([]);
+    expect(clearSetAside).not.toHaveBeenCalled();
+  });
+
+  const stored = (battle: object) => JSON.stringify({ ...defaultState, ...battle });
 });
 
 describe('A save from save format 5', () => {

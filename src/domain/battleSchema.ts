@@ -18,6 +18,7 @@ import {
 import {
   MAX_CONDITIONS,
   MAX_CREATURES,
+  MAX_STORED_CREATURES,
   MAX_CREATURE_NAME_LENGTH,
   MAX_NOTES,
   MAX_NOTE_LENGTH,
@@ -195,34 +196,46 @@ const releasedControlSchema = v.object({ playerId: id, ...savedControllerSchema.
 
 const rechargePromptSchema = v.object({ creatureId: finite, limitedUseId: finite });
 
-const creatureIds = v.pipe(v.array(finite), v.maxLength(MAX_CREATURES));
+/**
+ * A Battle holding at most this many Creatures. A save from an older build
+ * may hold more than a Battle does now: it is read with more room, then
+ * brought within MAX_CREATURES (ADR 0012).
+ */
+const battleSchemaHolding = (maxCreatures: number) => {
+  const creatureIds = v.pipe(v.array(finite), v.maxLength(maxCreatures));
+  return v.object({
+    creatures: v.pipe(v.array(creatureSchema), v.maxLength(maxCreatures)),
+    creatureIdCount: finite,
+    activeCreature: v.nullish(finite),
+    focusedCreature: v.nullish(finite),
+    round: finite,
+    turn: v.nullish(finite),
+    turns: v.optional(creatureIds),
+    battleId: v.optional(id),
+    battleSecret: v.optional(
+      v.custom<Secret>((value) => typeof value === 'string' && isSecret(value)),
+    ),
+    // A Battle saved before sharing has none.
+    sharing: v.optional(v.picklist(['notShared', 'sharing', 'suspended']), 'notShared'),
+    controllers: v.optional(bounded(savedControllerSchema, maxCreatures)),
+    releases: v.optional(bounded(releasedControlSchema, maxCreatures)),
+    rechargePrompts: v.optional(v.pipe(v.array(rechargePromptSchema), v.maxLength(maxCreatures))),
+    legendaryCuesSettled: v.optional(creatureIds),
+    // The build that last wrote it, for information: loading puts this build's in its place.
+    battleTrackerVersion: v.optional(text(MAX_ID_LENGTH), ''),
+    saveFormatVersion: v.pipe(v.number(), v.integer()),
+  });
+};
 
-export const battleSchema = v.object({
-  creatures: v.pipe(v.array(creatureSchema), v.maxLength(MAX_CREATURES)),
-  creatureIdCount: finite,
-  activeCreature: v.nullish(finite),
-  focusedCreature: v.nullish(finite),
-  round: finite,
-  turn: v.nullish(finite),
-  turns: v.optional(creatureIds),
-  battleId: v.optional(id),
-  battleSecret: v.optional(
-    v.custom<Secret>((value) => typeof value === 'string' && isSecret(value)),
-  ),
-  // A Battle saved before sharing has none.
-  sharing: v.optional(v.picklist(['notShared', 'sharing', 'suspended']), 'notShared'),
-  controllers: v.optional(bounded(savedControllerSchema, MAX_CREATURES)),
-  releases: v.optional(bounded(releasedControlSchema, MAX_CREATURES)),
-  rechargePrompts: v.optional(v.pipe(v.array(rechargePromptSchema), v.maxLength(MAX_CREATURES))),
-  legendaryCuesSettled: v.optional(creatureIds),
-  // The build that last wrote it, for information: loading puts this build's in its place.
-  battleTrackerVersion: v.optional(text(MAX_ID_LENGTH), ''),
-  saveFormatVersion: v.pipe(v.number(), v.integer()),
-});
+export const battleSchema = battleSchemaHolding(MAX_CREATURES);
+const storedBattleSchema = battleSchemaHolding(MAX_STORED_CREATURES);
 
-/** A Battle read from outside the app, checked, or null if it isn't one. */
+/**
+ * A Battle read from a file or the autosave, checked, or null if it isn't one.
+ * It may hold up to MAX_STORED_CREATURES: the caller brings it within a Battle's.
+ */
 export function readBattle(value: unknown): SavedBattle | null {
-  const result = v.safeParse(battleSchema, value);
+  const result = v.safeParse(storedBattleSchema, value);
   return result.success ? result.output : null;
 }
 
