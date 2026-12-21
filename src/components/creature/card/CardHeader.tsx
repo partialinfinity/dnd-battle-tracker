@@ -51,20 +51,20 @@ function useSrdMonsterName(srdMonster: string | null | undefined) {
 function StatBlockLink({ name, srdMonster }: { name: string; srdMonster?: string | null }) {
   const rawName = getRawName(name);
   const srdName = useSrdMonsterName(srdMonster);
-  const statBlock = !!srdMonster;
+  const fromSrd = !!srdMonster;
   // Until the SRD's name is known, or offline with no list kept, the Creature's own name.
-  const url = statBlock
+  const url = fromSrd
     ? monsterSearchUrl(srdName ?? rawName)
     : `https://www.dndbeyond.com/monsters?filter-search=${encodeURIComponent(rawName)}&sort=cr`;
-  const label = statBlock ? `${name} stat block` : `Search ${rawName} on D&D Beyond`;
+  const label = fromSrd ? `${name} stat block` : `Search ${rawName} on D&D Beyond`;
   return (
     <ExternalLink
       url={url}
       className="card-icon-button"
       ariaLabel={label}
-      title={statBlock ? 'Stat block' : 'Search D&D Beyond'}
+      title={fromSrd ? 'Stat block' : 'Search D&D Beyond'}
     >
-      {statBlock ? (
+      {fromSrd ? (
         <ScrollText size={18} strokeWidth={1.75} aria-hidden="true" />
       ) : (
         <DragonHeadIcon size={20} />
