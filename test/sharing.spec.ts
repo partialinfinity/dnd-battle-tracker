@@ -617,3 +617,53 @@ test('The Player follows the Dungeon Master stepping back a turn', async ({ page
   await page.getByRole('button', { name: 'Previous turn' }).click();
   await expect(nowLine(player.page)).toContainText("Getting ready · The battle hasn't started");
 });
+
+test("A Player's share link is never kept in the app's cache, and still opens offline", async ({
+  page,
+  newContext,
+}) => {
+  await openDungeonMaster(page);
+  await addCreature(page, 'Goblin');
+  const link = await startSharing(page);
+  const battleId = new URL(link).searchParams.get('battle')!;
+
+  const { page: player, context } = await joinAsPlayer(newContext, link);
+  await expect(creature(player, 'Goblin')).toBeVisible();
+  await player.evaluate(() => navigator.serviceWorker.ready);
+  // Once the worker controls the page, the link's own navigation goes through it.
+  await player.reload();
+  await expect(creature(player, 'Goblin')).toBeVisible();
+
+  // Each entry's key, and the URL its stored response says it came from.
+  const cached = await player.evaluate(async () => {
+    const entries = await Promise.all(
+      (await caches.keys()).map(async (name) => {
+        const cache = await caches.open(name);
+        const requests = await cache.keys();
+        const responses = await Promise.all(requests.map((key) => cache.match(key)));
+        return [...requests.map(({ url }) => url), ...responses.map((r) => r?.url ?? '')];
+      }),
+    );
+    return entries.flat();
+  });
+  expect(cached.length).toBeGreaterThan(0);
+  expect(cached.filter((url) => url.includes('key=') || url.includes(battleId))).toEqual([]);
+
+  await context.setOffline(true);
+  await player.goto(link);
+  await expect(player.locator('.session-pill')).toBeVisible();
+});
+
+test('A response that is not ok is never cached', async ({ page }) => {
+  await page.goto('');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  // The relay refuses a request that isn't a WebSocket.
+  const status = await page.evaluate(async () => (await fetch('/parties/battles/x')).status);
+  expect(status).toBeGreaterThanOrEqual(400);
+  const cached = await page.evaluate(async () => {
+    const cache = await caches.open((await caches.keys())[0]);
+    return !!(await cache.match('/parties/battles/x'));
+  });
+  expect(cached).toBe(false);
+});
