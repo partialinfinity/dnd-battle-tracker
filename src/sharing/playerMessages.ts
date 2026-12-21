@@ -8,6 +8,7 @@ import { openMessage, sealMessage } from './battleKey';
 import { isDisplayName, playerIdOf } from './playerIdentity';
 import type { PlayerId, PlayerKeyText } from './playerIdentity';
 import { CONTROLLER_OPS, type ControllerIntent } from './protocol';
+import { hasHiddenCharacterInLine } from '../util/text';
 
 /**
  * A Player introducing themselves. It carries no Player ID: the Dungeon
@@ -133,6 +134,8 @@ export async function openPlayerFrame(
     return { type: 'intent', playerId, inner };
   }
   if (!isHello(message)) return null;
-  const { playerKey, counter, displayName } = message;
+  const { playerKey, counter } = message;
+  // A name that hides characters could pass for another Player's: the Player is unnamed instead.
+  const displayName = hasHiddenCharacterInLine(message.displayName) ? '' : message.displayName;
   return { type: 'hello', playerId: await playerIdOf(playerKey), playerKey, counter, displayName };
 }

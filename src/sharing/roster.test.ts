@@ -66,13 +66,22 @@ describe('The roster the Dungeon Master sees', () => {
 });
 
 describe("A Player's label", () => {
-  it('is their display name, or Unnamed Player when blank', () => {
+  it('is their display name, or Unnamed Player when blank, with a short Player ID suffix', () => {
     const labels = playerLabels([hello('aaaa1', 'Alice'), hello('bbbb2', '')]);
-    expect(labels.get('aaaa1')).toBe('Alice');
-    expect(labels.get('bbbb2')).toBe('Unnamed Player');
+    expect(labels.get('aaaa1')).toBe('Alice · aaaa');
+    expect(labels.get('bbbb2')).toBe('Unnamed Player · bbbb');
   });
 
-  it('carries a short Player ID suffix when two names clash', () => {
+  it('carries the suffix for a single Player with a unique name', () => {
+    expect(playerLabels([hello('Xy3_restOfId', 'Alice')]).get('Xy3_restOfId')).toBe('Alice · Xy3_');
+  });
+
+  it('tells apart look-alike names by their suffix', () => {
+    const labels = playerLabels([hello('Xy3_restOfId', 'Alice'), hello('Qr9-restOfId', 'Аlice')]);
+    expect(labels.get('Xy3_restOfId')).not.toBe(labels.get('Qr9-restOfId'));
+  });
+
+  it('carries the suffix when two names clash', () => {
     const labels = playerLabels([
       hello('Xy3_restOfId', 'Alice'),
       hello('Qr9-restOfId', 'Alice'),
@@ -84,6 +93,6 @@ describe("A Player's label", () => {
     expect(labels.get('Qr9-restOfId')).toBe('Alice · Qr9-');
     expect(labels.get('aaaa')).toBe('Unnamed Player · aaaa');
     expect(labels.get('bbbb')).toBe('Unnamed Player · bbbb');
-    expect(labels.get('cccc')).toBe('Bob');
+    expect(labels.get('cccc')).toBe('Bob · cccc');
   });
 });

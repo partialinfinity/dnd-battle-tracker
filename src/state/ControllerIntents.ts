@@ -33,7 +33,7 @@ import { releaseControl } from './ControlManager';
 import { setReactionUsed } from './ReactionManager';
 import { isConditionName } from '../domain/conditions';
 import { isSpellLevel } from '../domain/spellcasting';
-import { textWithin } from '../util/text';
+import { hasHiddenCharacter, textWithin } from '../util/text';
 import type { Battle, Creature, SpellLevel } from '../domain/types';
 import type { ControllerIntent, PlayerId } from '../sharing/protocol';
 import type { OpenedIntent } from '../sharing/playerMessages';
@@ -98,16 +98,12 @@ export const controlledBytes = ({ creatures }: Battle, controllerId: PlayerId) =
     JSON.stringify(creatures.filter((creature) => creature.controllerId === controllerId)),
   ).byteLength;
 
-// Control and format characters, which show nothing or reorder the text
-// around them: all but a line break, a tab, and the joiner that emoji use.
-const HIDDEN_CHARACTER = /(?![\n\r\t\u200d])[\p{Cc}\p{Cf}]/u;
-
 /**
  * Whether any text in the intent holds a hidden character. No intent nests
  * deeper than a few levels, so one that does is refused as if it did.
  */
 function hasHiddenCharacters(value: unknown, depth = 0): boolean {
-  if (typeof value === 'string') return HIDDEN_CHARACTER.test(value);
+  if (typeof value === 'string') return hasHiddenCharacter(value);
   if (typeof value !== 'object' || value === null) return false;
   if (depth > 5) return true;
   return Object.values(value).some((inner) => hasHiddenCharacters(inner, depth + 1));

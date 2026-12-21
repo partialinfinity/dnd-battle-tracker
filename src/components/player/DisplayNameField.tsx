@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { MAX_DISPLAY_NAME_LENGTH } from '../../sharing/playerIdentity';
+import { withoutHiddenCharactersInLine } from '../../util/text';
 
 /** A Player's display name, as they join and as they rename themselves. */
 export default function DisplayNameField({
@@ -29,7 +30,8 @@ export default function DisplayNameField({
           autoComplete="nickname"
           maxLength={MAX_DISPLAY_NAME_LENGTH}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          // The Dungeon Master would ignore a name holding them (ADR 0008).
+          onChange={(e) => onChange(withoutHiddenCharactersInLine(e.target.value))}
         />
         {children}
       </div>
