@@ -17,6 +17,7 @@ Now each passes a schema where it comes in, and a value that fails is refused, n
 - **A Battle file** is refused whole, with an error saying it is damaged or not a Battle file. The open Battle stays as it was.
 - **The autosave** that doesn't parse or fails its check is moved to the **Set-aside Battle**, a separate `localStorage` key that only ever holds the latest. An empty Battle starts, and the error offers the Set-aside Battle as a file.
 - **A message to a Player or Controller** that fails to parse, open or pass its check is dropped. The Player keeps the last good Shared Battle or Controller View, a quiet line says an update from the Dungeon Master couldn't be read, and the connection stays open. The relay's own messages, to Players and to the Dungeon Master, are checked the same way.
+- **An SRD response** that fails is a failed lookup, handled as if dnd5eapi were down. **An SRD cache entry** that fails is deleted, so it is fetched again, and nothing is cached that wouldn't pass. The SRD keeps its own schemas, apart from the Battle schemas, since their shapes are dnd5eapi's.
 - **A crash** may come from a bug and not from data, so the error page offers a way out without clearing site data: **Download the autosave**, and **Start a new battle**, which sets the autosave aside and reloads.
 
 ## Considered Options

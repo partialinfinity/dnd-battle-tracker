@@ -1,6 +1,9 @@
 import { http, HttpResponse } from 'msw';
 import msw from '../../test-integration/mocks/server';
 import initiativeBonuses from './initiativeBonuses.json';
+import adultBlackDragon from '../../test/fixtures/srd/adult-black-dragon.json';
+import mage from '../../test/fixtures/srd/mage.json';
+import fireballResponse from '../../test/fixtures/srd/fireball.json';
 import {
   clearSrdCache,
   getMonster,
@@ -498,5 +501,122 @@ describe('A spell cast as a Reaction', () => {
       }),
     );
     await expect(getSpell('shield')).resolves.toMatchObject({ reaction: true });
+  });
+});
+
+describe('A response of the wrong shape', () => {
+  beforeEach(() => {
+    clearSrdCache();
+    localStorage.clear();
+  });
+
+  const saved = () => Object.keys(localStorage).filter((key) => key.startsWith('srd:'));
+
+  it.each([
+    ['the monster list', '/monsters', { results: 'all of them' }, listMonsters],
+    ['the monster list', '/monsters', { results: [{ index: 7, name: 'Goblin' }] }, listMonsters],
+    [
+      'the spell list',
+      '/spells',
+      { results: [{ index: 'aid', name: 'Aid', level: 'one' }] },
+      listSpells,
+    ],
+    ['a monster', '/monsters/x', { index: 'x', hit_points: '7' }, () => getMonster('x')],
+    ['a monster', '/monsters/x', { index: 'x', actions: { name: 'Bite' } }, () => getMonster('x')],
+    [
+      'a monster',
+      '/monsters/x',
+      { index: 'x', actions: [{ usage: { times: '3' } }] },
+      () => getMonster('x'),
+    ],
+    ['a spell', '/spells/x', { index: 'x', description: ['It happens.'] }, () => getSpell('x')],
+    [
+      'a spell',
+      '/spells/x',
+      { index: 'x', description: 'It happens.', components: 'V, S' },
+      () => getSpell('x'),
+    ],
+  ])('is a failed lookup for %s, with nothing cached', async (_, path, body, lookup) => {
+    serve(path, () => HttpResponse.json(body));
+    await expect(lookup()).rejects.toThrow('malformed');
+    expect(saved()).toEqual([]);
+  });
+});
+
+describe('A bad value in the SRD cache', () => {
+  beforeEach(() => {
+    clearSrdCache();
+    localStorage.clear();
+  });
+
+  it.each([
+    ['monsters', listMonsters, '/monsters', goblinList, goblins],
+    [
+      'monster:x',
+      () => getMonster('x'),
+      '/monsters/x',
+      monster({}),
+      expect.objectContaining({ id: 'x' }),
+    ],
+    [
+      'spell:x',
+      () => getSpell('x'),
+      '/spells/x',
+      () => HttpResponse.json({ index: 'x', name: 'X', description: 'It happens.' }),
+      expect.objectContaining({ id: 'x' }),
+    ],
+  ])('at %s is deleted when read, and fetched again', async (key, lookup, path, respond, fresh) => {
+    for (const planted of ['{', '{"id":"x","hitPoints":"lots"}', '[{"id":1}]']) {
+      clearSrdCache();
+      localStorage.setItem(`srd:v7:${key}`, planted);
+      const served = serve(path, respond);
+      await expect(lookup()).resolves.toEqual(fresh);
+      expect(served.requests).toBe(1);
+      expect(localStorage.getItem(`srd:v7:${key}`)).not.toBe(planted);
+    }
+  });
+});
+
+describe('A monster whose index is a name every object has', () => {
+  beforeEach(clearSrdCache);
+
+  it.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty'])(
+    'takes its initiative from Dexterity when it is %s',
+    async (index) => {
+      serve(`/monsters/${index}`, monster({ index, dexterity: 14 }));
+      await expect(getMonster(index)).resolves.toMatchObject({ id: index, initiativeModifier: 2 });
+    },
+  );
+
+  it('keeps its spell notes, and looks up none that it lacks', async () => {
+    serve(
+      '/monsters/x',
+      monster({
+        actions: [{ spellcasting: { spells: [{ name: 'Odd', index: 'toString', notes: 'Odd' }] } }],
+      }),
+    );
+    const stats = await getMonster('x');
+    expect(monsterSpellNotes(stats, 'toString')).toBe('Odd');
+    expect(monsterSpellNotes(stats, 'constructor')).toBeNull();
+    expect(monsterSpellNotes(stats, '__proto__')).toBeNull();
+  });
+});
+
+describe("dnd5eapi's real responses", () => {
+  beforeEach(clearSrdCache);
+
+  it.each([
+    ['adult-black-dragon', adultBlackDragon],
+    ['mage', mage],
+  ])('pass for the %s', async (id, body) => {
+    serve(`/monsters/${id}`, () => HttpResponse.json(body));
+    const stats = await getMonster(id);
+    expect(stats.id).toBe(id);
+    expect(stats.hitPoints).toBeGreaterThan(0);
+  });
+
+  it('pass for Fireball', async () => {
+    serve('/spells/fireball', () => HttpResponse.json(fireballResponse));
+    await expect(getSpell('fireball')).resolves.toMatchObject({ level: 3, school: 'Evocation' });
   });
 });
