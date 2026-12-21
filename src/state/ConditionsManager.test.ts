@@ -4,7 +4,6 @@ import getSecondsElapsed from './TimeManager';
 vi.mock('./TimeManager');
 
 const blinded = 'Blinded';
-const blindedUrl = 'https://www.dndbeyond.com/sources/basic-rules/appendix-a-conditions#Blinded';
 const blindedText = 'Blinded';
 const blindedId = 'blinded-0';
 const round = 1;
@@ -26,7 +25,6 @@ describe('addCondition', () => {
         text: blindedText,
         appliedAtRound: round,
         appliedAtSeconds: 0,
-        url: blindedUrl,
         id: blindedId,
       },
     ];
@@ -40,7 +38,6 @@ describe('addCondition', () => {
       text: 'some condition',
       appliedAtRound: round,
       appliedAtSeconds: 0,
-      url: 'some url',
       id: 'condition-0',
     };
     const creature = {
@@ -54,7 +51,6 @@ describe('addCondition', () => {
         text: blindedText,
         appliedAtRound: round,
         appliedAtSeconds: 0,
-        url: blindedUrl,
         id: blindedId,
       },
     ];
@@ -68,7 +64,6 @@ describe('addCondition', () => {
       text: blindedText,
       appliedAtRound: round,
       appliedAtSeconds: 0,
-      url: blindedUrl,
       id: blindedId,
     };
     const creature = {
@@ -85,7 +80,6 @@ describe('addCondition', () => {
       text: blindedText,
       appliedAtRound: round,
       appliedAtSeconds: 0,
-      url: blindedUrl,
       id: 'blinded',
     };
     const creature = {
@@ -114,14 +108,12 @@ describe('removeCondition', () => {
       text: blindedText,
       appliedAtRound: round,
       appliedAtSeconds: 0,
-      url: blindedUrl,
       id: blindedId,
     };
     const anotherCondition = {
       text: 'some condition',
       appliedAtRound: round,
       appliedAtSeconds: 0,
-      url: 'some url',
       id: 'condition-0',
     };
     const creature = {
@@ -137,7 +129,6 @@ describe('removeCondition', () => {
       text: blindedText,
       appliedAtRound: round,
       appliedAtSeconds: 0,
-      url: blindedUrl,
       id: blindedId,
     };
     const creature = {

@@ -24,7 +24,7 @@ export function addCondition(
     return existingConditions;
   }
 
-  const { text, url, id } = conditionsData[conditionToAdd];
+  const { text, id } = conditionsData[conditionToAdd];
   const newConditionId = `${id}-${creatureId}`;
 
   if (conditionExists(id, creatureId, existingConditions)) {
@@ -35,7 +35,6 @@ export function addCondition(
     text,
     appliedAtRound: round,
     appliedAtSeconds: getSecondsElapsed(round),
-    url,
     id: newConditionId,
   };
   return [...existingConditions, newCondition];

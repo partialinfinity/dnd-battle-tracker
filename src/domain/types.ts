@@ -16,7 +16,7 @@ export type Condition = {
   text: string;
   appliedAtRound: number;
   appliedAtSeconds: number;
-  url: string;
+  /** Its link is looked up from this, on each device: never saved or sent. */
   id: string;
 };
 
@@ -192,7 +192,6 @@ export type Creature = {
   locked: boolean;
   shownToPlayers: boolean;
   hitPointsShownToPlayers: boolean;
-  statBlock?: string | null;
   totalSpellSlots?: SpellSlots | null;
   usedSpellSlots?: SpellSlots | null;
   /** Its spells and abilities, in the order they were added. */
@@ -228,8 +227,8 @@ export type SavedController = {
 /** Who released Control of a Creature, and how far their counter had come. */
 export type ReleasedControl = { playerId: string } & SavedController;
 
-/** A Condition as the creature list shows it: a Player's has no link or id. */
-export type DisplayedCondition = Omit<Condition, 'url' | 'id'> & { url?: string; id?: string };
+/** A Condition as the creature list shows it: its id gives its link, where it has one. */
+export type DisplayedCondition = Omit<Condition, 'id'> & { id?: string };
 
 type DisplayedFields =
   'id' | 'name' | 'alive' | 'shownToPlayers' | 'hitPointsShownToPlayers' | 'notes';

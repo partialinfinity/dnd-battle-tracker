@@ -43,7 +43,6 @@ const creature = (overrides: Partial<Creature> & Pick<Creature, 'id' | 'name'>):
   locked: false,
   shownToPlayers: true,
   hitPointsShownToPlayers: true,
-  statBlock: null,
   armorClass: null,
   totalSpellSlots: null,
   usedSpellSlots: null,
@@ -155,8 +154,6 @@ const battle = (overrides: Partial<Battle>): Battle => ({
   ...overrides,
 });
 
-const statBlock = (monster: string) => `https://www.dndbeyond.com/monsters/${monster}`;
-
 // The lair in round 2, in initiative order: the Dragon, Morwen, the Mage, Wellby.
 const lair = ({ active = 2, dragon = {} } = {}) => {
   const creatures = [
@@ -170,7 +167,6 @@ const lair = ({ active = 2, dragon = {} } = {}) => {
       maxHealthPoints: 195,
       armorClass: 19,
       srdMonster: 'adult-black-dragon',
-      statBlock: statBlock('adult-black-dragon'),
       spellsAndAbilities: dragonEntries(),
       entryIdCount: 4,
       legendaryActions: { total: 3, used: 1 },
@@ -194,7 +190,6 @@ const lair = ({ active = 2, dragon = {} } = {}) => {
           text: 'Poisoned',
           appliedAtRound: 1,
           appliedAtSeconds: 0,
-          url: 'https://www.dndbeyond.com/sources/basic-rules/appendix-a-conditions#Poisoned',
           id: 'poisoned',
         },
       ],
@@ -208,7 +203,6 @@ const lair = ({ active = 2, dragon = {} } = {}) => {
       maxHealthPoints: 81,
       armorClass: 15,
       srdMonster: 'mage',
-      statBlock: statBlock('mage'),
       spellsAndAbilities: mageEntries,
       entryIdCount: 9,
     }),
@@ -261,7 +255,6 @@ const setup = battle({
       maxHealthPoints: 81,
       armorClass: 15,
       srdMonster: 'mage',
-      statBlock: statBlock('mage'),
     }),
     creature({
       id: 3,
@@ -271,7 +264,6 @@ const setup = battle({
       maxHealthPoints: 195,
       armorClass: 19,
       srdMonster: 'adult-black-dragon',
-      statBlock: statBlock('adult-black-dragon'),
     }),
   ],
 });

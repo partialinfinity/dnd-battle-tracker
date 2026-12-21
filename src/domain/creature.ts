@@ -28,7 +28,6 @@ export default class Creature {
   locked: boolean;
   shownToPlayers: boolean;
   hitPointsShownToPlayers: boolean;
-  statBlock?: string | null;
   totalSpellSlots?: SpellSlots | null;
   usedSpellSlots?: SpellSlots | null;
   spellsAndAbilities?: SpellOrAbility[];
@@ -61,7 +60,6 @@ export default class Creature {
       locked,
       shownToPlayers,
       hitPointsShownToPlayers,
-      statBlock,
       totalSpellSlots,
       usedSpellSlots,
       spellsAndAbilities,
@@ -93,7 +91,6 @@ export default class Creature {
     this.locked = locked;
     this.shownToPlayers = shownToPlayers;
     this.hitPointsShownToPlayers = hitPointsShownToPlayers;
-    this.statBlock = statBlock;
     this.totalSpellSlots = totalSpellSlots;
     this.usedSpellSlots = usedSpellSlots;
     this.spellsAndAbilities = spellsAndAbilities;
@@ -202,7 +199,6 @@ export default class Creature {
       locked: this.locked,
       shownToPlayers: this.shownToPlayers,
       hitPointsShownToPlayers: this.hitPointsShownToPlayers,
-      statBlock: this.statBlock,
       totalSpellSlots: this.totalSpellSlots,
       usedSpellSlots: this.usedSpellSlots,
       spellsAndAbilities: this.spellsAndAbilities,

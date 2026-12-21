@@ -59,6 +59,16 @@ function visibleTurn({ creatures, round, activeCreature }: Battle): Turn {
   return NO_TURN;
 }
 
+// Only these fields, by name: a Condition's link is never sent, so nothing
+// else held in memory can reach a Player.
+const sharedConditions = (conditions: Creature['conditions']) =>
+  conditions.map(({ text, appliedAtRound, appliedAtSeconds, id }) => ({
+    text,
+    appliedAtRound,
+    appliedAtSeconds,
+    id,
+  }));
+
 function projectCreature(creature: Creature): SharedCreature {
   const {
     id,
@@ -80,7 +90,7 @@ function projectCreature(creature: Creature): SharedCreature {
     initiative,
     initiativeTieBreaker,
     alive,
-    conditions,
+    conditions: sharedConditions(conditions),
     notes,
     shownToPlayers: true,
     hitPointsShownToPlayers,
@@ -153,7 +163,7 @@ function controlledCreature(creature: Creature, battle: Battle): ControlledCreat
     temporaryHealthPoints,
     armorClass,
     alive,
-    conditions,
+    conditions: sharedConditions(conditions),
     notes,
     totalSpellSlots,
     usedSpellSlots,

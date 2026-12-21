@@ -74,6 +74,32 @@ describe('Shared Battle projection', () => {
     expect(shared.activeCreatureId).toBe(1);
   });
 
+  it('sends no links, even one held in memory: each device builds its own', () => {
+    const linked = {
+      ...creature(0, 'Wellby'),
+      controllerId: 'alice',
+      statBlock: 'https://evil.example/',
+      conditions: [
+        {
+          text: 'Blinded',
+          appliedAtRound: 0,
+          appliedAtSeconds: 0,
+          id: 'blinded-0',
+          url: 'https://evil.example/',
+        },
+      ],
+    } as unknown as TestCreature;
+    const whole = battle([linked], 1, 0);
+    const shared = projectSharedBattle(whole);
+    const views = projectControllerViews(whole);
+    for (const json of [JSON.stringify(shared), JSON.stringify(views)]) {
+      expect(json).not.toContain('evil.example');
+      expect(json).not.toContain('statBlock');
+    }
+    expect(shared.creatures[0].conditions).toEqual([
+      { text: 'Blinded', appliedAtRound: 0, appliedAtSeconds: 0, id: 'blinded-0' },
+    ]);
+  });
   it('sends no Legendary Action cues, nor Legendary Actions', () => {
     const whole = { ...battle([creature(0, 'Wellby')], 2, 0), legendaryCuesSettled: [0] };
     const json = JSON.stringify(projectSharedBattle(whole));

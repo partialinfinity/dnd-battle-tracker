@@ -88,7 +88,6 @@ describe('kill', () => {
       text: conditionsData.Unconscious.text,
       appliedAtRound: 2,
       appliedAtSeconds: 6,
-      url: conditionsData.Unconscious.url,
       id: `${conditionsData.Unconscious.id}-${creature.id}`,
     };
     expect(newCreature.conditions).toEqual([unconsciousCondition]);
@@ -101,7 +100,6 @@ describe('kill', () => {
       text: conditionsData.Unconscious.text,
       appliedAtRound: 2,
       appliedAtSeconds: 6,
-      url: conditionsData.Unconscious.url,
       id: `${conditionsData.Unconscious.id}-${creature.id}`,
     };
     expect(newCreature.conditions).toEqual([unconsciousCondition]);
@@ -115,7 +113,6 @@ describe('kill', () => {
           text: conditionsData.Unconscious.text,
           appliedAtRound: 1,
           appliedAtSeconds: 3,
-          url: conditionsData.Unconscious.url,
           id: `${conditionsData.Unconscious.id}-${defaultState.creatures[0].id}`,
         },
       ],
@@ -134,7 +131,6 @@ describe('kill', () => {
           text: conditionsData.Unconscious.text,
           appliedAtRound: 1,
           appliedAtSeconds: 3,
-          url: conditionsData.Unconscious.url,
           id: conditionsData.Unconscious.id,
         },
       ],

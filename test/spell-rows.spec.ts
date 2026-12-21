@@ -18,7 +18,6 @@ const caster: Creature = {
   locked: false,
   shownToPlayers: true,
   hitPointsShownToPlayers: true,
-  statBlock: null,
   armorClass: null,
   totalSpellSlots: { '1st': 4, '2nd': 3 },
   usedSpellSlots: { '1st': 1 },

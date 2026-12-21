@@ -20,8 +20,7 @@ type Condition = {
   text: string;
   appliedAtRound: number;
   appliedAtSeconds: number;
-  /** The Dungeon Master's link and id for it, sent as they are. */
-  url?: string;
+  /** Each device looks its link up from this (see src/domain/conditions.ts). */
   id?: string;
 };
 type Note = { text: string; appliedAtRound: number; appliedAtSeconds: number; id: number };

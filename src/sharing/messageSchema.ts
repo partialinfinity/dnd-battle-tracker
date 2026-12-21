@@ -42,7 +42,6 @@ const MAX_PART_LENGTH = 256 * 1024;
 
 const sharedConditionSchema = v.object({
   ...v.pick(conditionSchema, ['text', 'appliedAtRound', 'appliedAtSeconds']).entries,
-  url: v.optional(conditionSchema.entries.url),
   id: v.optional(conditionSchema.entries.id),
 });
 
