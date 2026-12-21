@@ -73,7 +73,6 @@ export const conditionSchema = v.object({
   text: text(MAX_CREATURE_NAME_LENGTH),
   appliedAtRound: finite,
   appliedAtSeconds: finite,
-  url: text(MAX_ID_LENGTH),
   id,
 });
 
@@ -169,7 +168,6 @@ export const creatureSchema = v.object({
   locked: v.boolean(),
   shownToPlayers: v.boolean(),
   hitPointsShownToPlayers: v.boolean(),
-  statBlock: v.nullish(id),
   totalSpellSlots: v.nullish(spellSlotsSchema),
   usedSpellSlots: v.nullish(spellSlotsSchema),
   spellsAndAbilities: v.optional(

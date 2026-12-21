@@ -588,7 +588,6 @@ describe('createCreature', () => {
       locked: false,
       shownToPlayers: true,
       hitPointsShownToPlayers: true,
-      statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
       spellsAndAbilities: [],
@@ -624,7 +623,6 @@ describe('createCreature', () => {
       locked: false,
       shownToPlayers: true,
       hitPointsShownToPlayers: true,
-      statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
       spellsAndAbilities: [],
@@ -661,7 +659,6 @@ describe('createCreature', () => {
       locked: false,
       shownToPlayers: true,
       hitPointsShownToPlayers: true,
-      statBlock: null,
       totalSpellSlots: null,
       usedSpellSlots: null,
       spellsAndAbilities: [],
@@ -697,11 +694,10 @@ describe('createCreature', () => {
       creatureStats({ name: 'name', initiative: { result: 13 }, healthPoints: 10, stats }),
     );
 
-  test('it links an SRD monster to a D&D Beyond search for its name', () => {
-    const createdCreature = fromSrd({ name: 'Goblin Boss', spellsPerDay: [] });
-    expect(createdCreature.statBlock).toEqual(
-      'https://www.dndbeyond.com/monsters?filter-search=Goblin%20Boss&sort=cr',
-    );
+  test('it saves no stat block link: each device builds its own', () => {
+    const createdCreature = fromSrd({ id: 'goblin-boss', name: 'Goblin Boss', spellsPerDay: [] });
+    expect(createdCreature).not.toHaveProperty('statBlock');
+    expect(JSON.stringify(createdCreature)).not.toContain('dndbeyond');
   });
 
   test("it takes the SRD monster's initiative modifier", () => {
@@ -1846,7 +1842,6 @@ describe('resetCreatures', () => {
           text: 'Exhaustion',
           appliedAtRound: 1,
           appliedAtSeconds: 6,
-          url: 'someurl',
         },
       ],
       locked: true,
@@ -1863,7 +1858,6 @@ describe('resetCreatures', () => {
           text: 'Exhaustion',
           appliedAtRound: 0,
           appliedAtSeconds: 0,
-          url: 'someurl',
         },
       ],
     };

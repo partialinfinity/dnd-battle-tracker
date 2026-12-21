@@ -81,9 +81,7 @@ describe('healSelected', () => {
 describe('conditions on a selection', () => {
   const blinded = (id: number, name: string) =>
     creature(id, name, {
-      conditions: [
-        { text: 'Blinded', appliedAtRound: 0, appliedAtSeconds: 0, url: '', id: 'blinded' },
-      ],
+      conditions: [{ text: 'Blinded', appliedAtRound: 0, appliedAtSeconds: 0, id: 'blinded' }],
     });
 
   it('says whether all, some or none of the selection have a condition', () => {

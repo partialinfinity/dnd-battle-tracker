@@ -85,3 +85,17 @@ export function isConditionName(name: unknown): name is ConditionName {
 }
 
 export default conditionsData satisfies Record<string, ConditionData>;
+
+const urls: ReadonlyMap<string, string> = new Map(
+  Object.values(conditionsData).map(({ id, url }) => [id, url]),
+);
+
+/**
+ * A Condition's link, from the built-in list by its id ("blinded", or
+ * "blinded-3" on Creature 3): null for one that isn't in the list. Links are
+ * never saved or sent, so each device builds its own.
+ */
+export function conditionUrl(id: string | undefined): string | null {
+  if (!id) return null;
+  return urls.get(id) ?? urls.get(id.replace(/-\d+$/, '')) ?? null;
+}

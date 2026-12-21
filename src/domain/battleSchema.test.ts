@@ -62,6 +62,17 @@ describe('A Battle read from outside the app', () => {
     expect(readBattle(controllers('x'.repeat(40)))).not.toBeNull();
     expect(readBattle(controllers('x'.repeat(41)))).toBeNull();
   });
+
+  it("drops an old file's links, so neither a save nor the autosave holds one", () => {
+    const read = readBattle(
+      withCreature({ statBlock: 'https://evil.example/', conditions: [condition(0)] }),
+    );
+    expect(read).not.toBeNull();
+    expect(read!.creatures[0]).not.toHaveProperty('statBlock');
+    expect(read!.creatures[0].conditions[0]).not.toHaveProperty('url');
+    expect(JSON.stringify(read)).not.toContain('example.com');
+  });
+
   it('drops the fields kept only for the screen', () => {
     const read = readBattle({
       ...base,

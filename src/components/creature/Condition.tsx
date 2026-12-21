@@ -1,6 +1,7 @@
 import Timer from '../page/Timer';
 import ExternalLink from '../page/ExternalLink';
 import type { DisplayedCondition } from '../../domain/types';
+import { conditionUrl } from '../../domain/conditions';
 
 export default function Condition({
   condition,
@@ -15,7 +16,9 @@ export default function Condition({
     <div className="creature-note-list--item">
       <div className="creature-note-list--note">
         <b>
-          <ExternalLink url={condition.url}>{condition.text}</ExternalLink>
+          <ExternalLink url={conditionUrl(condition.id) ?? undefined}>
+            {condition.text}
+          </ExternalLink>
         </b>
         .
         <Timer

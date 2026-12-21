@@ -2,7 +2,6 @@ import { addAnnouncements } from './announcements';
 import { MAX_CREATURE_NAME_LENGTH, MAX_NOTES, MAX_NOTE_LENGTH } from '../domain/limits';
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
-import { monsterSearchUrl } from '../client/dndBeyond';
 import { idCounter, levelHasSlotSpells, reactionFlag } from './SpellsAndAbilitiesManager';
 import { LEGENDARY_POOL } from './LegendaryManager';
 import {
@@ -324,7 +323,6 @@ export function createCreature(
   };
   const groupedName = numbered(name);
   const trimmedAlias = alias?.trim();
-  const statBlock = stats ? monsterSearchUrl(stats.name) : null;
   const hp = healthPoints === null || healthPoints > 0 ? healthPoints : 1;
 
   return {
@@ -346,7 +344,6 @@ export function createCreature(
     locked: false,
     shownToPlayers: true,
     hitPointsShownToPlayers: true,
-    statBlock,
     totalSpellSlots: null,
     usedSpellSlots: null,
     ...prefilledSpells(stats),
