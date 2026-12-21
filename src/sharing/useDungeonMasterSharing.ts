@@ -101,8 +101,15 @@ export default function useDungeonMasterSharing(battle: Battle, setBattle: SetBa
           },
           // Applied one at a time, as they arrive (ADR 0004).
           onIntent: (playerId: PlayerId, opened) => {
-            heard.current.intent(playerId, opened.counter);
-            setBattle((prev) => receiveControllerIntent(prev, playerId, opened));
+            setBattle((prev) => {
+              const next = receiveControllerIntent(prev, playerId, opened);
+              // Only an intent the Battle took raises the counter it remembers.
+              // Raising it is max-only, so a second run of this update is harmless.
+              if (next.controllers?.[playerId]?.highWaterMark === opened.counter) {
+                heard.current.intent(playerId, opened.counter);
+              }
+              return next;
+            });
           },
         });
         session.current = current;
