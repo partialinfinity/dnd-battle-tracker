@@ -634,13 +634,17 @@ test("A Player's share link is never kept in the app's cache, and still opens of
   await player.reload();
   await expect(creature(player, 'Goblin')).toBeVisible();
 
+  // Each entry's key, and the URL its stored response says it came from.
   const cached = await player.evaluate(async () => {
-    const keys = await Promise.all(
-      (await caches.keys()).map(async (name) =>
-        (await (await caches.open(name)).keys()).map(({ url }) => url),
-      ),
+    const entries = await Promise.all(
+      (await caches.keys()).map(async (name) => {
+        const cache = await caches.open(name);
+        const requests = await cache.keys();
+        const responses = await Promise.all(requests.map((key) => cache.match(key)));
+        return [...requests.map(({ url }) => url), ...responses.map((r) => r?.url ?? '')];
+      }),
     );
-    return keys.flat();
+    return entries.flat();
   });
   expect(cached.length).toBeGreaterThan(0);
   expect(cached.filter((url) => url.includes('key=') || url.includes(battleId))).toEqual([]);
