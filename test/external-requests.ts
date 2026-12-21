@@ -57,7 +57,7 @@ async function guardExternalRequests(
   return { unexpectedOrigins, violations };
 }
 
-function expectNoUnexpectedOrigins({ unexpectedOrigins, violations }: Guard) {
+function expectGuardPassed({ unexpectedOrigins, violations }: Guard) {
   expect([...unexpectedOrigins], 'requests reached unexpected external origins').toEqual([]);
   expect(violations, 'the Content Security Policy was violated').toEqual([]);
 }
@@ -70,7 +70,7 @@ export const test = base.extend<{ newContext: NewContext }>({
   context: async ({ context, baseURL }, use) => {
     const guard = await guardExternalRequests(context, baseURL);
     await use(context);
-    expectNoUnexpectedOrigins(guard);
+    expectGuardPassed(guard);
   },
   newContext: async ({ browser, baseURL }, use) => {
     const opened: { context: BrowserContext; guard: Guard }[] = [];
@@ -81,7 +81,7 @@ export const test = base.extend<{ newContext: NewContext }>({
     });
     for (const { context, guard } of opened) {
       await context.close();
-      expectNoUnexpectedOrigins(guard);
+      expectGuardPassed(guard);
     }
   },
 });

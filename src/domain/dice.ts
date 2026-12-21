@@ -5,6 +5,15 @@ const whiteSpace = /\s/g;
 const multipliedDice = /^(\d*)d(\d+)$/;
 const operators = ['+', '-'];
 const MAX_DIE_SIZE = 1000;
+
+/** An NdM term's count and die size, or null for one that isn't. */
+function diceIn(term: string): { count: number; size: number } | null {
+  const dice = multipliedDice.exec(term);
+  if (!dice) return null;
+  const [, count, size] = dice;
+  return { count: count === '' ? 1 : parseInt(count, 10), size: parseInt(size, 10) };
+}
+
 function validateLength(notation: string) {
   return notation.length <= 500;
 }
@@ -37,10 +46,8 @@ function validateTerms(notation: string) {
     .filter(Boolean)
     .every((term) => {
       if (/^\d+$/.test(term)) return true;
-      const dice = multipliedDice.exec(term);
-      if (!dice) return false;
-      const [, count, size] = dice;
-      return (count === '' || parseInt(count, 10) >= 1) && isDieSize(parseInt(size, 10));
+      const dice = diceIn(term);
+      return !!dice && dice.count >= 1 && isDieSize(dice.size);
     });
 }
 
@@ -63,10 +70,9 @@ function rollDice(size: number) {
 }
 
 function rollAllDice(term: string) {
-  // Only called on terms that passed validateTerms, so the pattern always matches.
-  const [, count, size] = multipliedDice.exec(term)!;
-  const dice = count === '' ? 1 : parseInt(count, 10);
-  return Array.from({ length: dice }, () => rollDice(parseInt(size, 10)));
+  // Only called on terms that passed validateTerms, so they always read.
+  const { count, size } = diceIn(term)!;
+  return Array.from({ length: count }, () => rollDice(size));
 }
 
 function getRawTerms(notation: string) {
