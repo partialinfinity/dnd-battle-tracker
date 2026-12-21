@@ -1,6 +1,6 @@
 # Sharing scales to the Free plan's daily allowance
 
-The Hosted app runs on Cloudflare's Workers Free plan, on `workers.dev`, and stays there. Every connect to the relay counts toward the account's 100,000 Worker requests a day, and so does a connect the relay turns away. PR previews run on the same account, so they share the allowance. Once the day's allowance is used, Sharing pauses for every Battle until 00:00 UTC. The app still loads, since static assets don't count, and each Battle keeps running on the Dungeon Master's device. Players see the Battle as it last was until Sharing comes back.
+The Hosted app runs on Cloudflare's Workers Free plan, on `workers.dev`, and stays there. Every connect to the relay counts toward the account's 100,000 Worker requests a day, and so does a connect the relay turns away. PR previews run on the same account, so they share the allowance. Once the day's allowance is used, Sharing pauses for every Battle until 00:00 UTC. The app still loads, since static assets don't count, and each Battle keeps running on the Dungeon Master's device.
 
 The relay keeps its limit on how often each address connects (`ratelimits` in `wrangler.jsonc`). It slows how fast the allowance is used, but doesn't raise it.
 
