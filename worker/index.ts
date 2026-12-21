@@ -111,8 +111,9 @@ export class BattleRelay extends DurableObject<Env> {
 
   private onConnect(ws: WebSocket, role: Role): void {
     if (role === 'dungeon-master') {
+      const id = idOf(ws);
       for (const other of this.open('dungeon-master')) {
-        if (other === ws) continue;
+        if (idOf(other) === id) continue;
         send(other, { type: 'moved' });
         other.close(4001, 'Moved to another tab');
       }
