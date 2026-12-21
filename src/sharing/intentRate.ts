@@ -18,13 +18,15 @@ export function intentRate(now: () => number = () => performance.now()) {
   const taken = new Map<PlayerId, number[]>();
   return (playerId: PlayerId): boolean => {
     const at = now();
-    const recent = (taken.get(playerId) ?? []).filter((time) => at - time < WINDOW_MS);
-    if (recent.length >= INTENTS_PER_SECOND) {
-      taken.set(playerId, recent);
-      return false;
+    // A Player ID with nothing in the last second is forgotten, so the map
+    // holds only the Player IDs heard from in that second.
+    for (const [id, times] of taken) {
+      if (at - times[times.length - 1] >= WINDOW_MS) taken.delete(id);
     }
-    recent.push(at);
-    taken.set(playerId, recent);
-    return true;
+    const recent = (taken.get(playerId) ?? []).filter((time) => at - time < WINDOW_MS);
+    const within = recent.length < INTENTS_PER_SECOND;
+    if (within) recent.push(at);
+    if (recent.length > 0) taken.set(playerId, recent);
+    return within;
   };
 }
