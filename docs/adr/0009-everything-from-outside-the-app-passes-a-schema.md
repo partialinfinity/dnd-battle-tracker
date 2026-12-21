@@ -29,3 +29,4 @@ Now each passes a schema where it comes in, and a value that fails is refused, n
 - A Battle file or autosave from a hand-edited or damaged save may now be refused where it loaded before.
 - A Battle with a name longer than 50 characters, from before these limits, no longer loads. Rename it in the release that saved it.
 - A crash on load no longer needs site data cleared to get past it.
+- The save format version doesn't change. The schema reads every Battle the app saved before, and a Battle saved now has no field an older release can't read.

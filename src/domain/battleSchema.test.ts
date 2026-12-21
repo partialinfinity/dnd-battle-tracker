@@ -54,6 +54,14 @@ describe('A Battle read from outside the app', () => {
     expect(read!.creatures[0]).not.toHaveProperty('extra');
   });
 
+  it("refuses a Controller's name longer than a hello can carry", () => {
+    const controllers = (displayName: string) => ({
+      ...base,
+      controllers: { alice: { displayName, highWaterMark: 0 } },
+    });
+    expect(readBattle(controllers('x'.repeat(40)))).not.toBeNull();
+    expect(readBattle(controllers('x'.repeat(41)))).toBeNull();
+  });
   it('drops the fields kept only for the screen', () => {
     const read = readBattle({
       ...base,

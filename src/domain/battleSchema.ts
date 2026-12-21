@@ -23,6 +23,7 @@ import {
   MAX_NOTE_LENGTH,
 } from './limits';
 import { isSecret, type Secret } from '../sharing/secret';
+import { MAX_DISPLAY_NAME_LENGTH } from '../sharing/playerIdentity';
 import type {
   AtWillSpell,
   Condition,
@@ -186,7 +187,8 @@ export const creatureSchema = v.object({
 // What a Battle holds.
 
 const savedControllerSchema = v.object({
-  displayName: v.string(),
+  // A hello's name is held to the same length (playerMessages.ts).
+  displayName: text(MAX_DISPLAY_NAME_LENGTH),
   highWaterMark: v.pipe(v.number(), v.integer(), v.minValue(0)),
 });
 
