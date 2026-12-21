@@ -178,9 +178,10 @@ export function connectPlayer({
   // Nothing a single message holds can crash the Player Session: one that
   // doesn't parse, open or pass its check (ADR 0009) is dropped, and the last
   // good one stays on screen. The connection stays open.
-  function dropped() {
-    // Before any Battle has opened, the Battle Key is likely the wrong one.
-    if (state.battle === null) update({ status: 'unreadable' });
+  function dropped({ unopened = false } = {}) {
+    // A message that won't open before any Battle has means the Battle Key is
+    // likely the wrong one. One that opened but failed its check doesn't.
+    if (unopened && state.battle === null) update({ status: 'unreadable' });
     else update({ droppedUpdate: true });
     return null;
   }
@@ -192,7 +193,7 @@ export function connectPlayer({
     if (!(data instanceof ArrayBuffer)) return null;
     const openingKey = await key;
     const text = openingKey && (await openMessage(openingKey, new Uint8Array(data)));
-    if (!text) return dropped();
+    if (!text) return dropped({ unopened: true });
     return readDungeonMasterMessage(text) ?? dropped();
   }
 

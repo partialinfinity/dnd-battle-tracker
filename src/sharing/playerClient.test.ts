@@ -283,7 +283,16 @@ describe('A message that fails its check', () => {
     expect(last(onChange).view).toEqual(owl);
   });
 
-  it("drops relay text that isn't its own message, without a word", async () => {
+  it('says the link is fine when a message before any Battle opens but fails its check', async () => {
+    const { socket, onChange } = await join(hello);
+    await fromDungeonMaster(socket, { type: 'party' });
+    await vi.waitFor(() => expect(last(onChange).droppedUpdate).toBe(true));
+    expect(last(onChange).status).not.toBe('unreadable');
+    fromRelay(socket, { type: 'dungeon-master-away' });
+    await vi.waitFor(() => expect(last(onChange).status).toBe('waiting'));
+  });
+
+  it("drops relay text that isn't its own message, and says an update couldn't be read", async () => {
     const { socket, onChange } = await join(hello);
     await fromDungeonMaster(socket, battle);
     await vi.waitFor(() => expect(last(onChange).status).toBe('live'));
