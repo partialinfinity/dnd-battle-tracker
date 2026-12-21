@@ -8,7 +8,7 @@ The Battle Tracker is a React single-page app that runs in the browser. A Cloudf
 
 Everything a Battle needs lives on the Dungeon Master's device. The app autosaves the Battle to `localStorage`, and saves and loads it as JSON Battle files. A service worker (`public/sw.js`) caches the app, so the Hosted app opens offline once it has been visited. The Offline Download is the same app built as one HTML file, with no service worker and no sharing.
 
-Monster and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly, through one module (`src/srd`) that keeps what it loads, so lookups already made also work offline ([ADR 0005](adr/0005-2024-srd-with-a-generated-initiative-table.md)). A spell's SRD text is looked up by each device the first time it's opened ([ADR 0006](adr/0006-srd-text-is-looked-up-by-each-device.md)). The fonts ship with the app.
+Monster and spell search call [dnd5eapi](https://www.dnd5eapi.co/) directly, through one module (`src/srd`) that keeps what it loads, so lookups already made also work offline ([ADR 0005](adr/0005-2024-srd-with-a-generated-initiative-table.md)). Each response, and each value read back from that store, passes the SRD's own schemas first ([ADR 0009](adr/0009-everything-from-outside-the-app-passes-a-schema.md)): a response that fails is a failed lookup, and a saved value that fails is deleted and fetched again. A spell's SRD text is looked up by each device the first time it's opened ([ADR 0006](adr/0006-srd-text-is-looked-up-by-each-device.md)). The fonts ship with the app.
 
 ```mermaid
 flowchart TD
