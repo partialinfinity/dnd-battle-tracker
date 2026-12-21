@@ -1,4 +1,5 @@
 import { addAnnouncements } from './announcements';
+import { armorClassFrom } from '../domain/armorClass';
 import { MAX_CREATURE_NAME_LENGTH, MAX_NOTES, MAX_NOTE_LENGTH } from '../domain/limits';
 import getSecondsElapsed from './TimeManager';
 import { addCondition, removeCondition } from './ConditionsManager';
@@ -335,7 +336,7 @@ export function createCreature(
     initiativeModifier: stats?.initiativeModifier ?? null,
     healthPoints: hp,
     maxHealthPoints: hp,
-    armorClass: (armorClass as number) || null,
+    armorClass: armorClassFrom(armorClass),
     temporaryHealthPoints: null,
     id: creatureId,
     alive: true,

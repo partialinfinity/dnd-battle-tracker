@@ -533,6 +533,48 @@ describe('Removals in a save', () => {
   });
 });
 
+// The create creature form kept a typed Armor Class as text until #283.
+describe('A save with an Armor Class kept as text', () => {
+  const textArmorClass = { ...defaultState.creatures[0], armorClass: '20' };
+
+  it('autoloads with the Armor Class as a number', async () => {
+    vi.mocked(getLocalState).mockReturnValue(
+      JSON.stringify({ ...defaultState, creatures: [textArmorClass] }),
+    );
+    const loaded = await autoLoad(defaultState);
+    expect(loaded.errors).toEqual([]);
+    expect(loaded.creatures[0].armorClass).toBe(20);
+  });
+
+  it('loads from a file with the Armor Class as a number', async () => {
+    vi.mocked(FileSystem.load).mockResolvedValue(
+      JSON.stringify({ ...defaultState, creatures: [textArmorClass] }),
+    );
+    const loaded = await load(defaultState, new Blob());
+    expect(loaded.errors).toEqual([]);
+    expect(loaded.creatures[0].armorClass).toBe(20);
+  });
+
+  it('autoloads from save format 5 with the Armor Class as a number', async () => {
+    const { spellsAndAbilities: _s, entryIdCount: _e, ...creature } = textArmorClass;
+    vi.mocked(getLocalState).mockReturnValue(
+      JSON.stringify({ ...defaultState, saveFormatVersion: 5, creatures: [creature] }),
+    );
+    const loaded = await autoLoad(defaultState);
+    expect(loaded.errors).toEqual([]);
+    expect(loaded.creatures[0].armorClass).toBe(20);
+  });
+
+  it('has no Armor Class for text that is not one', async () => {
+    vi.mocked(getLocalState).mockReturnValue(
+      JSON.stringify({ ...defaultState, creatures: [{ ...textArmorClass, armorClass: '' }] }),
+    );
+    const loaded = await autoLoad(defaultState);
+    expect(loaded.errors).toEqual([]);
+    expect(loaded.creatures[0].armorClass).toBeNull();
+  });
+});
+
 describe('A save from save format 5', () => {
   const caster = {
     ...defaultState.creatures[0],

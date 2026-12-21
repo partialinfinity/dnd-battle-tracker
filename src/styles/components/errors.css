@@ -44,9 +44,14 @@
     margin-bottom: 0;
   }
 
-  /* An action inside an error, such as downloading the set-aside battle. */
+  /* An action inside an error, such as downloading the set-aside battle. It
+     reads as text in the message: none of a button's 44px square. */
   .error-bar--action {
     display: inline;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    border-radius: 0;
     padding: 0;
     border: 0;
     background: transparent;
@@ -54,6 +59,12 @@
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
+  }
+
+  .error-bar--action:hover,
+  .error-bar--action:focus-visible {
+    background: transparent;
+    color: inherit;
   }
 
   .error-bar--action:focus-visible {

@@ -569,6 +569,27 @@ describe('getRawName', () => {
 });
 
 describe('createCreature', () => {
+  // The form gives what was typed: text (#259 refuses a Battle that keeps it).
+  test('keeps an Armor Class typed in the form as a number', () => {
+    const creature = createCreature(1, {
+      name: 'name',
+      initiative: { result: null },
+      healthPoints: null,
+      armorClass: '20',
+    });
+    expect(creature.armorClass).toBe(20);
+  });
+
+  test.each(['', '0', '-3', '1.5', 'abc'])('has no Armor Class for %j', (armorClass) => {
+    const creature = createCreature(1, {
+      name: 'name',
+      initiative: { result: null },
+      healthPoints: null,
+      armorClass,
+    });
+    expect(creature.armorClass).toBeNull();
+  });
+
   test('it creates a new creature given a name', () => {
     const expectedCreature = {
       name: 'name',

@@ -73,7 +73,8 @@ function readStored(text: string, saveFormatVersion: number): Read {
   if (!current || loadedSaveFormat(current) !== saveFormatVersion) {
     return { problem: 'version', loadedVersion: loaded.battleTrackerVersion };
   }
-  // The check runs after the format 5 conversion. There's no partial repair.
+  // The check runs after the conversion (saveFormat.ts), which also turns an
+  // older build's text Armor Class into a number. There's no other repair.
   const battle = readBattle(current);
   return battle ? { battle } : { problem: 'damaged' };
 }
