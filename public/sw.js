@@ -1,5 +1,6 @@
 /* eslint-disable */
-const cacheName = 'dndbattletracker-v2';
+// A new name deletes the old cache on activate, with every share link v2 kept.
+const cacheName = 'dndbattletracker-v3';
 
 const contentToCache = ['/', '/favicon.png'];
 
@@ -59,19 +60,29 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Network first, falling back to the cache offline. Every page the app opens
+// is the same single page, so a navigation is kept under '/' alone: a share
+// link, Battle ID and key and all, is never stored. Only a GET that came back
+// ok is kept.
 self.addEventListener('fetch', function (event) {
-  const requestURL = new URL(event.request.url);
+  const { request } = event;
+  const requestURL = new URL(request.url);
 
   if (requestURL.origin == location.origin) {
+    const cacheKey = request.mode === 'navigate' ? '/' : request;
     event.respondWith(
       caches.open(cacheName).then(function (cache) {
-        return fetch(event.request.url)
+        return fetch(request)
           .then((fetchedResponse) => {
-            cache.put(event.request, fetchedResponse.clone());
+            if (request.method === 'GET' && fetchedResponse.ok) {
+              cache.put(cacheKey, fetchedResponse.clone()).catch(() => {});
+            }
             return fetchedResponse;
           })
-          .catch(() => {
-            return cache.match(event.request.url);
+          .catch(async (error) => {
+            const cached = await cache.match(cacheKey);
+            if (cached) return cached;
+            throw error;
           });
       }),
     );
