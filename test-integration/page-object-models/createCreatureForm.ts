@@ -153,7 +153,7 @@ export default class CreateCreatureForm {
     return fireEvent.keyDown(hpDropdown, { key: 'enter', keyCode: 13 });
   }
 
-  /** Presses a key in the HP field: whether the browser may still act on it. */
+  /** Presses a key in the HP field: whether it is left to the browser to act on. */
   async pressInHp(key: string, keyCode: number) {
     return fireEvent.keyDown(await this.findHpField(), { key, keyCode });
   }
