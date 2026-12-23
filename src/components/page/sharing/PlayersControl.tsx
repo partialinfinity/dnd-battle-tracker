@@ -4,12 +4,12 @@
 // Player can be granted Control from here. A display name is only ever shown
 // as plain text.
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Users, X } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import Sheet from '../../widgets/Sheet';
-import usePopoverDismiss from '../../widgets/usePopoverDismiss';
-import usePresence, { POPOVER_EXIT } from './usePresence';
+import usePopover from '../../widgets/usePopover';
+import usePresence, { POPOVER_EXIT } from '../../widgets/usePresence';
 import { NOT_HEARD, playerLabels } from '../../../sharing/roster';
 import type { RosterPlayer } from '../../../sharing/roster';
 import type { Creature } from '../../../domain/types';
@@ -74,27 +74,17 @@ export default function PlayersControl({
   onGrant,
   onRevoke,
 }: PlayersControlProps) {
-  const [open, setOpen] = useState(false);
   const [granting, setGranting] = useState<string | null>(null);
-  const [mounted, leaving] = usePresence(open, POPOVER_EXIT);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const { open, toggle, close, wrapperRef, buttonRef } = usePopover<HTMLDivElement>({
+    onOpened: () => panelRef.current?.querySelector('button')?.focus(),
+    onClosed: () => setGranting(null),
+  });
+  const [mounted, leaving] = usePresence(open, POPOVER_EXIT);
   const labels = playerLabels(players);
   const name = `Players ${players.length}`;
   const controllers = players.filter(({ controller }) => controller);
   const others = players.filter(({ controller }) => !controller);
-
-  const close = (returnFocus: boolean) => {
-    setOpen(false);
-    setGranting(null);
-    if (returnFocus) buttonRef.current?.focus();
-  };
-  usePopoverDismiss(open, wrapperRef, close);
-
-  useLayoutEffect(() => {
-    if (open) panelRef.current?.querySelector('button')?.focus();
-  }, [open]);
 
   const row = (player: RosterPlayer) => {
     const { playerId } = player;
@@ -160,7 +150,7 @@ export default function PlayersControl({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={mounted ? 'players-popover' : undefined}
-        onClick={() => (open ? close(false) : setOpen(true))}
+        onClick={toggle}
       >
         <Users {...iconProps} />
         <span className="players--word">Players</span>{' '}

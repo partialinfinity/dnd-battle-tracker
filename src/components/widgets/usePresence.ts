@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import useTimeout from '../../widgets/useTimeout';
+import useTimeout from './useTimeout';
 
 /** How long a toolbar popover takes to leave. */
 export const POPOVER_EXIT = 150;

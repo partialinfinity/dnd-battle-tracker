@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, useContext, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import isHotkey from 'is-hotkey';
 import { Check, Menu } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
@@ -27,7 +27,8 @@ export default function BattleMenu({
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const battleManager = useContext(BattleManagerContext);
-  const parentRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   // The hidden file input, held in state so the Load item can open it.
   const [fileSelector, setFileSelector] = useState<HTMLInputElement | null>(null);
@@ -46,28 +47,30 @@ export default function BattleMenu({
     ? playerItems(rulesSearchOpen, toggleRulesSearch, theme, help)
     : dmItems(battleManager!, rulesSearchOpen, toggleRulesSearch, selectFile, theme, help);
 
-  const [_, setFocusedItem] = useNavigableList({
-    items,
-    parentRef,
-    autoManageFocus: true,
-    onNavigate: () => !open && setOpen(true),
+  const [focusedItem, setFocusedItem] = useNavigableList({
+    count: items.length,
+    parentRef: wrapperRef,
+    onNavigate: () => setOpen(true),
   });
+  // After the render that shows the menu: until then its items can't take focus.
+  useEffect(() => {
+    if (focusedItem === null) return;
+    const itemElements = menuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]');
+    itemElements?.[focusedItem]?.focus();
+  }, [focusedItem]);
 
-  const wrapperId = 'battle-menu-wrapper';
   const close = () => {
     setOpen(false);
     setFocusedItem(null);
   };
-  const onEscapeToClose = () => {
-    close();
-    buttonRef.current?.focus();
-  };
 
   useAutoClosable({
-    wrapperId,
-    onClickToClose: close,
-    onTabToClose: close,
-    onEscapeToClose,
+    wrapperRef,
+    onLeave: close,
+    onEscape: () => {
+      close();
+      buttonRef.current?.focus();
+    },
   });
 
   useWindowEvent('keydown', (e) => {
@@ -135,7 +138,7 @@ export default function BattleMenu({
   };
 
   return (
-    <div ref={parentRef} id={wrapperId}>
+    <div ref={wrapperRef} id="battle-menu-wrapper">
       <button
         type="button"
         aria-label="Battle Menu"
@@ -151,6 +154,7 @@ export default function BattleMenu({
         <Menu {...iconProps} />
       </button>
       <ul
+        ref={menuRef}
         id="battle-menu"
         role="menu"
         aria-labelledby="battle-menu-button"
@@ -158,7 +162,7 @@ export default function BattleMenu({
         className="battle-menu"
       >
         {items.map((item, i) => {
-          const { icon, label, ref, onClick, confirm, message, checked, heading } = item;
+          const { icon, label, onClick, confirm, message, checked, heading } = item;
           const shortcut = shortcutsAvailable ? item.shortcut : undefined;
           return (
             <Fragment key={label}>
@@ -171,7 +175,6 @@ export default function BattleMenu({
               {checked === undefined ? (
                 <li
                   role="menuitem"
-                  ref={ref}
                   aria-keyshortcuts={shortcut && ariaKeyShortcuts(shortcut)}
                   {...itemProps(i, onClick, confirm, message)}
                 >
@@ -183,7 +186,6 @@ export default function BattleMenu({
                 <li
                   role="menuitemradio"
                   aria-checked={checked}
-                  ref={ref}
                   {...itemProps(i, onClick, confirm, message)}
                 >
                   {icon}

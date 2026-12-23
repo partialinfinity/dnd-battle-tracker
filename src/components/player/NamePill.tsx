@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Gamepad2, Pencil } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 import Sheet from '../widgets/Sheet';
-import usePopoverDismiss from '../widgets/usePopoverDismiss';
+import usePopover from '../widgets/usePopover';
 import DisplayNameField from './DisplayNameField';
 import { displayNameLabel } from '../../sharing/roster';
 
@@ -18,26 +18,11 @@ export default function NamePill({
   displayName: string;
   onRename: (displayName: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(displayName);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const close = (returnFocus: boolean) => {
-    setOpen(false);
-    if (returnFocus) buttonRef.current?.focus();
-  };
-  usePopoverDismiss(open, wrapperRef, close);
-
-  useLayoutEffect(() => {
-    if (open) inputRef.current?.select();
-  }, [open]);
-
-  const toggle = () => {
-    setDraft(displayName);
-    setOpen((was) => !was);
-  };
+  const { open, toggle, close, wrapperRef, buttonRef } = usePopover<HTMLDivElement>({
+    onOpened: () => inputRef.current?.select(),
+  });
 
   return (
     <div className="name-pill" ref={wrapperRef}>
@@ -49,7 +34,10 @@ export default function NamePill({
         aria-haspopup="dialog"
         aria-label={`${displayNameLabel(displayName)}: change your name`}
         title="Change your name"
-        onClick={toggle}
+        onClick={() => {
+          setDraft(displayName);
+          toggle();
+        }}
       >
         <Gamepad2 {...iconProps} size={16} />
         <span className="name-pill--name">{displayNameLabel(displayName)}</span>

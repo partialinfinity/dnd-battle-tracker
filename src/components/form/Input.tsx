@@ -1,4 +1,11 @@
-import { useEffect, useEffectEvent, type ReactNode, type Ref } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
 
 /** A submit button on one side of an Input. */
 export type LeftControls = {
@@ -143,26 +150,17 @@ function Input({
     submitHandler?.(false);
   };
 
-  const onInvalid = useEffectEvent((input: HTMLInputElement) =>
-    input.setCustomValidity(error as string),
-  );
+  const fieldRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(inputRef, () => fieldRef.current!, []);
+
   // Validity follows the value; the latest error text and validator are used.
-  const updateValidity = useEffectEvent(
-    (input: HTMLInputElement, currentValue: string | number | undefined) => {
-      input.setCustomValidity(!validate || validate(currentValue) ? '' : (error as string));
-    },
-  );
-
+  const updateValidity = useEffectEvent((currentValue: string | number | undefined) => {
+    const valid = !validate || validate(currentValue);
+    fieldRef.current?.setCustomValidity(valid ? '' : (error ?? ''));
+  });
   useEffect(() => {
-    const input = document.getElementById(inputId) as HTMLInputElement;
-    const handleInvalid = () => onInvalid(input);
-    input.addEventListener('invalid', handleInvalid);
-    return () => input.removeEventListener('invalid', handleInvalid);
-  }, [inputId]);
-
-  useEffect(() => {
-    updateValidity(document.getElementById(inputId) as HTMLInputElement, value);
-  }, [inputId, value]);
+    updateValidity(value);
+  }, [value]);
 
   return (
     <div className={`input--form ${numberModifier} ${customClasses}`}>
@@ -193,7 +191,8 @@ function Input({
           placeholder={placeholder}
           required={required}
           className={inputClasses}
-          ref={inputRef}
+          ref={fieldRef}
+          onInvalid={(e) => e.currentTarget.setCustomValidity(error ?? '')}
           name={name}
           type={type}
           min={min}

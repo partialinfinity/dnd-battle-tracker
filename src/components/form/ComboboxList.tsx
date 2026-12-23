@@ -76,11 +76,12 @@ export default function ComboboxList<Item extends ComboboxItem>({
   resetOnSubmit = true,
   inputHint,
 }: ComboboxListProps<Item>) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const ownInputRef = useRef<HTMLInputElement>(null);
   const internalInputRef = inputRef || ownInputRef;
   const [expanded, setExpanded] = useState(false);
   const [focusedItem, setFocusedItem] = useNavigableList({
-    items: list,
+    count: list.length,
     parentRef: internalInputRef,
     onNavigate: () => !expanded && setExpanded(true),
   });
@@ -181,15 +182,10 @@ export default function ComboboxList<Item extends ComboboxItem>({
     }
   };
 
-  useAutoClosable({
-    wrapperId: id,
-    onClickToClose: close,
-    onTabToClose: close,
-    onEscapeToClose: handleEscape,
-  });
+  useAutoClosable({ wrapperRef, onLeave: close, onEscape: handleEscape });
 
   return (
-    <div className={`input--form combobox-wrapper ${customClasses}`} id={id}>
+    <div className={`input--form combobox-wrapper ${customClasses}`} id={id} ref={wrapperRef}>
       <Input
         ariaLabel={ariaLabel}
         ariaAutoComplete="list"
@@ -198,7 +194,15 @@ export default function ComboboxList<Item extends ComboboxItem>({
         ariaActiveDescendant={activeOptionId}
         role="combobox"
         required={required}
-        label={ComboboxLabel(showList, label, listAriaLabel, dropdownId, toggleExpanded)}
+        label={
+          <ComboboxLabel
+            expanded={showList}
+            label={label}
+            ariaLabel={listAriaLabel}
+            dropdownId={dropdownId}
+            onClick={toggleExpanded}
+          />
+        }
         rightControls={rControls}
         leftControls={lControls}
         inputId={`combobox-${id}`}

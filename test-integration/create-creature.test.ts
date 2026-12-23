@@ -665,6 +665,18 @@ describe('The create row', () => {
     expect(screen.getByRole('button', { name: 'Add Creature' })).toHaveFocus();
   });
 
+  it.each([
+    ['ArrowDown', 40],
+    ['ArrowUp', 38],
+    ['Home', 36],
+    ['End', 35],
+  ])('leaves %s to an HP field with no options, and then Enter to the form', async (key, code) => {
+    const dmApp = new DmApp();
+    const keyLeft = await dmApp.createCreatureForm.pressInHp(key, code);
+    const enterLeft = await dmApp.createCreatureForm.pressInHp('Enter', 13);
+    expect({ keyLeft, enterLeft }).toEqual({ keyLeft: true, enterLeft: true });
+  });
+
   it('adds a Creature mid-round from + Add Creature', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin', '12');

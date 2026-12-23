@@ -25,8 +25,8 @@ import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharin
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
-import usePresence, { POPOVER_EXIT } from './usePresence';
-import usePopoverDismiss from '../../widgets/usePopoverDismiss';
+import usePresence, { POPOVER_EXIT } from '../../widgets/usePresence';
+import { useControlledPopover } from '../../widgets/usePopover';
 
 export const OFFLINE_NAME = 'Share: Sharing Off in the Offline Download';
 
@@ -85,8 +85,6 @@ export default function ShareControl({
   onStarted,
 }: ShareControlProps) {
   const battleManager = useContext(BattleManagerContext)!;
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [confirmingStop, setConfirmingStop] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -110,13 +108,8 @@ export default function ShareControl({
     lastName.current = name;
   }, [name]);
 
-  const close = (returnFocus: boolean) => {
-    onClose();
-    if (returnFocus) buttonRef.current?.focus();
-  };
-
   // Escape or a click outside closes it. The stop confirmation is inside.
-  usePopoverDismiss(shown, wrapperRef, close);
+  const { close, wrapperRef, buttonRef } = useControlledPopover<HTMLDivElement>(shown, onClose);
 
   // Focus moves into the popover when it opens, and to Copy link once
   // sharing starts (Start sharing is gone by then).

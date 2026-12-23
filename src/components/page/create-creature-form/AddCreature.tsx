@@ -8,7 +8,7 @@ import { hotkeyHint } from '../../../hotkeys/keyCaps';
 import Sheet from '../../widgets/Sheet';
 import useMediaQuery, { PHONE_QUERY } from '../../widgets/useMediaQuery';
 import useWindowEvent from '../../widgets/useWindowEvent';
-import usePresence from '../sharing/usePresence';
+import usePresence from '../../widgets/usePresence';
 import CreateCreatureForm from './CreateCreatureForm';
 import type { NewCreature } from '../../../state/CreatureListManager';
 

@@ -9,7 +9,7 @@ import { sharingNotice, type SharingNoticeInfo } from '../../../sharing/sharingS
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
-import usePresence from './usePresence';
+import usePresence from '../../widgets/usePresence';
 
 const BAR_EXIT = 150;
 
