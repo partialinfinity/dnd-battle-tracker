@@ -96,11 +96,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.version.outputs.tag }}
         run: npx wrangler deploy --tag "$TAG" --message "$RELEASE_URL"
-      # A deploy takes some seconds to reach every Cloudflare server.
-      - name: Wait until production serves this build
-        env:
-          PRODUCTION_URL: https://dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
-        run: node scripts/wait-for-deploy.ts "$PRODUCTION_URL"
       - name: Smoke test production
         env:
           SMOKE_BASE_URL: https://dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev

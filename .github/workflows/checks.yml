@@ -254,9 +254,6 @@ jobs:
           fi
       # No --with-deps: see the e2e shards.
       - run: npx playwright install --only-shell chromium
-      # A deploy takes some seconds to reach every Cloudflare server.
-      - name: Wait until the preview serves this build
-        run: node scripts/wait-for-deploy.ts "$PREVIEW_URL"
       - name: Smoke test the preview
         env:
           SMOKE_BASE_URL: ${{ env.PREVIEW_URL }}
