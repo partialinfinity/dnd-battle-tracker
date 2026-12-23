@@ -254,6 +254,8 @@ jobs:
           fi
       # No --with-deps: see the e2e shards.
       - run: npx playwright install --only-shell chromium
+      - name: Give the deploy time to reach every Cloudflare server
+        run: sleep 30
       - name: Smoke test the preview
         env:
           SMOKE_BASE_URL: ${{ env.PREVIEW_URL }}
