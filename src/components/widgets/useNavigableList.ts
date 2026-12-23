@@ -7,106 +7,53 @@ import {
   type SetStateAction,
 } from 'react';
 
-/** An item of a list that manages focus: it has a ref to the element to focus. */
-type FocusableItem = { ref?: RefObject<HTMLElement | null> };
+const END = 35;
+const HOME = 36;
+const UP = 38;
+const DOWN = 40;
 
-function isModified(e: KeyboardEvent) {
-  return e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
+/** Where a key moves to in a list of `count` items, wrapping at its ends: null if it doesn't. */
+function destination(e: KeyboardEvent, from: number | null, count: number): number | null {
+  if (e.keyCode === HOME) return 0;
+  if (e.keyCode === END) return count - 1;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return null;
+  if (e.keyCode === DOWN) return from === null || from + 1 === count ? 0 : from + 1;
+  if (e.keyCode === UP) return from === null || from === 0 ? count - 1 : from - 1;
+  return null;
 }
 
-function isHotkeyForward(e: KeyboardEvent, horizontal: boolean) {
-  if (isModified(e)) return false;
-  const code = horizontal ? 39 : 40;
-  return e.keyCode === code;
-}
-
-function isHotkeyBackward(e: KeyboardEvent, horizontal: boolean) {
-  if (isModified(e)) return false;
-  const code = horizontal ? 37 : 38;
-  return e.keyCode === code;
-}
-
-function isHotkeyHome(e: KeyboardEvent) {
-  return e.keyCode === 36;
-}
-
-function isHotkeyEnd(e: KeyboardEvent) {
-  return e.keyCode === 35;
-}
-
+/**
+ * Moves through a list with Up, Down, Home and End, pressed anywhere in
+ * `parentRef`. Returns [the current item's index or null, set it]. An empty
+ * list has nowhere to go.
+ */
 export default function useNavigableList({
-  items,
+  count,
   parentRef,
-  horizontal = false,
-  autoManageFocus = false,
-  onNavigate = () => {},
+  onNavigate,
 }: {
-  /** With autoManageFocus, each item is a FocusableItem. */
-  items: readonly object[];
+  count: number;
   parentRef: RefObject<HTMLElement | null>;
-  horizontal?: boolean;
-  autoManageFocus?: boolean;
   onNavigate?: () => void;
 }): [number | null, Dispatch<SetStateAction<number | null>>] {
-  const [focusedItem, setFocusedItem] = useState<number | null>(null);
+  const [current, setCurrent] = useState<number | null>(null);
 
-  useEffect(() => {
-    const getNextItemForward = (prev: number | null) => {
-      if (prev === null) return 0;
-      const next = prev + 1;
-      if (next === items.length) return 0;
-      return next;
-    };
-
-    const getNextItemBackward = (prev: number | null) => {
-      // From no item, -1 + 1 wraps as JavaScript always made it.
-      const next = (prev as number) - 1;
-      if (next === -1) return items.length - 1;
-      return next;
-    };
-
-    const hotKeyHandler = (e: KeyboardEvent) => {
-      if (isHotkeyHome(e)) {
-        e.preventDefault();
-        setFocusedItem(0);
-        onNavigate();
-      }
-      if (isHotkeyEnd(e)) {
-        e.preventDefault();
-        setFocusedItem(items.length - 1);
-        onNavigate();
-      }
-      if (isHotkeyForward(e, horizontal)) {
-        e.preventDefault();
-        setFocusedItem(getNextItemForward);
-        onNavigate();
-      }
-      if (isHotkeyBackward(e, horizontal)) {
-        e.preventDefault();
-        setFocusedItem(getNextItemBackward);
-        onNavigate();
-      }
-    };
-
-    if (parentRef.current) {
-      const parent = parentRef.current;
-      parent.addEventListener('keydown', hotKeyHandler);
-      return () => parent.removeEventListener('keydown', hotKeyHandler);
-    }
-    return undefined;
-  }, [items, onNavigate, horizontal, parentRef]);
-
-  const focusItem = (i: number | null) => {
-    if (i !== null) (items[i] as FocusableItem).ref?.current?.focus();
-  };
-
-  const autoFocus = useEffectEvent((i: number | null) => {
-    if (autoManageFocus) focusItem(i);
+  const navigate = useEffectEvent((e: KeyboardEvent) => {
+    if (count === 0) return;
+    const next = destination(e, current, count);
+    if (next === null) return;
+    e.preventDefault();
+    setCurrent(next);
+    onNavigate?.();
   });
 
   useEffect(() => {
-    autoFocus(focusedItem);
-  }, [focusedItem]);
+    const parent = parentRef.current;
+    if (!parent) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => navigate(e);
+    parent.addEventListener('keydown', onKeyDown);
+    return () => parent.removeEventListener('keydown', onKeyDown);
+  }, [parentRef]);
 
-  return [focusedItem, setFocusedItem];
+  return [current, setCurrent];
 }

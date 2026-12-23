@@ -1,13 +1,20 @@
 import type { ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
-export default function ComboboxLabel(
-  expanded: boolean,
-  label: ReactNode,
-  ariaLabel: string | undefined,
-  dropdownId: string,
-  onClick: () => void,
-) {
+/** A combobox's label, with the button that opens and closes its list. */
+export default function ComboboxLabel({
+  expanded,
+  label,
+  ariaLabel,
+  dropdownId,
+  onClick,
+}: {
+  expanded: boolean;
+  label: ReactNode;
+  ariaLabel?: string;
+  dropdownId: string;
+  onClick: () => void;
+}) {
   const Chevron = expanded ? ChevronUp : ChevronDown;
 
   return (

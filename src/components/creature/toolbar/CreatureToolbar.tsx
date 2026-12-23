@@ -67,9 +67,9 @@ export default function CreatureToolbar({
   const [focused, setFocused] = useState(false);
   const [openMenu, setOpenMenu] = useState<Menu | null>(null);
   const [tabbable, setTabbable] = useState(FIRST_TABBABLE);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
-  const wrapperId = `toolbar-wrapper-${id}`;
   const toolMenuId = `${id}-tool-menu`;
 
   const tools = () =>
@@ -81,16 +81,12 @@ export default function CreatureToolbar({
 
   useAutoClosable({
     closable: focused,
-    wrapperId,
-    onClickToClose: () => {
+    wrapperRef,
+    onLeave: () => {
       setFocused(false);
       closeMenu();
     },
-    onTabToClose: () => {
-      setFocused(false);
-      closeMenu();
-    },
-    onEscapeToClose: (e) => {
+    onEscape: (e) => {
       const target = e.target as Element;
       const inNotesCombobox = target.getAttribute('id') === `combobox-notes-wrapper-${id}`;
       if (!inNotesCombobox) {
@@ -169,7 +165,7 @@ export default function CreatureToolbar({
   return (
     <div
       className={`creature-toolbar-wrapper${focused ? ' creature-toolbar-wrapper__focused' : ''}`}
-      id={wrapperId}
+      ref={wrapperRef}
       onFocus={() => setFocused(true)}
     >
       <div

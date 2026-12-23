@@ -1,7 +1,7 @@
-import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useRef, type KeyboardEvent } from 'react';
 import { ChevronDown, Gamepad2, UserPlus } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
-import usePopoverDismiss from '../../widgets/usePopoverDismiss';
+import usePopover from '../../widgets/usePopover';
 import ControlContext from '../../app/ControlContext';
 import { NOT_HEARD, playerLabels, type RosterPlayer } from '../../../sharing/roster';
 import type { Creature } from '../../../domain/types';
@@ -18,20 +18,11 @@ function playerStatus(player: RosterPlayer, controls: number) {
  */
 export default function ControllerPill({ creature }: { creature: Creature }) {
   const control = useContext(ControlContext);
-  const [open, setOpen] = useState(false);
-  const wrapperRef = useRef<HTMLSpanElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const close = (returnFocus: boolean) => {
-    setOpen(false);
-    if (returnFocus) buttonRef.current?.focus();
-  };
-  usePopoverDismiss(open, wrapperRef, close);
-
-  // The menu opens on the current choice.
-  useLayoutEffect(() => {
-    if (open) menuRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-  }, [open]);
+  const { open, toggle, close, wrapperRef, buttonRef } = usePopover<HTMLSpanElement>({
+    // The menu opens on the current choice.
+    onOpened: () => menuRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus(),
+  });
 
   if (!control) return null;
 
@@ -71,7 +62,7 @@ export default function ControllerPill({ creature }: { creature: Creature }) {
         aria-label={
           held ? `${name} Controlled by ${controller}` : `Grant Control of ${name} to a Player`
         }
-        onClick={() => setOpen((was) => !was)}
+        onClick={toggle}
       >
         {held ? <Gamepad2 {...iconProps} size={14} /> : <UserPlus {...iconProps} size={14} />}
         <span className="controller-pill--name">{held ? controller : 'Player'}</span>

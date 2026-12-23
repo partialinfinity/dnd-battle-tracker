@@ -10,15 +10,7 @@ export const SPINNER_DELAY = 300;
 export default function usePending(): [boolean, (action: () => unknown) => Promise<void>] {
   const [spinning, setSpinning] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-  const mounted = useRef(true);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      window.clearTimeout(timer.current);
-    };
-  }, []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const run = useCallback(async (action: () => unknown) => {
     window.clearTimeout(timer.current);
@@ -27,7 +19,7 @@ export default function usePending(): [boolean, (action: () => unknown) => Promi
       await action();
     } finally {
       window.clearTimeout(timer.current);
-      if (mounted.current) setSpinning(false);
+      setSpinning(false);
     }
   }, []);
 

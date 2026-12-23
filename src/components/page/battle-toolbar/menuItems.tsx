@@ -1,4 +1,4 @@
-import React, { type ReactNode, type RefObject } from 'react';
+import type { ReactNode } from 'react';
 import {
   BookOpenText,
   Download,
@@ -26,7 +26,6 @@ import type { HelpPanelName } from '../footer/helpRequest';
 export type MenuItem = {
   icon: ReactNode;
   label: string;
-  ref: RefObject<HTMLLIElement | null>;
   onClick: () => void;
   confirm?: boolean;
   message?: ReactNode;
@@ -39,7 +38,6 @@ export type MenuItem = {
 const searchRules = (onClick: () => void, rulesSearchOpen: boolean): MenuItem => ({
   icon: <BookOpenText {...iconProps} />,
   label: rulesSearchOpen ? 'Close search' : 'Search rules',
-  ref: React.createRef(),
   onClick,
   shortcut: hotkeys.rulesSearchBar,
 });
@@ -55,7 +53,6 @@ const themeItems = (theme: { setting: ThemeSetting; set: (setting: ThemeSetting)
   (['system', 'light', 'dark'] as const).map((setting, i): MenuItem => ({
     icon: themeIcons[setting],
     label: `${themeSettingLabel(setting)} theme`,
-    ref: React.createRef(),
     onClick: () => theme.set(setting),
     checked: theme.setting === setting,
     heading: i === 0 ? { icon: <SunMoon {...iconProps} />, label: 'Theme' } : undefined,
@@ -70,7 +67,6 @@ const helpItems = ({ shortcutsAvailable, open }: HelpItems): MenuItem[] => [
         {
           icon: <Keyboard {...iconProps} />,
           label: 'Keyboard shortcuts',
-          ref: React.createRef<HTMLLIElement>(),
           onClick: () => open('shortcuts'),
           shortcut: hotkeys.showShortcuts,
         },
@@ -79,7 +75,6 @@ const helpItems = ({ shortcutsAvailable, open }: HelpItems): MenuItem[] => [
   {
     icon: <Info {...iconProps} />,
     label: 'About D&D Battle Tracker',
-    ref: React.createRef(),
     onClick: () => open('about'),
   },
 ];
@@ -97,13 +92,11 @@ export const dmItems = (
         {
           icon: <Download {...iconProps} />,
           label: 'Save battle',
-          ref: React.createRef(),
           onClick: battleManager.saveBattle,
         },
         {
           icon: <Upload {...iconProps} />,
           label: 'Load battle',
-          ref: React.createRef(),
           onClick: selectFile,
         },
       ]
@@ -112,7 +105,6 @@ export const dmItems = (
   const resetItem: MenuItem = {
     icon: <Trash {...iconProps} />,
     label: 'Reset battle',
-    ref: React.createRef(),
     onClick: battleManager.resetBattle,
     confirm: true,
     message: (

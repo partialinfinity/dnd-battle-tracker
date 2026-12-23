@@ -3,7 +3,7 @@ import { Info, Keyboard } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import useWindowEvent from '../../widgets/useWindowEvent';
-import usePresence, { POPOVER_EXIT } from '../sharing/usePresence';
+import usePresence, { POPOVER_EXIT } from '../../widgets/usePresence';
 import HelpPanel from './HelpPanel';
 import Shortcuts from './Shortcuts';
 import About from './About';

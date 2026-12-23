@@ -25,7 +25,7 @@ import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharin
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
-import usePresence, { POPOVER_EXIT } from './usePresence';
+import usePresence, { POPOVER_EXIT } from '../../widgets/usePresence';
 import usePopoverDismiss from '../../widgets/usePopoverDismiss';
 
 export const OFFLINE_NAME = 'Share: Sharing Off in the Offline Download';

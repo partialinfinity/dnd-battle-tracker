@@ -1,72 +1,45 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, type RefObject } from 'react';
 
+/**
+ * Closes a menu that opens under its control: when a click or Tab lands
+ * outside the wrapper around both (`onLeave`), and on Escape inside it
+ * (`onEscape`), unless an alert dialog has the Escape.
+ */
 export default function useAutoClosable({
   closable = true,
-  wrapperId,
-  onClickToClose,
-  onTabToClose,
-  onEscapeToClose,
+  wrapperRef,
+  onLeave,
+  onEscape,
 }: {
   closable?: boolean;
-  wrapperId: string;
-  onClickToClose: (e: MouseEvent) => void;
-  onTabToClose: (e: KeyboardEvent) => void;
-  onEscapeToClose: (e: KeyboardEvent) => void;
+  wrapperRef: RefObject<HTMLElement | null>;
+  onLeave: () => void;
+  onEscape: (e: KeyboardEvent) => void;
 }) {
-  // Effect events: the listeners stay subscribed while closable, and always
-  // call the latest handlers.
-  const clickToClose = useEffectEvent((e: MouseEvent) => onClickToClose(e));
-  const tabToClose = useEffectEvent((e: KeyboardEvent) => onTabToClose(e));
-  const escapeToClose = useEffectEvent((e: KeyboardEvent) => onEscapeToClose(e));
+  const leave = useEffectEvent(onLeave);
+  const escape = useEffectEvent(onEscape);
 
   useEffect(() => {
-    if (closable) {
-      const wrapper = document.getElementById(wrapperId);
-      const clickToCloseHandler = (e: MouseEvent) => {
-        const clickOutsideWrapper = wrapper && !wrapper.contains(e.target as Node);
-        if (clickOutsideWrapper) {
-          clickToClose(e);
-        }
-      };
-      document.addEventListener('click', clickToCloseHandler);
+    const wrapper = wrapperRef.current;
+    if (!closable || !wrapper) return undefined;
 
-      return () => document.removeEventListener('click', clickToCloseHandler);
-    }
-    return undefined;
-  }, [closable, wrapperId]);
+    const listening = new AbortController();
+    const { signal } = listening;
+    const isOutside = (e: Event) => !wrapper.contains(e.target as Node);
 
-  useEffect(() => {
-    if (closable) {
-      const wrapper = document.getElementById(wrapperId);
-      const tabToCloseHandler = (e: KeyboardEvent) => {
-        if (e.keyCode === 9) {
-          const focusOutsideComboBox = wrapper && !wrapper.contains(e.target as Node);
-          if (focusOutsideComboBox) {
-            tabToClose(e);
-          }
-        }
-      };
-      document.addEventListener('keyup', tabToCloseHandler);
-
-      return () => document.removeEventListener('keyup', tabToCloseHandler);
-    }
-    return undefined;
-  }, [closable, wrapperId]);
-
-  useEffect(() => {
-    if (closable) {
-      // The wrapper is rendered by the component using this hook.
-      const wrapper = document.getElementById(wrapperId)!;
-      const escapeToCloseHandler = (e: KeyboardEvent) => {
+    document.addEventListener('click', (e) => isOutside(e) && leave(), { signal });
+    // On keyup, Tab has already moved focus: its target is where it went.
+    document.addEventListener('keyup', (e) => e.keyCode === 9 && isOutside(e) && leave(), {
+      signal,
+    });
+    wrapper.addEventListener(
+      'keydown',
+      (e) => {
         const target = e.target as HTMLElement | null;
-        if (e.keyCode === 27 && !target?.id?.includes('alertdialog')) {
-          escapeToClose(e);
-        }
-      };
-      wrapper.addEventListener('keydown', escapeToCloseHandler);
-
-      return () => wrapper.removeEventListener('keydown', escapeToCloseHandler);
-    }
-    return undefined;
-  }, [closable, wrapperId]);
+        if (e.keyCode === 27 && !target?.id?.includes('alertdialog')) escape(e);
+      },
+      { signal },
+    );
+    return () => listening.abort();
+  }, [closable, wrapperRef]);
 }
