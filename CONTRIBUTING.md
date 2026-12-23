@@ -44,7 +44,7 @@ npm run build:offline
 
 ## Check your change
 
-Before you push, run what the **Lint and unit tests** job of the **Checks** workflow runs, in the same order: lint, formatting, types, both test suites and the doc checks.
+Before you push, run what the **Lint and unit tests** check of the **Checks** workflow covers: lint, formatting, types, both test suites and the doc checks. CI splits it across the **Lint and relay tests** and **Unit shard** jobs, and the check passes when all of them do.
 
 ```sh
 npm run check

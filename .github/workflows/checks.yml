@@ -52,8 +52,9 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color
 
-  lint-unit:
-    name: Lint and unit tests
+  # The lint, unit-shards and lint-unit jobs together run `npm run check`.
+  lint:
+    name: Lint and relay tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -70,12 +71,53 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
-      - run: npm run test:ci
+      # A few seconds long, so not worth a runner of its own.
+      - run: npm run test:relay
       # The README and docs/ keep up with the repo (CLAUDE.md, "Docs").
       - name: Check the docs' local links and images
         run: npm run check:links
       - name: Check docs/self-hosting.md names every workflow variable and secret
         run: npm run check:names
+
+  # To change the number of shards, change the list.
+  unit-shards:
+    name: Unit shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # One check for lint and the unit shards: the one main requires. It always
+  # runs, because a skipped check counts as passed.
+  lint-unit:
+    name: Lint and unit tests
+    needs: [lint, unit-shards]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check that lint and every shard passed
+        env:
+          LINT: ${{ needs.lint.result }}
+          UNIT: ${{ needs.unit-shards.result }}
+        run: |
+          echo "Lint and relay tests: $LINT. Unit shards: $UNIT."
+          [ "$LINT" = success ] && [ "$UNIT" = success ]
 
   build:
     name: Build
