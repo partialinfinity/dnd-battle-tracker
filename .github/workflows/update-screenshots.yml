@@ -31,7 +31,7 @@ jobs:
       - run: npm run build
       - run: npm run build:offline
       # As the e2e tests install it (checks.yml), so the images match.
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright install --only-shell chromium
       # Only images that fail the comparison, or have none yet, are remade:
       # remaking all of them rewrites dozens with a few anti-aliased pixels of
       # churn, under the 1% the comparison allows.

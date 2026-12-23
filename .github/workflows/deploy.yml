@@ -87,7 +87,7 @@ jobs:
           path: dist
       # The smoke test's browser, installed before the deploy, so a failed download
       # stops the run before production changes, not between it and its release.
-      # No --with-deps: see the Preview job in checks.yml.
+      # No --with-deps: see the e2e shards in checks.yml.
       - run: npx playwright install --only-shell chromium
       # Cloudflare's version history shows the release each Worker version is.
       - name: Deploy production

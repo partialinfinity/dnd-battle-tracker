@@ -151,9 +151,11 @@ jobs:
       - run: npm run build:offline
         env:
           MAINTAINER_NAME: ${{ vars.MAINTAINER_NAME }}
-      # Tests run headless, so they need only Chromium's headless shell. The
-      # system packages include fonts, which the screenshots depend on.
-      - run: npx playwright install --with-deps --only-shell chromium
+      # Tests run headless, so they need only Chromium's headless shell. No
+      # --with-deps: the runner already has the libraries Chromium needs, and the
+      # fonts it would add come from an Ubuntu mirror that can take minutes. The
+      # app ships its own fonts. update-screenshots.yml must install the same way.
+      - run: npx playwright install --only-shell chromium
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -250,8 +252,7 @@ jobs:
             gh pr comment "$PR_NUMBER" --repo "$REPO" --body "$marker
           Preview: $PREVIEW_URL"
           fi
-      # No --with-deps: the runner already has the libraries Chromium needs, and
-      # the smoke test takes no screenshots, so it doesn't need the fonts.
+      # No --with-deps: see the e2e shards.
       - run: npx playwright install --only-shell chromium
       - name: Smoke test the preview
         env:
