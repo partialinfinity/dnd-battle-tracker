@@ -52,9 +52,9 @@ flowchart TD
 The Worker serves the build as static assets (`wrangler.jsonc`), deployed from GitHub Actions:
 
 - **Checks** (`checks.yml`) lints the workflows and the code, checks formatting and types, runs the unit and relay tests, builds the app, and runs the e2e suite, split across several runners, which includes the accessibility and screenshot checks. For a run that deploys, it first checks that the Cloudflare variables are set. The PR and Deploy workflows both call it.
-- **PR** (`pr.yml`): every pull request to `main` runs the checks. A pull request from a branch in the same repository (not from another fork or Dependabot) also gets a preview at `https://pr-<number>-dnd-battle-tracker.<subdomain>.workers.dev` as soon as the build succeeds. The address is posted once as a PR comment, later pushes update the same preview, and a smoke test runs against it after each deploy.
+- **PR** (`pr.yml`): every pull request to `main` runs the checks. A pull request from a branch in the same repository (not from another fork or Dependabot) also gets a preview at `https://pr-<number>-dnd-battle-tracker.<subdomain>.workers.dev` as soon as the build succeeds. The address is posted once as a PR comment, later pushes update the same preview, and a smoke test runs against it after each deploy, once the new build is being served.
 - **Preview cleanup** (`preview-cleanup.yml`) deletes the preview when the pull request is merged or closed.
-- **Deploy** (`deploy.yml`): every push to `main` runs the checks, deploys production (one deploy at a time) and smoke tests it, then creates a release. There's no version to bump.
+- **Deploy** (`deploy.yml`): every push to `main` runs the checks, deploys production (one deploy at a time), waits until the new build is being served, smoke tests it, then creates a release. There's no version to bump.
 
 How to set this up in a fork of your own is in [Self-hosting](self-hosting.md).
 
