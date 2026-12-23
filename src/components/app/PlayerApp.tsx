@@ -1,12 +1,10 @@
-import { useState, useCallback, useMemo } from 'react';
-import isHotkey from 'is-hotkey';
-import useWindowEvent from '../widgets/useWindowEvent';
-import Creatures from '../page/Creatures';
+import { useCallback, useMemo } from 'react';
 import Footer from '../page/footer/Footer';
 import SrdContext from '../srd/SrdContext';
 import RulesSearchBar from '../page/RulesSearchBar';
+import useRulesSearch from '../page/useRulesSearch';
 import getSecondsElapsed from '../../state/TimeManager';
-import { hotkeys } from '../../hotkeys/hotkeys';
+import PlayerCreatures from '../player/PlayerCreatures';
 import PlayerToolbar from '../player/PlayerToolbar';
 import NowLine from '../player/NowLine';
 import PlayerNotice from '../player/PlayerNotice';
@@ -69,18 +67,7 @@ function PlayerApp({
   /** Sends a Controller's edit to the Dungeon Master: false when it couldn't go. */
   onIntent?: (intent: ControllerIntent) => boolean;
 }) {
-  const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
-
-  const toggleRulesSearch = () => {
-    setRulesSearchOpened((prev) => !prev);
-  };
-
-  useWindowEvent('keydown', (e) => {
-    if (isHotkey(hotkeys.rulesSearchBar, e)) {
-      e.preventDefault();
-      toggleRulesSearch();
-    }
-  });
+  const [rulesSearchOpen, toggleRulesSearch] = useRulesSearch();
 
   // A part from another version may not read as this one's, so it is left out:
   // the Player watches the Shared Battle, with no editing controls.
@@ -122,7 +109,7 @@ function PlayerApp({
         round={round}
         secondsElapsed={secondsElapsed}
         showsBattle={battleShown}
-        rulesSearchOpen={rulesSearchOpened}
+        rulesSearchOpen={rulesSearchOpen}
         toggleRulesSearch={toggleRulesSearch}
         namePill={
           player?.displayName != null && (
@@ -151,7 +138,7 @@ function PlayerApp({
             {controlNotice}
           </p>
         )}
-        <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
+        {rulesSearchOpen && <RulesSearchBar onSearch={toggleRulesSearch} />}
         <main className={`main player-main ${stale ? 'player-main__stale' : ''}`}>
           {status === 'connecting' && !battle && <PlayerSkeleton />}
           {!battleShown && status !== 'connecting' && (
@@ -161,7 +148,7 @@ function PlayerApp({
             // This device looks up SRD text itself (ADR 0006). Only a Controller's cards
             // carry spells, so only a Controller ever opens or searches them.
             <SrdContext value>
-              <Creatures
+              <PlayerCreatures
                 creatures={creatures}
                 activeCreatureId={activeCreatureId}
                 round={round}
@@ -169,7 +156,6 @@ function PlayerApp({
                 controlled={controlled}
                 rechargePrompts={rechargePrompts}
                 controllerMode={controllerMode}
-                playerSession
               />
             </SrdContext>
           )}

@@ -1,7 +1,7 @@
 // The toolbar's Share button and its popover (a bottom sheet on a phone): the
 // one place the Dungeon Master starts, suspends, resumes and stops sharing.
 
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   CircleStop,
   LoaderCircle,
@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import type { StatusTone } from '../../../display/statusTone';
-import BattleManagerContext from '../../app/BattleManagerContext';
+import { useBattleManager } from '../../app/BattleManagerContext';
 import AlertDialog from '../../widgets/AlertDialog';
 import Sheet from '../../widgets/Sheet';
 import ExternalLink from '../ExternalLink';
@@ -25,19 +25,11 @@ import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharin
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
+import type { SharePanel } from './useSharePanel';
 import usePresence, { POPOVER_EXIT } from '../../widgets/usePresence';
 import { useControlledPopover } from '../../widgets/usePopover';
 
 export const OFFLINE_NAME = 'Share: Sharing Off in the Offline Download';
-
-export type SharePanel = {
-  open: boolean;
-  /** Sharing has just started: the popover says so, and shows the link. */
-  justStarted: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-  onStarted: () => void;
-};
 
 type ShareControlProps = SharePanel & {
   sharing: SharingState;
@@ -84,7 +76,7 @@ export default function ShareControl({
   onClose,
   onStarted,
 }: ShareControlProps) {
-  const battleManager = useContext(BattleManagerContext)!;
+  const battleManager = useBattleManager();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [confirmingStop, setConfirmingStop] = useState(false);
   const [announcement, setAnnouncement] = useState('');

@@ -1,10 +1,9 @@
 // A sharing problem, while the Share popover is closed: a slim bar under the
 // toolbar. Its text opens the popover; moved and refused have their own action.
 
-import { useContext } from 'react';
 import { LoaderCircle, TriangleExclamationPoint } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
-import BattleManagerContext from '../../app/BattleManagerContext';
+import { useBattleManager } from '../../app/BattleManagerContext';
 import { sharingNotice, type SharingNoticeInfo } from '../../../sharing/sharingStatus';
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
@@ -26,7 +25,7 @@ export default function SharingNoticeBar({
   panelShown: boolean;
   onOpen: () => void;
 }) {
-  const battleManager = useContext(BattleManagerContext)!;
+  const battleManager = useBattleManager();
   const [busy, run] = usePending();
   const problem = __SHARING__ ? sharingNotice(sharing, notice) : null;
   const shown = !!problem && !panelShown;

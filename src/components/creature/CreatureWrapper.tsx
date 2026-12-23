@@ -17,10 +17,11 @@ import type { Creature, DisplayedCreature, LimitedUse, SpellSlots } from '../../
 import type { CreatureManagement } from '../app/creatureManagement';
 import { AWAY, controllerEdits, type ControllerMode } from '../player/controllerMode';
 
-/** A Player Session shows the creature list without the Dungeon Master's tools. */
-export type CreatureListProps =
-  | { playerSession: true; creatureManagement?: undefined }
-  | { playerSession?: false; creatureManagement: CreatureManagement };
+/** Who the card is for: the Dungeon Master, or in a Player Session the Creature's Controller. */
+type CardHolder =
+  | { creatureManagement: CreatureManagement; controller?: undefined }
+  /** Its toolbar and chips send intents. */
+  | { controller: ControllerMode; creatureManagement?: undefined };
 
 type Props = {
   creature: DisplayedCreature;
@@ -36,15 +37,13 @@ type Props = {
   onInitiativeEntered?: () => void;
   /** Across the top of the card: a Controller's Yours ribbon. */
   ribbon?: ReactNode;
-  /** In a Player Session, a Creature the Player Controls: its toolbar sends intents. */
-  controller?: ControllerMode;
   /** Changes when the turn moves: the round and the Active Creature. */
   turn?: string;
   /** Its spent Recharges asking for a roll this turn. */
   recharges?: LimitedUse[];
   /** Whose turn it is, while this Creature has a Legendary Action cue. */
   legendaryCueTurnOf?: string;
-} & CreatureListProps;
+} & CardHolder;
 
 function getCreatureAriaLabel(name: string, active: boolean, expanded: boolean) {
   if (active) return `active creature ${name}`;
@@ -83,7 +82,6 @@ function CreatureWrapper({
   first,
   active,
   creatureManagement,
-  playerSession,
   round,
   secondsElapsed,
   focused,
@@ -121,7 +119,7 @@ function CreatureWrapper({
   const showHitPoints = shouldShowHitPoints(
     healthPoints,
     creature.hitPointsShownToPlayers || !!controller,
-    !!playerSession,
+    !!controller,
   );
   const health = healthState({
     alive: creature.alive,
@@ -132,8 +130,7 @@ function CreatureWrapper({
   });
 
   // The Dungeon Master's edits, or a Controller's on their own Creature, which send.
-  const sending = playerSession ? controller : undefined;
-  const edits = creatureManagement ?? (sending && controllerEdits(sending));
+  const edits = controller ? controllerEdits(controller) : creatureManagement;
 
   return (
     <section
@@ -154,19 +151,16 @@ function CreatureWrapper({
         round={round}
         tie={tie}
         onInitiativeEntered={onInitiativeEntered}
-        controller={sending}
+        controller={controller}
       />
       <RechargePrompts
         recharges={recharges ?? []}
-        disabled={away || undefined}
-        onAnswer={
-          edits &&
-          ((recharge, roll) => {
-            edits.answerRecharge(id, recharge.id, roll);
-            // The prompt goes: what it said takes the focus.
-            setSpellLine({ text: rechargeText(recharge, roll, !!controller), focus: true });
-          })
-        }
+        disabled={away}
+        onAnswer={(recharge, roll) => {
+          edits.answerRecharge(id, recharge.id, roll);
+          // The prompt goes: what it said takes the focus.
+          setSpellLine({ text: rechargeText(recharge, roll, !!controller), focus: true });
+        }}
       />
       {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
         <HitPointsBar
@@ -179,15 +173,15 @@ function CreatureWrapper({
         <ConditionChips
           name={name}
           conditions={conditions}
-          onRemove={edits && ((condition) => edits.removeNoteFromCreature(id, condition, true))}
-          disabled={away || undefined}
+          onRemove={(condition) => edits.removeNoteFromCreature(id, condition, true)}
+          disabled={away}
         />
       </div>
       <SpellRows
         creature={creature}
         edits={edits}
         // Legendary Actions and Resistance are the Dungeon Master's alone.
-        showLegendary={!playerSession}
+        showLegendary={!controller}
         cue={
           legendaryCueTurnOf && creatureManagement
             ? {
@@ -207,25 +201,23 @@ function CreatureWrapper({
           <CollapsedCreature creature={creature} />
         )}
       </div>
-      {edits && (
-        <CreatureToolbar
-          // Whoever can edit a Creature was sent the whole of it.
-          creature={creature as Creature}
-          creatureManagement={edits}
-          active={active}
-          controller={sending}
-          onOpenSpells={(button) => {
-            spellsButton.current = button;
-            setSpellsOpen(true);
-          }}
-          spellsOpen={spellsOpen}
-        />
-      )}
-      {spellsOpen && edits && !away && (
+      <CreatureToolbar
+        // Whoever can edit a Creature was sent the whole of it.
+        creature={creature as Creature}
+        creatureManagement={edits}
+        active={active}
+        controller={controller}
+        onOpenSpells={(button) => {
+          spellsButton.current = button;
+          setSpellsOpen(true);
+        }}
+        spellsOpen={spellsOpen}
+      />
+      {spellsOpen && !away && (
         <SpellsDialog
           creature={creature}
           edits={edits}
-          showLegendary={!playerSession}
+          showLegendary={!controller}
           anchorRef={spellsButton}
           onClose={() => setSpellsOpen(false)}
           onLine={setSpellLine}

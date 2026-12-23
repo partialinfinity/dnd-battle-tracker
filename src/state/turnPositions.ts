@@ -8,6 +8,11 @@ import type { Battle } from '../domain/types';
  */
 export type TurnPosition = 'done' | 'active' | 'next' | 'todo';
 
+/** Tells one turn of a Battle from every other: it changes whenever the turn moves. */
+export function getTurnKey(round: number, activeCreatureId: number | null): string {
+  return `${round}:${activeCreatureId}`;
+}
+
 // Whoever the turn engine moves to next, or null if it can't move.
 function nextTurn({ creatures, round, turn, turns }: Battle): number | null {
   // The engine sorts the list it is given: give it copies.

@@ -3,7 +3,8 @@ import { useState } from 'react';
 import Footer from '../page/footer/Footer';
 import { addCreature } from '../../state/CreatureListManager';
 import AddCreature from '../page/create-creature-form/AddCreature';
-import Creatures, { type CreaturesHandle } from '../page/Creatures';
+import DungeonMasterCreatures from '../page/DungeonMasterCreatures';
+import type { TurnListHandle } from '../page/TurnList';
 import type { Creature, RechargePrompt } from '../../domain/types';
 import type { TurnPosition } from '../../state/turnPositions';
 import type { CreatureManagement, UpdateBattle } from '../app/creatureManagement';
@@ -27,7 +28,7 @@ export default function InitiativeView({
   rollTheRest,
 }: {
   updateBattle: UpdateBattle;
-  creaturesRef: React.Ref<CreaturesHandle>;
+  creaturesRef: React.Ref<TurnListHandle>;
   creatures: Creature[];
   activeCreatureId: number | null;
   turnPositions: Record<number, TurnPosition>;
@@ -61,7 +62,7 @@ export default function InitiativeView({
           />
         )}
         {creatures.length > 0 && (
-          <Creatures
+          <DungeonMasterCreatures
             ref={creaturesRef}
             creatures={creatures}
             activeCreatureId={activeCreatureId}
