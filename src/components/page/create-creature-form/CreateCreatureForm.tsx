@@ -8,7 +8,7 @@ import Name, { type MonsterOption } from './Name';
 import type { RollableHandle } from '../../form/Rollable';
 import { getMonster, listMonsters, type MonsterStats } from '../../../srd';
 import useWindowEvent from '../../widgets/useWindowEvent';
-import useSrdList from '../../app/useSrdList';
+import useSrdList from '../../srd/useSrdList';
 import SrdStatus, { type Lookup } from './SrdStatus';
 import type { NewCreature } from '../../../state/CreatureListManager';
 import { armorClassFrom } from '../../../domain/armorClass';

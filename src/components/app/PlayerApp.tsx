@@ -3,7 +3,7 @@ import isHotkey from 'is-hotkey';
 import useWindowEvent from '../widgets/useWindowEvent';
 import Creatures from '../page/Creatures';
 import Footer from '../page/footer/Footer';
-import SrdContext from './SrdContext';
+import SrdContext from '../srd/SrdContext';
 import RulesSearchBar from '../page/RulesSearchBar';
 import getSecondsElapsed from '../../state/TimeManager';
 import { hotkeys } from '../../hotkeys/hotkeys';

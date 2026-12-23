@@ -1,6 +1,6 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { Drama, EyeOff, Lock, ScrollText, Shield } from 'lucide-react';
+import { Drama, EyeOff, Lock, Shield } from 'lucide-react';
 import CreatureHeader from '../CreatureHeader';
 import StatChip from './StatChip';
 import ReactionChip from './ReactionChip';
@@ -9,12 +9,7 @@ import ReleaseRibbon from './ReleaseRibbon';
 import InitiativeField from './InitiativeField';
 import TieControls, { type TiePosition } from './TieControls';
 import { initiativeFieldId } from '../../page/initiativeFocus';
-import DragonHeadIcon from '../../glyphs/DragonHeadIcon';
-import ExternalLink from '../../page/ExternalLink';
-import { getRawName } from '../../../state/CreatureManager';
-import { monsterSearchUrl } from '../../../client/dndBeyond';
-import { listMonsters } from '../../../srd';
-import SrdContext from '../../app/SrdContext';
+import StatBlockLink from './StatBlockLink';
 import type { DisplayedCreature, Creature } from '../../../domain/types';
 import type { CreatureManagement } from '../../app/creatureManagement';
 import { AWAY, controllerEdits, type ControllerMode } from '../../player/controllerMode';
@@ -22,56 +17,6 @@ import { AWAY, controllerEdits, type ControllerMode } from '../../player/control
 const markerIcon = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 const ACTIVE_INITIATIVE = "The Active Creature's initiative can't change during its turn";
-
-/** The SRD's name for a monster, from the list this device keeps: null until it is known. */
-function useSrdMonsterName(srdMonster: string | null | undefined) {
-  const loadsSrd = useContext(SrdContext);
-  const [found, setFound] = useState<{ id: string; name: string | null } | null>(null);
-  useEffect(() => {
-    if (!srdMonster || !loadsSrd) return undefined;
-    let stale = false;
-    listMonsters().then(
-      (monsters) => {
-        const monster = monsters.find(({ id }) => id === srdMonster);
-        if (!stale) setFound({ id: srdMonster, name: monster?.name ?? null });
-      },
-      () => {},
-    );
-    return () => {
-      stale = true;
-    };
-  }, [srdMonster, loadsSrd]);
-  return found && found.id === srdMonster ? found.name : null;
-}
-
-/**
- * The stat block of a Creature from the SRD, or a D&D Beyond search for its
- * name. The link is built here, on each device, never saved or sent.
- */
-function StatBlockLink({ name, srdMonster }: { name: string; srdMonster?: string | null }) {
-  const rawName = getRawName(name);
-  const srdName = useSrdMonsterName(srdMonster);
-  const fromSrd = !!srdMonster;
-  // Until the SRD's name is known, or offline with no list kept, the Creature's own name.
-  const url = fromSrd
-    ? monsterSearchUrl(srdName ?? rawName)
-    : `https://www.dndbeyond.com/monsters?filter-search=${encodeURIComponent(rawName)}&sort=cr`;
-  const label = fromSrd ? `${name} stat block` : `Search ${rawName} on D&D Beyond`;
-  return (
-    <ExternalLink
-      url={url}
-      className="card-icon-button"
-      ariaLabel={label}
-      title={fromSrd ? 'Stat block' : 'Search D&D Beyond'}
-    >
-      {fromSrd ? (
-        <ScrollText size={18} strokeWidth={1.75} aria-hidden="true" />
-      ) : (
-        <DragonHeadIcon size={20} />
-      )}
-    </ExternalLink>
-  );
-}
 
 /**
  * The card's header row: select checkbox · name, with Hidden from Players and

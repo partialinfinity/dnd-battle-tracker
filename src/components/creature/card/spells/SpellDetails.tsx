@@ -6,7 +6,7 @@ import SrdText from './SrdText';
 import useSpellLookup from './useSpellLookup';
 import { levelLabel, limitLabel } from '../../../../display/spellRows';
 import { isAbility, usesReaction, type Located } from '../../../../state/SpellsAndAbilitiesManager';
-import { LegendaryFields } from './AddLegendaryPanel';
+import LegendaryFields from './LegendaryFields';
 import type { LegendaryActionChange, SpellChange } from '../../../../domain/types';
 
 /** A spell as its details have it: the spell, and the entry that says how it is used. */
@@ -148,7 +148,7 @@ export default function SpellDetails({
     );
   }
 
-  const notes = found.status === 'ready' ? found.notes : null;
+  const notes = found.value?.notes;
   return (
     <>
       <p className="spell-details--summary">{summary(inEntry)}</p>

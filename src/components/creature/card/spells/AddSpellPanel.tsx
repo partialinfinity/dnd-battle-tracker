@@ -1,12 +1,8 @@
-import { useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import ComboboxList from '../../../form/ComboboxList';
-import SrdContext from '../../../app/SrdContext';
-import useSrdList from '../../../app/useSrdList';
-import Stepper from './Stepper';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import useSrdLookup from '../../../srd/useSrdLookup';
 import DescriptionField from './DescriptionField';
 import ReactionField from './ReactionField';
-import useSrdReaction from './useSrdReaction';
-import SrdInfo, { type SrdMatch } from './SrdInfo';
+import SpellNameField from './SpellNameField';
 import SpellUseFields, {
   limitedUse,
   spellUse,
@@ -14,47 +10,14 @@ import SpellUseFields, {
   type UsedAs,
   type UseFields,
 } from './SpellUseFields';
-import {
-  maxSpellSlots,
-  MAX_SPELL_NAME_LENGTH,
-  SPELL_LEVELS,
-  SpellList,
-} from '../../../../domain/spellcasting';
-import { getMonster, listSpells, type MonsterAbility } from '../../../../srd';
-import { levelHasSlotSpells } from '../../../../state/SpellsAndAbilitiesManager';
+import useSpellSearch, { toSrdMatch } from './useSpellSearch';
+import { MAX_SPELL_NAME_LENGTH } from '../../../../domain/spellcasting';
+import { getMonster, getSpell, type MonsterAbility } from '../../../../srd';
 import { rechargeFrom } from '../../../../state/RechargeManager';
-import type {
-  AbilityDraft,
-  DisplayedCreature,
-  SpellDraft,
-  SpellLevel,
-} from '../../../../domain/types';
+import type { AbilityDraft, DisplayedCreature, SpellDraft } from '../../../../domain/types';
 
 /** What the Limited row adds: a spell, or an ability that isn't one. */
 type Kind = 'spell' | 'ability';
-
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
-/**
- * The limited abilities in the stat block of the SRD monster a Creature was
- * created from: none for one without (homebrew, an old save, or a Controller's
- * Creature with an Alias, which is sent without its monster).
- */
-function useMonsterAbilities(srdMonster: string | null | undefined, wanted: boolean) {
-  const [abilities, setAbilities] = useState<MonsterAbility[]>([]);
-  useEffect(() => {
-    if (!wanted || !srdMonster) return undefined;
-    let current = true;
-    getMonster(srdMonster).then(
-      ({ abilities: found = [] }) => current && setAbilities(found),
-      () => current && setAbilities([]),
-    );
-    return () => {
-      current = false;
-    };
-  }, [srdMonster, wanted]);
-  return wanted && srdMonster ? abilities : [];
-}
 
 /** An SRD ability's limit and uses, as the form's fields hold them. */
 function abilityFields({ limit, total }: MonsterAbility): Partial<UseFields> {
@@ -101,62 +64,47 @@ export default function AddSpellPanel({
     rechargeFrom: 6,
     uses: 1,
   });
-  // A Controller, on a Player's device, types a spell's name unprompted.
-  const loadsSrd = useContext(SrdContext);
-  const searching = name.length >= 2;
-  const spells = useSrdList(loadsSrd ? listSpells : null, searching);
-  const spellList = useMemo(() => new SpellList(spells.items ?? []), [spells.items]);
-  const abilities = useMonsterAbilities(srdMonster, loadsSrd && limited);
-  const srdAbility = kind === 'ability' ? abilities.find((a) => sameName(a.name, name)) : undefined;
-  const srdSpell = kind === 'spell' ? spellList.find(name) : null;
-  const srdReaction = useSrdReaction(srdSpell?.id);
+  // None for a Creature without an SRD monster: homebrew, an old save, or a
+  // Controller's Creature with an Alias, which is sent without its monster.
+  const monster = useSrdLookup(limited ? srdMonster : null, getMonster);
+  const search = useSpellSearch(name, monster.value?.abilities ?? []);
+  const srdAbility = kind === 'ability' ? search.findOwn(name) : undefined;
+  const srdSpell = kind === 'spell' ? search.findSpell(name) : null;
+  const spellText = useSrdLookup(srdSpell?.id, getSpell);
   const usesReaction =
-    reaction ?? (srdAbility ? !!srdAbility.reaction : !!srdSpell && !!srdReaction);
+    reaction ?? (srdAbility ? !!srdAbility.reaction : !!spellText.value?.reaction);
   // Sent when ticked, or unticked by hand: else left for the SRD.
   const reactionSent =
     usedAs !== 'atWill' && (usesReaction || reaction !== null) ? { reaction: usesReaction } : {};
 
-  const results = [
-    ...(searching
-      ? abilities
-          .filter((ability) => ability.name.toLowerCase().includes(name.toLowerCase()))
-          .map((ability) => ({ id: `ability:${ability.name}`, text: ability.name }))
-      : []),
-    ...spellList.search(name),
-  ];
-
-  const changeName = (value: string | number) => {
-    const text = String(value);
+  const changeName = (text: string) => {
     setName(text);
     // A name of the monster's ability, or of an SRD spell, says which it is.
-    const ability = abilities.find((a) => sameName(a.name, text));
-    const match = spellList.find(text);
+    const ability = search.findOwn(text);
+    const spell = search.findSpell(text);
     if (ability) {
       setKind('ability');
       setFields((current) => ({ ...current, ...abilityFields(ability) }));
-    } else if (match) {
+    } else if (spell) {
       setKind('spell');
-      setFields((current) => ({ ...current, level: match.level }));
+      setFields((current) => ({ ...current, level: spell.level }));
     }
   };
 
-  const match: SrdMatch | null = srdAbility
-    ? { name: srdAbility.name, ability: true, ...(srdMonster ? { srdMonster } : {}) }
-    : srdSpell
-      ? { name: srdSpell.name, srdSpell: srdSpell.id }
-      : null;
+  const match = toSrdMatch(srdAbility, srdSpell, srdMonster);
   const valid =
     name.trim() !== '' && name.trim().length <= MAX_SPELL_NAME_LENGTH && usesValid(fields);
   const add = (e?: FormEvent) => {
     e?.preventDefault();
     if (!valid) return;
+    const addedName = match?.name ?? name.trim();
     // The dialog stays open for the next: the name takes the focus back.
-    setAdded(srdAbility?.name ?? srdSpell?.name ?? name.trim());
+    setAdded(addedName);
     nameRef.current?.focus();
     const typed = description.trim() ? { description } : {};
     if (kind === 'ability') {
       onAddAbility({
-        name: srdAbility?.name ?? name.trim(),
+        name: addedName,
         ...limitedUse(fields),
         ...(srdAbility && srdMonster ? { srdMonster } : {}),
         ...typed,
@@ -165,7 +113,7 @@ export default function AddSpellPanel({
     } else {
       onAdd({
         ...spellUse(fields),
-        name: srdSpell?.name ?? name.trim(),
+        name: addedName,
         ...(srdSpell ? { srdSpell: srdSpell.id } : {}),
         ...typed,
         ...reactionSent,
@@ -178,34 +126,22 @@ export default function AddSpellPanel({
     setFields((current) => ({ ...current, level: null }));
   };
 
-  const label = limited ? 'Spell or ability' : 'Spell';
-
   return (
     <form className="spell-add" onSubmit={add}>
-      <div className="spell-add--name">
-        <ComboboxList
-          value={name}
-          setValue={changeName}
-          list={results}
-          id={`${creatureId}-${usedAs}-spell`}
-          dropdownId={`${creatureId}-${usedAs}-spell-dropdown`}
-          dropdownLabel={limited ? 'Select spell or ability' : 'Select spell'}
-          label={label}
-          inputAriaLabel={label}
-          inputAriaLabelItemSelected={label}
-          listAriaLabel={limited ? 'Spell and ability search results' : 'Spell search results'}
-          formHandler={() => add()}
-          resetOnSubmit={false}
-          spellCheck={false}
-          inputRef={nameRef}
-        />
-        {match && <SrdInfo key={match.name} match={match} />}
-      </div>
-      <p role="status" className="spell-add--status">
-        {!name && added && `Added ${added}`}
-        {searching && spells.failed && 'SRD unavailable: it is added as typed.'}
-        {searching && spells.loading && 'Loading SRD spells…'}
-      </p>
+      <SpellNameField
+        id={`${creatureId}-${usedAs}-spell`}
+        label={limited ? 'Spell or ability' : 'Spell'}
+        selectLabel={limited ? 'Select spell or ability' : 'Select spell'}
+        resultsLabel={limited ? 'Spell and ability search results' : 'Spell search results'}
+        name={name}
+        onChange={changeName}
+        onSubmit={() => add()}
+        results={search.results}
+        match={match}
+        added={added}
+        message={search.message}
+        inputRef={nameRef}
+      />
       {limited && (
         <div className="spell-field">
           <label htmlFor={kindId}>Add as</label>
@@ -230,31 +166,5 @@ export default function AddSpellPanel({
         Add
       </button>
     </form>
-  );
-}
-
-/** The Slots tab: the slots per level. A level its spells are cast from keeps a slot. */
-export function SlotsPanel({
-  creature: { totalSpellSlots, spellsAndAbilities },
-  onSetSlots,
-}: {
-  creature: DisplayedCreature;
-  onSetSlots: (level: SpellLevel, slots: number) => void;
-}) {
-  return (
-    <fieldset className="spell-slots">
-      <legend>Slots per level</legend>
-      {SPELL_LEVELS.map((level, i) => (
-        <Stepper
-          key={level}
-          label={`${level}-level slots`}
-          shortLabel={level}
-          value={totalSpellSlots?.[level] ?? 0}
-          min={levelHasSlotSpells(spellsAndAbilities, i + 1) ? 1 : 0}
-          max={maxSpellSlots[level]}
-          onChange={(slots) => onSetSlots(level, slots)}
-        />
-      ))}
-    </fieldset>
   );
 }

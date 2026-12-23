@@ -24,7 +24,7 @@ import { hotkeys } from '../../hotkeys/hotkeys';
 import BattleManagerContext from './BattleManagerContext';
 import { battleHasErrors, dismissErrors } from '../../state/ErrorManager';
 import { listSpells } from '../../srd';
-import SrdContext from './SrdContext';
+import SrdContext from '../srd/SrdContext';
 import { controlledCounts } from '../../state/ControlManager';
 import ControlContext, { type ControlManagement } from './ControlContext';
 import InitiativeView from '../view/InitiativeView';

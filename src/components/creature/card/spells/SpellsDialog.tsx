@@ -1,8 +1,10 @@
 import { useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { ChevronRight, Trash2 } from 'lucide-react';
 import SpellPopover from './SpellPopover';
-import AddSpellPanel, { SlotsPanel } from './AddSpellPanel';
-import AddLegendaryPanel, { LegendaryPoolStepper } from './AddLegendaryPanel';
+import AddSpellPanel from './AddSpellPanel';
+import AddLegendaryPanel from './AddLegendaryPanel';
+import LegendaryPoolStepper from './LegendaryPoolStepper';
+import SlotsPanel from './SlotsPanel';
 import Stepper from './Stepper';
 import type { SpellEdits, SpellLine } from './SpellRows';
 import {
