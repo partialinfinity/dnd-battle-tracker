@@ -1,27 +1,17 @@
 // The toolbar's Share button and its popover (a bottom sheet on a phone): the
 // one place the Dungeon Master starts, suspends, resumes and stops sharing.
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  CircleStop,
-  LoaderCircle,
-  Pause,
-  Play,
-  Radio,
-  TriangleExclamationPoint,
-  X,
-} from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Radio, X } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
-import type { StatusTone } from '../../../display/statusTone';
 import { useBattleManager } from '../../app/BattleManagerContext';
 import AlertDialog from '../../widgets/AlertDialog';
 import Sheet from '../../widgets/Sheet';
-import ExternalLink from '../ExternalLink';
-import CopyLink from './CopyLink';
-import { displayBattleId } from '../../../sharing/battleId';
+import { HEADING_ID, OfflineNote, SharedSession, StartSharing } from './SharePanels';
+import { StatusDot } from './ShareIcons';
 import { shareLink } from '../../../sharing/shareLink';
 import type { BattleKeyText } from '../../../sharing/battleKey';
-import { SUSPENDED_MESSAGE, sharingNotice, sharingStatus } from '../../../sharing/sharingStatus';
+import { sharingNotice, sharingStatus } from '../../../sharing/sharingStatus';
 import type { SharingNotice } from '../../../sharing/useDungeonMasterSharing';
 import type { SharingState } from '../../../domain/types';
 import usePending from './usePending';
@@ -39,30 +29,15 @@ type ShareControlProps = SharePanel & {
   battleKey?: BattleKeyText | null;
 };
 
-function StatusDot({ tone }: { tone: StatusTone }) {
-  if (tone === 'problem') return <TriangleExclamationPoint {...iconProps} size={16} />;
-  if (tone === 'waiting') return <Pause {...iconProps} size={16} />;
-  if (tone === 'idle') return <Radio {...iconProps} />;
-  return <span className={`share-dot share-dot__${tone}`} aria-hidden="true" />;
-}
-
-function Spinner() {
-  return <LoaderCircle {...iconProps} size={18} className="share-spinner" />;
-}
-
-function OfflineNote() {
-  const { host } = new URL(__HOSTED_URL__);
-  return (
-    <>
-      <h2 className="share-popover--heading" id="share-popover-heading">
-        Share with Players
-      </h2>
-      <p className="share-popover--text">
-        The Offline Download can&apos;t share a Battle. To let Players follow along, run it at{' '}
-        <ExternalLink url={__HOSTED_URL__}>{host}</ExternalLink>.
-      </p>
-    </>
-  );
+/** What is announced politely: `status` each time it changes, the first aside, or what is set. */
+function useAnnouncement(status: string) {
+  const [announcement, setAnnouncement] = useState('');
+  const [lastStatus, setLastStatus] = useState(status);
+  if (lastStatus !== status) {
+    setLastStatus(status);
+    setAnnouncement(status);
+  }
+  return [announcement, setAnnouncement] as const;
 }
 
 export default function ShareControl({
@@ -79,26 +54,18 @@ export default function ShareControl({
   const battleManager = useBattleManager();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [confirmingStop, setConfirmingStop] = useState(false);
-  const [announcement, setAnnouncement] = useState('');
+  // Kept here, so closing the popover meanwhile loses neither.
   const [starting, runStart] = usePending();
-  const [retrying, runRetry] = usePending();
+  const [resuming, runResume] = usePending();
   const shown = open || justStarted;
   const [mounted, leaving] = usePresence(shown, POPOVER_EXIT);
 
   const offline = __OFFLINE__;
   const status = sharingStatus(sharing, notice);
-  const problem = sharingNotice(sharing, notice);
   const name = offline ? OFFLINE_NAME : status.name;
   const off = offline || sharing === 'notShared';
-  const shared = !offline && sharing !== 'notShared' && !!battleId;
-  const link = shared && battleKey ? shareLink(window.location.href, battleId, battleKey) : null;
-
-  // The state is announced politely as it changes, the first render aside.
-  const lastName = useRef(name);
-  useEffect(() => {
-    if (lastName.current !== name) setAnnouncement(name);
-    lastName.current = name;
-  }, [name]);
+  const sharedId = off ? undefined : battleId;
+  const [announcement, setAnnouncement] = useAnnouncement(name);
 
   // Escape or a click outside closes it. The stop confirmation is inside.
   const { close, wrapperRef, buttonRef } = useControlledPopover<HTMLDivElement>(shown, onClose);
@@ -117,9 +84,6 @@ export default function ShareControl({
     runStart(async () => {
       if (await battleManager.startSharing()) onStarted();
     });
-  const resume = () => runRetry(() => battleManager.resumeSharing());
-
-  const toggle = () => (shown ? close(false) : onOpen());
 
   return (
     <div className="share" ref={wrapperRef}>
@@ -132,7 +96,7 @@ export default function ShareControl({
         aria-expanded={shown}
         aria-haspopup="dialog"
         aria-controls={mounted ? 'share-popover' : undefined}
-        onClick={toggle}
+        onClick={() => (shown ? close(false) : onOpen())}
       >
         <span className="share--desktop">
           {off ? <Radio {...iconProps} /> : <StatusDot tone={status.tone} />}
@@ -147,116 +111,42 @@ export default function ShareControl({
         </span>
       </button>
       {mounted && (
-        <>
-          {/* A popover, or on a phone a bottom sheet that dims the page behind it. */}
-          <Sheet
-            id="share-popover"
-            labelledBy="share-popover-heading"
-            className="share-popover"
-            leaving={leaving}
-            onDismiss={() => close(false)}
-            sheetRef={dialogRef}
+        // A popover, or on a phone a bottom sheet that dims the page behind it.
+        <Sheet
+          id="share-popover"
+          labelledBy={HEADING_ID}
+          className="share-popover"
+          leaving={leaving}
+          onDismiss={() => close(false)}
+          sheetRef={dialogRef}
+        >
+          <button
+            type="button"
+            className="share-popover--close"
+            onClick={() => close(true)}
+            aria-label="Close sharing"
+            title="Close sharing"
           >
-            <button
-              type="button"
-              className="share-popover--close"
-              onClick={() => close(true)}
-              aria-label="Close sharing"
-              title="Close sharing"
-            >
-              <X {...iconProps} />
-            </button>
-            {offline && <OfflineNote />}
-            {!offline && !shared && (
-              <>
-                <h2 className="share-popover--heading" id="share-popover-heading">
-                  Share with Players
-                </h2>
-                <p className="share-popover--text">
-                  Players follow this battle, read-only, on their own phones. Hidden Creatures stay
-                  hidden.
-                </p>
-                <div className="share-popover--actions">
-                  <button
-                    type="button"
-                    className="share-button share-button__outline"
-                    onClick={start}
-                    aria-busy={starting}
-                  >
-                    {starting ? <Spinner /> : <Radio {...iconProps} size={18} />}
-                    {starting ? 'Starting…' : 'Start sharing'}
-                  </button>
-                </div>
-              </>
-            )}
-            {shared && (
-              <>
-                <h2 className="share-popover--heading share-popover--heading__session">
-                  <StatusDot tone={status.tone} />
-                  <span id="share-popover-heading">Player Session {displayBattleId(battleId)}</span>
-                </h2>
-                {justStarted && (
-                  <p className="share-popover--text">Sharing started. Send Players this link.</p>
-                )}
-                {/* The link opens and copies whole, but its Battle Key is never shown. */}
-                {link && (
-                  <div className="share-link">
-                    <ExternalLink url={link.href} className="share-link--url">
-                      {link.shown}
-                    </ExternalLink>
-                    <CopyLink
-                      url={link.href}
-                      onCopied={() => setAnnouncement('Link copied')}
-                      focusTarget
-                    />
-                  </div>
-                )}
-                {problem && (
-                  <p className="share-popover--notice">
-                    <TriangleExclamationPoint {...iconProps} size={18} />
-                    {problem.text}
-                  </p>
-                )}
-                {sharing === 'suspended' && !problem && (
-                  <p className="share-popover--notice share-popover--notice__quiet">
-                    <Pause {...iconProps} size={18} />
-                    {SUSPENDED_MESSAGE}
-                  </p>
-                )}
-                <div className="share-popover--actions">
-                  {sharing === 'suspended' ? (
-                    <button
-                      type="button"
-                      className="share-button"
-                      onClick={resume}
-                      aria-busy={retrying}
-                    >
-                      {retrying ? <Spinner /> : <Play {...iconProps} size={18} />}
-                      {retrying ? 'Resuming…' : 'Resume'}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="share-button"
-                      onClick={() => battleManager.suspendSharing()}
-                    >
-                      <Pause {...iconProps} size={18} />
-                      Suspend
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="share-button share-button__danger"
-                    onClick={() => setConfirmingStop(true)}
-                  >
-                    <CircleStop {...iconProps} size={18} />
-                    Stop sharing
-                  </button>
-                </div>
-              </>
-            )}
-          </Sheet>
-        </>
+            <X {...iconProps} />
+          </button>
+          {offline && <OfflineNote />}
+          {!offline && !sharedId && <StartSharing starting={starting} onStart={start} />}
+          {sharedId && (
+            <SharedSession
+              battleId={sharedId}
+              tone={status.tone}
+              link={battleKey ? shareLink(window.location.href, sharedId, battleKey) : null}
+              justStarted={justStarted}
+              problem={sharingNotice(sharing, notice)?.text}
+              suspended={sharing === 'suspended'}
+              resuming={resuming}
+              onCopied={() => setAnnouncement('Link copied')}
+              onSuspend={battleManager.suspendSharing}
+              onResume={() => runResume(battleManager.resumeSharing)}
+              onStop={() => setConfirmingStop(true)}
+            />
+          )}
+        </Sheet>
       )}
       <span className="aria-announcements" role="status" aria-live="polite">
         {announcement}
