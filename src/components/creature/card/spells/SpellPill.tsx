@@ -133,7 +133,7 @@ export function LegendaryActionPill({
 }
 
 /** A spell with nothing to spend from its name: the name opens its details. */
-export function NamePill({
+export function DetailsPill({
   spell,
   muted = false,
   detailsButton,

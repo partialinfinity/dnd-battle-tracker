@@ -3,7 +3,7 @@ import SpellPopover from './SpellPopover';
 import SpellDetails from './SpellDetails';
 import LegendaryCuePrompt from './LegendaryCuePrompt';
 import Pips from './Pips';
-import { LegendaryActionPill, NamePill, SpellPill } from './SpellPill';
+import { DetailsPill, LegendaryActionPill, SpellPill } from './SpellPill';
 import type { SpellEdits } from './spellEdits';
 import type { SpellLineText } from './SpellLine';
 import spellSpending from './spellSpending';
@@ -137,7 +137,7 @@ export default function SpellRows({
           {unlevelled.length > 0 && (
             <div className="spell-level spell-level__none">
               {unlevelled.map((spell) => (
-                <NamePill key={spell.id} spell={spell} detailsButton={detailsButton} />
+                <DetailsPill key={spell.id} spell={spell} detailsButton={detailsButton} />
               ))}
             </div>
           )}
@@ -165,7 +165,7 @@ export default function SpellRows({
       {atWill.length > 0 && (
         <Row name="atWill">
           {atWill.map((spell) => (
-            <NamePill key={spell.id} spell={spell} muted detailsButton={detailsButton} />
+            <DetailsPill key={spell.id} spell={spell} muted detailsButton={detailsButton} />
           ))}
         </Row>
       )}

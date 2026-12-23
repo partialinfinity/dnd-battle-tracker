@@ -44,6 +44,12 @@ export default class Creature {
     expect(shown).toEqual(alias === null ? [] : [`Alias, what Players see: ${alias}`]);
   }
 
+  /** Whether the card is spaced as the list's first, with no gap above it. */
+  async assertSpacedAsFirst(name: string, first: boolean) {
+    const creature = await screen.findByRole('region', { name });
+    expect(creature.classList.contains('creature-wrapper__first')).toBe(first);
+  }
+
   async assertFocused(name: string) {
     const creature = await screen.findByRole('region', { name });
     const button = await findByRole(creature, 'button', { name: `expand ${name}` });

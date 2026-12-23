@@ -327,6 +327,17 @@ describe('Remove tool', () => {
     return dmApp.alert.assertMessage('Are you sure you want to remove Goblin #1?');
   });
 
+  it('closes the gap above the next card when the first Creature is removed', async () => {
+    const dmApp = new DmApp();
+    await dmApp.createCreatureForm.addCreature('Goblin', null, null, '2');
+    await dmApp.creature.assertSpacedAsFirst('Goblin #2', false);
+    await dmApp.creatureToolbar.selectTool('Goblin #1', 'More');
+    await dmApp.menuTool.removeCreature('Goblin #1');
+    await dmApp.alert.clickYes();
+    await DmApp.assertCreatureList(['Goblin #2']);
+    await dmApp.creature.assertSpacedAsFirst('Goblin #2', true);
+  });
+
   it('removes a creature when confirmed', async () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('Goblin', null, null, '2');
