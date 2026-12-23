@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import useTimeout from '../widgets/useTimeout';
 import type { SharedBattle } from '../../sharing/protocol';
 
 /** How long "Sending…" waits for a Shared Battle before it goes anyway. */
@@ -19,11 +20,7 @@ export default function usePendingIntents(battle: SharedBattle | null, live: boo
     if (pending.size > 0) setPending(new Map());
   }
 
-  useEffect(() => {
-    if (pending.size === 0) return undefined;
-    const timer = window.setTimeout(() => setPending(new Map()), PENDING_FOR);
-    return () => window.clearTimeout(timer);
-  }, [pending]);
+  useTimeout(() => setPending(new Map()), pending.size > 0 ? PENDING_FOR : null, pending);
 
   const markPending = useCallback(
     (creatureId: number, what: string) =>

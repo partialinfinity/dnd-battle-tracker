@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import useTimeout from '../widgets/useTimeout';
 import type { ControllerView } from '../../sharing/protocol';
 
 const NOTICE_MS = 6000;
@@ -53,11 +54,7 @@ export default function useControlNotice(view: ControllerView | null, holdingsUn
     }
   }
 
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = window.setTimeout(() => setNotice(''), NOTICE_MS);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  useTimeout(() => setNotice(''), notice ? NOTICE_MS : null, notice);
 
   return [notice, markReleased] as const;
 }

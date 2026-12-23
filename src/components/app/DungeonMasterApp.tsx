@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom';
-import { useEffect, useEffectEvent, useCallback, useRef, useMemo, useState } from 'react';
+import { useEffect, useCallback, useRef, useMemo, useState } from 'react';
 import isHotkey from 'is-hotkey';
+import useWindowEvent from '../widgets/useWindowEvent';
 import BattleToolbar from '../page/BattleToolbar';
 import Title from '../page/Title';
 import ShareControl from '../page/sharing/ShareControl';
@@ -94,22 +95,6 @@ function DungeonMasterApp({
     focusStartButton();
   };
 
-  const hotKeyHandler = (e: KeyboardEvent) => {
-    if (isHotkey(hotkeys.nextInitiative, e)) {
-      onNext();
-    }
-
-    if (isHotkey(hotkeys.previousInitiative, e)) {
-      e.preventDefault();
-      onPrevious();
-    }
-
-    if (isHotkey(hotkeys.rulesSearchBar, e)) {
-      e.preventDefault();
-      toggleRulesSearch();
-    }
-  };
-
   const errors = battleHasErrors(state);
 
   const [round, activeCreatureName, activeCreatureId] = getInitiative(state);
@@ -131,16 +116,24 @@ function DungeonMasterApp({
     listSpells().catch(() => {});
   }, []);
 
-  const onHotKey = useEffectEvent((e: KeyboardEvent) => hotKeyHandler(e));
+  // While Creatures are selected, the turn and the search stay as they are.
+  useWindowEvent(
+    'keydown',
+    (e) => {
+      if (isHotkey(hotkeys.nextInitiative, e)) onNext();
 
-  useEffect(() => {
-    if (selectedCreatureCount === 0) {
-      const listener = (e: KeyboardEvent) => onHotKey(e);
-      window.addEventListener('keydown', listener);
-      return () => window.removeEventListener('keydown', listener);
-    }
-    return () => {};
-  }, [selectedCreatureCount]);
+      if (isHotkey(hotkeys.previousInitiative, e)) {
+        e.preventDefault();
+        onPrevious();
+      }
+
+      if (isHotkey(hotkeys.rulesSearchBar, e)) {
+        e.preventDefault();
+        toggleRulesSearch();
+      }
+    },
+    selectedCreatureCount === 0,
+  );
 
   const creatureManagement = createCreatureManagement(updateBattle);
 
@@ -228,9 +221,9 @@ function DungeonMasterApp({
   );
 
   return (
-    <SrdContext.Provider value>
-      <ControlContext.Provider value={control}>
-        <BattleManagerContext.Provider value={battleManagement}>
+    <SrdContext value>
+      <ControlContext value={control}>
+        <BattleManagerContext value={battleManagement}>
           <BattleToolbar
             initiative={activeCreatureName}
             round={round}
@@ -273,9 +266,9 @@ function DungeonMasterApp({
               rollTheRest={rollTheRest}
             />
           </div>
-        </BattleManagerContext.Provider>
-      </ControlContext.Provider>
-    </SrdContext.Provider>
+        </BattleManagerContext>
+      </ControlContext>
+    </SrdContext>
   );
 }
 

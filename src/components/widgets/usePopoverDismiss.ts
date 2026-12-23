@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, type RefObject } from 'react';
+import type { RefObject } from 'react';
+import useWindowEvent from './useWindowEvent';
 
 /**
  * While a popover is shown, Escape closes it and returns focus to its button,
@@ -9,20 +10,18 @@ export default function usePopoverDismiss(
   wrapperRef: RefObject<HTMLElement | null>,
   close: (returnFocus: boolean) => void,
 ) {
-  const onClose = useEffectEvent(close);
-  useEffect(() => {
-    if (!shown) return undefined;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) onClose(true);
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      if (!wrapperRef.current?.contains(e.target as Node)) onClose(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('pointerdown', onPointerDown);
-    };
-  }, [shown, wrapperRef]);
+  useWindowEvent(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) close(true);
+    },
+    shown,
+  );
+  useWindowEvent(
+    'pointerdown',
+    (e) => {
+      if (!wrapperRef.current?.contains(e.target as Node)) close(false);
+    },
+    shown,
+  );
 }

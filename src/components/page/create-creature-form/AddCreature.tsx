@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import isHotkey from 'is-hotkey';
 import { Plus, X } from 'lucide-react';
@@ -7,6 +7,7 @@ import { hotkeys } from '../../../hotkeys/hotkeys';
 import { hotkeyHint } from '../../../hotkeys/keyCaps';
 import Sheet from '../../widgets/Sheet';
 import useMediaQuery, { PHONE_QUERY } from '../../widgets/useMediaQuery';
+import useWindowEvent from '../../widgets/useWindowEvent';
 import usePresence from '../sharing/usePresence';
 import CreateCreatureForm from './CreateCreatureForm';
 import type { NewCreature } from '../../../state/CreatureListManager';
@@ -44,26 +45,24 @@ export default function AddCreature({
   };
 
   // Folded away, the create-creature hotkey opens it.
-  useEffect(() => {
-    if (!folded || open) return undefined;
-    const onKeyDown = (e: KeyboardEvent) => {
+  useWindowEvent(
+    'keydown',
+    (e) => {
       if (!isHotkey(hotkeys.createCreature, e)) return;
       e.preventDefault();
       openForm();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [folded, open]);
+    },
+    folded && !open,
+  );
 
   // Escape closes the phone's sheet.
-  useEffect(() => {
-    if (!phone || !open) return undefined;
-    const onKeyDown = (e: KeyboardEvent) => {
+  useWindowEvent(
+    'keydown',
+    (e) => {
       if (e.key === 'Escape' && !e.defaultPrevented) fold();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phone, open]);
+    },
+    phone && open,
+  );
 
   if (!folded) return <CreateCreatureForm createCreature={createCreature} />;
 

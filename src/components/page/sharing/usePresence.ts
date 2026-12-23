@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import useTimeout from '../../widgets/useTimeout';
 
 /** How long a toolbar popover takes to leave. */
 export const POPOVER_EXIT = 150;
@@ -12,11 +13,7 @@ export default function usePresence(shown: boolean, exitMs: number): [boolean, b
 
   if (shown && !mounted) setMounted(true);
 
-  useEffect(() => {
-    if (shown || !mounted) return undefined;
-    const timer = window.setTimeout(() => setMounted(false), exitMs);
-    return () => window.clearTimeout(timer);
-  }, [shown, mounted, exitMs]);
+  useTimeout(() => setMounted(false), !shown && mounted ? exitMs : null);
 
   return [shown || mounted, !shown && mounted];
 }

@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import Sheet from '../../widgets/Sheet';
 import usePopoverDismiss from '../../widgets/usePopoverDismiss';
+import useWindowEvent from '../../widgets/useWindowEvent';
 
 const focusable = 'button, a[href]';
 
@@ -27,21 +28,17 @@ export default function HelpPanel({
   }, [title, leaving]);
 
   // Tab stays in the panel while the page behind it is dimmed.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const dialog = dialogRef.current;
-      if (e.key !== 'Tab' || !dialog) return;
-      const items = [...dialog.querySelectorAll<HTMLElement>(focusable)];
-      const first = items[0];
-      const last = items[items.length - 1];
-      const from = e.shiftKey ? first : last;
-      if (document.activeElement !== from && dialog.contains(document.activeElement)) return;
-      e.preventDefault();
-      (e.shiftKey ? last : first).focus();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useWindowEvent('keydown', (e) => {
+    const dialog = dialogRef.current;
+    if (e.key !== 'Tab' || !dialog) return;
+    const items = [...dialog.querySelectorAll<HTMLElement>(focusable)];
+    const first = items[0];
+    const last = items[items.length - 1];
+    const from = e.shiftKey ? first : last;
+    if (document.activeElement !== from && dialog.contains(document.activeElement)) return;
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  });
 
   return (
     <div ref={wrapperRef}>

@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Heart, Minus, Plus } from 'lucide-react';
+import useTimeout from '../../widgets/useTimeout';
 import { iconProps } from '../../glyphs/iconProps';
 import { readHitPointsEntry, hitPointsMessage } from '../../../display/hitPointsEntry';
 import { hotkeys } from '../../../hotkeys/hotkeys';
@@ -42,11 +43,7 @@ export default function HitPointsField({
   const [text, setText] = useState('');
   const [message, setMessage] = useState<{ text: string; key: number } | null>(null);
 
-  useEffect(() => {
-    if (!message) return undefined;
-    const timeout = setTimeout(() => setMessage(null), HP_MESSAGE_FOR);
-    return () => clearTimeout(timeout);
-  }, [message]);
+  useTimeout(() => setMessage(null), message ? HP_MESSAGE_FOR : null, message);
 
   const say = (said: string) =>
     setMessage((previous) => ({ text: said, key: (previous?.key ?? 0) + 1 }));

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import useTimeout from '../../widgets/useTimeout';
 import { iconProps } from '../../glyphs/iconProps';
 
 /** How long "Link copied" shows before Copy link comes back. */
@@ -23,11 +24,7 @@ export default function CopyLink({
 }) {
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    if (!copied) return undefined;
-    const timer = window.setTimeout(() => setCopied(false), COPIED_FOR);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
+  useTimeout(() => setCopied(false), copied ? COPIED_FOR : null);
 
   const copy = async () => {
     try {

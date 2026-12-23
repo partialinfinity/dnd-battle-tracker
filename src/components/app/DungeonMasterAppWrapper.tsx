@@ -1,11 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import DungeonMasterApp from './DungeonMasterApp';
 import { newBattleState } from '../../state/BattleManager';
 import { autoLoad, useAutoSave } from '../../state/SaveManager';
 
 export default function DungeonMasterAppWrapper() {
-  const initialState = useMemo(() => autoLoad(newBattleState()), []);
-  const [state, setState] = useState(initialState);
+  const [state, setState] = useState(() => autoLoad(newBattleState()));
 
   useAutoSave({
     state,
