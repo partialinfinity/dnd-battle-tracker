@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 
 /** What the battle menu and the Share button may do to the whole Battle. */
 export type BattleManagement = {
@@ -15,3 +15,10 @@ export type BattleManagement = {
 /** Provided by the Dungeon Master app; a Player Session has none. */
 const BattleManagerContext = createContext<BattleManagement | null>(null);
 export default BattleManagerContext;
+
+/** For what only the Dungeon Master app shows: it throws anywhere else. */
+export function useBattleManager(): BattleManagement {
+  const battleManager = useContext(BattleManagerContext);
+  if (!battleManager) throw new Error('useBattleManager is for the Dungeon Master app');
+  return battleManager;
+}

@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { useEffect, useCallback, useRef, useMemo, useState } from 'react';
+import { useEffect, useCallback, useRef, useMemo } from 'react';
 import isHotkey from 'is-hotkey';
 import useWindowEvent from '../widgets/useWindowEvent';
 import BattleToolbar from '../page/BattleToolbar';
@@ -8,7 +8,9 @@ import ShareControl from '../page/sharing/ShareControl';
 import PlayersControl from '../page/sharing/PlayersControl';
 import SharingNoticeBar from '../page/sharing/SharingNoticeBar';
 import AriaAnnouncements from '../page/AriaAnnouncements';
+import useSharePanel from '../page/sharing/useSharePanel';
 import RulesSearchBar from '../page/RulesSearchBar';
+import useRulesSearch from '../page/useRulesSearch';
 import { resetBattle } from '../../state/BattleManager';
 import useDungeonMasterSharing from '../../sharing/useDungeonMasterSharing';
 import { nextInitiative, previousInitiative, getInitiative } from '../../state/InitiativeManager';
@@ -39,7 +41,7 @@ import {
   toggleConditionOnSelected,
 } from '../../state/SelectionManager';
 import { createCreatureManagement, type UpdateBattle } from './creatureManagement';
-import type { CreaturesHandle } from '../page/Creatures';
+import type { TurnListHandle } from '../page/TurnList';
 import type { Battle } from '../../domain/types';
 
 const NO_RELEASES = {};
@@ -51,16 +53,7 @@ function DungeonMasterApp({
   state: Battle;
   setState: React.Dispatch<React.SetStateAction<Battle>>;
 }) {
-  const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
-  // The Share popover: opened by the Dungeon Master, or by itself once sharing
-  // starts. Either way it closes on the next turn.
-  const [shareOpen, setShareOpen] = useState(false);
-  const [shareJustStarted, setShareJustStarted] = useState(false);
-  const creaturesRef = useRef<CreaturesHandle>(null);
-
-  const toggleRulesSearch = () => {
-    setRulesSearchOpened((prev) => !prev);
-  };
+  const creaturesRef = useRef<TurnListHandle>(null);
 
   const updateBattle = useCallback<UpdateBattle>(
     (update) =>
@@ -117,6 +110,7 @@ function DungeonMasterApp({
   }, []);
 
   // While Creatures are selected, the turn and the search stay as they are.
+  const [rulesSearchOpen, toggleRulesSearch] = useRulesSearch(selectedCreatureCount === 0);
   useWindowEvent(
     'keydown',
     (e) => {
@@ -125,11 +119,6 @@ function DungeonMasterApp({
       if (isHotkey(hotkeys.previousInitiative, e)) {
         e.preventDefault();
         onPrevious();
-      }
-
-      if (isHotkey(hotkeys.rulesSearchBar, e)) {
-        e.preventDefault();
-        toggleRulesSearch();
       }
     },
     selectedCreatureCount === 0,
@@ -170,31 +159,13 @@ function DungeonMasterApp({
     };
   }, [shared, players, grant, revoke, giveBack, dismissRelease, state.creatures, state.releases]);
 
-  const onScrollActiveInitiative = () => {
-    if (creaturesRef.current) {
-      creaturesRef.current.scrollToCreature(activeCreatureId);
-    }
-  };
+  const onScrollActiveInitiative = () => creaturesRef.current?.scrollToCreature(activeCreatureId);
 
   useEffect(() => {
-    if (creaturesRef.current) {
-      creaturesRef.current.scrollToCreature(activeCreatureId);
-    }
+    creaturesRef.current?.scrollToCreature(activeCreatureId);
   }, [activeCreatureId]);
 
-  // The next turn closes the Share popover.
-  const turnKey = `${round}:${activeCreatureId}`;
-  const [shareTurn, setShareTurn] = useState(turnKey);
-  if (shareTurn !== turnKey) {
-    setShareTurn(turnKey);
-    setShareOpen(false);
-    setShareJustStarted(false);
-  }
-
-  const closeShare = useCallback(() => {
-    setShareOpen(false);
-    setShareJustStarted(false);
-  }, []);
+  const sharePanel = useSharePanel(`${round}:${activeCreatureId}`);
 
   const shareControl = (__SHARING__ || __OFFLINE__) && (
     <>
@@ -211,11 +182,8 @@ function DungeonMasterApp({
         notice={sharingControls.notice}
         battleId={battleId}
         battleKey={sharingControls.battleKey}
-        open={shareOpen}
-        justStarted={shareJustStarted && sharing !== 'notShared'}
-        onOpen={() => setShareOpen(true)}
-        onClose={closeShare}
-        onStarted={() => setShareJustStarted(true)}
+        {...sharePanel}
+        justStarted={sharePanel.justStarted && sharing !== 'notShared'}
       />
     </>
   );
@@ -234,7 +202,7 @@ function DungeonMasterApp({
             missingInitiative={missing.length}
             legendaryCueNames={cuedCreatures.map(({ name }) => name)}
             shareControl={shareControl}
-            rulesSearchOpen={rulesSearchOpened}
+            rulesSearchOpen={rulesSearchOpen}
             toggleRulesSearch={toggleRulesSearch}
             onScrollActiveInitiative={onScrollActiveInitiative}
           />
@@ -245,10 +213,10 @@ function DungeonMasterApp({
             <SharingNoticeBar
               sharing={sharing}
               notice={sharingControls.notice}
-              panelShown={shareOpen || shareJustStarted}
-              onOpen={() => setShareOpen(true)}
+              panelShown={sharePanel.open || sharePanel.justStarted}
+              onOpen={sharePanel.onOpen}
             />
-            <RulesSearchBar rulesSearchOpened={rulesSearchOpened} onSearch={toggleRulesSearch} />
+            {rulesSearchOpen && <RulesSearchBar onSearch={toggleRulesSearch} />}
             <Title blurb={creatures.length === 0} />
             <InitiativeView
               updateBattle={updateBattle}

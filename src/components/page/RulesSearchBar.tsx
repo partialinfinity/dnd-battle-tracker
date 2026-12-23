@@ -4,48 +4,17 @@ import ExternalLink from './ExternalLink';
 import { Search } from 'lucide-react';
 import { iconProps } from '../glyphs/iconProps';
 
-export default function RulesSearchBar({
-  rulesSearchOpened,
-  onSearch,
-}: {
-  rulesSearchOpened: boolean;
-  onSearch: () => void;
-}) {
+/** The rules search, there while it is open: it takes the focus, and starts empty. */
+export default function RulesSearchBar({ onSearch }: { onSearch: () => void }) {
   const [value, setValue] = useState('');
-  // The panel animates in on every opening but one that starts the app open.
-  const [animateNextEntrance, setAnimateNextEntrance] = useState(!rulesSearchOpened);
-  const [wasOpened, setWasOpened] = useState(rulesSearchOpened);
   const anchorRef = useRef<HTMLAnchorElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Closing clears the search, adjusting state during render rather than in an effect.
-  if (rulesSearchOpened !== wasOpened) {
-    setWasOpened(rulesSearchOpened);
-    if (!rulesSearchOpened) {
-      setValue('');
-      setAnimateNextEntrance(true);
-    }
-  }
-
-  useEffect(() => {
-    if (rulesSearchOpened) inputRef.current?.focus();
-  }, [rulesSearchOpened]);
-
-  const encodedSearch = encodeURIComponent(value);
-
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setValue(event.target.value);
-  };
-
-  const formHandler = (event: React.KeyboardEvent) => {
-    if (event.keyCode === 13) {
-      anchorRef.current?.click();
-    }
-  };
+  useEffect(() => inputRef.current?.focus(), []);
 
   const RightControl = (
     <ExternalLink
-      url={`https://www.dndbeyond.com/search?q=${encodedSearch}`}
+      url={`https://www.dndbeyond.com/search?q=${encodeURIComponent(value)}`}
       ariaLabel={`Search ${value} on D&D Beyond`}
       title="D&D Beyond Rules Search"
       anchorRef={anchorRef}
@@ -55,26 +24,23 @@ export default function RulesSearchBar({
     </ExternalLink>
   );
 
-  const className = 'rules-search-bar';
-  const classModifier = animateNextEntrance ? `${className}__entrance-animation` : '';
-
   return (
-    rulesSearchOpened && (
-      <aside className="rules-search-bar-wrapper" role="search">
-        <div className={`rules-search-bar ${classModifier}`}>
-          <Input
-            ariaLabel="search rules using D&D Beyond"
-            label="Search rules using D&D Beyond"
-            rightControls={{ RightControl }}
-            inputId="dnd-beyond-search"
-            value={value}
-            handleChange={handleChange}
-            formHandler={formHandler}
-            inputRef={inputRef}
-            customClasses="dnd-beyond-search"
-          />
-        </div>
-      </aside>
-    )
+    <aside className="rules-search-bar-wrapper" role="search">
+      <div className="rules-search-bar rules-search-bar__entrance-animation">
+        <Input
+          ariaLabel="search rules using D&D Beyond"
+          label="Search rules using D&D Beyond"
+          rightControls={{ RightControl }}
+          inputId="dnd-beyond-search"
+          value={value}
+          handleChange={(e) => setValue(e.target.value)}
+          formHandler={(e) => {
+            if (e.keyCode === 13) anchorRef.current?.click();
+          }}
+          inputRef={inputRef}
+          customClasses="dnd-beyond-search"
+        />
+      </div>
+    </aside>
   );
 }
