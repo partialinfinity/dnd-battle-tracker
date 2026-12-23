@@ -96,6 +96,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.version.outputs.tag }}
         run: npx wrangler deploy --tag "$TAG" --message "$RELEASE_URL"
+      - name: Give the deploy time to reach every Cloudflare server
+        run: sleep 30
       - name: Smoke test production
         env:
           SMOKE_BASE_URL: https://dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev

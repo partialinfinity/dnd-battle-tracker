@@ -214,6 +214,7 @@ describe("A Controller's part", () => {
     const { socket, onChange } = await join(hello);
     const theirs = await sealView((await derivePlayerKeys(generatePlayerKey())).viewKey, owl);
     await fromDungeonMaster(socket, await battleWith({ [await playerIdOf(playerKey)]: theirs }));
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(await lastView(onChange)).toBeNull();
   });
 });
