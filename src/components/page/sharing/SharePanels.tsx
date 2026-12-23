@@ -1,5 +1,5 @@
 // What the Share popover holds: the Offline Download's note, the way to start
-// sharing, or the Player Session being shared. Each names the popover.
+// sharing, or the Shared Battle's link and controls. Each names the popover.
 
 import { CircleStop, Pause, Play, Radio, TriangleExclamationPoint } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
@@ -51,7 +51,7 @@ export function StartSharing({ starting, onStart }: { starting: boolean; onStart
   );
 }
 
-export function SharedSession({
+export function SharedBattlePanel({
   battleId,
   tone,
   link,

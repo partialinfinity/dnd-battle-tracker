@@ -7,7 +7,7 @@ import { iconProps } from '../../glyphs/iconProps';
 import { useBattleManager } from '../../app/BattleManagerContext';
 import AlertDialog from '../../widgets/AlertDialog';
 import Sheet from '../../widgets/Sheet';
-import { HEADING_ID, OfflineNote, SharedSession, StartSharing } from './SharePanels';
+import { HEADING_ID, OfflineNote, SharedBattlePanel, StartSharing } from './SharePanels';
 import { StatusDot } from './ShareIcons';
 import { shareLink } from '../../../sharing/shareLink';
 import type { BattleKeyText } from '../../../sharing/battleKey';
@@ -132,7 +132,7 @@ export default function ShareControl({
           {offline && <OfflineNote />}
           {!offline && !sharedId && <StartSharing starting={starting} onStart={start} />}
           {sharedId && (
-            <SharedSession
+            <SharedBattlePanel
               battleId={sharedId}
               tone={status.tone}
               link={battleKey ? shareLink(window.location.href, sharedId, battleKey) : null}
