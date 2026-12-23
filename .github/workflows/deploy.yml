@@ -17,6 +17,7 @@ jobs:
   version:
     name: Version
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -58,6 +59,7 @@ jobs:
     name: Deploy production
     needs: [version, checks]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     environment:
@@ -83,6 +85,10 @@ jobs:
         with:
           name: dist
           path: dist
+      # The smoke test's browser, installed before the deploy, so a failed download
+      # stops the run before production changes, not between it and its release.
+      # No --with-deps: see the Preview job in checks.yml.
+      - run: npx playwright install --only-shell chromium
       # Cloudflare's version history shows the release each Worker version is.
       - name: Deploy production
         env:
@@ -90,7 +96,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.version.outputs.tag }}
         run: npx wrangler deploy --tag "$TAG" --message "$RELEASE_URL"
-      - run: npx playwright install --with-deps chromium
       - name: Smoke test production
         env:
           SMOKE_BASE_URL: https://dnd-battle-tracker.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev
@@ -110,6 +115,7 @@ jobs:
     name: Release
     needs: [version, deploy]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       deployments: write

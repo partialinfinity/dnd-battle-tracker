@@ -88,7 +88,7 @@ npm run build:offline
 npm run test:e2e
 ```
 
-The e2e suite also runs the accessibility checks (axe) and the screenshot comparisons. In CI, each failing e2e test also shows as an annotation on the **E2E tests** check, with its error.
+The e2e suite also runs the accessibility checks (axe) and the screenshot comparisons. In CI, the suite is split across the **E2E shard** checks, and **E2E tests** passes when all of them do. Each failing e2e test also shows as an annotation on its shard's check, with its error. To run one shard's tests yourself, use `npm run test:e2e -- --shard=1/3`.
 
 A change in behaviour comes with a unit or e2e test that shows it. There's no style guide to read: ESLint and Prettier enforce the style.
 
