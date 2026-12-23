@@ -153,6 +153,11 @@ export default class CreateCreatureForm {
     return fireEvent.keyDown(hpDropdown, { key: 'enter', keyCode: 13 });
   }
 
+  /** Presses a key in the HP field: whether the browser may still act on it. */
+  async pressInHp(key: string, keyCode: number) {
+    return fireEvent.keyDown(await this.findHpField(), { key, keyCode });
+  }
+
   async openHpOptions() {
     const hpOptions = screen.queryByRole('listbox', { name: 'Creature HP options' });
     if (hpOptions) return Promise.resolve();
