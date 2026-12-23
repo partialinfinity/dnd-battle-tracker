@@ -6,7 +6,8 @@ import AddLegendaryPanel from './AddLegendaryPanel';
 import LegendaryPoolStepper from './LegendaryPoolStepper';
 import SlotsPanel from './SlotsPanel';
 import Stepper from './Stepper';
-import type { SpellEdits, SpellLine } from './SpellRows';
+import type { SpellEdits } from './spellEdits';
+import type { SpellLineText } from './SpellLine';
 import {
   levelLabel,
   limitLabel,
@@ -105,7 +106,7 @@ export default function SpellsDialog({
   showLegendary: boolean;
   anchorRef: RefObject<HTMLElement | null>;
   onClose: () => void;
-  onLine: (line: SpellLine | null) => void;
+  onLine: (line: SpellLineText | null) => void;
 }) {
   const { id: creatureId, name } = creature;
   const rows = spellRows(creature);
