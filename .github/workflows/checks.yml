@@ -30,6 +30,7 @@ jobs:
   lint-workflows:
     name: Lint workflows
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -54,6 +55,7 @@ jobs:
   lint-unit:
     name: Lint and unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -78,6 +80,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -116,12 +119,21 @@ jobs:
           path: dist
           retention-days: 30
 
-  e2e:
-    name: E2E tests
+  # The suite is split across runners rather than workers: each shard still runs
+  # one test at a time against a server of its own, so tests can't slow each
+  # other down. To change the number of shards, change the list.
+  e2e-shards:
+    name: E2E shard ${{ matrix.shard }}
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
+    strategy:
+      # A failure doesn't stop the other shards, so one run reports every failure.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,14 +151,35 @@ jobs:
       - run: npm run build:offline
         env:
           MAINTAINER_NAME: ${{ vars.MAINTAINER_NAME }}
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      # Tests run headless, so they need only Chromium's headless shell. No
+      # --with-deps: the runner already has the libraries Chromium needs, and the
+      # fonts it would add come from an Ubuntu mirror that can take minutes. The
+      # app ships its own fonts. update-screenshots.yml must install the same way.
+      - run: npx playwright install --only-shell chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 30
+
+  # One check for all the shards: the one main requires, whatever their number.
+  # It always runs, because a skipped check counts as passed.
+  e2e:
+    name: E2E tests
+    needs: e2e-shards
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check that every shard passed
+        env:
+          RESULT: ${{ needs.e2e-shards.result }}
+        run: |
+          echo "E2E shards: $RESULT"
+          [ "$RESULT" = success ]
 
   # An unset variable reads as empty, which would fail later with a confusing
   # Wrangler or URL error, so a run that deploys fails here first, naming it.
@@ -156,6 +189,7 @@ jobs:
     name: Cloudflare settings
     if: ${{ inputs.preview || inputs.version != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: Check the Cloudflare variables
@@ -177,6 +211,7 @@ jobs:
     needs: [build, cloudflare-settings]
     if: ${{ inputs.preview }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
@@ -217,7 +252,8 @@ jobs:
             gh pr comment "$PR_NUMBER" --repo "$REPO" --body "$marker
           Preview: $PREVIEW_URL"
           fi
-      - run: npx playwright install --with-deps chromium
+      # No --with-deps: see the e2e shards.
+      - run: npx playwright install --only-shell chromium
       - name: Smoke test the preview
         env:
           SMOKE_BASE_URL: ${{ env.PREVIEW_URL }}
