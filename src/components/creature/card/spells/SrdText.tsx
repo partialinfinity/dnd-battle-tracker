@@ -43,21 +43,22 @@ function casting({ school, ritual, castingTime, range, components, duration }: S
 /** The SRD's part of a spell's or ability's details: what it does, from this device's lookup. */
 export default function SrdText({ found }: { found: SpellLookup }) {
   if (found.status === 'none') return null;
+  const { ability, text } = found.value ?? {};
   return (
     <section className="srd-text" aria-label="From the SRD" aria-busy={found.status === 'loading'}>
       {found.status === 'loading' && <p className="srd-text--quiet">Looking up the SRD text…</p>}
       {found.status === 'unavailable' && (
         <p className="srd-text--quiet">The SRD text is unavailable.</p>
       )}
-      {found.status === 'ready' && found.ability && <Markdown text={found.ability} />}
-      {found.status === 'ready' && found.text && (
+      {ability && <Markdown text={ability} />}
+      {text && (
         <>
-          <p className="srd-text--casting">{casting(found.text)}</p>
-          <Markdown text={found.text.description} />
-          {found.text.higherLevel && (
+          <p className="srd-text--casting">{casting(text)}</p>
+          <Markdown text={text.description} />
+          {text.higherLevel && (
             <>
               <h4>Using a Higher-Level Spell Slot</h4>
-              <Markdown text={found.text.higherLevel} />
+              <Markdown text={text.higherLevel} />
             </>
           )}
         </>
