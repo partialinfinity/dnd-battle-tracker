@@ -1,9 +1,10 @@
-import { Component, createRef, type ReactNode } from 'react';
+import { memo, useRef, useState, type ReactNode } from 'react';
 import CollapsedCreature from './CollapsedCreature';
 import ExpandedCreature from './ExpandedCreature';
 import CreatureToolbar from './toolbar/CreatureToolbar';
 import CardHeader from './card/CardHeader';
-import SpellRows, { type SpellLine } from './card/spells/SpellRows';
+import SpellLine, { useSpellLine } from './card/spells/SpellLine';
+import SpellRows from './card/spells/SpellRows';
 import SpellsDialog from './card/spells/SpellsDialog';
 import type { TiePosition } from './card/TieControls';
 import HitPointsBar from './card/HitPointsBar';
@@ -12,15 +13,7 @@ import RechargePrompts from './card/RechargePrompts';
 import { isRecharged } from '../../state/RechargeManager';
 import { shouldShowHitPoints } from '../../display/displayLogic';
 import { healthState } from '../../display/health';
-import type {
-  Creature,
-  DisplayedCondition,
-  DisplayedCreature,
-  LimitedUse,
-  Note,
-  SpellOrAbility,
-  SpellSlots,
-} from '../../domain/types';
+import type { Creature, DisplayedCreature, LimitedUse, SpellSlots } from '../../domain/types';
 import type { CreatureManagement } from '../app/creatureManagement';
 import { AWAY, controllerEdits, type ControllerMode } from '../player/controllerMode';
 
@@ -53,372 +46,222 @@ type Props = {
   legendaryCueTurnOf?: string;
 } & CreatureListProps;
 
-type State = {
-  expanded: boolean;
-  /** What was last spent or removed from the spell rows, until the turn moves. */
-  spellLine: SpellLine | null;
-  /** The toolbar's Spells & Abilities dialog is open. */
-  spellsOpen: boolean;
-};
-
-function getCreatureAriaLabel(creature: DisplayedCreature, active: boolean, expanded: boolean) {
-  const { name } = creature;
-  let label = name;
-  if (active) {
-    label = `active creature ${label}`;
-  }
-
-  if (expanded && !active) {
-    label = `${label} expanded`;
-  }
-
-  return label;
+function getCreatureAriaLabel(name: string, active: boolean, expanded: boolean) {
+  if (active) return `active creature ${name}`;
+  return expanded ? `${name} expanded` : name;
 }
 
 function getColumnClasses(showExpanded: boolean, multiColumn: boolean) {
   const baseClass = 'creature--columns';
-  if (!showExpanded) {
-    return `${baseClass}__normal`;
-  }
-
-  return multiColumn ? `${baseClass} ${baseClass}__wide` : `${baseClass} ${baseClass}__normal`;
+  if (!showExpanded) return `${baseClass}__normal`;
+  return `${baseClass} ${baseClass}__${multiColumn ? 'wide' : 'normal'}`;
 }
 
-function hasSpellSlots(slots: SpellSlots | null | undefined) {
-  return Object.values(slots || {}).findIndex((_) => _ > 0) > -1;
+const hasSpellSlots = (slots: SpellSlots | null | undefined) =>
+  Object.values(slots ?? {}).some((count) => count > 0);
+
+const isMultiColumn = (creature: DisplayedCreature) =>
+  creature.conditions.length > 0 ||
+  creature.notes.length > 0 ||
+  hasSpellSlots(creature.totalSpellSlots) ||
+  hasSpellSlots(creature.usedSpellSlots) ||
+  // Only Limited Uses have pips on the card.
+  (creature.spellsAndAbilities ?? []).some(({ usedAs }) => usedAs === 'limitedUse');
+
+/** What the card says of a Recharge it was asked to roll: null is Not now. */
+function rechargeText({ name, limit }: LimitedUse, roll: number | null, byController: boolean) {
+  if (roll === null) return `${name} stays spent until its next turn`;
+  // The Dungeon Master settles it, and may have already: the card's pips show how.
+  if (byController) return `Rolled ${roll} for ${name}: sent to the Dungeon Master`;
+  return `Rolled ${roll}: ${name} ${isRecharged(limit, roll) ? 'recharged' : 'is still spent'}`;
 }
 
-// Only Limited Uses have pips on the card.
-function hasLimitedUses(entries: SpellOrAbility[] | undefined) {
-  return (entries ?? []).some(({ usedAs }) => usedAs === 'limitedUse');
-}
+/** One Creature's card: the Dungeon Master's, or a Controller's own in a Player Session. */
+function CreatureWrapper({
+  creature,
+  selectedCreatures,
+  first,
+  active,
+  creatureManagement,
+  playerSession,
+  round,
+  secondsElapsed,
+  focused,
+  current,
+  tie,
+  onInitiativeEntered,
+  ribbon,
+  controller,
+  turn,
+  recharges,
+  legendaryCueTurnOf,
+}: Props) {
+  const { id, name, healthPoints, maxHealthPoints, conditions } = creature;
+  const [expanded, setExpanded] = useState(false);
+  // What was last spent or removed from the spell rows, until the turn moves.
+  const [spellLine, setSpellLine] = useSpellLine(turn);
+  const [spellsOpen, setSpellsOpen] = useState(false);
+  const spellsButton = useRef<HTMLElement>(null);
 
-function isMultiColumn(
-  conditions: DisplayedCondition[],
-  notes: Note[],
-  totalSpellSlots: SpellSlots | null | undefined,
-  usedSpellSlots: SpellSlots | null | undefined,
-  spellsAndAbilities: SpellOrAbility[] | undefined,
-) {
+  const away = controller?.away ? AWAY : false;
+  // The dialog closes when the Dungeon Master goes away from a Controller's card.
+  if (away && spellsOpen) setSpellsOpen(false);
+
+  const showExpanded = active || expanded;
+  const multiColumn = isMultiColumn(creature);
+  const modifiers = [
+    active && 'creature-wrapper__active',
+    current && 'creature-wrapper__current',
+    selectedCreatures && 'creature-wrapper__selected-creatures',
+    first && 'creature-wrapper__first',
+    away && 'creature-wrapper__away',
+  ].filter(Boolean);
+
+  // A Controller sees their own Creature's numbers.
+  const showHitPoints = shouldShowHitPoints(
+    healthPoints,
+    creature.hitPointsShownToPlayers || !!controller,
+    !!playerSession,
+  );
+  const health = healthState({
+    alive: creature.alive,
+    hp: healthPoints,
+    maxHp: maxHealthPoints,
+    showHitPoints,
+    conditions,
+  });
+
+  // The Dungeon Master's edits, or a Controller's on their own Creature, which send.
+  const sending = playerSession ? controller : undefined;
+  const edits = creatureManagement ?? (sending && controllerEdits(sending));
+
   return (
-    conditions.length > 0 ||
-    notes.length > 0 ||
-    hasSpellSlots(totalSpellSlots) ||
-    hasSpellSlots(usedSpellSlots) ||
-    hasLimitedUses(spellsAndAbilities)
+    <section
+      className={['creature-wrapper', ...modifiers].join(' ')}
+      aria-label={getCreatureAriaLabel(name, active, expanded)}
+      data-creature-id={id}
+      data-health={health}
+    >
+      {ribbon}
+      <CardHeader
+        creature={creature}
+        active={active}
+        expanded={expanded}
+        expandHandler={() => setExpanded((was) => !was)}
+        focused={focused}
+        multiColumn={multiColumn}
+        creatureManagement={creatureManagement}
+        round={round}
+        tie={tie}
+        onInitiativeEntered={onInitiativeEntered}
+        controller={sending}
+      />
+      <RechargePrompts
+        recharges={recharges ?? []}
+        disabled={away || undefined}
+        onAnswer={
+          edits &&
+          ((recharge, roll) => {
+            edits.answerRecharge(id, recharge.id, roll);
+            // The prompt goes: what it said takes the focus.
+            setSpellLine({ text: rechargeText(recharge, roll, !!controller), focus: true });
+          })
+        }
+      />
+      {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
+        <HitPointsBar
+          hp={healthPoints}
+          maxHp={maxHealthPoints}
+          tempHp={creature.temporaryHealthPoints}
+        />
+      )}
+      <div className="card-row">
+        <ConditionChips
+          name={name}
+          conditions={conditions}
+          onRemove={edits && ((condition) => edits.removeNoteFromCreature(id, condition, true))}
+          disabled={away || undefined}
+        />
+      </div>
+      <SpellRows
+        creature={creature}
+        edits={edits}
+        // Legendary Actions and Resistance are the Dungeon Master's alone.
+        showLegendary={!playerSession}
+        cue={
+          legendaryCueTurnOf && creatureManagement
+            ? {
+                turnOf: legendaryCueTurnOf,
+                onSkip: () => creatureManagement.skipLegendaryCue(id),
+              }
+            : undefined
+        }
+        disabled={away}
+        active={active}
+        onLine={setSpellLine}
+      />
+      <div className={getColumnClasses(showExpanded, multiColumn)}>
+        {showExpanded ? (
+          <ExpandedCreature creature={creature} round={round} secondsElapsed={secondsElapsed} />
+        ) : (
+          <CollapsedCreature creature={creature} />
+        )}
+      </div>
+      {edits && (
+        <CreatureToolbar
+          // Whoever can edit a Creature was sent the whole of it.
+          creature={creature as Creature}
+          creatureManagement={edits}
+          active={active}
+          controller={sending}
+          onOpenSpells={(button) => {
+            spellsButton.current = button;
+            setSpellsOpen(true);
+          }}
+          spellsOpen={spellsOpen}
+        />
+      )}
+      {spellsOpen && edits && !away && (
+        <SpellsDialog
+          creature={creature}
+          edits={edits}
+          showLegendary={!playerSession}
+          anchorRef={spellsButton}
+          onClose={() => setSpellsOpen(false)}
+          onLine={setSpellLine}
+        />
+      )}
+      {spellLine && (
+        <SpellLine line={spellLine} disabled={away} onUndone={() => setSpellLine(null)} />
+      )}
+    </section>
   );
 }
 
-class CreatureWrapper extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
+const sameContent = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
-    this.state = {
-      expanded: false,
-      spellLine: null,
-      spellsOpen: false,
-    };
+/**
+ * Whether a card would look the same. An update can replace every Creature
+ * with an equal copy, so what they hold is compared, not which object they
+ * are. Left out: the functions, which all act on the latest Battle; the
+ * seconds elapsed, which follow the round; and the ribbon, which shows the
+ * Creature and the Controller's marks.
+ */
+const sameCard = (prev: Props, next: Props) =>
+  sameContent(prev.creature, next.creature) &&
+  sameContent(prev.recharges ?? [], next.recharges ?? []) &&
+  prev.active === next.active &&
+  prev.focused === next.focused &&
+  prev.current === next.current &&
+  prev.first === next.first &&
+  prev.selectedCreatures === next.selectedCreatures &&
+  prev.round === next.round &&
+  prev.turn === next.turn &&
+  prev.legendaryCueTurnOf === next.legendaryCueTurnOf &&
+  // A Controller's away or pending marks, on the ribbon and the toolbar.
+  prev.controller === next.controller &&
+  prev.tie?.first === next.tie?.first &&
+  prev.tie?.last === next.tie?.last &&
+  !prev.tie === !next.tie;
 
-    this.expandCreatureHandler = this.expandCreatureHandler.bind(this);
-    this.setSpellLine = this.setSpellLine.bind(this);
-    this.openSpells = this.openSpells.bind(this);
-    this.closeSpells = this.closeSpells.bind(this);
-  }
-
-  /*
-   * Prevent Creature rerendering when it has not been updated.
-   * Otherwise we would always scroll to the active creature when another creature
-   * is updated.
-   */
-  shouldComponentUpdate(nextProps: Props, nextState: State) {
-    const {
-      creature,
-      active,
-      focused,
-      round,
-      current,
-      tie,
-      controller,
-      turn,
-      recharges,
-      legendaryCueTurnOf,
-    } = this.props;
-
-    const { expanded, spellLine, spellsOpen } = this.state;
-
-    const shouldUpdate =
-      JSON.stringify(nextProps.creature) !== JSON.stringify(creature) ||
-      nextProps.active !== active ||
-      nextProps.focused !== focused ||
-      nextProps.current !== current ||
-      nextState.expanded !== expanded ||
-      nextState.spellLine !== spellLine ||
-      nextState.spellsOpen !== spellsOpen ||
-      nextProps.turn !== turn ||
-      JSON.stringify(nextProps.recharges ?? []) !== JSON.stringify(recharges ?? []) ||
-      nextProps.legendaryCueTurnOf !== legendaryCueTurnOf ||
-      nextProps.round !== round ||
-      // A Controller's away or pending marks, on the ribbon and the toolbar.
-      nextProps.controller !== controller ||
-      nextProps.tie?.first !== tie?.first ||
-      nextProps.tie?.last !== tie?.last ||
-      !nextProps.tie !== !tie;
-
-    return shouldUpdate;
-  }
-
-  undoRef = createRef<HTMLButtonElement>();
-
-  lineRef = createRef<HTMLParagraphElement>();
-
-  spellsButton = createRef<HTMLElement>() as { current: HTMLElement | null };
-
-  componentDidUpdate(prevProps: Props, prevState: State) {
-    const { spellLine } = this.state;
-    // After a removal, what had focus is gone: Undo takes it.
-    if (spellLine?.focus && spellLine !== prevState.spellLine) {
-      (this.undoRef.current ?? this.lineRef.current)?.focus();
-    }
-    // The dialog closes when the Dungeon Master goes away from a Controller's card.
-    if (this.props.controller?.away && this.state.spellsOpen) {
-      this.setState({ spellsOpen: false });
-    }
-    // The Undo line goes when the turn moves.
-    if (prevProps.turn !== this.props.turn && this.state.spellLine) {
-      this.setState({ spellLine: null });
-    }
-  }
-
-  setSpellLine(spellLine: SpellLine | null) {
-    this.setState({ spellLine });
-  }
-
-  openSpells(button: HTMLElement) {
-    this.spellsButton.current = button;
-    this.setState({ spellsOpen: true });
-  }
-
-  closeSpells() {
-    this.setState({ spellsOpen: false });
-  }
-
-  answerRecharge(edits: CreatureManagement, recharge: LimitedUse, roll: number | null) {
-    const { id } = this.props.creature;
-    edits.answerRecharge(id, recharge.id, roll);
-    let text = `${recharge.name} stays spent until its next turn`;
-    if (roll !== null && this.props.controller) {
-      // The Dungeon Master settles it, and may have already: the card's pips show how.
-      text = `Rolled ${roll} for ${recharge.name}: sent to the Dungeon Master`;
-    } else if (roll !== null) {
-      const outcome = isRecharged(recharge.limit, roll) ? 'recharged' : 'is still spent';
-      text = `Rolled ${roll}: ${recharge.name} ${outcome}`;
-    }
-    // The prompt goes: what it said takes the focus.
-    this.setSpellLine({ text, focus: true });
-  }
-
-  expandCreatureHandler() {
-    this.setState((prevState) => ({ ...prevState, expanded: !prevState.expanded }));
-  }
-
-  render() {
-    const {
-      creature,
-      selectedCreatures,
-      first,
-      active,
-      creatureManagement,
-      playerSession,
-      round,
-      secondsElapsed,
-      focused,
-      current,
-      tie,
-      onInitiativeEntered,
-      ribbon,
-      controller,
-      recharges,
-      legendaryCueTurnOf,
-    } = this.props;
-
-    const {
-      id,
-      hitPointsShownToPlayers,
-      healthPoints,
-      maxHealthPoints,
-      temporaryHealthPoints,
-      notes,
-      conditions,
-      alive,
-      totalSpellSlots,
-      usedSpellSlots,
-      spellsAndAbilities,
-    } = creature;
-
-    const { expanded, spellLine, spellsOpen } = this.state;
-
-    const showExpanded = active || expanded;
-    const modifiers = [
-      active && 'creature-wrapper__active',
-      current && 'creature-wrapper__current',
-      selectedCreatures && 'creature-wrapper__selected-creatures',
-      first && 'creature-wrapper__first',
-      controller?.away && 'creature-wrapper__away',
-    ].filter(Boolean);
-    const classes = ['creature-wrapper', ...modifiers].join(' ');
-    const creatureAriaLabel = getCreatureAriaLabel(creature, active, expanded);
-
-    // A Controller sees their own Creature's numbers.
-    const showHitPoints = shouldShowHitPoints(
-      healthPoints,
-      hitPointsShownToPlayers || !!controller,
-      !!playerSession,
-    );
-    const health = healthState({
-      alive,
-      hp: healthPoints,
-      maxHp: maxHealthPoints,
-      showHitPoints,
-      conditions,
-    });
-
-    const multiColumn = isMultiColumn(
-      conditions,
-      notes,
-      totalSpellSlots,
-      usedSpellSlots,
-      spellsAndAbilities,
-    );
-    // A Controller's own Creature, as their part carries it: its edits send.
-    const edits = playerSession && controller ? controllerEdits(controller) : null;
-    // The card's chips change the Creature, on a Controller's card by sending.
-    const chipEdits = creatureManagement ?? edits ?? undefined;
-
-    return (
-      <section
-        className={classes}
-        aria-label={creatureAriaLabel}
-        data-creature-id={id}
-        data-health={health}
-      >
-        {ribbon}
-        <CardHeader
-          creature={creature}
-          active={active}
-          expanded={expanded}
-          expandHandler={this.expandCreatureHandler}
-          focused={focused}
-          multiColumn={multiColumn}
-          creatureManagement={creatureManagement}
-          round={round}
-          tie={tie}
-          onInitiativeEntered={onInitiativeEntered}
-          controller={edits ? controller : undefined}
-        />
-        <RechargePrompts
-          recharges={recharges ?? []}
-          disabled={controller?.away && AWAY}
-          onAnswer={
-            chipEdits && ((recharge, roll) => this.answerRecharge(chipEdits, recharge, roll))
-          }
-        />
-        {showHitPoints && healthPoints !== null && healthPoints !== undefined && (
-          <HitPointsBar hp={healthPoints} maxHp={maxHealthPoints} tempHp={temporaryHealthPoints} />
-        )}
-        <div className="card-row">
-          <ConditionChips
-            name={creature.name}
-            conditions={conditions}
-            onRemove={
-              chipEdits && ((condition) => chipEdits.removeNoteFromCreature(id, condition, true))
-            }
-            disabled={controller?.away && AWAY}
-          />
-        </div>
-        <SpellRows
-          creature={creature}
-          edits={chipEdits}
-          // Legendary Actions and Resistance are the Dungeon Master's alone.
-          showLegendary={!playerSession}
-          cue={
-            legendaryCueTurnOf && creatureManagement
-              ? {
-                  turnOf: legendaryCueTurnOf,
-                  onSkip: () => creatureManagement.skipLegendaryCue(creature.id),
-                }
-              : undefined
-          }
-          disabled={controller?.away && AWAY}
-          active={active}
-          onLine={this.setSpellLine}
-        />
-        <div className={getColumnClasses(showExpanded, multiColumn)}>
-          {showExpanded ? (
-            <ExpandedCreature creature={creature} round={round} secondsElapsed={secondsElapsed} />
-          ) : (
-            <CollapsedCreature creature={creature} />
-          )}
-        </div>
-        {!playerSession && (
-          <CreatureToolbar
-            // The Dungeon Master's creature list shows their own Creatures.
-            creature={creature as Creature}
-            creatureManagement={creatureManagement}
-            active={active}
-            onOpenSpells={this.openSpells}
-            spellsOpen={spellsOpen}
-          />
-        )}
-        {edits && controller && (
-          <CreatureToolbar
-            creature={creature as Creature}
-            creatureManagement={edits}
-            active={active}
-            controller={controller}
-            onOpenSpells={this.openSpells}
-            spellsOpen={spellsOpen}
-          />
-        )}
-        {spellsOpen && chipEdits && !controller?.away && (
-          <SpellsDialog
-            creature={creature}
-            edits={chipEdits}
-            showLegendary={!playerSession}
-            anchorRef={this.spellsButton}
-            onClose={this.closeSpells}
-            onLine={this.setSpellLine}
-          />
-        )}
-        {spellLine && (
-          <p
-            ref={this.lineRef}
-            className="spell-line"
-            role="status"
-            aria-label="Last spell change"
-            tabIndex={spellLine.undo ? undefined : -1}
-          >
-            <span>{spellLine.text}</span>
-            {spellLine.undo && (
-              <button
-                ref={this.undoRef}
-                type="button"
-                className="spell-line--undo"
-                aria-disabled={controller?.away ? 'true' : undefined}
-                title={(controller?.away && AWAY) || undefined}
-                onClick={() => {
-                  if (controller?.away) return;
-                  spellLine.undo?.();
-                  this.setSpellLine(null);
-                }}
-              >
-                Undo
-              </button>
-            )}
-          </p>
-        )}
-      </section>
-    );
-  }
-}
-
-export default CreatureWrapper;
+export default memo(CreatureWrapper, sameCard);
