@@ -3,8 +3,7 @@ import useSrdLookup from '../../../srd/useSrdLookup';
 import DescriptionField from './DescriptionField';
 import LegendaryFields from './LegendaryFields';
 import SpellNameField from './SpellNameField';
-import type { SrdMatch } from './SrdInfo';
-import useSpellSearch from './useSpellSearch';
+import useSpellSearch, { toSrdMatch } from './useSpellSearch';
 import { MAX_SPELL_NAME_LENGTH } from '../../../../domain/spellcasting';
 import { getMonster } from '../../../../srd';
 import type { DisplayedCreature, LegendaryActionDraft } from '../../../../domain/types';
@@ -41,11 +40,7 @@ export default function AddLegendaryPanel({
     else if (srdAction) setFields((current) => ({ ...current, oncePerTurn: false }));
   };
 
-  const match: SrdMatch | null = srdAction
-    ? { name: srdAction.name, ability: true, ...(srdMonster ? { srdMonster } : {}) }
-    : srdSpell
-      ? { name: srdSpell.name, srdSpell: srdSpell.id }
-      : null;
+  const match = toSrdMatch(srdAction, srdSpell, srdMonster);
   const valid = name.trim() !== '' && name.trim().length <= MAX_SPELL_NAME_LENGTH;
   const add = (e?: FormEvent) => {
     e?.preventDefault();

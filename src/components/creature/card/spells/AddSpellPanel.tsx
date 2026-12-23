@@ -3,7 +3,6 @@ import useSrdLookup from '../../../srd/useSrdLookup';
 import DescriptionField from './DescriptionField';
 import ReactionField from './ReactionField';
 import SpellNameField from './SpellNameField';
-import type { SrdMatch } from './SrdInfo';
 import SpellUseFields, {
   limitedUse,
   spellUse,
@@ -11,7 +10,7 @@ import SpellUseFields, {
   type UsedAs,
   type UseFields,
 } from './SpellUseFields';
-import useSpellSearch from './useSpellSearch';
+import useSpellSearch, { toSrdMatch } from './useSpellSearch';
 import { MAX_SPELL_NAME_LENGTH } from '../../../../domain/spellcasting';
 import { getMonster, getSpell, type MonsterAbility } from '../../../../srd';
 import { rechargeFrom } from '../../../../state/RechargeManager';
@@ -92,11 +91,7 @@ export default function AddSpellPanel({
     }
   };
 
-  const match: SrdMatch | null = srdAbility
-    ? { name: srdAbility.name, ability: true, ...(srdMonster ? { srdMonster } : {}) }
-    : srdSpell
-      ? { name: srdSpell.name, srdSpell: srdSpell.id }
-      : null;
+  const match = toSrdMatch(srdAbility, srdSpell, srdMonster);
   const valid =
     name.trim() !== '' && name.trim().length <= MAX_SPELL_NAME_LENGTH && usesValid(fields);
   const add = (e?: FormEvent) => {

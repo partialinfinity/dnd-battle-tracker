@@ -6,7 +6,7 @@ export type SrdLookup<T> =
   /** Nothing to look up, or this device doesn't read the SRD. */
   | { status: 'none'; value: null }
   | { status: 'loading'; value: null }
-  /** The lookup failed: it is tried again the next time this mounts. */
+  /** The lookup failed: it is tried again on the next mount, or when the key comes back. */
   | { status: 'unavailable'; value: null }
   | { status: 'ready'; value: T };
 

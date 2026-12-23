@@ -1,8 +1,19 @@
 import useSrdList from '../../../srd/useSrdList';
 import { SpellList } from '../../../../domain/spellcasting';
 import { listSpells } from '../../../../srd';
+import type { SrdMatch } from './SrdInfo';
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** What an Add form's name matched, if anything: the monster's own entry before a spell. */
+export function toSrdMatch(
+  own: { name: string } | undefined,
+  spell: { id: string; name: string } | null,
+  srdMonster: string | null | undefined,
+): SrdMatch | null {
+  if (own) return { name: own.name, ability: true, ...(srdMonster ? { srdMonster } : {}) };
+  return spell && { name: spell.name, srdSpell: spell.id };
+}
 
 /**
  * An Add form's search by name: `own`, what the Creature's SRD monster can do,
