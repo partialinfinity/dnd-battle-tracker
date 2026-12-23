@@ -17,7 +17,7 @@ import { nextInitiative, previousInitiative, getInitiative } from '../../state/I
 import { legendaryCues, type LegendaryCue } from '../../state/LegendaryManager';
 import { missingInitiative, rollRemainingInitiative } from '../../state/InitiativeEntry';
 import { focusInitiative, focusStartButton } from '../page/initiativeFocus';
-import { getTurnPositions } from '../../state/turnPositions';
+import { getTurnKey, getTurnPositions } from '../../state/turnPositions';
 import { getCreatureList, unselectAll } from '../../state/CreatureListManager';
 import getSecondsElapsed from '../../state/TimeManager';
 import { save, load } from '../../state/SaveManager';
@@ -109,7 +109,7 @@ function DungeonMasterApp({
     listSpells().catch(() => {});
   }, []);
 
-  // While Creatures are selected, the turn and the search stay as they are.
+  // While Creatures are selected, the turn and search hotkeys are off. The buttons still work.
   const [rulesSearchOpen, toggleRulesSearch] = useRulesSearch(selectedCreatureCount === 0);
   useWindowEvent(
     'keydown',
@@ -165,7 +165,7 @@ function DungeonMasterApp({
     creaturesRef.current?.scrollToCreature(activeCreatureId);
   }, [activeCreatureId]);
 
-  const sharePanel = useSharePanel(`${round}:${activeCreatureId}`);
+  const sharePanel = useSharePanel(getTurnKey(round, activeCreatureId));
 
   const shareControl = (__SHARING__ || __OFFLINE__) && (
     <>

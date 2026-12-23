@@ -4,7 +4,7 @@ import UnselectedCreature from '../creature/UnselectedCreature';
 import TurnList, { type TurnListHandle } from './TurnList';
 import { focusInitiative, focusStartButton } from './initiativeFocus';
 import type { LegendaryCue } from '../../state/LegendaryManager';
-import type { TurnPosition } from '../../state/turnPositions';
+import { getTurnKey, type TurnPosition } from '../../state/turnPositions';
 import { missingInitiative, tiePosition } from '../../state/InitiativeEntry';
 import { pendingRecharges } from '../../state/RechargeManager';
 import type { Creature, RechargePrompt } from '../../domain/types';
@@ -50,7 +50,7 @@ export default function DungeonMasterCreatures({
   creatureManagement: CreatureManagement;
   ref?: Ref<TurnListHandle>;
 }) {
-  const turnKey = `${round}:${activeCreatureId}`;
+  const turnKey = getTurnKey(round, activeCreatureId);
   const selecting = selectedCreatureCount > 0;
 
   // The card commits its initiative synchronously, then asks where focus goes:

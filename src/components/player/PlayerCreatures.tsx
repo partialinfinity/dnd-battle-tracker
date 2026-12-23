@@ -4,7 +4,7 @@ import ControlRibbon from './ControlRibbon';
 import PlayerCard from './PlayerCard';
 import type { ControllerMode } from './controllerMode';
 import { pendingRecharges } from '../../state/RechargeManager';
-import { getTurnPositionsByOrder } from '../../state/turnPositions';
+import { getTurnKey, getTurnPositionsByOrder } from '../../state/turnPositions';
 import type { DisplayedCreature, RechargePrompt } from '../../domain/types';
 
 /** A Player Session's Creatures: a read-only card each, or the whole card of one they Control. */
@@ -28,7 +28,7 @@ export default function PlayerCreatures({
   /** Their own Recharges asking for a roll this turn. */
   rechargePrompts?: RechargePrompt[];
 }) {
-  const turnKey = `${round}:${activeCreatureId}`;
+  const turnKey = getTurnKey(round, activeCreatureId);
   const positions = getTurnPositionsByOrder(
     creatures.map(({ id }) => id),
     activeCreatureId,

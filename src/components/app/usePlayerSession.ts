@@ -30,11 +30,8 @@ export default function usePlayerSession(link: ShareLinkReading) {
   const [identity, setIdentity] = useState<PlayerIdentity | null>(() =>
     battleId ? loadPlayerIdentity(battleId) : null,
   );
-  // The hello reads the identity as it is when it is sent.
+  // The hello reads the identity as it is when it is sent, its counter included.
   const latestIdentity = useRef(identity);
-  useEffect(() => {
-    latestIdentity.current = identity;
-  }, [identity]);
   const joined = identity?.displayName != null;
 
   useEffect(() => {
