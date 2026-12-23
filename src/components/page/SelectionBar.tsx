@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import {
   Activity,
   Ellipsis,
@@ -14,6 +14,7 @@ import {
 import { iconProps } from '../glyphs/iconProps';
 import HitPointsField from '../creature/toolbar/HitPointsField';
 import AlertDialog from '../widgets/AlertDialog';
+import useTimeout from '../widgets/useTimeout';
 import conditionsData from '../../domain/conditions';
 import { conditionOnSelection, selectionSummary } from '../../state/SelectionManager';
 import type { Creature } from '../../domain/types';
@@ -53,11 +54,7 @@ export default function SelectionBar({
   // While it closes, the bar keeps showing the last selection.
   const [shown, setShown] = useState(open ? summary : null);
   if (open && JSON.stringify(shown) !== JSON.stringify(summary)) setShown(summary);
-  useEffect(() => {
-    if (open || !shown) return undefined;
-    const timeout = setTimeout(() => setShown(null), CLOSE_MS);
-    return () => clearTimeout(timeout);
-  }, [open, shown]);
+  useTimeout(() => setShown(null), !open && shown ? CLOSE_MS : null);
 
   const [conditionsOpen, setConditionsOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);

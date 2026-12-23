@@ -10,6 +10,12 @@ export type HelpPanelRequest = { panel: HelpPanelName; returnTo: HTMLElement | n
 
 export const HELP_PANEL_EVENT = 'help-panel';
 
+declare global {
+  interface WindowEventMap {
+    [HELP_PANEL_EVENT]: CustomEvent<HelpPanelRequest>;
+  }
+}
+
 export function openHelpPanel(panel: HelpPanelName, returnTo: HTMLElement | null) {
   window.dispatchEvent(
     new CustomEvent<HelpPanelRequest>(HELP_PANEL_EVENT, { detail: { panel, returnTo } }),

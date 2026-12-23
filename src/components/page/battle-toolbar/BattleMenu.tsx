@@ -1,19 +1,19 @@
-import { Fragment, useRef, useState, useContext, useEffect } from 'react';
+import { Fragment, useRef, useState, useContext, type ReactNode } from 'react';
 import isHotkey from 'is-hotkey';
 import { Check, Menu } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import useNavigableList from '../../widgets/useNavigableList';
 import useAutoClosable from '../../widgets/useAutoClosable';
+import useWindowEvent from '../../widgets/useWindowEvent';
 import BattleManagerContext from '../../app/BattleManagerContext';
 import { playerItems, dmItems } from './menuItems';
-import type { ReactNode } from 'react';
-
-type Confirmation = { onNo: () => void; onYes: () => void; message: ReactNode };
 import { hotkeys } from '../../../hotkeys/hotkeys';
 import { ariaKeyShortcuts, hotkeyHint, hotkeyLabel } from '../../../hotkeys/keyCaps';
 import AlertDialog from '../../widgets/AlertDialog';
 import { useThemeSetting } from '../../../theme/themeSetting';
 import { openHelpPanel, useShortcutsAvailable, type HelpPanelName } from '../footer/helpRequest';
+
+type Confirmation = { onNo: () => void; onYes: () => void; message: ReactNode };
 
 export default function BattleMenu({
   playerSession,
@@ -70,14 +70,9 @@ export default function BattleMenu({
     onEscapeToClose,
   });
 
-  const hotKeyHandler = (e: KeyboardEvent) => {
+  useWindowEvent('keydown', (e) => {
     if (isHotkey(hotkeys.battlebar, e)) buttonRef.current?.focus();
-  };
-
-  useEffect(() => {
-    window.addEventListener('keydown', hotKeyHandler);
-    return () => window.removeEventListener('keydown', hotKeyHandler);
-  }, []);
+  });
 
   const ariaExpanded = open ? 'true' : 'false';
   const menuDisplay = open ? 'block' : 'none';

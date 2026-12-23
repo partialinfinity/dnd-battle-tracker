@@ -7,6 +7,7 @@ import { hotkeys } from '../../../hotkeys/hotkeys';
 import Name, { type MonsterOption } from './Name';
 import type { RollableHandle } from '../../form/Rollable';
 import { getMonster, listMonsters, type MonsterStats } from '../../../srd';
+import useWindowEvent from '../../widgets/useWindowEvent';
 import useSrdList from '../../app/useSrdList';
 import SrdStatus, { type Lookup } from './SrdStatus';
 import type { NewCreature } from '../../../state/CreatureListManager';
@@ -105,20 +106,13 @@ function CreateCreatureForm({
   const hpInput = useRef<RollableHandle>(null);
   const quantityInput = useRef<RollableHandle>(null);
 
-  const hotKeyHandler = (e: KeyboardEvent) => {
-    if (isHotkey(hotkeys.createCreature, e)) {
-      nameInput.current?.focus();
-    }
-  };
+  useWindowEvent('keydown', (e) => {
+    if (isHotkey(hotkeys.createCreature, e)) nameInput.current?.focus();
+  });
 
   useEffect(() => {
     if (focusName) nameInput.current?.focus();
   }, [focusName]);
-
-  useEffect(() => {
-    window.addEventListener('keydown', hotKeyHandler);
-    return () => window.removeEventListener('keydown', hotKeyHandler);
-  }, []);
 
   // The fields clear; the switches and More options stay as they were.
   const resetForm = () => {
@@ -133,7 +127,6 @@ function CreateCreatureForm({
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    event.persist();
     setState((prevState) => {
       const newState = { ...prevState };
       // Each field's name is the FormState key it holds.

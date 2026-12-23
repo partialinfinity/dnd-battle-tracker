@@ -2,7 +2,6 @@ import {
   createContext,
   useContext,
   useEffect,
-  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -14,6 +13,7 @@ import { X } from 'lucide-react';
 import Sheet from '../../../widgets/Sheet';
 import { forMouse } from './forMouse';
 import useMediaQuery, { PHONE_QUERY } from '../../../widgets/useMediaQuery';
+import useWindowEvent from '../../../widgets/useWindowEvent';
 
 /**
  * What a pop-up opened inside another tells the one under it: while it is
@@ -91,10 +91,10 @@ export default function SpellPopover({
     return () => under.cover(-1);
   }, [under]);
 
-  const close = useEffectEvent((returnFocus: boolean) => {
+  const close = (returnFocus: boolean) => {
     onClose();
     if (returnFocus) anchorRef.current?.focus();
-  });
+  };
 
   useLayoutEffect(() => {
     if (!phone) {
@@ -109,26 +109,18 @@ export default function SpellPopover({
     first?.focus();
   }, [phone, anchorRef, preview, wide]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (covered.current > 0) return;
-      if (e.key === 'Escape' && !e.defaultPrevented) {
-        e.preventDefault();
-        close(true);
-      }
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      if (covered.current > 0) return;
-      const target = e.target as Node;
-      if (!ref.current?.contains(target) && !anchorRef.current?.contains(target)) close(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('pointerdown', onPointerDown);
-    };
-  }, [anchorRef]);
+  useWindowEvent('keydown', (e) => {
+    if (covered.current > 0) return;
+    if (e.key === 'Escape' && !e.defaultPrevented) {
+      e.preventDefault();
+      close(true);
+    }
+  });
+  useWindowEvent('pointerdown', (e) => {
+    if (covered.current > 0) return;
+    const target = e.target as Node;
+    if (!ref.current?.contains(target) && !anchorRef.current?.contains(target)) close(false);
+  });
 
   return createPortal(
     <Sheet
@@ -156,10 +148,7 @@ export default function SpellPopover({
             className="spell-popover--close"
             aria-label="Close"
             title="Close"
-            onClick={() => {
-              onClose();
-              anchorRef.current?.focus();
-            }}
+            onClick={() => close(true)}
           >
             <X size={18} aria-hidden="true" />
           </button>

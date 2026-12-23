@@ -1,12 +1,12 @@
-import { useState, useCallback, useEffect, useEffectEvent, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import isHotkey from 'is-hotkey';
+import useWindowEvent from '../widgets/useWindowEvent';
 import Creatures from '../page/Creatures';
 import Footer from '../page/footer/Footer';
 import SrdContext from './SrdContext';
 import RulesSearchBar from '../page/RulesSearchBar';
 import getSecondsElapsed from '../../state/TimeManager';
 import { hotkeys } from '../../hotkeys/hotkeys';
-import type { CreaturesHandle } from '../page/Creatures';
 import PlayerToolbar from '../player/PlayerToolbar';
 import NowLine from '../player/NowLine';
 import PlayerNotice from '../player/PlayerNotice';
@@ -70,27 +70,17 @@ function PlayerApp({
   onIntent?: (intent: ControllerIntent) => boolean;
 }) {
   const [rulesSearchOpened, setRulesSearchOpened] = useState(false);
-  const creaturesRef = useRef<CreaturesHandle>(null);
 
   const toggleRulesSearch = () => {
     setRulesSearchOpened((prev) => !prev);
   };
 
-  const hotKeyHandler = (e: KeyboardEvent) => {
+  useWindowEvent('keydown', (e) => {
     if (isHotkey(hotkeys.rulesSearchBar, e)) {
       e.preventDefault();
       toggleRulesSearch();
     }
-  };
-
-  const onHotKey = useEffectEvent((e: KeyboardEvent) => hotKeyHandler(e));
-
-  useEffect(() => {
-    const listener = (e: KeyboardEvent) => onHotKey(e);
-    window.addEventListener('keydown', listener);
-
-    return () => window.removeEventListener('keydown', listener);
-  }, []);
+  });
 
   // A part from another version may not read as this one's, so it is left out:
   // the Player watches the Shared Battle, with no editing controls.
@@ -170,9 +160,8 @@ function PlayerApp({
           {battleShown && (
             // This device looks up SRD text itself (ADR 0006). Only a Controller's cards
             // carry spells, so only a Controller ever opens or searches them.
-            <SrdContext.Provider value>
+            <SrdContext value>
               <Creatures
-                ref={creaturesRef}
                 creatures={creatures}
                 activeCreatureId={activeCreatureId}
                 round={round}
@@ -182,7 +171,7 @@ function PlayerApp({
                 controllerMode={controllerMode}
                 playerSession
               />
-            </SrdContext.Provider>
+            </SrdContext>
           )}
         </main>
         <Footer playerSession />

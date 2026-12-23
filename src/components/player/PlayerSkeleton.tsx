@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import useTimeout from '../widgets/useTimeout';
 
 /** Skeletons wait this long, so a quick connection never flashes them. */
 export const SKELETON_DELAY = 300;
@@ -7,10 +8,7 @@ export const SKELETON_DELAY = 300;
 export default function PlayerSkeleton({ cards = 4 }: { cards?: number }) {
   const [shown, setShown] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setShown(true), SKELETON_DELAY);
-    return () => window.clearTimeout(timer);
-  }, []);
+  useTimeout(() => setShown(true), SKELETON_DELAY);
 
   return (
     <div className="player-skeleton" aria-hidden="true">

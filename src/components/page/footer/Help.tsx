@@ -1,7 +1,8 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Info, Keyboard } from 'lucide-react';
 import { iconProps } from '../../glyphs/iconProps';
 import { hotkeys } from '../../../hotkeys/hotkeys';
+import useWindowEvent from '../../widgets/useWindowEvent';
 import usePresence, { POPOVER_EXIT } from '../sharing/usePresence';
 import HelpPanel from './HelpPanel';
 import Shortcuts from './Shortcuts';
@@ -11,7 +12,6 @@ import {
   openHelpPanel,
   useShortcutsAvailable,
   type HelpPanelName,
-  type HelpPanelRequest,
 } from './helpRequest';
 
 const titles: Record<HelpPanelName, string> = {
@@ -32,29 +32,19 @@ export default function Help({ playerSession }: { playerSession?: boolean }) {
   const returnTo = useRef<HTMLElement | null>(null);
   const shortcutsAvailable = useShortcutsAvailable();
 
-  const open = useEffectEvent(({ panel: name, returnTo: target }: HelpPanelRequest) => {
-    returnTo.current = target;
-    setShownPanel(name);
-    setPanel(name);
+  useWindowEvent(HELP_PANEL_EVENT, ({ detail }) => {
+    returnTo.current = detail.returnTo;
+    setShownPanel(detail.panel);
+    setPanel(detail.panel);
   });
-
-  useEffect(() => {
-    const onRequest = (e: Event) => open((e as CustomEvent<HelpPanelRequest>).detail);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== hotkeys.showShortcuts || e.defaultPrevented) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement;
-      if (target.closest(keepsQuestionMark)) return;
-      e.preventDefault();
-      openHelpPanel('shortcuts', target);
-    };
-    window.addEventListener(HELP_PANEL_EVENT, onRequest);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener(HELP_PANEL_EVENT, onRequest);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, []);
+  useWindowEvent('keydown', (e) => {
+    if (e.key !== hotkeys.showShortcuts || e.defaultPrevented) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target as HTMLElement;
+    if (target.closest(keepsQuestionMark)) return;
+    e.preventDefault();
+    openHelpPanel('shortcuts', target);
+  });
 
   const close = (returnFocus: boolean) => {
     setPanel(null);

@@ -1,4 +1,4 @@
-import React, { useImperativeHandle, type ComponentType, type ForwardedRef } from 'react';
+import { useImperativeHandle, type ComponentType, type Ref } from 'react';
 import roll, { validateDiceNotation } from '../../domain/dice';
 import type { DiceRoll } from '../../domain/types';
 
@@ -24,12 +24,19 @@ type RollableProps<FieldProps extends RollableFieldProps> = {
   required?: boolean;
 } & Omit<FieldProps, keyof RollableFieldProps>;
 
-function Rollable<FieldProps extends RollableFieldProps>(
-  { value, Component, customClasses, min, max, required, ...props }: RollableProps<FieldProps>,
-  forwardedRef: ForwardedRef<RollableHandle>,
-) {
+/** A field that takes a number or dice notation, and rolls it when asked through its ref. */
+export default function Rollable<FieldProps extends RollableFieldProps>({
+  ref,
+  value,
+  Component,
+  customClasses,
+  min,
+  max,
+  required,
+  ...props
+}: RollableProps<FieldProps> & { ref?: Ref<RollableHandle> }) {
   useImperativeHandle(
-    forwardedRef,
+    ref,
     () => ({
       roll: () => roll(value),
     }),
@@ -56,7 +63,3 @@ function Rollable<FieldProps extends RollableFieldProps>(
 
   return <Component {...fieldProps} />;
 }
-
-export default React.forwardRef(Rollable) as <FieldProps extends RollableFieldProps>(
-  props: RollableProps<FieldProps> & { ref?: React.Ref<RollableHandle> },
-) => React.ReactElement;
