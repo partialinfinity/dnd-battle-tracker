@@ -563,7 +563,9 @@ describe('the relay', () => {
       const asking = response.webSocket!;
       asking.accept();
       const askingMessages: unknown[] = [];
-      asking.addEventListener('message', ({ data }) => askingMessages.push(data));
+      asking.addEventListener('message', ({ data }) => {
+        askingMessages.push(data);
+      });
       asking.send(new Uint8Array([7]));
 
       // Messages arrive in order: once this one is in, anything the asking
