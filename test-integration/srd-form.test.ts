@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import msw from './mocks/server';
@@ -6,6 +6,9 @@ import DmApp from './page-object-models/dmApp';
 
 const API = 'https://www.dnd5eapi.co/api/2024';
 const failure = () => new HttpResponse(null, { status: 500 });
+
+/** Gives responses time to arrive, and React time to show them. */
+const settle = () => act(() => delay(20));
 
 /** Holds a monster's response back until the returned function is called. */
 function holdBack(monster: string) {
@@ -21,7 +24,7 @@ function holdBack(monster: string) {
   );
   return async () => {
     release();
-    await delay(20);
+    await settle();
   };
 }
 
@@ -126,7 +129,7 @@ describe('when the SRD is unavailable', () => {
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.selectSrdCreature('Goblin');
 
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(status()).toHaveTextContent("SRD unavailable: enter Goblin's stats yourself."),
     );
     expect(addButton()).toBeEnabled();
@@ -135,7 +138,7 @@ describe('when the SRD is unavailable', () => {
   it('loads the monsters at the next search', async () => {
     msw.use(http.get(`${API}/monsters`, failure, { once: true }));
     const dmApp = new DmApp();
-    await delay(20);
+    await settle();
 
     await dmApp.createCreatureForm.typeName('goblin');
 
@@ -152,7 +155,7 @@ describe('when the SRD is unavailable', () => {
     );
     const dmApp = new DmApp();
     await dmApp.createCreatureForm.addCreature('goblin');
-    await delay(20);
+    await settle();
 
     const dialog = await dmApp.spellRows.searchSrdSpell('goblin', 'At will', 'Acid');
 
